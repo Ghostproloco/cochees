@@ -1,9 +1,9 @@
 // Redline Rush · prototipo. Lienzo lógico de 360×640 escalado a la pantalla.
 (function () {
   'use strict';
-  const W = 360, H = 640, PPM = 20, FRONT_X = 176, DT = 1 / 240;
+  const W = 360, H = 640, PPM = 32, FRONT_X = 214, DT = 1 / 240;
   const SCENE_TOP = 64, HORIZON = 230, ROAD_TOP = 262, DASH_TOP = 374;
-  const LANE_Y = { rival: 310, player: 362 };
+  const LANE_Y = { rival: 318, player: 368 };
   const COL = { player: '#ff7a2f', rival: '#3d8bff' };
   const cv = document.getElementById('game'), ctx = cv.getContext('2d');
   let scale = 1;
@@ -188,7 +188,7 @@
       }
       for (const r of [me, rival]) if (r.spin && Math.random() < 0.7) {
         const cf = r === me ? S.car : rivalCfg, bd = Cars.BODIES[cf.body];
-        S.parts.push({ d: r.d - (bd.L - bd.wheels[0] + 3) * 2 / PPM, lane: r === me ? 'player' : 'rival', r: 3, a: 0.55, vy: -8 - Math.random() * 10 });
+        S.parts.push({ d: r.d - (bd.L - bd.wheels[0] + 3) * Cars.K / PPM, lane: r === me ? 'player' : 'rival', r: 3, a: 0.55, vy: -8 - Math.random() * 10 });
       }
     }
     for (const p of S.parts) { p.r += dt * 26; p.a -= dt * 0.8; p.y = (p.y || 0) + p.vy * dt; }
@@ -264,7 +264,7 @@
 
   function drawCar(x, y, cfg, r, fire) {
     const shake = r && r.launched && !r.finished && Math.random() < 0.5 ? -1 : 0;
-    Cars.draw(ctx, cfg, x, y, 2, r ? r.d / 0.32 : 0, { beam: true, fire, shake });
+    Cars.draw(ctx, cfg, x, y, 1, r ? r.d / 0.32 : 0, { beam: true, fire, shake });
   }
 
   // ---------- Dibujo: marcadores ----------
@@ -461,10 +461,10 @@
     text(b.name, W - 18, 26, 17, COL.player, 'right', 800, true);
     text(b.desc, W - 18, 42, 11.5, '#9fb2c6', 'right', 600);
     // coche grande sobre la plataforma
-    const P = Math.min(5, 330 / b.L), gy = 250;
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(180, gy + 2, b.L * P * 0.56, 12, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#3a4757'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(180, gy + 2, b.L * P * 0.56, 12, 0, 0, 7); ctx.stroke();
-    Cars.draw(ctx, S.car, 180 + b.L * P / 2, gy, P, S.clock * 0.6, {});
+    const P = Math.min(2, 336 / (b.L * Cars.K)), gy = 252;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(180, gy + 2, b.L * Cars.K * P * 0.54, 12, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#3a4757'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(180, gy + 2, b.L * Cars.K * P * 0.54, 12, 0, 0, 7); ctx.stroke();
+    Cars.draw(ctx, S.car, 180 + b.L * Cars.K * P / 2, gy, P, S.clock * 0.6, {});
     text(`${Cars.power(S.car.body)} CV · ${spec.mass} kg · ${spec.maxBoost ? 'turbo ' + fmt(spec.maxBoost, 1) + ' bar' : 'atmosférico'} · agarre ${'●'.repeat(Math.round((spec.mu - 1.2) * 10))}`,
       W / 2, 290, 12, '#c5d2df', 'center', 700);
     // pestañas

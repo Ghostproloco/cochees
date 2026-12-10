@@ -49,7 +49,7 @@
     },
     gecko: {
       name: 'Gecko RS', desc: 'Deportivo de motor trasero', L: 52, R: 4.7, wheels: [10, 41], belt: 9.2,
-      poly: [[0.5, 19], [0, 14.5], [1.5, 11], [8, 7.6], [15, 4.6], [23, 3.8], [29.5, 5.2], [35.5, 9.2], [46, 10.4], [50.5, 11.6], [52, 14], [51.5, 19]],
+      poly: [[0.5, 19], [0, 15], [0.4, 12.6], [2.5, 10.4], [8, 7.4], [15, 4.6], [23, 3.8], [29.5, 5.2], [35.5, 9.2], [42, 10.2], [47.5, 10.8], [50.8, 12], [52, 14.5], [51.5, 19]],
       glass: [[11.6, 7.5], [16, 5.2], [23, 4.6], [28.6, 6], [32.6, 9.2]], pillars: [22.5], doors: [22.5, 35.5],
       head: [49.5, 11, 2, 1.6], tail: [0.5, 12.5, 1.5, 1.5], deck: [2, 10.5], spoiler: 'pato',
       stats: { mass: 1260, peakTorque: 440, maxBoost: 1.1, mu: 1.7 },
@@ -99,21 +99,14 @@
     return Math.round(best);
   }
 
-  // ---------- Rasterizado propio (bordes de píxel limpios) ----------
+  // ---------- Dibujo detallado ----------
+  // Las carrocerías se definen en "unidades" (≈ 7,7 cm) y se dibujan a K píxeles por unidad.
+  const K = 2.6;
   const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const rgb = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a === undefined ? 1 : a})`;
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const lite = (c, k) => mix(c, [255, 255, 255], k), dark = (c, k) => mix(c, [0, 0, 0], k);
-  function inPoly(p, x, y) {
-    let inside = false;
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-      const [xi, yi] = p[i], [xj, yj] = p[j];
-      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  }
-  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const hueShift = (c, deg) => { // rotación de tono aproximada
+  const hueShift = (c, deg) => {
     const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), k = 1 / 3, sq = Math.sqrt(k);
     return [
       c[0] * (cs + (1 - cs) * k) + c[1] * (k * (1 - cs) - sq * sn) + c[2] * (k * (1 - cs) + sq * sn),
@@ -121,184 +114,317 @@
       c[0] * (k * (1 - cs) - sq * sn) + c[1] * (k * (1 - cs) + sq * sn) + c[2] * (cs + k * (1 - cs)),
     ].map(v => Math.max(0, Math.min(255, v)));
   };
-  // Letras de 3×5 para el número y el patrocinador
-  const FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001',
-    5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111',
-    N: '101111111111101', I: '111010010010111', T: '111010010010010', R: '110101110101101', O: '111101101101111' };
-  function glyph(str, gx, gy, x, y) {
-    for (let i = 0; i < str.length; i++) {
-      const f = FONT[str[i]], lx = x - gx - i * 4, ly = y - gy;
-      if (f && lx >= 0 && lx < 3 && ly >= 0 && ly < 5 && f[ly * 3 + lx] === '1') return true;
+  // Suaviza el contorno (Chaikin) para que las formas tengan curvas
+  function smooth(pts, it) {
+    let p = pts;
+    for (let n = 0; n < it; n++) {
+      const q = [];
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length];
+        q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      p = q;
     }
-    return false;
+    return p;
   }
+  const scaleP = pts => pts.map(([x, y]) => [x * K, y * K]);
+  function path(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+  function crisp(c) { // bordes de píxel limpios: sin semitransparencias
+    const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (let i = 3; i < a.length; i += 4) a[i] = a[i] < 110 ? 0 : 255;
+    g.putImageData(d, 0, 0);
+  }
+  const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
   const cache = new Map();
   function sprite(cfg) {
     const key = JSON.stringify(cfg);
     if (cache.has(key)) return cache.get(key);
-    if (cache.size > 60) cache.clear();
-    const b = BODIES[cfg.body], Wd = Math.ceil(b.L) + 2, Ht = 23;
+    if (cache.size > 80) cache.clear();
+    const b = BODIES[cfg.body];
+    const Wd = Math.ceil(b.L * K) + 6, Ht = Math.ceil(23 * K);
     const c = document.createElement('canvas'); c.width = Wd; c.height = Ht;
-    const g = c.getContext('2d'), img = g.createImageData(Wd, Ht), px = img.data;
-    const base = hex(cfg.paint), sc = hex(cfg.stickerColor);
-    const roofC = { igual: null, negro: [24, 26, 30], blanco: [240, 240, 240], carbono: null }[cfg.roof];
-    const glassC = { clara: [96, 128, 158], tintada: [38, 52, 68], negra: [16, 19, 24] }[cfg.tint];
-    const top = Math.min(...b.poly.map(p => p[1])), bot = 19, mid = Math.round(b.belt + (bot - b.belt) * 0.45);
-    const inBody = (x, y) => inPoly(b.poly, x + 0.5, y + 0.5);
-    const inWell = (x, y) => b.wheels.some(wx => { const dx = x + 0.5 - wx, dy = y + 0.5 - (22 - b.R); return dy < 2 && dx * dx + dy * dy < (b.R + 1) ** 2; });
-    const set = (x, y, col) => { const i = (y * Wd + x) * 4; px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; px[i + 3] = 255; };
-    const front = b.L, rearW = b.wheels[0], frontW = b.wheels[1];
-    function stickerAt(x, y) {
-      switch (cfg.sticker) {
-        case 'franjas': return (y === mid || y === mid + 1) || y === mid + 3 ? sc : null;
-        case 'numero': {
-          const cx = (b.doors[b.doors.length - 2] + b.doors[b.doors.length - 1]) / 2, cy = mid + 1.5;
-          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-          if (d < 4.3) return glyph(String(cfg.num), Math.round(cx) - 1, Math.round(cy) - 2, x, y) ? dark(base, 0.5) : sc;
-          return null;
-        }
-        case 'llamas': {
-          if (y < b.belt + 1) return null;
-          const rel = (y - b.belt) / (bot - b.belt), len = 10 + 12 * Math.sin(rel * Math.PI) + (y % 2) * 4 + (y % 3) * 2;
-          const dx = front - x;
-          if (dx < len) return dx < len * 0.45 ? lite(sc, 0.45) : sc;
-          return null;
-        }
-        case 'rayo': {
-          if (x < 4 || x > front - 4) return null;
-          const t = (x % 10) / 10, zig = t < 0.5 ? t * 2 : 2 - t * 2;
-          return Math.abs(y - (mid - 1 + zig * 4)) < 1 ? sc : null;
-        }
-        case 'damero': return y >= bot - 4 && y < bot - 1 && ((x >> 1) + (y >> 1)) % 2 ? sc : null;
-        case 'degradado': {
-          const k = (y - b.belt) / (bot - b.belt);
-          return k > 0.25 && BAYER[(y % 4) * 4 + (x % 4)] / 16 < (k - 0.25) * 1.6 ? sc : null;
-        }
-        case 'patro': return glyph('NITRO', rearW + 5, mid - 1, x, y) ? sc : null;
-      }
-      return null;
+    const g = c.getContext('2d');
+    const body = smooth(scaleP(b.poly), 2), glass = smooth(scaleP(b.glass), 1);
+    const base = hex(cfg.paint), sc = cfg.stickerColor;
+    const belt = b.belt * K, bot = 19 * K, top = Math.min(...body.map(p => p[1]));
+    const front = b.L * K, wy = (22 - b.R) * K, archR = (b.R + 0.95) * K;
+    const glossy = cfg.finish !== 'mate';
+
+    // 1 · Pintura base con reflejos
+    path(g, body); g.save(); g.clip();
+    const side = g.createLinearGradient(0, belt, 0, bot);
+    if (glossy) {
+      side.addColorStop(0, rgb(lite(base, 0.38)));
+      side.addColorStop(0.12, rgb(lite(base, 0.12)));
+      side.addColorStop(0.42, rgb(base));
+      side.addColorStop(0.5, rgb(dark(base, 0.32)));   // línea del horizonte reflejada
+      side.addColorStop(0.56, rgb(dark(base, 0.08)));
+      side.addColorStop(0.85, rgb(dark(base, 0.28)));
+      side.addColorStop(1, rgb(dark(base, 0.55)));
+    } else {
+      side.addColorStop(0, rgb(lite(base, 0.1))); side.addColorStop(1, rgb(dark(base, 0.35)));
     }
-    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wd; x++) {
-      if (!inBody(x, y) || inWell(x, y)) continue;
-      const edge = !inBody(x, y - 1) || !inBody(x - 1, y) || !inBody(x + 1, y) || (!inBody(x, y + 1) && y < 18);
-      let col = base;
-      if (y < b.belt && roofC) col = roofC;
-      else if (y < b.belt && cfg.roof === 'carbono') col = (x + y) % 2 ? [28, 30, 34] : [44, 47, 53];
-      else {
-        if (cfg.finish === 'metal') col = mix(lite(base, 0.18), dark(base, 0.25), (y - top) / (bot - top));
-        if (y === Math.round(b.belt) || y === Math.round(b.belt) + 1 && cfg.finish !== 'mate') {
-          col = cfg.finish === 'perla' ? lite(hueShift(base, 50), 0.35) : lite(base, cfg.finish === 'mate' ? 0.08 : 0.32);
-        }
-        if (y >= bot - 2) col = dark(col, 0.3);
-        if (cfg.finish === 'brillo' && (x + y * 2) % 26 < 2 && y > b.belt + 1 && y < bot - 2) col = lite(col, 0.22);
-        if (cfg.finish === 'metal' && hash(x, y) < 0.09) col = lite(col, 0.3);
-        if (cfg.finish === 'perla') col = mix(col, hueShift(base, 30), 0.25 * (x / Wd));
-        const s = y >= b.belt ? stickerAt(x, y) : null;
-        if (s) col = s;
-      }
-      if (b.doors.includes(x) && y > b.belt && y < bot - 2) col = dark(col, 0.35);
-      if (edge) col = dark(col, 0.45);
-      set(x, y, col);
+    g.fillStyle = side; g.fillRect(0, belt, Wd, Ht);
+    const roofC = { igual: base, negro: [26, 28, 32], blanco: [236, 238, 240], carbono: [34, 36, 41] }[cfg.roof];
+    const roof = g.createLinearGradient(0, top, 0, belt);
+    roof.addColorStop(0, rgb(lite(roofC, glossy ? 0.3 : 0.08))); roof.addColorStop(1, rgb(dark(roofC, 0.1)));
+    g.fillStyle = roof; g.fillRect(0, 0, Wd, belt);
+    if (cfg.roof === 'carbono') { g.fillStyle = 'rgba(255,255,255,.07)'; for (let y = 0; y < belt; y += 2) for (let x = (y / 2) % 2 * 2; x < Wd; x += 4) g.fillRect(x, y, 2, 1); }
+    if (cfg.finish === 'perla') {
+      const pr = g.createLinearGradient(0, 0, Wd, 0);
+      pr.addColorStop(0, rgb(hueShift(base, -35), 0.28)); pr.addColorStop(0.5, rgb(base, 0)); pr.addColorStop(1, rgb(hueShift(base, 40), 0.3));
+      g.fillStyle = pr; g.fillRect(0, belt, Wd, Ht);
     }
-    // Lunas y pilares
-    for (let y = 0; y < Ht; y++) for (let x = 0; x < Wd; x++) {
-      if (!inPoly(b.glass, x + 0.5, y + 0.5)) continue;
-      let col = glassC;
-      if ((x - y * 1.2) % 9 > 6.5) col = lite(col, 0.25);
-      if (b.pillars.some(p => Math.abs(x + 0.5 - p) < 0.9)) col = [20, 22, 26];
-      set(x, y, col);
+    if (cfg.finish === 'metal') {
+      const r = rnd(9);
+      for (let i = 0; i < Wd * Ht * 0.06; i++) { g.fillStyle = r() < 0.6 ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.15)'; g.fillRect(r() * Wd | 0, r() * Ht | 0, 1, 1); }
     }
-    // Manillas, faros, pilotos
-    for (const d of b.doors.slice(-2, -1)) set(Math.round(d) + 2, Math.round(b.belt) + 2, [22, 24, 28]);
-    const rect = (r, col) => { for (let y = Math.floor(r[1]); y < r[1] + r[3]; y++) for (let x = Math.floor(r[0]); x < r[0] + r[2]; x++) set(Math.min(Wd - 1, x), y, col); };
-    rect(b.head, hex(LIGHT_COL[cfg.lights])); rect(b.tail, [255, 48, 72]);
-    set(Math.floor(b.tail[0]), Math.floor(b.tail[1]), [255, 140, 150]);
-    // Alerón
-    const [dx, dy] = b.deck, wingC = cfg.roof === 'carbono' ? [36, 38, 43] : dark(base, 0.2), stand = [22, 24, 28];
-    if (cfg.spoiler === 'pato') { for (let i = 0; i < 4; i++) set(Math.round(dx) + i, Math.round(dy) - 1, i === 0 ? dark(wingC, 0.3) : wingC); set(Math.round(dx), Math.round(dy) - 2, dark(wingC, 0.3)); }
-    if (cfg.spoiler === 'gt') {
-      for (let i = 0; i < 3; i++) set(Math.round(dx) + 4, Math.round(dy) - 1 - i, stand);
-      for (let i = -1; i < 9; i++) { set(Math.round(dx) + i, Math.round(dy) - 4, wingC); set(Math.round(dx) + i, Math.round(dy) - 5, i < 8 ? lite(wingC, 0.2) : wingC); }
-      set(Math.round(dx) - 1, Math.round(dy) - 6, dark(wingC, 0.4)); set(Math.round(dx) - 1, Math.round(dy) - 3, dark(wingC, 0.4));
+    // 2 · Vinilos (bajo la línea de cintura)
+    drawSticker(g, cfg, b, { belt, bot, front, sc, base });
+    // 3 · Línea de hombro, brillo, puertas y faldón
+    g.fillStyle = rgb(lite(base, 0.55), glossy ? 0.75 : 0.25); g.fillRect(0, belt + 1, Wd, 1.5);
+    g.fillStyle = rgb(dark(base, 0.5), 0.6); g.fillRect(0, belt + 3, Wd, 1);
+    if (glossy) {
+      const sp = g.createLinearGradient(front * 0.15, 0, front * 0.8, 0);
+      sp.addColorStop(0, 'rgba(255,255,255,0)'); sp.addColorStop(0.5, 'rgba(255,255,255,.55)'); sp.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = sp; g.fillRect(front * 0.15, belt + 5, front * 0.65, 1.5);
     }
-    if (cfg.spoiler === 'aro') {
-      for (let i = 0; i < 2; i++) { set(Math.round(dx) + 1, Math.round(dy) - 1 - i, wingC); set(Math.round(dx) + 8, Math.round(dy) - 1 - i, wingC); }
-      for (let i = 1; i < 9; i++) set(Math.round(dx) + i, Math.round(dy) - 3, i === 1 || i === 8 ? dark(wingC, 0.3) : lite(wingC, 0.15));
-    }
-    g.putImageData(img, 0, 0);
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    for (const d of b.doors) g.fillRect(d * K, belt + 2, 1, bot - belt - 7);
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    for (const d of b.doors) g.fillRect(d * K + 1, belt + 2, 1, bot - belt - 7);
+    const hd = b.doors[b.doors.length - 2] * K + 5;
+    g.fillStyle = rgb(dark(base, 0.6)); g.fillRect(hd, belt + 6, 7, 2);
+    g.fillStyle = rgb(lite(base, 0.6), 0.8); g.fillRect(hd, belt + 6, 7, 0.8);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, bot - 4, Wd, 4);  // faldón / bajos
+    g.fillStyle = rgb(lite(base, 0.2), 0.35); g.fillRect(0, bot - 5, Wd, 1);
+    g.fillStyle = '#0d0f12'; // toma de aire delantera
+    g.beginPath(); g.roundRect(front - 13, bot - 9, 11, 3.5, 1.5); g.fill();
+    g.restore();
+    // 4 · Contorno
+    path(g, body); g.lineWidth = 1.2; g.strokeStyle = rgb(dark(base, 0.7), 0.9); g.stroke();
+    // 5 · Lunas
+    path(g, glass); g.save(); g.clip();
+    const tint = { clara: [[150, 186, 214], [62, 88, 112]], tintada: [[86, 106, 128], [22, 30, 40]], negra: [[46, 52, 60], [10, 12, 15]] }[cfg.tint];
+    const gl = g.createLinearGradient(0, top, 0, belt);
+    gl.addColorStop(0, rgb(tint[1])); gl.addColorStop(0.6, rgb(mix(tint[0], tint[1], 0.5))); gl.addColorStop(1, rgb(tint[0]));
+    g.fillStyle = gl; g.fillRect(0, 0, Wd, belt + 2);
+    g.fillStyle = 'rgba(255,255,255,.22)';
+    for (let x = -20; x < Wd; x += 26) { g.beginPath(); g.moveTo(x, belt); g.lineTo(x + 9, belt); g.lineTo(x + 20, top); g.lineTo(x + 13, top); g.fill(); }
+    g.fillStyle = '#121418';
+    for (const p of b.pillars) g.fillRect(p * K - 1.5, 0, 3, belt);
+    g.restore();
+    path(g, glass); g.lineWidth = 1; g.strokeStyle = 'rgba(12,14,17,.9)'; g.stroke();
+    // retrovisor
+    const gx = Math.max(...glass.map(p => p[0]));
+    g.fillStyle = rgb(base); g.strokeStyle = rgb(dark(base, 0.7));
+    g.beginPath(); g.roundRect(gx - 8, belt - 4, 6, 4, 1.5); g.fill(); g.stroke();
+    // 6 · Faros, pilotos, escape, tapón
+    const [hx, hy, hw, hh] = b.head.map(v => v * K);
+    const lc = hex(LIGHT_COL[cfg.lights]);
+    const hg = g.createLinearGradient(hx, hy, hx, hy + hh + 2);
+    hg.addColorStop(0, rgb(lite(lc, 0.6))); hg.addColorStop(1, rgb(dark(lc, 0.15)));
+    g.fillStyle = hg; g.beginPath(); g.roundRect(hx - 3, hy, hw + 2, hh + 2, 2); g.fill();
+    g.strokeStyle = 'rgba(220,226,234,.9)'; g.lineWidth = 0.8; g.stroke();
+    const [tx, ty, tw, th] = b.tail.map(v => v * K);
+    const tg = g.createLinearGradient(tx, ty, tx, ty + th + 2);
+    tg.addColorStop(0, '#ff6a7c'); tg.addColorStop(0.5, '#e0102a'); tg.addColorStop(1, '#7a0614');
+    g.fillStyle = tg; g.beginPath(); g.roundRect(tx, ty, tw + 3, th + 2, 1.5); g.fill();
+    g.fillStyle = 'rgba(255,220,225,.9)'; g.fillRect(tx + 1, ty + 1, 2, 1);
+    g.fillStyle = '#b9c0c9'; g.beginPath(); g.ellipse(9, bot - 5, 3, 1.6, 0, 0, 7); g.fill();
+    g.fillStyle = '#2a2d33'; g.beginPath(); g.ellipse(8.5, bot - 5, 1.6, 1, 0, 0, 7); g.fill();
+    g.strokeStyle = rgb(dark(base, 0.5), 0.7); g.lineWidth = 0.8;
+    g.beginPath(); g.arc(b.wheels[0] * K + 9, belt + 6, 2.2, 0, 7); g.stroke();
+    // 7 · Alerón
+    drawSpoiler(g, cfg, b, base);
+    // 8 · Pasos de rueda recortados
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    for (const w of b.wheels) { g.beginPath(); g.arc(w * K, wy, archR, 0, 7); g.fill(); }
+    g.restore();
+    g.save(); path(g, body); g.clip();
+    g.strokeStyle = rgb(dark(base, 0.7)); g.lineWidth = 1.5;
+    for (const w of b.wheels) { g.beginPath(); g.arc(w * K, wy, archR + 0.6, Math.PI * 1.02, Math.PI * 1.98); g.stroke(); }
+    g.strokeStyle = rgb(lite(base, 0.3), 0.5); g.lineWidth = 1;
+    for (const w of b.wheels) { g.beginPath(); g.arc(w * K, wy, archR + 2, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+    g.restore();
+    crisp(c);
     const out = { canvas: c, b };
     cache.set(key, out);
     return out;
   }
 
-  // Rueda: neumático + llanta según diseño. rot = paso de giro (0..23)
-  function wheelSprite(cfg, R, step) {
-    const key = cfg.wheel + cfg.rim + cfg.size + R + '|' + step;
-    if (cache.has(key)) return cache.get(key);
-    R *= 2; // la rueda se dibuja a doble resolución para que se vea el diseño de la llanta
-    const N = Math.ceil(R * 2) + 1, c = document.createElement('canvas'); c.width = c.height = N;
-    const g = c.getContext('2d'), img = g.createImageData(N, N), px = img.data;
-    const rimR = R - { 15: 3.4, 17: 2.6, 18: 1.9 }[cfg.size], rc = hex(cfg.rim), rot = step / 24 * Math.PI * 2, ctr = N / 2;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const dx = x + 0.5 - ctr, dy = y + 0.5 - ctr, d = Math.hypot(dx, dy);
-      if (d > R) continue;
-      let col;
-      if (d > rimR) col = d > R - 1.2 ? [34, 35, 40] : (d < rimR + 0.8 ? [10, 10, 12] : [20, 21, 25]);
-      else {
-        const a = Math.atan2(dy, dx) - rot, gap = [42, 44, 50];
-        const spoke = (n, w, twist) => { const t = ((a + d * (twist || 0)) * n / (Math.PI * 2)) % 1; const f = t < 0 ? t + 1 : t; return Math.min(f, 1 - f) < w; };
-        const lip = d > rimR - 1, hub = d < 1.8;
-        switch (cfg.wheel) {
-          case 'r5': col = lip || hub || spoke(5, 0.16) ? rc : gap; break;
-          case 'malla': col = lip || hub || spoke(10, 0.14) ? rc : gap; break;
-          case 'disco': col = Math.abs(d - rimR * 0.55) < 0.6 ? dark(rc, 0.3) : (d < 1.4 ? lite(rc, 0.4) : rc); break;
-          case 'dish': col = d > rimR * 0.62 ? lite(rc, 0.35) : (hub || spoke(6, 0.15) ? rc : gap); break;
-          case 'turbina': col = lip || hub || spoke(6, 0.18, 0.55) ? rc : gap; break;
-          case 'acero': col = d < 2.4 ? lite(rc, 0.45) : (Math.abs(d - rimR * 0.62) < 0.9 && spoke(6, 0.13) ? gap : dark(rc, 0.12)); break;
-        }
-        col = mix(col, dx + dy < 0 ? [255, 255, 255] : [0, 0, 0], Math.min(0.2, Math.abs(dx + dy) / (R * 6)));
+  function drawSticker(g, cfg, b, o) {
+    const { belt, bot, front, sc } = o, mid = belt + (bot - belt) * 0.42;
+    g.fillStyle = sc; g.strokeStyle = sc;
+    switch (cfg.sticker) {
+      case 'franjas':
+        g.fillRect(0, mid - 3, front, 5); g.fillRect(0, mid + 4, front, 2); break;
+      case 'numero': {
+        const cx = (b.doors[b.doors.length - 2] + b.doors[b.doors.length - 1]) / 2 * K, cy = mid + 3;
+        g.beginPath(); g.arc(cx, cy, 10, 0, 7); g.fill();
+        g.fillStyle = rgb(dark(o.base, 0.6)); g.font = 'italic 900 15px "Saira Condensed", "Arial Narrow", sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(cfg.num), cx, cy + 1); break;
       }
-      const i = (y * N + x) * 4; px[i] = col[0]; px[i + 1] = col[1]; px[i + 2] = col[2]; px[i + 3] = 255;
+      case 'llamas': {
+        const draw = (col, k) => {
+          g.fillStyle = col; g.beginPath(); g.moveTo(front, belt + 3);
+          const n = 5, h = bot - belt - 6;
+          for (let i = 0; i <= n; i++) {
+            const y = belt + 3 + h * i / n, len = (34 + 26 * Math.sin(i / n * Math.PI) + (i % 2) * 12) * k;
+            g.quadraticCurveTo(front - len * 0.6, y - h / n * 0.8, front - len, y);
+            g.quadraticCurveTo(front - len * 0.5, y + h / n * 0.2, front - len * 0.3 - 6, y + h / n * 0.5);
+          }
+          g.lineTo(front, bot - 3); g.closePath(); g.fill();
+        };
+        draw(sc, 1); draw(rgb(lite(hex(sc), 0.5)), 0.5); break;
+      }
+      case 'rayo': {
+        g.beginPath(); const y0 = mid - 2;
+        const pts = [[8, y0], [front * 0.3, y0 - 2], [front * 0.28, y0 + 3], [front * 0.6, y0 + 1], [front * 0.58, y0 + 6], [front - 8, y0 + 3],
+          [front * 0.56, y0 + 9], [front * 0.58, y0 + 4], [front * 0.26, y0 + 7], [front * 0.28, y0 + 2]];
+        path(g, pts); g.fill(); break;
+      }
+      case 'damero':
+        for (let x = 0; x < front; x += 4) for (let r = 0; r < 2; r++) if (((x / 4) + r) % 2) g.fillRect(x, bot - 13 + r * 4, 4, 4);
+        break;
+      case 'degradado': {
+        const gr = g.createLinearGradient(0, mid - 4, 0, bot);
+        gr.addColorStop(0, rgb(hex(sc), 0)); gr.addColorStop(0.6, rgb(hex(sc), 0.85)); gr.addColorStop(1, rgb(hex(sc), 1));
+        g.fillStyle = gr; g.fillRect(0, mid - 4, front, bot); break;
+      }
+      case 'patro':
+        g.font = 'italic 900 13px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText('NITRO', b.wheels[0] * K + 15, mid + 2);
+        g.fillRect(b.wheels[0] * K + 15, mid + 9, 34, 1.5); break;
     }
-    g.putImageData(img, 0, 0);
+  }
+
+  function drawSpoiler(g, cfg, b, base) {
+    const [dx, dy] = [b.deck[0] * K, b.deck[1] * K];
+    const wc = cfg.roof === 'carbono' ? [36, 38, 43] : dark(base, 0.12), edge = rgb(dark(base, 0.7));
+    g.lineWidth = 1;
+    if (cfg.spoiler === 'pato') {
+      g.fillStyle = rgb(wc); g.beginPath(); g.moveTo(dx, dy + 1); g.quadraticCurveTo(dx + 2, dy - 4, dx + 4, dy - 4); g.lineTo(dx + 13, dy); g.closePath(); g.fill();
+      g.strokeStyle = edge; g.stroke();
+    }
+    if (cfg.spoiler === 'gt') {
+      g.fillStyle = '#16181c';
+      g.fillRect(dx + 9, dy - 9, 2, 10); g.fillRect(dx + 17, dy - 9, 2, 10);
+      const wg = g.createLinearGradient(0, dy - 14, 0, dy - 8);
+      wg.addColorStop(0, rgb(lite(wc, 0.4))); wg.addColorStop(1, rgb(dark(wc, 0.3)));
+      g.fillStyle = wg; g.beginPath(); g.roundRect(dx - 2, dy - 14, 28, 5, 2); g.fill(); g.strokeStyle = edge; g.stroke();
+      g.fillStyle = '#16181c'; g.fillRect(dx - 3, dy - 17, 3, 11);
+    }
+    if (cfg.spoiler === 'aro') {
+      g.strokeStyle = rgb(dark(base, 0.6)); g.lineWidth = 4.5;
+      g.beginPath(); g.moveTo(dx + 3, dy); g.lineTo(dx + 4, dy - 8); g.lineTo(dx + 22, dy - 8); g.lineTo(dx + 23, dy); g.stroke();
+      g.strokeStyle = rgb(lite(base, 0.15)); g.lineWidth = 2.5; g.stroke();
+    }
+  }
+
+  // Rueda detallada: neumático, disco de freno, pinza y llanta. step = 0..15 (giro)
+  function wheelSprite(cfg, Rpx, step) {
+    const key = cfg.wheel + cfg.rim + cfg.size + Rpx + '|' + step;
+    if (cache.has(key)) return cache.get(key);
+    const N = Math.ceil(Rpx * 2) + 2, c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), m = N / 2, rc = hex(cfg.rim);
+    const rimR = Rpx - { 15: 4.2, 17: 3.2, 18: 2.4 }[cfg.size];
+    // neumático
+    const tire = g.createRadialGradient(m, m, rimR, m, m, Rpx);
+    tire.addColorStop(0, '#0b0b0d'); tire.addColorStop(0.35, '#33353b'); tire.addColorStop(0.7, '#1c1d21'); tire.addColorStop(1, '#0a0a0c');
+    g.fillStyle = tire; g.beginPath(); g.arc(m, m, Rpx, 0, 7); g.fill();
+    // disco de freno y pinza
+    g.fillStyle = '#5c616a'; g.beginPath(); g.arc(m, m, rimR - 0.8, 0, 7); g.fill();
+    g.fillStyle = '#2a2d32'; g.beginPath(); g.arc(m, m, rimR * 0.45, 0, 7); g.fill();
+    g.fillStyle = '#d6312f'; g.beginPath(); g.arc(m, m, rimR - 1.5, Math.PI * 1.05, Math.PI * 1.45); g.arc(m, m, rimR * 0.62, Math.PI * 1.45, Math.PI * 1.05, true); g.fill();
+    // llanta
+    const a0 = step / 16 * Math.PI * 2;
+    g.save(); g.translate(m, m); g.rotate(a0);
+    const metal = g.createLinearGradient(-rimR, -rimR, rimR, rimR);
+    metal.addColorStop(0, rgb(lite(rc, 0.55))); metal.addColorStop(0.5, rgb(rc)); metal.addColorStop(1, rgb(dark(rc, 0.4)));
+    g.fillStyle = metal; g.strokeStyle = metal;
+    const spokes = (n, w0, w1, twist, r0) => {
+      for (let i = 0; i < n; i++) {
+        g.save(); g.rotate(i * Math.PI * 2 / n);
+        g.beginPath(); g.moveTo(-w0 / 2, -(r0 || 2)); g.quadraticCurveTo(twist || 0, -rimR * 0.6, -w1 / 2 + (twist || 0), -rimR + 0.5);
+        g.lineTo(w1 / 2 + (twist || 0), -rimR + 0.5); g.quadraticCurveTo(w0 / 2 + (twist || 0) * 0.5, -rimR * 0.5, w0 / 2, -(r0 || 2)); g.fill();
+        g.restore();
+      }
+    };
+    switch (cfg.wheel) {
+      case 'r5': spokes(5, 3.4, 4.2); break;
+      case 'malla': g.lineWidth = 1; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * Math.PI / 6); g.beginPath(); g.moveTo(0, -2); g.lineTo(rimR * 0.45, -rimR + 0.5); g.moveTo(0, -2); g.lineTo(-rimR * 0.45, -rimR + 0.5); g.stroke(); g.restore(); } break;
+      case 'disco':
+        g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill();
+        g.strokeStyle = rgb(dark(rc, 0.35)); g.lineWidth = 1; g.beginPath(); g.arc(0, 0, rimR * 0.62, 0, 7); g.stroke();
+        g.fillStyle = rgb(dark(rc, 0.5)); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; g.beginPath(); g.arc(Math.cos(a) * rimR * 0.4, Math.sin(a) * rimR * 0.4, 1, 0, 7); g.fill(); }
+        break;
+      case 'dish': {
+        const lip = g.createLinearGradient(-rimR, -rimR, rimR, rimR);
+        lip.addColorStop(0, '#ffffff'); lip.addColorStop(0.5, '#aab2bd'); lip.addColorStop(1, '#5b626c');
+        g.fillStyle = lip; g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.arc(0, 0, rimR * 0.66, 0, 7, true); g.fill();
+        g.fillStyle = metal; spokes(8, 1.8, 2.2, 0, 1.5); break;
+      }
+      case 'turbina': spokes(10, 1.6, 2.6, 3.5); break;
+      case 'acero': {
+        g.fillStyle = rgb(dark(rc, 0.15)); g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill();
+        g.fillStyle = '#16181c'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.beginPath(); g.ellipse(Math.cos(a) * rimR * 0.62, Math.sin(a) * rimR * 0.62, 1.6, 1.1, a, 0, 7); g.fill(); }
+        const cap = g.createRadialGradient(-1, -1, 0, 0, 0, rimR * 0.4);
+        cap.addColorStop(0, '#ffffff'); cap.addColorStop(1, '#8c949e');
+        g.fillStyle = cap; g.beginPath(); g.arc(0, 0, rimR * 0.38, 0, 7); g.fill(); break;
+      }
+    }
+    if (cfg.wheel !== 'dish' && cfg.wheel !== 'disco' && cfg.wheel !== 'acero') { // labio y tapa
+      g.strokeStyle = metal; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, rimR - 0.8, 0, 7); g.stroke();
+      g.fillStyle = metal; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill();
+    }
+    g.restore();
+    const sh = g.createRadialGradient(m - rimR * 0.4, m - rimR * 0.4, 0, m, m, rimR);
+    sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.25)');
+    g.fillStyle = sh; g.beginPath(); g.arc(m, m, rimR, 0, 7); g.fill();
+    crisp(c);
     cache.set(key, c);
     return c;
   }
 
-  // Dibuja el coche: x = parachoques delantero, y = suelo, P = tamaño del píxel, ang = giro de ruedas (rad)
+  // Dibuja el coche: x = parachoques delantero, y = suelo, P = escala (1 en carrera), ang = giro de ruedas (rad)
   function draw(ctx, cfg, x, y, P, ang, opt) {
     opt = opt || {};
     const { canvas, b } = sprite(cfg);
-    const ox = Math.round(x - b.L * P), oy = Math.round(y - 22 * P), low = cfg.height * P * 0.5 + (opt.shake || 0);
+    const L = b.L * K * P, ox = Math.round(x - L), oy = Math.round(y - 22 * K * P);
+    const low = Math.round(cfg.height * 0.7 * K * P * 0.5) + (opt.shake || 0);
     if (cfg.neon !== 'no') {
-      const nc = NEON_COL[cfg.neon], gl = ctx.createRadialGradient(ox + b.L * P / 2, y, 2, ox + b.L * P / 2, y, b.L * P * 0.55);
+      const nc = NEON_COL[cfg.neon], gl = ctx.createRadialGradient(ox + L / 2, y, 2, ox + L / 2, y, L * 0.6);
       gl.addColorStop(0, nc + 'cc'); gl.addColorStop(1, nc + '00');
-      ctx.fillStyle = gl; ctx.fillRect(ox - 10, y - 6 * P, b.L * P + 20, 9 * P);
+      ctx.fillStyle = gl; ctx.fillRect(ox - 20, y - 18 * P, L + 40, 26 * P);
     }
-    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(ox + 2 * P, y - P, (b.L - 3) * P, 2 * P);
+    const sh = ctx.createRadialGradient(ox + L / 2, y, 2, ox + L / 2, y, L * 0.55);
+    sh.addColorStop(0, 'rgba(0,0,0,.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save(); ctx.translate(ox + L / 2, y); ctx.scale(1, 0.09); ctx.translate(-(ox + L / 2), -y);
+    ctx.fillStyle = sh; ctx.fillRect(ox - 10, y - L, L + 20, 2 * L); ctx.restore();
     if (opt.beam) {
-      const hx = ox + b.L * P, hy = oy + (b.head[1] + 1) * P + low, bm = ctx.createLinearGradient(hx, 0, hx + 36 * P, 0);
+      const hx = ox + L, hy = oy + (b.head[1] + 1) * K * P + low, bm = ctx.createLinearGradient(hx, 0, hx + 90 * P, 0);
       bm.addColorStop(0, LIGHT_COL[cfg.lights] + '55'); bm.addColorStop(1, LIGHT_COL[cfg.lights] + '00');
-      ctx.fillStyle = bm; ctx.beginPath(); ctx.moveTo(hx, hy - P); ctx.lineTo(hx + 36 * P, hy - 4 * P); ctx.lineTo(hx + 36 * P, y); ctx.lineTo(hx, hy + P); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = bm; ctx.beginPath(); ctx.moveTo(hx, hy - 2 * P); ctx.lineTo(hx + 90 * P, hy - 10 * P); ctx.lineTo(hx + 90 * P, y); ctx.lineTo(hx, hy + 3 * P); ctx.closePath(); ctx.fill();
     }
     ctx.imageSmoothingEnabled = false;
-    // hueco del paso de rueda (se mueve con la carrocería), rueda, y la carrocería encima
-    ctx.fillStyle = '#0b0c0f';
-    const wy = 22 - b.R;
-    for (const wx of b.wheels) { ctx.beginPath(); ctx.arc(ox + wx * P, oy + wy * P + low, (b.R + 1) * P, Math.PI, 0); ctx.fill(); }
-    const step = ((Math.round(ang / (Math.PI * 2) * 24) % 24) + 24) % 24;
-    const ws = wheelSprite(cfg, b.R, step), N = ws.width;
-    for (const wx of b.wheels) ctx.drawImage(ws, Math.round(ox + (wx - N / 4) * P), Math.round(oy + (wy - N / 4) * P), N * P / 2, N * P / 2);
-    ctx.drawImage(canvas, ox, Math.round(oy + low), canvas.width * P, canvas.height * P);
+    const wy = (22 - b.R) * K, Rpx = b.R * K;
+    ctx.fillStyle = '#08090b';
+    for (const w of b.wheels) { ctx.beginPath(); ctx.arc(ox + w * K * P, oy + wy * P + low, (b.R + 0.95) * K * P, Math.PI, 0); ctx.fill(); }
+    const step = ((Math.round(ang / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    const ws = wheelSprite(cfg, Rpx, step), N = ws.width;
+    for (const w of b.wheels) ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(oy + (wy - N / 2) * P), N * P, N * P);
+    ctx.drawImage(canvas, ox, oy + low, canvas.width * P, canvas.height * P);
     if (opt.fire) {
-      const ex = ox, ey = oy + 18 * P + low;
-      ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.moveTo(ex, ey - 1.5 * P); ctx.lineTo(ex - (7 + Math.random() * 3) * P, ey); ctx.lineTo(ex, ey + 1.5 * P); ctx.fill();
-      ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.moveTo(ex, ey - 0.7 * P); ctx.lineTo(ex - 3.5 * P, ey); ctx.lineTo(ex, ey + 0.7 * P); ctx.fill();
+      const ex = ox, ey = oy + (19 * K - 1) * P + low;
+      ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.moveTo(ex, ey - 3 * P); ctx.lineTo(ex - (18 + Math.random() * 8) * P, ey); ctx.lineTo(ex, ey + 3 * P); ctx.fill();
+      ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.moveTo(ex, ey - 1.5 * P); ctx.lineTo(ex - 9 * P, ey); ctx.lineTo(ex, ey + 1.5 * P); ctx.fill();
     }
     return b;
   }
 
   root.Cars = { BODIES, PAINTS, FINISHES, ROOFS, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, SPOILERS, HEIGHTS, TINTS, LIGHTS, NEONS,
-    defaultCfg, randomCfg, spec, power, draw };
+    defaultCfg, randomCfg, spec, power, draw, K };
 })(typeof window !== "undefined" ? window : globalThis);
