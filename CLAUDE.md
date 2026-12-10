@@ -1,0 +1,15 @@
+# Redline Rush · instrucciones para quien trabaje en este repositorio
+Lee primero `NOTAS.md` (estado, decisiones, pendientes).
+
+## Cómo trabajar con la persona dueña del proyecto
+- Habla **español**, claro y directo. Casi todo lo hace **desde el iPhone**: pasos cortos.
+- Trabaja en ramas `claude/<tema>`; crea el PR y mézclalo a `main` cuando esté probado.
+- Termina cada tarea diciendo **qué probaste y qué NO probaste**. No inventes resultados.
+- **Nunca** pidas ni pegues secretos en el chat ni en el repositorio.
+- Anota en `NOTAS.md` lo que hagas y lo que quede pendiente.
+
+## Mapa rápido
+- HTML/JS/CSS estáticos, sin build. Canvas 2D de 360×640 lógicos escalado a la pantalla.
+- `js/physics.js` (física, también corre en Node), `js/audio.js` (WebAudio), `js/game.js` (estado, entrada, dibujo).
+- Afinar la física: `node tools/sim.js`.
+- Pruebas en navegador: Playwright (`require('playwright')`), abrir `file:///.../index.html`. `window.RR` expone el estado para las pruebas.
