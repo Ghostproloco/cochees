@@ -574,7 +574,8 @@
     if (G.Vida) G.Vida.pilotPanel(c, 14, 146);
     const app = root.navigator && (navigator.standalone || (root.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches));
     G.text(app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
-    G.text('Si tienes el giro de pantalla bloqueado, el juego se gira solo.', 14, 306, 11, G.COL.MUTED, 'left', 600);
+    const D = root.DEVICE; // v0.35: solo horizontal y dispositivo detectado
+    G.text(D ? '📱 ' + D.name + ' · ' + (D.low ? 'calidad: ahorro' : 'calidad: alta') + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
     G.text('Redline Rush · marcas y modelos inventados', 14, 340, 11, '#4f5d6c', 'left', 600);
     G.panel(330, 54, 296, 168, 1);
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);

@@ -1,7 +1,7 @@
 {
   "name": "redline-rush",
   "version": "1.0.0",
-  "description": "Juego de arrancones (drag racing) de 1/4 de milla en pixel art, para el navegador y pensado para el m\u00f3vil en horizontal (si lo tienes en vertical, se gira solo).",
+  "description": "Juego de arrancones (drag racing) de 1/4 de milla en pixel art, para el navegador y que se juega solo en horizontal.",
   "scripts": {
     "build": "node tools/build-firebase.cjs",
     "test": "node --test tests/*.test.cjs",

@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.35 · solo en horizontal, pantalla «Gira el móvil» y detección del dispositivo
+- **Se acabó el giro automático**: antes, con el móvil en vertical, el juego se giraba 90°. Ahora Redline Rush se juega **solo en horizontal**. En un móvil o tableta en vertical sale «GIRA EL MÓVIL» (`#girar` en `index.html`) y el juego **se pausa**: no avanza nada (ni carrera, ni libre, ni rivales), los motores se callan y el audio se suspende (`main.js`, inicio de `frame`). Al volver a horizontal sigue donde estaba. En el ordenador no se bloquea nada aunque la ventana sea estrecha.
+- **`js/device.js`** (nuevo, `window.DEVICE`): tipo (`iphone`, `ipad`, `android`, `android-tablet`, `tablet`, `ordenador`), nombre, pantalla táctil, densidad, muesca, si es app instalada y **modo ahorro** (`low`: iPhone de 4,7″ o menos, ≤3 GB de memoria o Android de ≤4 núcleos).
+  - iPhone: Safari no dice el modelo; se **deduce** por el tamaño de pantalla y la densidad (p. ej. 393×852 @3 = «iPhone 14 Pro / 15 / 15 Pro / 16»). Varios modelos comparten tamaño, por eso sale el grupo.
+  - Android: el modelo sale del navegador (`userAgentData` en Chrome).
+  - El aviso cambia según el sistema: iPhone/iPad → quitar el candado de rotación en el Centro de control; Android → activar «Girar automáticamente».
+  - Android: al primer toque pide pantalla completa y **bloquea la orientación en horizontal** (`screen.orientation.lock`). En iPhone Safari no lo deja ninguna web: allí manda la pantalla de aviso. La app instalada ya pedía horizontal en `manifest.webmanifest`.
+  - Si el diálogo de la cuenta está abierto, el aviso se mete dentro (si no, el diálogo lo taparía).
+- **Modo ahorro**: resolución máxima ×2 en vez de ×3 y 45 % menos partículas de humo.
+- AJUSTES muestra el dispositivo detectado, la calidad y «solo en horizontal».
+- Probado (Playwright, emulando iPhone 15 Pro, Pixel 7, iPhone SE y ordenador): en vertical sale el aviso y el reloj del juego no avanza; girar en plena carrera la pausa con el audio suspendido y al volver sigue; con el diálogo de cuenta abierto el aviso queda encima; ordenador con ventana vertical juega normal; nombres detectados bien. Regresiones lib17, gas, t21, soc, col, pase, maps, launch y dyno sin errores.
+- **No probado** en un iPhone ni un Android de verdad (el bloqueo de orientación de Android y el aviso de iOS solo se han visto emulados). En una carrera online en directo, girar a vertical pausa solo tu pantalla: el rival sigue.
+
 ## v0.34 · cajas de 7 y 8 marchas, radar de tráfico en libre, menos coches y caminos de tierra y barro hechos en Blender
 - **Caja de cambios** (PIEZAS › Caja de cambios, `PARTS.cambio`): 7 vel. secuencial (11.000 €) y 8 vel. doble embrague (24.000 €). Las marchas se reparten entre la 1ª y la última que tengas en REGLAJES, todas igual de juntas (`Cars.tuneOf`): al cambiar caen menos las vueltas. Cambian más rápido y **sin soltar gas** (`flatShift`: el turbo no se descarga). Con turbo ganan 0,1–0,2 s en el ¼ de milla; sin turbo, casi nada. REGLAJES y CENTRALITA (turbo por marcha) se ajustan a 7 u 8 filas.
 - **Radar de tráfico en libre** (`laneRadar`): debajo de la gasolina, un minimapa de los 4 carriles (60 m detrás a 220 m delante) con cada coche coloreado según el tiempo que falta para alcanzarlo. En el borde de la carretera, a la altura de cada carril: «▶ 44 m · 4,4 s» del coche de delante y «◀ 2,1 s» si te viene uno por detrás más rápido (amarillo < 6 s, naranja < 3 s, rojo < 1,5 s parpadeando). Sustituye al aviso de «⚠ 85 m ▶» que salía solo para tu carril.
