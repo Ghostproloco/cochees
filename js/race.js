@@ -16,7 +16,7 @@
   function start(o) {
     const own = Save.car(), spec = Cars.spec(G.save.cur, own.up), D = Phys.DISTS[o.dist] || Phys.DISTS.cuarto;
     R = {
-      o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: 2.4 + Math.random() * 1.1, greenWall: 0,
+      o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: o.greenAt || 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
       D, me: Phys.makeRacer(spec, o.myPerf || 1, D.d), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1, D.d), ai: Phys.makeAI(o.skill),
       ex: (o.pack || []).map((p, i) => ({ lane: 'r' + (i + 2), name: p.name, cfg: p.cfg, r: Phys.makeRacer(p.spec, (p.skill.perf || 1) * (p.perf || 1), D.d), ai: Phys.makeAI(p.skill) })),
@@ -138,7 +138,23 @@
 
   // ---------- Lógica ----------
   // fantasma: posición grabada cada 0,05 s desde el verde
+  // v0.25: rival EN DIRECTO (js/vivo.js): las posiciones llegan por la red cada 0,05 s; si faltan, se adelanta con su velocidad
+  function liveStep(rr) {
+    const gh = R.o.ghost, t = R.phase === 'race' ? R.clock - R.greenAt : 0, tr = gh.tr, n = tr.length, k = t / 0.05;
+    let d = 0;
+    if (n && k <= n - 1) { const i = Math.floor(k), f = k - i; d = i >= n - 1 ? tr[n - 1] : tr[i] + (tr[i + 1] - tr[i]) * f; }
+    else if (n >= 2) d = tr[n - 1] + Math.max(0, (tr[n - 1] - tr[n - 2]) / 0.05) * Math.min(0.6, (k - (n - 1)) * 0.05);
+    else if (n) d = tr[0];
+    if (!gh.fin) d = Math.min(d, R.D.d - 0.4);
+    d = Math.max(rr.d, d);
+    const v = Math.max(0, (d - rr.d) / DT); rr.v += (v - rr.v) * 0.2; rr.d = d;
+    if (!rr.launched && d > 0.02) { rr.launched = true; rr.throttle = true; }
+    rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0;
+    if (rr.launched) rr.t = Math.max(0, t - gh.rt);
+    if (gh.fin && !rr.finished && d >= R.D.d - 0.4) { R.ai.rt = gh.rt; rr.finished = true; rr.finishT = gh.et; rr.finishV = rr.v; rr.throttle = false; rr.d = Math.max(rr.d, R.D.d); }
+  }
   function ghostStep(rr) {
+    if (R.o.ghost.live) { liveStep(rr); return; }
     const gh = R.o.ghost, t = R.phase === 'race' ? R.clock - R.greenAt : 0, tr = gh.tr, i = Math.min(tr.length - 1, Math.floor(t / 0.05)), f = t / 0.05 - i;
     const d = i >= tr.length - 1 ? tr[tr.length - 1] + (t - (tr.length - 1) * 0.05) * 60 : tr[i] + (tr[i + 1] - tr[i]) * Math.max(0, f);
     const v = Math.max(0, (d - rr.d) / DT); rr.v += (v - rr.v) * 0.2; rr.d = d;
@@ -146,6 +162,11 @@
     rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0;
     if (rr.launched) rr.t = Math.max(0, t - gh.rt);
     if (!rr.finished && d >= R.D.d) { rr.finished = true; rr.finishT = gh.et; rr.finishV = rr.v; rr.throttle = false; }
+  }
+  function liveSend() { // v0.25: manda mis posiciones nuevas (de 2 en 2) y, al cruzar la meta, mi tiempo
+    const L = R.o.live; R.liveI = R.liveI || 0;
+    if (R.rec.length - R.liveI >= 2 || (R.me.finished && R.rec.length > R.liveI)) { L.send(R.liveI, R.rec.slice(R.liveI, R.liveI + 40)); R.liveI = Math.min(R.rec.length, R.liveI + 40); }
+    if (R.me.finished && !R.liveFin) { R.liveFin = 1; L.fin(Math.round(R.me.rt * 1000) / 1000, Math.round(R.me.finishT * 1000) / 1000); }
   }
   function finish() {
     const m = R.me, o = R.o, four = R.ex.length > 0;
@@ -219,6 +240,7 @@
         Phys.step(R.me, DT);
       }
       if (R.phase === 'race' && !R.me.finished) { const t = R.clock - R.greenAt; while (R.rec.length * 0.05 <= t && R.rec.length < 1200) R.rec.push(Math.round(R.me.d * 100) / 100); } // grabación (fantasma)
+      if (R.o.live) liveSend();
       tapeRec();
       if (R.phase === 'race' && R.me.finished && rivals().every(l => racer(l).finished || R.me.t > racer(l).t + 4)) {
         for (const l of rivals()) if (!racer(l).finished) racer(l).finishT = 99;
@@ -299,7 +321,7 @@
       Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { pitch: r.pitch });
       c.restore();
     }
-    const ghost = lane === 'rv' && R.o.ghost; if (ghost) { c.save(); c.globalAlpha = 0.62; }
+    const ghost = lane === 'rv' && R.o.ghost && !R.o.ghost.live; if (ghost) { c.save(); c.globalAlpha = 0.62; }
     Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
     const up = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {};
     const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, (r.throttle || (lane === 'me' && input.pre)) && r.rpm > 1600 && !r.finished, r.boost);

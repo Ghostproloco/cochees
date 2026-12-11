@@ -15,6 +15,23 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.25 · online en directo, música del menú y app instalable
+- **Online en directo** (`js/vivo.js`, botón ONLINE del inicio):
+  - Crear sala da un código de 4 letras, con botón COMPARTIR (WhatsApp, etc.). El amigo entra con UNIRME.
+  - Cara a cara con los dos coches, caras de piloto y marcador. El anfitrión da la salida y luego la REVANCHA.
+  - Cada uno simula su coche y manda su posición cada 0,05 s; el otro lo ve en directo en su carril (`liveStep` en `js/race.js`, adelanta con la velocidad si llega tarde).
+  - Gana el menor tiempo de reacción + ¼ de milla. Ganar da 1.000 € y XP de amigo. Si el otro se va o se corta, se avisa; hay reconexión de 18 s, como en el fútbol.
+  - Servidor: el mismo del fútbol (`wss://api.legendcourt.com`, sala `futbol` de Colyseus, que solo reenvía mensajes). El dominio `ghostproloco.github.io` ya estaba permitido. Los códigos van con «RR» delante para no cruzarse con salas del fútbol. **No se ha tocado el servidor.** Cliente: `js/colyseus.js` (colyseus.js 0.16.11, MIT, copiado del fútbol). `?srv=ws://...` usa otro servidor.
+  - Todo lo que llega del otro se limpia (`safeCar`): colores hex, textos cortos y piezas numéricas.
+  - Dentro del artefacto de Claude el directo no conecta (dominio no permitido): AMIGOS Y RETOS sigue allí.
+- **Música del menú**: «Nocturnal Gear» (la pasó la persona dueña), en `assets/music/menu.mp3` (128 kbps, volumen normalizado). Va por `<audio>` enganchado al contexto de audio para que el volumen funcione en iPhone. Suena en menús, se apaga en carrera y en libre, y arranca con el primer toque. AJUSTES › Sonido: TODO / SIN MÚSICA / NADA.
+- **App**: `manifest.webmanifest`, `sw.js` (red primero; sin red usa la copia guardada) e iconos provisionales en `icons/` (recorte de la portada). En Safari: Compartir › Añadir a pantalla de inicio; se abre a pantalla completa. AJUSTES lo explica.
+- Probado:
+  - Directo con dos navegadores y el servidor del fútbol en local: emparejar, coches, carrera, mismo resultado en los dos, marcador, revancha y aviso al irse.
+  - Música: suena y se quita.
+  - Regresiones: menús, carrera, foto y vida.
+- Sin probar: contra el servidor de producción real, dos móviles reales, la app instalada en un iPhone y la música en un iPhone.
+
 ## v0.24 · vida de piloto: segunda mano, trabajos y tu piloto
 - **Segunda mano** (`js/vida.js`, botón 🔑 en el CONCESIONARIO y tarjeta en EVENTOS): 6 coches usados al día, los mismos para todos ese día porque se sacan con una semilla de la fecha. Cada uno trae vendedor y frase, km, golpes y a veces mejoras y llantas. El 20 % son **trucados**: enseñan pocos km y cero golpes, y al comprarlos aparece un aviso con los km y daños reales. La pestaña VENDER pide confirmación y paga según precio, km, golpes y mejoras; siempre por debajo de lo que costaría de segunda mano, así que comprar y revender no da dinero. No deja vender el único coche y guarda en la nube tras cada venta.
 - **Trabajos** (tarjeta en EVENTOS, `opts.job` en `js/libre.js`):

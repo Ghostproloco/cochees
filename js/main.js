@@ -24,7 +24,7 @@
         if (!G.engineHold) Snd.engine('me', 0, false, 0, false); // el banco de potencia usa el motor fuera de la carrera
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
-      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode === 'race' || G.mode === 'libre' || G.mode === 'usados'; } // v0.22: no tapa los pedales
+      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode === 'race' || G.mode === 'libre' || G.mode === 'usados' || G.mode === 'vivo'; Snd.music && Snd.music(!['race', 'libre'].includes(G.mode)); } // v0.22: no tapa los pedales
       G.transition(); G.drawTap(); G.drawToast();
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
@@ -36,7 +36,7 @@
   };
   cv.addEventListener('pointerdown', e => {
     if (!account || account.blocked) return;
-    e.preventDefault(); Snd.init();
+    e.preventDefault(); Snd.init(); if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre'].includes(G.mode)); }
     const [x, y] = toLogical(e);
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       G.tap = { x, y, at: G.clock, hit: 1 };
