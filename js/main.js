@@ -41,7 +41,7 @@
     else if (G.mode === 'libre') G.Libre.press(x, y, e.pointerId);
   });
   let drag = null; // deslizador que se está arrastrando
-  cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } });
+  cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } else if (G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
   const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   document.addEventListener('contextmenu', e => e.preventDefault());
