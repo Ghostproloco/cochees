@@ -70,7 +70,7 @@
     const c = G.ctx; bg('taller3d');
     const ids = Object.keys(G.save.cars), id = cur(), o = own(), b = Cars.BODIES[id], sp = spec();
     car(o.look, 297, 266, 330, 0, true);
-    G.header('GARAJE', () => go('home'));
+    G.header('GARAJE', () => { const b = G.backTo || 'home'; G.backTo = null; go(b); });
     // nombre y cambio de coche
     card(10, 50, 250, 46, 0.7);
     Cars.logo(c, b.brand, 28, 73, 10);

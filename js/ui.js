@@ -59,7 +59,22 @@
     G.outlined(title, back ? 56 : 14, 31, 24, '#ffffff');
     G.moneyBadge(G.W - 10, 12);
   };
+  G.gemIcon = (x, y, r) => { // diamante: rombo tallado
+    const c = G.ctx; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y - r * 0.25); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y - r * 0.25); c.closePath();
+    const g = c.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, '#d6f7ff'); g.addColorStop(0.5, '#3fd0ff'); g.addColorStop(1, '#2a6bff');
+    c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = '#0b2a4a'; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x - r * 0.45, y - r * 0.25); c.lineTo(x, y - r * 0.05); c.closePath(); c.fill();
+  };
+  G.gemBadge = (xr, y) => {
+    const c = G.ctx, s = String(G.save.gems | 0);
+    c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
+    G.rr(xr - w, y - 4, w, 26, 13); c.fillStyle = '#0f1922'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#2a5a7a'; c.stroke();
+    G.gemIcon(xr - w + 13, y + 9, 7);
+    G.text(s, xr - 10, y + 14.5, 15, '#bff1ff', 'right', 800);
+    return w;
+  };
   G.moneyBadge = (xr, y) => {
+    xr -= G.gemBadge(xr, y) + 6;
     const c = G.ctx, s = G.money(G.save.money);
     c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
     G.rr(xr - w, y - 4, w, 26, 13); c.fillStyle = '#0f1922'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3a4a5c'; c.stroke();
@@ -71,6 +86,14 @@
     const c = G.ctx; G.text(label, x, y, 12, MUTED, 'left', 700); G.text(val, x + w, y, 12, INK, 'right', 800);
     c.fillStyle = '#1c2632'; G.rr(x, y + 5, w, 6, 3); c.fill();
     c.fillStyle = col; G.rr(x, y + 5, Math.max(6, w * Math.min(1, k)), 6, 3); c.fill();
+  };
+  // Aviso corto abajo (p. ej. "Te faltan diamantes"); main.js lo pinta encima de todo
+  G.toast = (t, col) => { G.toastMsg = { t, col, at: G.clock }; };
+  G.drawToast = () => {
+    const m = G.toastMsg; if (!m) return; const age = G.clock - m.at; if (age > 2.2) { G.toastMsg = null; return; }
+    const c = G.ctx; c.globalAlpha = Math.min(1, (2.2 - age) * 3); c.font = `800 14px ${FONT}`; const w = c.measureText(m.t).width + 36;
+    G.rr(G.W / 2 - w / 2, G.H - 52, w, 30, 15); c.fillStyle = 'rgba(8,14,22,.94)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = m.col || G.COL.ORANGE; c.stroke();
+    G.text(m.t, G.W / 2, G.H - 32, 14, '#ffffff', 'center', 800); c.globalAlpha = 1;
   };
   G.speed = v => G.save.units === 'mph' ? Math.round(v * 2.23694) : Math.round(v * 3.6);
   G.unit = () => G.save.units === 'mph' ? 'mph' : 'km/h';

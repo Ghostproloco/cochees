@@ -115,6 +115,7 @@
 
     let F = drive - 0.5 * AIR * c.cdA * s.v * s.v - (s.v > 0.1 ? c.crr * c.mass * G : 0);
     if (s.finished) F -= c.mass * 4; // frena tras la meta
+    if (s.brake && s.v > 0.2) F -= c.mass * 9; // freno (conducción libre)
     else if (s.launched && !thr && s.shifting <= 0) F -= s.rpm * 0.12 * ratio(s, s.gear); // freno motor
     const a = F / c.mass;
     s.v = Math.max(0, s.v + a * dt);

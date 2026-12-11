@@ -114,7 +114,7 @@
       // eco de calle para los petardazos: reverberación generada (rebotes en las fachadas + cola)
       this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.4);
       this.verbIn = c.createGain(); this.verbIn.gain.value = 0.5; this.verbIn.connect(this.verb); this.verb.connect(this.master);
-      this.loadSfx();
+      this.loadSfx(); this.loadFx();
       if (this.pending) for (const k in this.pending) this.voice(k, ...this.pending[k]);
     },
     setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.05); },
@@ -220,7 +220,7 @@
       n2.connect(bp); bp.connect(gr); gr.connect(out); n2.start(t, r() * 0.4); n2.stop(t + drr + 0.02);
       setTimeout(() => { out.disconnect(); send.disconnect(); }, 2500);
     },
-    nos() { if (this.sfx && this.sfx.nos) this.play(this.sfx.nos, 0.6, 1, 0, 0.1); else this.burst(5200, 0.5, 0.18, 1.2); },
+    nos() { this.fx('nitro', 0.7); if (this.sfx && this.sfx.nos) this.play(this.sfx.nos, 0.45, 1, 0, 0.1); else this.burst(5200, 0.5, 0.18, 1.2); },
     splash(k) { this.burst(900, 0.6, 0.25 * k + 0.05, 0.4); setTimeout(() => this.burst(2400, 0.7, 0.12 * k, 0.3), 40); }, // charco
     rain(k) { // lluvia de fondo (ruido filtrado en bucle)
       if (!this.ctx) return;
@@ -230,6 +230,8 @@
         this.rg.gain.value = 0; src.connect(f); f.connect(this.rg); this.rg.connect(this.master); src.start();
       }
       this.rg.gain.setTargetAtTime(0.05 * k, this.ctx.currentTime, 0.3);
+      if (this.fxb.lluvia && !this.rl) { const c = this.ctx, src = c.createBufferSource(); this.rl = c.createGain(); this.rl.gain.value = 0; src.buffer = this.fxb.lluvia; src.loop = true; src.connect(this.rl); this.rl.connect(this.master); src.start(); }
+      if (this.rl) this.rl.gain.setTargetAtTime(0.35 * k, this.ctx.currentTime, 0.4);
     },
     beep(freq, dur) {
       if (!this.ctx) return;
@@ -240,6 +242,15 @@
     },
     click() { this.beep(1400, 0.03); },
     cash() { this.beep(1320, 0.08); setTimeout(() => this.beep(1760, 0.12), 90); },
+    // Efectos sueltos grabados (v0.14, ElevenLabs): assets/snd/fx_<nombre>.mp3. Si no cargan, no suena nada (o el sintetizado de quien llama).
+    FX: ['choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia'], fxb: {},
+    loadFx() {
+      if (!this.ctx || this.fxLoaded || typeof fetch === 'undefined') return; this.fxLoaded = true;
+      for (const k of this.FX) fetch('assets/snd/fx_' + k + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
+        .then(b => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko))).then(buf => { this.fxb[k] = buf; }).catch(() => {});
+    },
+    fx(k, vol, rate, pan) { const b = this.fxb[k]; if (!this.ctx || !b) return false; this.play(b, vol === undefined ? 0.8 : vol, rate || 1, pan || 0, 0.15); return true; },
+    gem() { if (!this.fx('monedas', 0.6)) this.cash(); },
   };
   root.Snd = Snd;
 })(typeof window !== 'undefined' ? window : globalThis);

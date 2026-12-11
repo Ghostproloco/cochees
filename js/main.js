@@ -13,12 +13,14 @@
     G.clock += dt; G.ui = [];
     try {
       if (G.mode === 'race') { G.Race.update(dt); G.Race.draw(); }
+      else if (G.mode === 'libre') { G.Libre.update(dt); G.Libre.draw(); }
       else {
         G.engineHold = false;
         (G.screens[G.mode] || G.screens.home)();
         if (!G.engineHold) Snd.engine('me', 0, false, 0, false); // el banco de potencia usa el motor fuera de la carrera
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
+      G.drawToast();
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }
@@ -32,14 +34,15 @@
     const [x, y] = toLogical(e);
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { if (b.drag) { drag = b.drag; drag(x); } else b.go(); return; } }
     if (G.mode === 'race') G.Race.press(x, y, e.pointerId);
+    else if (G.mode === 'libre') G.Libre.press(x, y, e.pointerId);
   });
   let drag = null; // deslizador que se está arrastrando
   cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } });
-  const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); };
+  const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   document.addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { if (e.repeat) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } });
-  addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); });
+  addEventListener('keydown', e => { if (e.repeat) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } });
+  addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); else if (G.mode === 'libre') G.Libre.key(e.key, false); });
   function resize() {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     rot = innerHeight > innerWidth * 1.1;

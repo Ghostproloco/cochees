@@ -185,8 +185,12 @@
   // ---------- Opciones del taller ----------
   const PAINTS = ['#e63946', '#ff7a2f', '#ffc53d', '#9be15d', '#1fbf75', '#1fb5c9', '#3d8bff', '#2a3fbf',
     '#8f4dff', '#ff5fa8', '#f4f4f4', '#b8bfc8', '#5b636e', '#1b1e23', '#7a1f2b', '#3b5d3a',
-    '#c6ff3d', '#00e0b8', '#6a3d9a', '#d4a93a', '#b86b3a', '#e9d8b4', '#4a6fa5'];
-  const FINISHES = { brillo: 'Brillo', mate: 'Mate', metal: 'Metal', perla: 'Perla' };
+    '#c6ff3d', '#00e0b8', '#6a3d9a', '#d4a93a', '#b86b3a', '#e9d8b4', '#4a6fa5',
+    // v0.14: más colores
+    '#ff2d55', '#ff9f1c', '#f7e04b', '#5ce1e6', '#0b3d91', '#14532d', '#84cc16', '#c026d3',
+    '#f9a8d4', '#a3a3a3', '#2e2e38', '#7c2d12', '#365314', '#0f766e', '#7dd3fc', '#fde68a', '#9f1239'];
+  const FINISHES = { brillo: 'Brillo', mate: 'Mate', satinado: 'Satinado', metal: 'Metal', perla: 'Perla', cromo: 'Cromo', camaleon: 'Camaleón' };
+  const FINISH_GEMS = { cromo: 15, camaleon: 20 }; // acabados que se desbloquean con diamantes
   const WHEELS = { r5: '5 radios', malla: 'Malla', disco: 'Disco', dish: 'Deep dish', turbina: 'Turbina', acero: 'Acero',
     estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas', y6: 'Y doble', forjada: 'Forjada', panal: 'Panal', aero: 'Aero' };
   // Accesorios en 3D (v0.13): renders de Blender en assets/acc, anclajes en js/accmeta.js
@@ -306,7 +310,7 @@
     const b = BODIES[id];
     const s = Object.assign({}, root.Phys ? root.Phys.CAR : {}, BASE, b.stats);
     s.name = fullName(id);
-    const E = ENGINES[up.engine];
+    const E = b.stats.ev ? null : ENGINES[up.engine];
     if (E && E.tq) {
       s.peakTorque = E.tq; s.maxBoost = E.boost; s.mass += E.kg;
       s.boostStart = E.boostStart || 2500; s.spool = E.spool || 0.45;
@@ -364,7 +368,7 @@
     const b = BODIES[id], p = b.price, k = p < 10000 ? 2.1 : p < 40000 ? 1.85 : p < 100000 ? 1.6 : p < 300000 ? 1.35 : 1.2;
     return Math.round(stockPower(id) * k / 10) * 10;
   }
-  const sndOf = (id, up) => { const E = ENGINES[(up || {}).engine]; return E && E.snd ? E.snd : BODIES[id].snd; };
+  const sndOf = (id, up) => { const E = BODIES[id].stats.ev ? null : ENGINES[(up || {}).engine]; return E && E.snd ? E.snd : BODIES[id].snd; };
   // Curva del banco de potencia: [rpm, Nm, CV] con el turbo a tope
   function dynoCurve(id, up, step) {
     const s = spec(id, up), P = root.Phys, out = [];
@@ -640,6 +644,14 @@
       const pg = cg.createLinearGradient(0, 0, w, h);
       pg.addColorStop(0, rgb(hueShift(base, -30))); pg.addColorStop(0.5, rgb(base)); pg.addColorStop(1, rgb(hueShift(base, 35)));
       cg.fillStyle = pg;
+    } else if (cfg.finish === 'camaleon') { // cambia de color a lo largo del coche
+      const pg = cg.createLinearGradient(0, h, w, 0);
+      pg.addColorStop(0, rgb(hueShift(base, -90))); pg.addColorStop(0.35, rgb(base)); pg.addColorStop(0.7, rgb(hueShift(base, 80))); pg.addColorStop(1, rgb(hueShift(base, 150)));
+      cg.fillStyle = pg;
+    } else if (cfg.finish === 'cromo') { // espejo: cielo claro arriba, horizonte oscuro y suelo
+      const pg = cg.createLinearGradient(0, 0, 0, h);
+      pg.addColorStop(0, rgb(lite(base, 0.75))); pg.addColorStop(0.38, rgb(lite(base, 0.3))); pg.addColorStop(0.5, rgb(dark(base, 0.6))); pg.addColorStop(0.6, rgb(lite(base, 0.2))); pg.addColorStop(1, rgb(dark(base, 0.35)));
+      cg.fillStyle = pg;
     } else cg.fillStyle = cfg.paint;
     cg.fillRect(0, 0, w, h);
     const so = { belt: (h - 2.25 * r) * s, bot: (h - 0.8 * r) * s, front: w * s, sc: cfg.stickerColor, base };
@@ -648,10 +660,11 @@
     // chapa: gris de la imagen + color en modo superposición
     const pc = mk(), pg2 = pc.getContext('2d');
     pg2.drawImage(I.paint, 0, 0);
-    if (cfg.finish === 'mate') { pg2.globalCompositeOperation = 'source-atop'; pg2.fillStyle = 'rgba(128,128,128,.5)'; pg2.fillRect(0, 0, w, h); }
+    if (cfg.finish === 'mate' || cfg.finish === 'satinado') { pg2.globalCompositeOperation = 'source-atop'; pg2.fillStyle = cfg.finish === 'mate' ? 'rgba(128,128,128,.5)' : 'rgba(128,128,128,.25)'; pg2.fillRect(0, 0, w, h); }
+    if (cfg.finish === 'cromo') { pg2.globalCompositeOperation = 'source-atop'; pg2.fillStyle = 'rgba(128,128,128,.35)'; pg2.fillRect(0, 0, w, h); } // el reflejo manda sobre las sombras
     pg2.globalCompositeOperation = 'overlay'; pg2.drawImage(col, 0, 0);
     pg2.globalCompositeOperation = 'destination-in'; pg2.drawImage(I.paint, 0, 0);
-    if (cfg.finish === 'metal' || cfg.finish === 'perla') {
+    if (cfg.finish === 'metal' || cfg.finish === 'perla' || cfg.finish === 'cromo') {
       pg2.globalCompositeOperation = 'source-atop';
       const R = rnd(7 + w);
       for (let i = 0; i < w * h / 30; i++) { pg2.fillStyle = `rgba(255,255,255,${0.08 + R() * 0.18})`; pg2.fillRect(R() * w | 0, R() * h | 0, 1, 1); }
@@ -875,8 +888,8 @@
     });
     const ex = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip) ? ox - 6 * sc - 2 * P : ox + 2 * P, ey = y - Rpx * 0.9 * P - lift;
     const SC = root.Scenes;
-    if (opt.nos && SC && SC.fx(ctx, 'nitro', (performance.now() / 45 | 0) % 4, ex + 3 * P, ey, 0.4 * P)) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; // resplandor azul sobre el asfalto
+    if (opt.nos && SC && SC.fx(ctx, 'nitro', (performance.now() / 45 | 0) % 4, ex + 3 * P, ey, (0.58 + Math.random() * 0.06) * P)) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; SC.fx(ctx, 'nitro', (performance.now() / 45 + 2 | 0) % 4, ex + 3 * P, ey, 0.6 * P, 0.45); // resplandor azul sobre el asfalto
       const g = ctx.createRadialGradient(ex - 18 * P, ey, 1, ex - 18 * P, ey, 34 * P); g.addColorStop(0, 'rgba(80,140,255,.35)'); g.addColorStop(1, 'rgba(80,140,255,0)');
       ctx.fillStyle = g; ctx.fillRect(ex - 54 * P, ey - 34 * P, 72 * P, 68 * P); ctx.restore();
     } else if (opt.nos) { // llama azul del nitro (dibujada, si la imagen no ha cargado)
@@ -892,7 +905,8 @@
         gl.addColorStop(0, `rgba(255,150,50,${0.55 * (1 - fF * 2)})`); gl.addColorStop(1, 'rgba(255,60,0,0)');
         ctx.fillStyle = gl; ctx.fillRect(ex - L * 1.7, ey - L * 1.3, L * 2.7, L * 2.6); ctx.restore();
       }
-      SC.fx(ctx, 'llama', fF * 6, ex + 2 * P, ey, (0.32 + 0.16 * fK) * P);
+      SC.fx(ctx, 'llama', fF * 6, ex + 2 * P, ey, (0.5 + 0.22 * fK) * P);
+      if (fF < 0.45) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; SC.fx(ctx, 'llama', fF * 6, ex + 2 * P, ey, (0.5 + 0.22 * fK) * P, 0.5); ctx.restore(); }
     } else if (opt.fire) { // llamarada del petardazo: resplandor, llama en capas y chispas
       const fk = opt.fireK || 1, r = Math.random, L = (16 + r() * 12) * P * fk, wv = (3 + r() * 1.5) * P * Math.sqrt(fk);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -917,6 +931,6 @@
   }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
-  root.Cars = { KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
+  root.Cars = { FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
     UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,5 +1,29 @@
 # Notas del proyecto
 
+## v0.14 · modo historia, conducción libre, Mi garaje, diamantes, 24 coches nuevos, kits, neones, fuego y nitro en Blender
+Qué se hizo:
+- **Fuera alerones** (no encajaban con los coches): se quitaron del garaje, del dibujo y de los archivos; las partidas guardadas se limpian solas.
+- **24 coches nuevos** de las hojas que mandó la persona dueña, con marcas inventadas (Vela, Voltra, Kestrel, Ashford, Tizzo, Pinta…). Su ¼ de milla se ajustó con `tools/ajustar.js` para que los que corren mucho en la vida real corran mucho aquí (el hiper eléctrico Voltra Tormenta es el más rápido).
+- **Ruedas traseras**: cada rueda tiene su propio radio y se apoya en el suelo (antes algunas quedaban pequeñas o flotando). La furgoneta Recado se corrigió a mano.
+- **Tope de potencia por coche** (`Cars.capOf`): las mejoras no pasan de un máximo que depende del precio del coche; en el garaje se ve la barra «Tope X CV».
+- **Faros reales**: el haz sale de donde el coche tiene el faro (`js/lampmeta.js`, `tools/faros.py`), con charco de luz en el suelo; el piloto trasero se enciende al frenar.
+- **Kits de carrocería** (calle, carreras, ensanches con remaches, rally, drift), color del kit, **faldones**, labio y difusor. **Neones** nuevos con 9 colores y 5 efectos (fijo, respira, pulso, estrobo, ola). 17 colores de pintura más (40) y acabados satinado, cromo y camaleón.
+- **Diamantes** (moneda nueva): premio diario (5-12 según la racha), retos de conducción libre, carreras y finales de la historia. Desbloquean cromo, camaleón, neón arcoíris, efectos de neón, kit drift y decoración del garaje.
+- **Modo historia** «Puerto Rojo» (`js/historia_datos.js`, `js/historia.js`): mapa de la ciudad hecho en Blender (`tools/blender/mapa_historia.py`), 79 escenas, 187 líneas de diálogo, 9 personajes, decisiones que cambian relaciones, honor y fama, carreras (1 contra 1, 1 contra 4, amañada, de práctica), retos de conducción libre, requisito de 600 CV y **5 finales** (uno secreto). Capítulo nuevo «Interludio · Favores» con Lupe, la Inspectora Vidal, Sombra y la Copa del Desguace.
+- **Conducción libre** (`js/libre.js`): 4 carriles, cambias de carril cuando quieras, tráfico, coches aparcados, choques, adelantamientos «por los pelos» con combos y dinero, retos con diamantes, cámara que se aleja con la velocidad. Se elige el mapa en LIBRE.
+- **Mi garaje** (`js/nave.js`): tus coches aparcados (toca uno para llevarlo), decoración comprable (pared, suelo, luces, cartel de neón, pósters, extras), trofeos de los finales. **COMPARTIR** crea un enlace `#garaje=…` que abre tu garaje (de solo mirar) en el móvil de otro; **VER OTRO** pega un enlace o código.
+- **Tutorial**: carrera guiada a cámara lenta (semáforo → acelerar → zona azul → nitro). Botón TUTORIAL en el inicio (parpadea hasta que lo haces) y primera carrera de la historia.
+- **Menú de inicio nuevo**: HISTORIA arriba y LIGA, RÁPIDA, LIBRE, MI GARAJE, TALLER, COCHES, TUTORIAL y AJUSTES.
+- **Fuego y nitro en Blender** (`tools/blender/fuego.py` + `fx_unir.py`): volumen con ruido y temperatura de cuerpo negro; el petardazo va de chispazo a bola de fuego y a humo, el nitro es un dardo azul con diamantes de choque. Se dibujan más grandes y con brillo.
+- **Sonidos nuevos** (ElevenLabs, clave solo en el proxy del entorno): motor W16 y motor eléctrico; choque, roce al adelantar, claxon, frenazo, público al ganar, persiana del garaje, nitro, monedas, turbo y lluvia en bucle (`tools/sonidos_extra.py`, `assets/snd/fx_*.mp3`).
+- Los eléctricos no petardean, no echan llamas y no se les puede cambiar el motor.
+
+Probado (Playwright en escritorio, servidor local):
+- Inicio, LIBRE (menú y conducción), MI GARAJE (decorar, código de compartir y leerlo), TUTORIAL, ESTÉTICA con coche eléctrico, carrera con fuego y nitro: sin errores en la consola.
+- Historia: script que comprueba que todas las escenas existen y se alcanzan y que los 5 finales son posibles; 8 partidas automáticas con decisiones al azar (llegaron a leyenda, neón y secreto) sin errores; una carrera real de la historia ganada con «CONTINUAR LA HISTORIA».
+No probado: iPhone real; cómo suenan los sonidos nuevos (solo que se generan y se cargan); el enlace de compartir en otro móvil; el final «esposas» y «corona» jugados en el navegador (solo comprobado que se pueden alcanzar).
+Pendiente: más mapas en Blender; más retratos (Vidal, Kato, Lupe y Sombra se dibujan como silueta); el garaje de otra persona no se ve en línea (va por enlace, sin servidor).
+
 ## v0.13 · todo en 3D con Blender: mapas nuevos, llantas, alerones, escapes, menú; ½ y 1 milla, 1 contra 4, petardazos más fuertes
 Qué se hizo:
 - **Mapas**: se quitaron los antiguos (puerto, desierto, neón, nieve y costa dibujados por código; centro, barrio y polígono de ChatGPT). Ahora hay 4 nuevos hechos en Blender (`tools/blender/mapas.py`) más la pista: **ciudad** (de noche, lloviendo, charcos y relámpagos), **puerto** (atardecer, grúas, barcos y contenedores; suelo mojado con charcos), **desierto** (mesetas, cactus, valla, cartel sin texto) y **montaña** (cumbres nevadas, pinos, bionda). Cada uno tiene cielo (nubes y sol hechos con nodos), capa lejana y capa media; se repiten sin cortes (cada objeto se construye también desplazado ±el ancho de la imagen). Los rivales de la carrera y las partidas guardadas con mapas antiguos pasan a los nuevos.

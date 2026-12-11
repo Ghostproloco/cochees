@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const G = root.G, W = 640, H = 360, S = G.screens, K = () => Cars.K;
-  const SND_NAME = { i4: '4 cilindros turbo', i4hi: '4 cilindros de alto régimen', i5: '5 cilindros turbo', i6: '6 en línea', v6: 'V6', v8: 'V8', v8sc: 'V8 con compresor', flat4: 'Bóxer de 4', flat6: 'Bóxer de 6', rotary: 'Rotativo', v10: 'V10', v12: 'V12' };
+  const SND_NAME = { i4: '4 cilindros turbo', i4hi: '4 cilindros de alto régimen', i5: '5 cilindros turbo', i6: '6 en línea', v6: 'V6', v8: 'V8', v8sc: 'V8 con compresor', flat4: 'Bóxer de 4', flat6: 'Bóxer de 6', rotary: 'Rotativo', v10: 'V10', v12: 'V12', w16: 'W16 de cuatro turbos', ev: 'Eléctrico' };
   const ui = { tab: 'pintura', dealer: 0, tier: null, map: 'aleatorio', confirm: 0, modo: '1v1', dist: 'cuarto' };
   const go = m => { G.mode = m; Snd.click(); };
   const byPrice = () => Object.keys(Cars.BODIES).sort((a, b) => Cars.BODIES[a].price - Cars.BODIES[b].price);
@@ -46,10 +46,10 @@
     const vg = c.createLinearGradient(0, 0, 360, 0); vg.addColorStop(0, 'rgba(5,9,14,.65)'); vg.addColorStop(1, 'rgba(5,9,14,0)'); c.fillStyle = vg; c.fillRect(0, 0, 360, 190);
     G.outlined('REDLINE', 22, 66, 56, '#ffffff', 'left', 7);
     G.outlined('RUSH', 22, 116, 56, G.COL.ORANGE, 'left', 7);
-    G.text('Arrancones · ¼, ½ y 1 milla · 1 contra 4', 24, 138, 13, '#d5e0ea', 'left', 700);
+    G.text('Modo historia · Arrancones · Conducción libre', 24, 138, 13, '#d5e0ea', 'left', 700);
     const a = 0.55 + 0.45 * Math.sin(G.clock * 4);
     c.globalAlpha = a; G.outlined('TOCA PARA EMPEZAR', W / 2, 346, 18, '#ffffff', 'center', 4); c.globalAlpha = 1;
-    G.hit(0, 0, W, H, () => go('home'));
+    G.hit(0, 0, W, H, () => go(G.Nave && G.Nave.fromHash() ? 'nave' : 'home'));
   };
 
   // ---------- Inicio (v0.13: azotea en 3D hecha con Blender) ----------
@@ -81,7 +81,7 @@
     const vg = c.createLinearGradient(0, 0, 0, 120); vg.addColorStop(0, 'rgba(3,6,10,.75)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 120);
     G.outlined('REDLINE', 16, 46, 40, '#ffffff', 'left', 6);
     G.outlined('RUSH', 158, 46, 40, G.COL.ORANGE, 'left', 6);
-    G.text('Arrancones · ¼, ½ y 1 milla · 1 contra 4', 18, 66, 11, '#d5e0ea', 'left', 700);
+    G.text('Historia · Arrancones · Conducción libre · Tuning', 18, 66, 11, '#d5e0ea', 'left', 700);
     G.moneyBadge(W - 10, 10);
     // ficha del coche
     const sp = Cars.spec(G.save.cur, own.up);
@@ -91,20 +91,27 @@
     G.text(motorName(G.save.cur, own.up) + (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : ''), 48, 329, 10.5, G.COL.MUTED, 'left', 700);
     G.outlined(String(Cars.power(G.save.cur, own.up)), 330, 322, 24, G.COL.ORANGE, 'right'); G.text('CV', 334, 322, 11, G.COL.INK, 'left', 800);
     G.text('¼ milla ' + G.fmt(Cars.estimate(G.save.cur, own.up), 2) + ' s', 382, 340, 10, G.COL.MUTED, 'right', 700);
-    // menú a la derecha
-    const done = G.save.career >= CAREER.length, X = 418, BW = 208;
-    tile(X, 58, BW, 72, 'CARRERA', done ? '¡Todos los rivales ganados!' : 'Rival ' + (G.save.career + 1) + ' de ' + CAREER.length, () => { ui.tier = null; go('career'); }, true);
-    c.fillStyle = 'rgba(0,0,0,.3)'; G.rr(X + 16, 116, BW - 48, 5, 2.5); c.fill();
-    c.fillStyle = '#ffffff'; G.rr(X + 16, 116, (BW - 48) * Math.min(1, G.save.career / CAREER.length), 5, 2.5); c.fill();
-    tile(X, 138, BW, 48, 'CARRERA RÁPIDA', '1 contra 1 o 1 contra 4 · hasta 1 milla', () => go('quick'));
-    tile(X, 192, BW, 48, 'GARAJE', 'Piezas, centralita, banco y estética', () => go('garage'));
-    tile(X, 246, BW, 48, 'CONCESIONARIO', Object.keys(Cars.BODIES).length + ' coches · tienes ' + Object.keys(G.save.cars).length, () => go('dealer'));
-    tile(X, 300, BW, 48, 'AJUSTES', 'Sonido, unidades y progreso', () => go('settings'));
+    // menú a la derecha (v0.14): historia arriba y el resto en dos columnas
+    if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + ' días)', '#bff1ff'); }
+    const X = 418, BW = 208, sw = 101, s = G.save.story;
+    tile(X, 50, BW, 64, 'HISTORIA', s && s.fin ? 'Final: ' + (HISTORIA.FINALES[s.fin] || {}).t : s ? (HISTORIA.CAPS[(HISTORIA.E[s.esc] || {}).cap || 0] || '').split(' · ')[0] + ' · sigue donde lo dejaste' : 'Puerto Rojo te espera · 5 finales', () => go('story'), true);
+    const mini = [
+      ['LIGA', G.save.career >= CAREER.length ? 'Completa' : (G.save.career + 1) + '/' + CAREER.length, () => { ui.tier = null; go('career'); }],
+      ['RÁPIDA', '1v1 o 1v4', () => go('quick')],
+      ['LIBRE', 'Tráfico y retos', () => go('libreMenu')],
+      ['MI GARAJE', 'Decora y comparte', () => { go('nave'); Snd.fx('persiana', 0.6); }],
+      ['TALLER', 'Tuning y piezas', () => { G.backTo = 'home'; go('garage'); }],
+      ['COCHES', Object.keys(G.save.cars).length + '/' + Object.keys(Cars.BODIES).length, () => go('dealer')],
+      ['TUTORIAL', G.save.tut.race ? 'Repasar' : '¡Empieza aquí!', tutorialRace],
+      ['AJUSTES', 'Sonido y datos', () => go('settings')],
+    ];
+    mini.forEach(([t, sub, fn], i) => tile(X + (i % 2) * (sw + 6), 120 + Math.floor(i / 2) * 46, sw, 40, t, sub, fn));
+    if (!G.save.tut.race) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); G.rr(X, 120 + 3 * 46, sw, 40, 10); c.lineWidth = 2; c.strokeStyle = `rgba(109,255,168,${0.4 + 0.6 * p})`; c.stroke(); }
   };
 
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
-  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', aero: 'AERO', piezas: 'EXTRAS', motor: 'MOTOR', mejoras: 'MEJORAS' };
+  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', mejoras: 'MEJORAS' };
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
   function seg(x, y, w, h, opts, key, cols, size) {
@@ -115,9 +122,9 @@
     });
     return Math.ceil(ks.length / n) * (h + 5);
   }
-  function swatches(y, cols, key, sz) {
-    sz = sz || 28;
-    const c = G.ctx, look = Save.car().look, per = 8, gap = (RW - per * sz) / (per - 1);
+  function swatches(y, cols, key, sz, per) {
+    sz = sz || 28; per = per || 8;
+    const c = G.ctx, look = Save.car().look, gap = (RW - per * sz) / (per - 1);
     cols.forEach((col, i) => {
       const x = RX + (i % per) * (sz + gap), yy = y + Math.floor(i / per) * (sz + 5), on = look[key] === col;
       G.rr(x, yy, sz, sz, 7); c.fillStyle = col; c.fill(); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,.18)'; c.stroke();
@@ -126,6 +133,20 @@
     return Math.ceil(cols.length / per) * (sz + 5);
   }
   const label = (t, y) => G.text(t, RX, y, 11, G.COL.MUTED, 'left', 700);
+  // Botones de elegir con algunos bloqueados por diamantes: gems = { clave: precio }
+  function segGems(x, y, w, h, opts, key, cols, size, gems) {
+    const look = Save.car().look, ks = Object.keys(opts), n = cols, bw = (w - (n - 1) * 5) / n;
+    ks.forEach((k, i) => {
+      const bx = x + (i % n) * (bw + 5), by = y + Math.floor(i / n) * (h + 5), price = gems[k], lock = price && !Save.unlocked(key + ':' + k);
+      G.button(bx, by, bw, h, opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
+      if (lock) { G.gemIcon(bx + bw - 22, by + h / 2, 5); G.text(String(price), bx + bw - 6, by + h / 2 + 4, 10, '#bff1ff', 'right', 800); }
+      G.hit(bx, by, bw, h, () => {
+        if (lock) { if (Save.unlockGems(key + ':' + k, price)) { Snd.cash(); choose(key, k); } else { G.toast('Te faltan diamantes'); Snd.click(); } }
+        else choose(key, k);
+      });
+    });
+    return Math.ceil(ks.length / n) * (h + 5);
+  }
   S.custom = () => { // estética y mejoras rápidas (antes era el garaje)
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     showroom(0, 43, 330, 300, null, 'taller');
@@ -145,8 +166,11 @@
       G.button(4, 120, 26, 50, '‹', 'ghost', () => sw(-1), 22); G.button(300, 120, 26, 50, '›', 'ghost', () => sw(1), 22);
     }
     const sp = Cars.spec(id, own.up);
-    G.text(`${Cars.power(id, own.up)} CV · ${Math.round(sp.mass)} kg · ¼ milla ${G.fmt(Cars.estimate(id, own.up), 2)} s`, 165, 268, 12, '#ffffff', 'center', 800);
-    G.text(motorName(id, own.up) + (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : ' · atmosférico') + ' · escape ' + (Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie).name.toLowerCase(), 165, 286, 11, G.COL.INK, 'center', 700);
+    { const pw = Cars.power(id, own.up), cap = Cars.capOf(id), top = pw >= cap * 0.98;
+      G.text(`${pw} CV · ${Math.round(sp.mass)} kg · ¼ milla ${G.fmt(Cars.estimate(id, own.up), 2)} s`, 165, 262, 12, '#ffffff', 'center', 800);
+      c.fillStyle = '#1c2632'; G.rr(60, 268, 210, 5, 2.5); c.fill(); c.fillStyle = top ? G.COL.RED : G.COL.ORANGE; G.rr(60, 268, Math.max(5, 210 * Math.min(1, pw / cap)), 5, 2.5); c.fill();
+      G.text(top ? 'AL TOPE' : 'Tope ' + cap + ' CV', 274, 273, 8.5, top ? G.COL.RED : G.COL.MUTED, 'left', 800); }
+    G.text(motorName(id, own.up) + (b.stats.ev ? ' · 4 motores · sin escape' : (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : ' · atmosférico') + ' · escape ' + (Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie).name.toLowerCase()), 165, 286, 11, G.COL.INK, 'center', 700);
     G.button(10, 310, 310, 42, 'CARRERA RÁPIDA', 'primary', () => go('quick'), 17);
     // pestañas
     const ks = Object.keys(TABS), tw = RW / ks.length;
@@ -160,9 +184,9 @@
     let y = 96;
     const T = ui.tab;
     if (T === 'pintura') {
-      label('Color (el primero es el de fábrica)', y); y += 6;
-      y += swatches(y, [b.color].concat(Cars.PAINTS), 'paint') + 12;
-      label('Acabado', y); y += 6; y += seg(RX, y, RW, 32, Cars.FINISHES, 'finish', 4, 13);
+      label('Color (el primero es el de fábrica) · ' + (Cars.PAINTS.length + 1) + ' colores', y); y += 5;
+      y += swatches(y, [b.color].concat(Cars.PAINTS), 'paint', 22, 10) + 8;
+      label('Acabado (cromo y camaleón se desbloquean con diamantes)', y); y += 5; y += segGems(RX, y, RW, 26, Cars.FINISHES, 'finish', 4, 11.5, Cars.FINISH_GEMS);
     } else if (T === 'llantas') {
       label('Diseño (en 3D)', y); y += 5; y += seg(RX, y, RW, 22, Cars.WHEELS, 'wheel', 5, 10) + 6;
       label('Color de la llanta', y); y += 5; y += swatches(y, Cars.RIM_COLORS, 'rim', 26) + 8;
@@ -176,27 +200,43 @@
       label('Número (para el vinilo "Número")', y); y += 5;
       const nums = {}; for (let i = 0; i < 10; i++) nums[i] = String(i);
       seg(RX, y, RW, 26, nums, 'num', 10, 12);
-    } else if (T === 'aero') { // accesorios en 3D hechos con Blender
+    } else if (T === 'kit') { // kits de carrocería dibujados sobre cada coche
       const look = own.look;
-      label('Alerón', y); y += 5; y += seg(RX, y, RW, 24, Cars.SPOILERS, 'spoiler', 4, 10.5) + 6;
-      label('Color del alerón', y); y += 5;
-      Cars.SPOILER_COLORS.forEach((col, i) => {
-        const sz = 28, x = RX + i * (sz + 8), on = (look.spoilerColor || 'carroceria') === col;
-        G.rr(x, y, sz, sz, 7); c.fillStyle = col === 'carroceria' ? look.paint : col === 'carbono' ? '#24272d' : col; c.fill();
-        if (col === 'carbono') { c.save(); G.rr(x, y, sz, sz, 7); c.clip(); c.fillStyle = 'rgba(255,255,255,.12)'; for (let k = -sz; k < sz; k += 4) { c.beginPath(); c.moveTo(x + k, y + sz); c.lineTo(x + k + sz, y); c.lineTo(x + k + sz + 1.5, y); c.lineTo(x + k + 1.5, y + sz); c.fill(); } c.restore(); }
-        if (col === 'carroceria') G.text('=', x + sz / 2, y + 20, 16, '#ffffff', 'center', 900, true);
-        G.rr(x, y, sz, sz, 7); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,.18)'; c.stroke();
-        G.hit(x, y, sz, sz, () => choose('spoilerColor', col));
+      label('Kit de carrocería (se compra una vez para este coche)', y); y += 5;
+      Object.keys(Cars.KITS).forEach((k, i) => {
+        const K2 = Cars.KITS[k], bw = (RW - 10) / 3, bx = RX + (i % 3) * (bw + 5), by = y + Math.floor(i / 3) * 37, cur = (look.kit || 'serie') === k;
+        const has = k === 'serie' || (own.owned && own.owned['kit:' + k]);
+        G.button(bx, by, bw, 32, '', cur ? 'on' : 'ghost', () => {}, 10);
+        G.text(K2.name, bx + bw / 2, by + 14, 12, cur ? '#1a0d05' : '#ffffff', 'center', 800, true);
+        if (has) G.text(cur ? 'PUESTO' : 'TUYO', bx + bw / 2, by + 27, 9, cur ? '#3a1d05' : G.COL.MUTED, 'center', 800);
+        else if (K2.gems) { G.gemIcon(bx + bw / 2 - 12, by + 24, 4.5); G.text(String(K2.gems), bx + bw / 2 - 5, by + 28, 10, '#bff1ff', 'left', 800); }
+        else G.text(G.money(Save.kitPrice(k)), bx + bw / 2, by + 28, 10, G.COL.GOLD, 'center', 800);
+        G.hit(bx, by, bw, 32, () => { if (Save.kit(k)) { has ? Snd.click() : Snd.cash(); } else { G.toast(K2.gems ? 'Te faltan diamantes' : 'Te falta dinero'); Snd.click(); } });
       });
-      G.text((look.spoilerColor || 'carroceria') === 'carroceria' ? 'Del color del coche' : look.spoilerColor === 'carbono' ? 'Fibra de carbono' : '', RX + RW, y - 7, 10, G.COL.MUTED, 'right', 700);
-      y += 36;
-      label('Salida de escape', y); y += 5; y += seg(RX, y, RW, 24, Cars.TIPS, 'tip', 4, 10.5) + 6;
-      label('Pegatina', y); y += 5; y += seg(RX, y, RW, 24, Cars.DECALS, 'decal', 4, 10.5) + 4;
-      G.text('El alerón y el escape son solo estética: no cambian la potencia.', RX, y + 10, 9.5, G.COL.MUTED, 'left', 600);
-    } else if (T === 'piezas') {
-      [['Altura', Cars.HEIGHTS, 'height'], ['Faros', Cars.LIGHTS, 'lights'], ['Neón', Cars.NEONS, 'neon']]
-        .forEach(([l, o, k], i) => { const yy = y - 8 + i * 42; G.text(l, RX, yy + 21, 12, '#9fb2c6', 'left', 700); seg(RX + 50, yy, RW - 50, 32, o, k, undefined, 12); });
-      G.text('Piezas del motor y reglajes: en el GARAJE (PIEZAS, CENTRALITA, REGLAJES).', RX, y + 128, 10.5, G.COL.MUTED, 'left', 600);
+      y += 78;
+      G.text((Cars.KITS[look.kit] || {}).desc || 'Carrocería de fábrica', RX, y, 10, G.COL.INK, 'left', 600); y += 10;
+      label('Color del kit', y); y += 5;
+      Cars.KIT_COLORS.forEach((col, i) => {
+        const sz = 24, x = RX + i * (sz + 8), on = (look.kitColor || 'carroceria') === col;
+        G.rr(x, y, sz, sz, 6); c.fillStyle = col === 'carroceria' ? look.paint : col === 'carbono' ? '#24272d' : col; c.fill();
+        if (col === 'carbono') { c.save(); G.rr(x, y, sz, sz, 6); c.clip(); c.fillStyle = 'rgba(255,255,255,.12)'; for (let k = -sz; k < sz; k += 4) { c.beginPath(); c.moveTo(x + k, y + sz); c.lineTo(x + k + sz, y); c.lineTo(x + k + sz + 1.5, y); c.lineTo(x + k + 1.5, y + sz); c.fill(); } c.restore(); }
+        if (col === 'carroceria') G.text('=', x + sz / 2, y + 17, 14, '#ffffff', 'center', 900, true);
+        G.rr(x, y, sz, sz, 6); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,.18)'; c.stroke();
+        G.hit(x, y, sz, sz, () => choose('kitColor', col));
+      });
+      y += 32;
+      label('Salida de escape (en 3D)', y); y += 5; y += seg(RX, y, RW, 22, Cars.TIPS, 'tip', 4, 10) + 4;
+      label('Pegatina', y); y += 5; y += seg(RX, y, RW, 22, Cars.DECALS, 'decal', 4, 10);
+    } else if (T === 'piezas') { // neón, faros y altura
+      label('Neón de los bajos', y); y += 5; y += segGems(RX, y, RW, 22, Cars.NEONS, 'neon', 5, 10.5, { arcoiris: 25 }) + 4;
+      label('Efecto del neón', y); y += 5; y += segGems(RX, y, RW, 22, Cars.NEON_MODES, 'neonMode', 5, 10.5, Cars.NEON_GEMS) + 8;
+      [['Altura', Cars.HEIGHTS, 'height'], ['Faros', Cars.LIGHTS, 'lights']]
+        .forEach(([l, o, k], i) => { const yy = y + i * 34; G.text(l, RX, yy + 18, 12, '#9fb2c6', 'left', 700); seg(RX + 50, yy, RW - 50, 26, o, k, undefined, 12); });
+      G.text('El neón se ve de noche y en la lluvia. Arcoíris, Ola y Estrobo con diamantes.', RX, y + 82, 9.5, G.COL.MUTED, 'left', 600);
+    } else if (T === 'motor' && b.stats.ev) { // eléctrico: no hay motor que cambiar ni escape
+      G.panel(RX - 4, y, RW + 8, 120, 0.85);
+      G.text('COCHE ELÉCTRICO', RX + 8, y + 26, 15, '#7fe8ff', 'left', 900, true);
+      G.wrap('Cuatro motores eléctricos y par instantáneo desde parado. No lleva motor de gasolina ni escape: sube la potencia en MEJORAS y ajusta la caja en el banco.', RX + 8, y + 48, RW - 10, 11, G.COL.INK, 15, 'left', 600);
     } else if (T === 'motor') {
       label('Cambio de motor (se compra una vez; cambiar entre los tuyos es gratis)', y - 4);
       Object.keys(Cars.ENGINES).forEach((k, i) => {
@@ -251,7 +291,7 @@
     G.bar(X, 98, BW, (2000 - sp.mass) / 1100, '#7fe8ff', 'Ligereza', Math.round(sp.mass) + ' kg');
     G.bar(X, 126, BW, (sp.mu - 1.3) / 0.75, G.COL.GREEN, 'Agarre', sp.mu >= 1.75 ? 'Excelente' : sp.mu >= 1.55 ? 'Bueno' : 'Normal');
     G.bar(X, 154, BW, (13 - et) / 3.6, G.COL.GOLD, '¼ de milla (de serie)', G.fmt(et, 2) + ' s');
-    G.text('Motor: ' + SND_NAME[b.snd] + (sp.maxBoost ? ' · sobrealimentado' : ' · atmosférico'), X, 192, 11.5, G.COL.MUTED, 'left', 700);
+    G.text('Motor: ' + SND_NAME[b.snd] + (b.stats.ev ? '' : sp.maxBoost ? ' · sobrealimentado' : ' · atmosférico'), X, 192, 11.5, G.COL.MUTED, 'left', 700);
     G.outlined(G.money(b.price), X, 236, 30, owned ? G.COL.MUTED : G.COL.GOLD);
     if (owned) G.button(X, 252, BW, 46, G.save.cur === id ? 'ES TU COCHE ACTUAL' : 'ES TUYO · USAR', G.save.cur === id ? 'off' : 'green', () => { G.save.cur = id; Save.write(); Snd.click(); }, 17);
     else G.button(X, 252, BW, 46, G.save.money >= b.price ? 'COMPRAR' : 'TE FALTAN ' + G.money(b.price - G.save.money), G.save.money >= b.price ? 'primary' : 'off', () => { if (Save.buy(id)) { Snd.cash(); go('garage'); } }, 19);
@@ -329,6 +369,39 @@
       raceVs({ rivalName: pick[0], rivalCfg: cfg, rivalUp: {}, rivalSpec: Object.assign(mine, { name: Cars.fullName(cfg.body) }), skill: Lv, reward, map, career: -1, back: 'quick', dist: ui.dist, pack });
     }, 22);
     G.text('Consejo: en las calles mojadas hay charcos; patinas menos si sales suave.', W / 2, 348, 10.5, G.COL.MUTED, 'center', 600);
+  };
+
+  // ---------- Tutorial: carrera guiada a cámara lenta ----------
+  function tutorialRace() {
+    const own = Save.car(), mine = Cars.spec(G.save.cur, own.up), cfg = Cars.defaultCfg('lince');
+    G.save.tut.race = 1; Save.write(); Snd.click();
+    G.Race.start({ rivalName: 'Nils', rivalCfg: cfg, rivalUp: {}, rivalSpec: Object.assign(mine, { name: Cars.fullName('lince') }), skill: Object.assign({}, SKILL.novato, { perf: 0.9 }),
+      rivalFace: 'cara_nils', reward: 500, map: Scenes.ids[0], career: -1, back: 'home', dist: 'cuarto', pack: [], tutorial: true });
+  }
+  G.tutorialRace = tutorialRace;
+
+  // ---------- Conducción libre: elegir mapa ----------
+  S.libreMenu = () => {
+    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('CONDUCCIÓN LIBRE', () => go('home'));
+    G.moneyBadge(W - 10, 8);
+    const maps = Scenes.ids, tw = 116, th = 64;
+    if (!ui.lmap) ui.lmap = maps[0];
+    maps.forEach((m, i) => {
+      const x = 14 + (i % 5) * (tw + 7), y = 54 + Math.floor(i / 5) * (th + 22), on = ui.lmap === m;
+      c.save(); G.rr(x, y, tw, th, 9); c.clip();
+      c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0);
+      c.restore();
+      G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
+      G.text(Scenes.SCENES[m].name, x + tw / 2, y + th + 14, 11, on ? '#ffffff' : G.COL.INK, 'center', 800);
+      G.hit(x, y, tw, th + 18, () => { ui.lmap = m; Snd.click(); });
+    });
+    const y0 = 54 + Math.ceil(maps.length / 5) * (th + 22) + 4, F = G.save.free;
+    G.panel(14, y0, 380, H - y0 - 10, 0.9);
+    G.text('Cuatro carriles, tráfico y coches aparcados. Cuanto más corres, más se aleja la cámara.', 26, y0 + 20, 10.5, G.COL.INK, 'left', 600);
+    G.text('Pasa rozando a los coches para hacer combos y ganar dinero. Los retos dan diamantes.', 26, y0 + 36, 10.5, G.COL.INK, 'left', 600);
+    G.text('Punta récord: ' + G.speed(F.best || 0) + ' ' + G.unit() + ' · ' + G.fmt((F.km || 0), 1) + ' km recorridos', 26, y0 + 56, 11, G.COL.GOLD, 'left', 800);
+    G.button(404, y0 + 20, W - 418, 70, '¡A RODAR!', 'primary', () => { Snd.click(); G.Libre.start(ui.lmap); }, 22);
   };
 
   // ---------- Cara a cara ----------

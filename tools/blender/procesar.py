@@ -11,7 +11,8 @@ for m in ('ciudad', 'puerto', 'desierto', 'montana'):
     pix(Image.open(d + '_sky.png').convert('RGB'), 2).save(f'{R}/assets/scenes/{m}_sky.jpg', quality=88)
     for l in ('far', 'mid'): pix(Image.open(f'{d}_{l}.png').convert('RGBA'), 2).save(f'{R}/assets/scenes/{m}_{l}.png', optimize=True)
 # fondo del menú
-if os.path.exists(f'{OUT}/menu3d.png'): pix(Image.open(f'{OUT}/menu3d.png').convert('RGB'), 2).save(f'{R}/assets/ui/menu3d.jpg', quality=88)
+for f in ('menu3d', 'mapa_historia', 'nave'):
+    if os.path.exists(f'{OUT}/{f}.png'): pix(Image.open(f'{OUT}/{f}.png').convert('RGB'), 2).save(f'{R}/assets/ui/{f}.jpg', quality=88)
 A = f'{OUT}/acc'
 sym = json.load(open(A + '/llantas.json')); ids = list(sym); S = 64
 hoja = Image.new('RGBA', (S * 4, S * len(ids)))
@@ -19,7 +20,7 @@ for j, k in enumerate(ids):
     for f in range(4): hoja.alpha_composite(Image.open(f'{A}/llanta_{k}_{f}.png').convert('RGBA').resize((S, S), Image.LANCZOS), (f * S, j * S))
 hoja.quantize(256, method=Image.FASTOCTREE, dither=Image.NONE).save(f'{R}/assets/acc/llantas.png', optimize=True)
 meta = {'llantas': {'ids': ids, 'sym': sym, 'size': S, 'r': S / 2 / 1.02}, 'alerones': {}, 'escapes': {}}
-for kind, fn in (('alerones', 'aleron'), ('escapes', 'escape')):
+for kind, fn in (('escapes', 'escape'),):  # v0.14: sin alerones
     js = json.load(open(f'{A}/{kind}.json'))
     for k, v in js.items():
         im = Image.open(f'{A}/{fn}_{k}.png').convert('RGBA'); im = im.resize((im.width // 3, im.height // 3), Image.BOX)
