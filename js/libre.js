@@ -144,6 +144,7 @@
     R.clock += dt;
     const m = R.me, S = R.S;
     if (R.ended) { Snd.engine('me', m.rpm, false, 0, true, 0.6); return; }
+    R.windT = (R.windT || 0) - dt; if (m.v > 52 && R.windT <= 0) { Snd.fx('viento', Math.min(0.45, 0.15 + (m.v - 52) / 80)); R.windT = 2.7; } // v0.20: viento a más de ~190 km/h
     m.throttle = input.gas && !input.brake; m.brake = input.brake;
     if (R.race && R.race.count > 0) { // cuenta atrás: puedes subir de vueltas pero no sales
       R.race.count -= dt; m.throttle = false; m.v = 0;
@@ -186,6 +187,7 @@
         if (t.police) { caught(t); continue; }
         if (R.drift.on && R.drift.pts > 0) { say('DRIFT PERDIDO', G.COL.RED); R.drift.pts = 0; R.drift.combo = 1; }
         Snd.fx('golpe', 0.5);
+        { const L = R.cfg; L.dmg = Math.min(1, (L.dmg || 0) + 0.03 + Math.min(0.12, dv / 110)); R.dmgHit = 1; } // v0.20: la chapa se abolla (se arregla en TALLER › CHAPA)
         if (!Snd.fx('choque', Math.min(1, 0.45 + dv / 25), 0.9 + Math.random() * 0.2)) Snd.burst(700, 0.8, 0.5, 0.25); Snd.bang(Math.min(1.1, 0.3 + dv / 20), 0, 0.3);
         if (Math.random() < 0.5) setTimeout(() => Snd.fx('claxon', 0.45, 0.92 + Math.random() * 0.16, 0.3), 350);
         for (let i = 0; i < 14; i++) R.parts.push({ x: m.d - ml * 0.1, y: laneY(R.laneF) - 10, vx: (Math.random() - 0.3) * 6, vy: -40 - Math.random() * 60, a: 1, c: Math.random() < 0.5 ? '255,210,120' : '200,210,220', g: 1 });
@@ -623,6 +625,7 @@
     const rows = F.race ? [['Tiempo', G.fmt(R.race.t, 2) + ' s'], ['Diferencia', G.fmt(F.race.gap, 2) + ' s'], ['Por los pelos', String(R.S.near)], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
       : R.opts.drift ? [['Puntos de drift', Math.round(R.drift.total).toLocaleString('es')], ['Mejor derrape', Math.round(R.drift.best).toLocaleString('es')], ['Distancia', F.km.toFixed(2) + ' km'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
       : [['Distancia', F.km.toFixed(2) + ' km'], ['Velocidad máxima', G.speed(R.S.top) + ' ' + G.unit()], ['Por los pelos', R.S.near + ' (combo máx. x' + R.S.maxCombo + ')'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]];
+    if (R.dmgHit && R.cfg.dmg >= 0.08) G.text('Chapa dañada ' + Math.round(R.cfg.dmg * 100) + ' % · arréglala en TALLER › CHAPA', W / 2, 251, 10, '#ff8a9a', 'center', 700);
     rows.forEach((r, i) => { G.text(r[0], 172, 130 + i * 21, 13, G.COL.MUTED, 'left', 700); G.text(r[1], 468, 130 + i * 21, 13, i >= 4 ? G.COL.GOLD : '#ffffff', 'right', 800); });
     const quit = () => { Snd.engine('me', 0, false, 0, false); Snd.screech(0); };
     if (R.opts.story && R.goal) G.button(172, 258, 296, 32, 'CONTINUAR LA HISTORIA', 'primary', () => { quit(); R = null; G.Story.after(true); }, 15);

@@ -143,6 +143,7 @@
       if (!it.req) G.text('#' + (off + i + 1 - req.length > 0 ? off + i + 1 - req.length : ''), 30, y + 23, 11, G.COL.GOLD, 'left', 900);
       G.text(clean(p.apodo), 56, y + 16, 12.5, '#ffffff', 'left', 800); G.text(Cars.fullName(safeBody(p.body)) + ' · ' + (p.cv | 0) + ' CV · ¼ ~' + (+p.et || 0).toFixed(2) + ' s · Nv ' + (p.lvl | 0), 56, y + 30, 9.5, G.COL.MUTED, 'left', 700);
       carMini(c, p, 330, y + 32, 0.45);
+      if (p.look && p.look.plateTxt) Cars.drawPlate(c, 200, y + 5, 56, String(p.look.plate || 'normal'), p.look.plateTxt, G.clock); // v0.20
       if (it.req) { G.text('Te ha añadido', 470, y + 22, 10, G.COL.GOLD, 'right', 800); G.button(480, y + 6, 132, 24, 'AÑADIR TAMBIÉN', 'green', () => add(it.id), 10.5); }
       else { G.button(480, y + 6, 70, 24, 'RETAR', 'primary', () => challenge(it.id), 11); G.button(556, y + 6, 56, 24, 'QUITAR', 'ghost', () => remove(it.id), 9.5); }
     });

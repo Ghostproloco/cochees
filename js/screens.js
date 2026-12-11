@@ -117,7 +117,8 @@
 
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
-  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', escape: 'ESCAPE', mejoras: 'MEJORAS', reloj: 'RELOJ' };
+  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', escape: 'ESCAPE', mejoras: 'MEJORAS', reloj: 'RELOJ', chapa: 'CHAPA' };
+  const repairCost = (id, d) => Math.max(100, Math.round((250 + Cars.BODIES[id].price * 0.025) * (d || 0) / 50) * 50); // v0.20
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
   function seg(x, y, w, h, opts, key, cols, size) {
@@ -162,6 +163,8 @@
     G.text(Cars.fullName(id), 34, 67, 16, '#ffffff', 'left', 800, true);
     G.text(ids.indexOf(id) + 1 + ' / ' + ids.length, 320, 67, 11, G.COL.MUTED, 'right', 700);
     bigCar(own.look, 165, 236, 270, 0);
+    Cars.drawPlate(c, 34, 74, 64, own.look.plate || 'normal', own.look.plateTxt || 'RR·000', G.clock); // v0.20
+    if ((own.look.dmg || 0) >= 0.08 && ui.tab !== 'chapa') { G.text('Chapa ' + Math.round(own.look.dmg * 100) + ' % dañada', 104, 86, 9.5, '#ff8a9a', 'left', 800); G.hit(104, 76, 90, 14, () => { ui.tab = 'chapa'; }); }
     if (ui.tab === 'motor') { // dibujo del motor elegido (si ya tenemos su imagen)
       const ek = ui.eng || own.up.engine || 'serie', ic = Scenes.img(ek);
       const nm = ek.startsWith('escape_') ? 'Escape ' + Cars.EXHAUSTS[ek.slice(7)].name.toLowerCase() : Cars.ENGINES[ek].name;
@@ -184,7 +187,7 @@
       const x = RX + i * tw, on = ui.tab === k;
       G.rr(x + 1, 48, tw - 2, 28, 7); c.fillStyle = on ? '#2a3a4c' : '#121a23'; c.fill();
       if (on) { c.fillStyle = G.COL.ORANGE; c.fillRect(x + 6, 73, tw - 12, 3); }
-      G.text(TABS[k], x + tw / 2, 66, 9.5, on ? '#ffffff' : G.COL.MUTED, 'center', 800, true);
+      G.text(TABS[k], x + tw / 2, 66, tw < 31 ? 7.8 : 9.5, on ? '#ffffff' : G.COL.MUTED, 'center', 800, true);
       G.hit(x, 46, tw, 32, () => { ui.tab = k; Snd.click(); });
     });
     let y = 96;
@@ -206,6 +209,28 @@
       label('Número (para el vinilo "Número")', y); y += 5;
       const nums = {}; for (let i = 0; i < 10; i++) nums[i] = String(i);
       seg(RX, y, RW, 26, nums, 'num', 10, 12);
+    } else if (T === 'chapa') { // v0.20: reparar daños y matrícula
+      const look = own.look, d = look.dmg || 0;
+      label('Chapa · los golpes en conducción libre abollan y rayan el coche', y); y += 8;
+      c.fillStyle = '#1c2632'; G.rr(RX, y, RW - 112, 10, 5); c.fill();
+      if (d > 0) { c.fillStyle = d < 0.35 ? G.COL.GOLD : d < 0.7 ? G.COL.ORANGE : G.COL.RED; G.rr(RX, y, Math.max(8, (RW - 112) * d), 10, 5); c.fill(); }
+      G.text(d < 0.02 ? 'Como nuevo' : Math.round(d * 100) + ' % de daños', RX, y + 24, 11, d < 0.02 ? G.COL.GREEN : '#ffffff', 'left', 800);
+      if (d >= 0.02) { const cost = repairCost(id, d);
+        G.button(RX + RW - 104, y - 8, 104, 34, 'REPARAR', 'primary', () => { if (Save.spend(cost)) { look.dmg = 0; Save.write(); Snd.cash(); Snd.fx('golpe', 0.3, 1.6); G.toast('¡Chapa y pintura como nuevas!'); G.Metas && G.Metas.ev('reparar'); } else G.toast('Te falta dinero'); }, 13);
+        G.text(G.money(cost), RX + RW - 52, y + 38, 10, G.COL.GOLD, 'center', 800); }
+      y += 48;
+      label('Matrícula · más estilos en METAS y con las estrellas de cada mapa', y); y += 6;
+      const sty = Object.keys(Cars.PLATE_STYLES).concat(Object.keys(Cars.MAP_PLATE).map(m => 'mapa_' + m)), bw = (RW - 15) / 4;
+      sty.forEach((k, i) => {
+        const bx = RX + (i % 4) * (bw + 5), by = y + Math.floor(i / 4) * 27, ok = G.Metas ? G.Metas.plateOk(k) : k === 'normal', on = (look.plate || 'normal') === k;
+        G.rr(bx, by, bw, 23, 6); c.fillStyle = on ? '#2a3a4c' : '#121a23'; c.fill(); if (on) { c.lineWidth = 2; c.strokeStyle = G.COL.ORANGE; c.stroke(); }
+        c.save(); if (!ok) c.globalAlpha = 0.35; Cars.drawPlate(c, bx + 4, by + 4, bw - 8, k, k.startsWith('mapa_') ? k.slice(5) : Cars.PLATE_STYLES[k], G.clock); c.restore();
+        if (!ok) G.text('🔒', bx + bw - 8, by + 17, 10, '#ffffff', 'center', 800);
+        G.hit(bx, by, bw, 23, () => { if (!ok) { G.toast(k.startsWith('mapa_') ? 'Coge las 10 estrellas de ese mapa en LIBRE' : 'Se gana en la TEMPORADA (METAS)'); return; } choose('plate', k); });
+      });
+      y += Math.ceil(sty.length / 4) * 27 + 6;
+      Cars.drawPlate(c, RX, y, 150, look.plate || 'normal', look.plateTxt || 'RR·000', G.clock);
+      G.button(RX + 160, y, RW - 160, 40, 'CAMBIAR TEXTO', 'ghost', () => G.ask('Texto de la matrícula (hasta 8 letras o números)', look.plateTxt || '', t => { if (t != null) { look.plateTxt = Cars.plateText(t); Save.write(); } }, 8), 12);
     } else if (T === 'kit') { // kits de carrocería dibujados sobre cada coche
       const look = own.look;
       label('Kit de carrocería (se compra una vez para este coche)', y); y += 5;

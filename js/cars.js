@@ -840,6 +840,63 @@
     ctx.restore();
   }
   // Dibuja el coche: x = parachoques delantero, y = suelo, P = escala (1 en carrera), ang = giro de ruedas (rad)
+
+  // v0.20: matrículas (diseño propio, no imitan las de ningún país). Estilo + texto de hasta 8 caracteres.
+  const PLATE_STYLES = { normal: 'Clásica', negra: 'Negra', oro: 'Dorada', neon: 'Neón', carbono: 'Carbono' };
+  const MAP_PLATE = { ciudad: ['#2a3c5a', '#bcd4ff'], puerto: ['#7a2d1e', '#ffd0a0'], desierto: ['#c98a3c', '#3a1d05'], montana: ['#e8f0fa', '#1d3a66'], pista: ['#0c1630', '#6dffa8'], costa: ['#ff8a5a', '#2a0f40'], autopista: ['#3a0f3e', '#ff7ad9'] };
+  const plateText = t => String(t == null ? '' : t).toUpperCase().replace(/[^A-Z0-9ÑÁÉÍÓÚÜ ·-]/g, '').slice(0, 8) || 'RR·000';
+  function drawPlate(ctx, x, y, w, style, text, t) { // x,y = esquina superior izquierda; alto = w * 0.27
+    const h = w * 0.27, r = h * 0.18, T = plateText(text);
+    let bg = '#f4f1e8', fg = '#141820', band = '#ff7a2f', bd = '#1a1d22', glow = null;
+    const mp = style && style.startsWith('mapa_') && MAP_PLATE[style.slice(5)];
+    if (style === 'negra') { bg = '#121418'; fg = '#f4f1e8'; band = '#3a3f48'; bd = '#8a919c'; }
+    else if (style === 'oro') { const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, '#fff0a8'); g.addColorStop(0.5, '#e2b341'); g.addColorStop(1, '#9a6a12'); bg = g; fg = '#2a1a02'; band = '#7a4f08'; bd = '#5a3a05'; }
+    else if (style === 'neon') { bg = '#0a0716'; fg = '#ff5ad9'; band = '#28e0ff'; bd = '#28e0ff'; glow = '#ff5ad9'; }
+    else if (style === 'carbono') { bg = '#1b1d21'; fg = '#e8ecf2'; band = '#c62f2f'; bd = '#55595f'; }
+    else if (mp) { bg = mp[0]; fg = mp[1]; band = mp[1]; bd = mp[1]; }
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = bg; ctx.fill();
+    ctx.save(); ctx.clip();
+    if (style === 'carbono') { ctx.fillStyle = 'rgba(255,255,255,.07)'; const q = Math.max(2, h / 6); for (let i = 0; i < w / q; i++) for (let j = 0; j < h / q; j++) if ((i + j) % 2) ctx.fillRect(x + i * q, y + j * q, q, q); }
+    ctx.fillStyle = band; ctx.fillRect(x, y, w * 0.11, h);
+    if (mp) { ctx.fillStyle = bg; ctx.font = `900 ${h * 0.42}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('★', x + w * 0.055, y + h * 0.66); }
+    else { ctx.fillStyle = style === 'normal' || !style ? '#ffffff' : bg === '#121418' ? '#f4f1e8' : '#ffffff'; ctx.font = `900 ${h * 0.3}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('RR', x + w * 0.055, y + h * 0.62); }
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x, y, w, h * 0.12);
+    ctx.restore();
+    ctx.lineWidth = Math.max(1, h * 0.07); ctx.strokeStyle = bd; ctx.beginPath(); ctx.roundRect(x + ctx.lineWidth / 2, y + ctx.lineWidth / 2, w - ctx.lineWidth, h - ctx.lineWidth, r); ctx.stroke();
+    ctx.font = `800 ${h * 0.66}px "Saira Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = h * (0.35 + 0.15 * Math.sin((t || 0) * 4)); }
+    ctx.fillStyle = fg; ctx.fillText(T, x + w * 0.56, y + h * 0.56, w * 0.84);
+    ctx.restore();
+  }
+  // v0.20: daños de chapa (rayones, abolladuras y masilla) pintados encima de la imagen del coche, solo donde hay carrocería
+  const dmgLevel = d => !d || d < 0.08 ? 0 : d < 0.35 ? 1 : d < 0.7 ? 2 : 3;
+  function dmgLayer(sp, id, lvl) {
+    const key = 'dmg' + lvl; if (sp[key]) return sp[key];
+    const src = sp.canvas, w = src.width, h = src.height, o = document.createElement('canvas'); o.width = w; o.height = h;
+    const g = o.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop';
+    let seed = 0; for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const n = [0, 5, 11, 18][lvl];
+    for (let i = 0; i < n; i++) { // abolladuras: sombra con brillo arriba
+      const x = w * (0.06 + R() * 0.88), y = h * (0.42 + R() * 0.4), r = h * (0.05 + R() * 0.06) * (0.7 + lvl * 0.25);
+      const d = g.createRadialGradient(x, y + r * 0.2, 0, x, y, r); d.addColorStop(0, 'rgba(0,0,0,.38)'); d.addColorStop(0.7, 'rgba(0,0,0,.12)'); d.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2);
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x - r * 0.5, y - r * 0.75, r, Math.max(1, r * 0.12));
+    }
+    g.lineCap = 'round';
+    for (let i = 0; i < n * 3; i++) { // rayones: metal al aire
+      const x = w * (0.04 + R() * 0.92), y = h * (0.45 + R() * 0.38), L = h * (0.06 + R() * 0.22), a = (R() - 0.5) * 0.5;
+      g.strokeStyle = `rgba(${200 + R() * 40 | 0},${205 + R() * 40 | 0},${210 + R() * 40 | 0},${0.45 + R() * 0.35})`; g.lineWidth = Math.max(1, h * 0.008);
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+    }
+    if (lvl >= 2) for (let i = 0; i < lvl * 2 - 1; i++) { // masilla gris y algo de óxido
+      const x = w * (0.08 + R() * 0.84), y = h * (0.6 + R() * 0.22), rw = h * (0.04 + R() * 0.05), rh = rw * (0.45 + R() * 0.3);
+      g.fillStyle = R() < 0.6 ? 'rgba(150,152,150,.85)' : 'rgba(132,74,38,.75)'; g.beginPath(); g.ellipse(x, y, rw, rh, R() - 0.5, 0, 7); g.fill();
+    }
+    if (lvl >= 3) { g.fillStyle = 'rgba(10,10,12,.5)'; for (let i = 0; i < 4; i++) { const x = w * (0.1 + R() * 0.8), y = h * (0.55 + R() * 0.25); g.beginPath(); g.moveTo(x, y); g.lineTo(x + h * 0.08, y + h * 0.02); g.lineTo(x + h * 0.02, y + h * 0.07); g.fill(); } }
+    return (sp[key] = o);
+  }
   function draw(ctx, cfg, x, y, P, ang, opt) {
     opt = opt || {};
     const b = BODIES[cfg.body], sp = sprite(cfg);
@@ -876,7 +933,8 @@
         const T = M.escapes[cfg.tip], tx = ox - 6 * sc, ty = y - Rpx * 0.9 * P - lift;
         ctx.drawImage(tipIm, tx - T.ax * sc, ty - T.ay * sc, T.w * sc, T.h * sc);
       }
-      ctx.drawImage(sp.canvas, ox, oy, sp.canvas.width * sc, bh);
+      const dl = dmgLevel(cfg.dmg);
+      ctx.drawImage(dl ? dmgLayer(sp, b.id, dl) : sp.canvas, ox, oy, sp.canvas.width * sc, bh);
       // v0.14: sin alerones (no encajaban con los dibujos de los coches); kit de carrocería encima
       if (cfg.kit && cfg.kit !== 'serie') { ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc); drawKit(ctx, cfg, b); ctx.restore(); }
       if (opt.beam && sp) { // destello en el faro y brillo rojo en el piloto
@@ -990,6 +1048,6 @@
   function roofAt(cfg, y, P) { const b = BODIES[cfg.body]; sprite(cfg); return b.img ? y - b.img.ground * b.img.s * P * 0.97 : y - (b.R || 3) * K * P * 4; }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
-  root.Cars = { OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
+  root.Cars = { PLATE_STYLES, MAP_PLATE, drawPlate, plateText, dmgLevel, OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
     UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);
