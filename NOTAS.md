@@ -1,5 +1,11 @@
 # Notas del proyecto
 
+## v0.36 · neones de los bajos más vivos
+- Los neones se ven ahora como en los juegos de arrancones de referencia: una **mancha de luz plana y fuerte en el asfalto de rueda a rueda**, con halo suave alrededor, el hueco bajo el coche iluminado y un poco de color en la parte de abajo de las ruedas (`drawNeon` + `neonTint` en `js/cars.js`).
+- Antes la sombra del coche se pintaba encima del neón y lo apagaba; ahora va después de la sombra.
+- La luz se pinta en una capa aparte con los bordes difuminados (`neonBuf`), así arcoíris y «ola» siguen cambiando de color a lo largo del coche. Respira, latido y estrobo, igual que antes.
+- Probado (Playwright): carrera y garaje con neón morado y con arcoíris + ola, sin errores; regresiones lib17, col, maps y launch sin errores. **No probado** en móvil real (rendimiento con varios coches con neón).
+
 ## v0.35 · solo en horizontal, pantalla «Gira el móvil» y detección del dispositivo
 - **Se acabó el giro automático**: antes, con el móvil en vertical, el juego se giraba 90°. Ahora Redline Rush se juega **solo en horizontal**. En un móvil o tableta en vertical sale «GIRA EL MÓVIL» (`#girar` en `index.html`) y el juego **se pausa**: no avanza nada (ni carrera, ni libre, ni rivales), los motores se callan y el audio se suspende (`main.js`, inicio de `frame`). Al volver a horizontal sigue donde estaba. En el ordenador no se bloquea nada aunque la ventana sea estrecha.
 - **`js/device.js`** (nuevo, `window.DEVICE`): tipo (`iphone`, `ipad`, `android`, `android-tablet`, `tablet`, `ordenador`), nombre, pantalla táctil, densidad, muesca, si es app instalada y **modo ahorro** (`low`: iPhone de 4,7″ o menos, ≤3 GB de memoria o Android de ≤4 núcleos).
