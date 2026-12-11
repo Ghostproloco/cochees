@@ -959,24 +959,55 @@
     }
     if (has('gancho')) { const bf = LMm.bf || sill; panel([[W - 14, bf - 8], [W - 4, bf - 8], [W - 4, bf - 3], [W - 14, bf - 3]], '#e63946'); }
   }
-  // Neón de los bajos: tubo de luz entre las ruedas y su reflejo en el suelo
+  // v0.36: neón de los bajos como en los juegos de arrancones: una mancha de luz plana y viva en el asfalto, de rueda a rueda,
+  // con un halo suave alrededor, el hueco bajo el coche iluminado y algo de color en las gomas y los bajos (neonTint, tras las ruedas).
+  const rgbaOf = (col, a) => {
+    if (col[0] === '#') { const n = parseInt(col.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; }
+    return col.replace('hsl(', 'hsla(').replace(')', `,${a})`);
+  };
+  const NEON_BUF = {};
+  function neonBuf(cfg, t, w, h) { // capa de luz w×h: colores a lo largo del coche (arcoíris, ola) y bordes suaves
+    w = Math.max(8, Math.ceil(w)); h = Math.max(4, Math.ceil(h));
+    let cv = NEON_BUF[w + 'x' + h];
+    if (!cv) { cv = NEON_BUF[w + 'x' + h] = document.createElement('canvas'); cv.width = w; cv.height = h; }
+    const g = cv.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+    const cg = g.createLinearGradient(0, 0, w, 0);
+    for (let i = 0; i <= 8; i++) {
+      const a = i / 8, kk = cfg.neonMode === 'ola' ? 0.25 + 0.75 * Math.max(0, Math.sin(t * 5 - a * 6)) : 1;
+      cg.addColorStop(a, rgbaOf(neonCol(cfg, t, a), kk));
+    }
+    g.fillStyle = cg; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; // bordes: se apaga hacia las puntas y hacia arriba y abajo
+    const hx = g.createLinearGradient(0, 0, w, 0); hx.addColorStop(0, 'rgba(0,0,0,0)'); hx.addColorStop(0.16, 'rgba(0,0,0,1)'); hx.addColorStop(0.84, 'rgba(0,0,0,1)'); hx.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = hx; g.fillRect(0, 0, w, h);
+    const vy = g.createLinearGradient(0, 0, 0, h); vy.addColorStop(0, 'rgba(0,0,0,0)'); vy.addColorStop(0.42, 'rgba(0,0,0,1)'); vy.addColorStop(0.58, 'rgba(0,0,0,1)'); vy.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = vy; g.fillRect(0, 0, w, h);
+    return cv;
+  }
   function drawNeon(ctx, cfg, b, ox, y, L, P, lift) {
-    const t = performance.now() / 1000, k = neonK(cfg, t), x0 = ox + (b.wheels[0] - b.R * 0.2) * K * P, x1 = ox + (b.wheels[1] + b.R * 0.2) * K * P, n = 8;
+    const t = performance.now() / 1000, k = neonK(cfg, t);
+    if (k <= 0.02 || typeof document === 'undefined') return;
+    const x0 = ox + (b.wheels[0] - b.R * 0.35) * K * P, x1 = ox + (b.wheels[1] + b.R * 0.35) * K * P, cx = (x0 + x1) / 2;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true;
+    const put = (w, h, dy, a) => { const bf = neonBuf(cfg, t, w / P, h / P); ctx.globalAlpha = a * k; ctx.drawImage(bf, cx - w / 2, y + dy - h / 2, w, h); };
+    put(L * 1.25, 26 * P, 1 * P, 0.42);              // halo grande en el asfalto
+    put((x1 - x0) * 1.12, 12 * P, 0.5 * P, 0.8);   // mancha fuerte bajo el coche
+    put((x1 - x0) * 1.02, 5 * P, 0, 0.45);           // núcleo más vivo
+    // el hueco entre los bajos y el suelo, iluminado
+    const gh = (4 + lift / P * 0.8) * P, ug = ctx.createLinearGradient(0, y, 0, y - gh * 2.2);
+    ug.addColorStop(0, rgbaOf(neonCol(cfg, t, 0.5), 0.55 * k)); ug.addColorStop(1, rgbaOf(neonCol(cfg, t, 0.5), 0));
+    ctx.globalAlpha = 1; ctx.fillStyle = ug; ctx.fillRect(x0 + 2 * P, y - gh * 2.2, x1 - x0 - 4 * P, gh * 2.2);
+    ctx.restore();
+  }
+  function neonTint(ctx, cfg, b, ox, y, P) { // reflejo del neón en las gomas y las llantas (más fuerte abajo, cerca del suelo)
+    const t = performance.now() / 1000, k = neonK(cfg, t);
     if (k <= 0.02) return;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < n; i++) { // mancha de luz en el asfalto, por tramos (para la ola y el arcoíris)
-      const a = i / (n - 1), cx = ox + L * (0.06 + 0.88 * a), col = neonCol(cfg, t, a);
-      const kk = cfg.neonMode === 'ola' ? 0.3 + 0.7 * Math.max(0, Math.sin(t * 5 - a * 6)) : 1;
-      ctx.globalAlpha = 0.55 * k * kk;
-      const g = ctx.createRadialGradient(cx, y, 0, cx, y, L * 0.24); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.save(); ctx.translate(cx, y); ctx.scale(1, 0.22); ctx.fillStyle = g; ctx.fillRect(-L * 0.24, -L * 0.24, L * 0.48, L * 0.48); ctx.restore();
-    }
-    // tubo: línea brillante bajo la carrocería, entre las ruedas
-    const ty = y - (2.2 + lift * 0.6) * P, gr = ctx.createLinearGradient(x0, 0, x1, 0);
-    for (let i = 0; i <= 4; i++) gr.addColorStop(i / 4, neonCol(cfg, t, i / 4));
-    ctx.globalAlpha = 0.55 * k; ctx.fillStyle = gr; ctx.fillRect(x0, ty - 2 * P, x1 - x0, 4 * P);
-    ctx.globalAlpha = 0.95 * k; ctx.fillRect(x0, ty - 0.6 * P, x1 - x0, 1.2 * P);
-    ctx.globalAlpha = 0.6 * k; ctx.fillStyle = '#ffffff'; ctx.fillRect(x0 + 2, ty - 0.3 * P, x1 - x0 - 4, 0.6 * P);
+    b.wheels.forEach((w, i) => {
+      const r = b.wr[i] * K * P, cx = ox + w * K * P, cy = y - r, col = neonCol(cfg, t, i ? 0.85 : 0.15);
+      const g = ctx.createLinearGradient(0, y, 0, y - r * 1.1); g.addColorStop(0, rgbaOf(col, 0.38 * k)); g.addColorStop(1, rgbaOf(col, 0));
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2); ctx.restore();
+    });
     ctx.restore();
   }
   // Dibuja el coche: x = parachoques delantero, y = suelo, P = escala (1 en carrera), ang = giro de ruedas (rad)
@@ -1060,11 +1091,12 @@
     const sc = b.img.s * P, bh = b.img.h * sc;
     const lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P) + (opt.shake || 0);
     const oy = y - b.img.ground * sc - lift;
-    if (cfg.neon && cfg.neon !== 'no') drawNeon(ctx, cfg, b, ox, y, L, P, lift);
+    const neon = cfg.neon && cfg.neon !== 'no';
     const sh = ctx.createRadialGradient(ox + L / 2, y, 2, ox + L / 2, y, L * 0.55);
     sh.addColorStop(0, 'rgba(0,0,0,.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.save(); ctx.translate(ox + L / 2, y); ctx.scale(1, 0.09); ctx.translate(-(ox + L / 2), -y);
     ctx.fillStyle = sh; ctx.fillRect(ox - 10, y - L, L + 20, 2 * L); ctx.restore();
+    if (neon) drawNeon(ctx, cfg, b, ox, y, L, P, lift); // v0.36: después de la sombra (antes la sombra lo apagaba)
     const LM = (root.LAMPMETA || {})[b.id] || {}, lf = LM.f, lr = LM.r;
     if (opt.beam) { // haz de luz que sale del faro de verdad (tools/faros.py) y se abre hacia el suelo
       const lc = LIGHT_COL[cfg.lights || 'blanco'], hx = lf ? ox + lf[0] * sc : ox + L, hy = lf ? oy + lf[1] * sc : y - b.img.r * 2.1 * sc - lift, D = 120 * P;
@@ -1135,6 +1167,7 @@
         ctx.restore();
       }
     });
+    if (neon) neonTint(ctx, cfg, b, ox, y, P);
     const outlet = exhaustAt(cfg, x, y, P);
     if (outlet.mount === 'capo') drawHoodPipe(ctx, outlet, P);
     const ex = outlet.x, ey = outlet.y;
