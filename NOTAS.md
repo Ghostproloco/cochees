@@ -1,5 +1,23 @@
 # Notas del proyecto
 
+## v0.13 · todo en 3D con Blender: mapas nuevos, llantas, alerones, escapes, menú; ½ y 1 milla, 1 contra 4, petardazos más fuertes
+Qué se hizo:
+- **Mapas**: se quitaron los antiguos (puerto, desierto, neón, nieve y costa dibujados por código; centro, barrio y polígono de ChatGPT). Ahora hay 4 nuevos hechos en Blender (`tools/blender/mapas.py`) más la pista: **ciudad** (de noche, lloviendo, charcos y relámpagos), **puerto** (atardecer, grúas, barcos y contenedores; suelo mojado con charcos), **desierto** (mesetas, cactus, valla, cartel sin texto) y **montaña** (cumbres nevadas, pinos, bionda). Cada uno tiene cielo (nubes y sol hechos con nodos), capa lejana y capa media; se repiten sin cortes (cada objeto se construye también desplazado ±el ancho de la imagen). Los rivales de la carrera y las partidas guardadas con mapas antiguos pasan a los nuevos.
+- **Llantas en 3D**: 14 diseños (los 10 de antes rehechos en Blender + Y doble, Forjada, Panal y Aero). Se renderizan de frente en 4 fotogramas por sector de simetría (`tools/blender/accesorios.py llantas`); el juego elige el fotograma, gira el resto y tiñe la llanta con su color (modo superposición). Neumático, disco y pinza siguen dibujados por código.
+- **Alerones en 3D** (labio, cola de pato, GT, cuello de cisne, doble plano, drag), de lado, en gris: se tiñen del color del coche, de un color o de fibra de carbono. Se ponen en la tapa del maletero: el punto de apoyo de cada coche se calcula con la transparencia de su imagen (`procesar.py` → `js/accmeta.js`, campo `deck`). Solo estética.
+- **Salidas de escape en 3D** (redonda, doble, cuadrada, titanio quemado, cañón con bisel y doble de titanio). Van detrás de la carrocería y asoma la boca; la llamarada sale de la boca.
+- **Vinilos y pegatinas**: 10 vinilos nuevos (tribal, píxeles, ondas, camuflaje, dientes, hockey, sol naciente, triángulos, resistencia con número y manchas) y pegatinas pequeñas en la aleta (Redline, calavera, estrella, tres franjas, diana, rayo). Nueva pestaña **AERO** en ESTÉTICA para alerón, color del alerón, escape y pegatina.
+- **Carreras más largas y 1 contra 4**: en CARRERA RÁPIDA se elige modo (1 contra 1 / 1 contra 4) y distancia (¼, ½ o 1 milla). `Phys.DISTS` define la meta y las marcas; `makeRacer(car, perf, dist)`. En 1 contra 4 los otros tres van en carriles de atrás, más pequeños; arriba se ve tu posición en directo y al final la clasificación de los cinco. Premio: 1º el total, 2º 35 %, 3º 15 %… Más premio cuanto más larga y en 1 contra 4. En la milla cuenta la velocidad punta: los desarrollos y el corte de la centralita importan mucho más.
+- **Menú nuevo**: fondo 3D (azotea de un aparcamiento de noche con suelo mojado, columnas, tiras de luz y la ciudad detrás, `tools/blender/menu.py`), el coche sobre un anillo de luz que late y botones nuevos a la derecha con subtítulo.
+- **Petardazos nuevos**: 6 grabaciones nuevas de ElevenLabs (antilag, drag, V8…), recortadas en 16 golpes con `tools/cortar_sonidos.py` (ahora admite lista de archivos), con graves reforzados (+filtro paso bajo sumado) y saturación suave. Suenan más fuerte (×1,35) y con un golpe grave sintetizado debajo.
+- Proceso: `tools/blender/LEEME.md`. `procesar.py` pixela los mapas (½) y el menú, hace la hoja de llantas (64 px por fotograma, 256 colores) y recorta alerones y escapes a la densidad de los coches (90 px por metro).
+
+Probado (Playwright en escritorio, servidor local):
+- Inicio, ESTÉTICA → AERO/LLANTAS/VINILOS, carrera rápida 1 contra 4 en ½ milla (ciudad) y en 1 milla (montaña), clasificación final y los 5 mapas: sin errores en la consola.
+- 1 milla con el Lince de serie: ganó a 4 rivales con 31,85 s y 247 km/h; ½ milla: ~20,3 s a ~215 km/h.
+- `tools/sim.js` sigue funcionando.
+No probado: iPhone real; cómo suenan los petardazos nuevos (solo se comprobó que se cargan y se cortan bien); los 46 coches uno a uno con cada alerón (el punto de apoyo es automático y en algún coche puede quedar un poco alto o bajo).
+
 ## v0.12 · taller en 3D (Blender), piezas del motor, centralita, reglajes, banco de potencia y motores grabados
 - La persona dueña mandó capturas de otro juego de arrancones como **idea**, y pidió expresamente que el diseño fuera **propio y distinto**. Solo se tomaron las mecánicas (piezas internas, reglajes y banco); los dibujos, nombres, colores y la distribución son nuestros.
 - **Blender** como módulo de Python (`bpy` 5.0 de PyPI, Python 3.11, Cycles en la CPU). Los scripts están en `tools/blender/` (ver `LEEME.md`):

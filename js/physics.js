@@ -7,6 +7,12 @@
     { d: 18.288, l: "60'" }, { d: 100.584, l: "330'" }, { d: 201.168, l: '1/8' },
     { d: 304.8, l: "1000'" }, { d: QUARTER, l: '1/4' },
   ];
+  // Distancias de carrera (v0.13): cuarto, media y una milla
+  const DISTS = {
+    cuarto: { d: QUARTER, name: '¼ milla', marks: MARKS },
+    media: { d: QUARTER * 2, name: '½ milla', marks: [{ d: 18.288, l: "60'" }, { d: 201.168, l: '1/8' }, { d: QUARTER, l: '1/4' }, { d: QUARTER * 1.5, l: '3/8' }, { d: QUARTER * 2, l: '1/2' }] },
+    milla: { d: QUARTER * 4, name: '1 milla', marks: [{ d: QUARTER, l: '1/4' }, { d: QUARTER * 2, l: '1/2' }, { d: QUARTER * 3, l: '3/4' }, { d: QUARTER * 4, l: '1 mi' }] },
+  };
 
   // Coche base del prototipo. Valores inventados pero plausibles (sedán turbo de calle).
   const CAR = {
@@ -34,9 +40,9 @@
 
   // Forma de la curva según las piezas (levas, culata): tqLo empuja abajo, tqHi arriba
   function shape(c, rpm) { const x = Math.max(0, Math.min(1, (rpm - 2000) / 5500)); return 1 + (c.tqLo || 0) * (1 - x) + (c.tqHi || 0) * x; }
-  function makeRacer(car, perf) {
+  function makeRacer(car, perf, dist) {
     return {
-      car, perf: perf || 1,
+      car, perf: perf || 1, dist: dist || QUARTER,
       d: 0, v: 0, gear: 1, rpm: car.idle, boost: 0, throttle: false,
       launched: false, shifting: 0, cut: 0, spin: false,
       t: 0, finishT: 0, topV: 0, t100: 0, t200: 0, finished: false,
@@ -122,9 +128,9 @@
       s.topV = Math.max(s.topV, s.v);
       if (!s.t100 && s.v >= 100 / 3.6) s.t100 = s.t;
       if (!s.t200 && s.v >= 200 / 3.6) s.t200 = s.t;
-      if (!s.finished && s.d >= QUARTER) {
+      if (!s.finished && s.d >= s.dist) {
         s.finished = true;
-        s.finishT = s.t - dt * (s.d - QUARTER) / Math.max(1e-6, s.d - prevD);
+        s.finishT = s.t - dt * (s.d - s.dist) / Math.max(1e-6, s.d - prevD);
         s.finishV = s.v;
       }
     }
@@ -149,6 +155,6 @@
     if (s.gear >= ai.nosGear && s.shifting <= 0) nitro(s);
   }
 
-  const api = { QUARTER, MARKS, CAR, LEVELS, torqueAt, shape, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
+  const api = { QUARTER, MARKS, DISTS, CAR, LEVELS, torqueAt, shape, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Phys = api;
 })(typeof window !== "undefined" ? window : globalThis);

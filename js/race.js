@@ -4,7 +4,9 @@
   // Pista en horizontal (640×360). CP = escala de los coches; PPM píxeles por metro (CP·K/PPM = 1 unidad ≈ 8 cm).
   const G = root.G, W = 640, H = 360, PPM = 48, CP = 1.5, FRONT_X = 350, DT = 1 / 240;
   const L = { W, top: 0, horizon: 146, roadTop: 178, laneY: 250, curbY: 342, bottom: H };
-  const LANE = { rv: 246, me: 316 };
+  // carriles: el tuyo delante; en el 1 contra 4 los otros tres van detrás, más pequeños (perspectiva)
+  const LANE = { rv: 246, me: 316, r2: 231, r3: 218, r4: 206 }, LSC = { me: 1, rv: 1, r2: 0.8, r3: 0.68, r4: 0.58 };
+  const DOT = { rv: '#4d9fff', r2: '#ff5fa8', r3: '#4dff9a', r4: '#ffe14f' };
   const BTN = { up: { x: 8, y: 150, w: 92, h: 110 }, down: { x: 8, y: 266, w: 92, h: 50 }, nos: { x: 8, y: 322, w: 92, h: 32 }, gas: { x: 540, y: 150, w: 92, h: 204 } };
   const MPU = () => Cars.K * CP / PPM; // metros por unidad de carrocería
   const inB = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
@@ -12,13 +14,15 @@
   const input = { gas: false, gasId: null };
 
   function start(o) {
-    const own = Save.car(), spec = Cars.spec(G.save.cur, own.up);
+    const own = Save.car(), spec = Cars.spec(G.save.cur, own.up), D = Phys.DISTS[o.dist] || Phys.DISTS.cuarto;
     R = {
       o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
-      me: Phys.makeRacer(spec, 1), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1), ai: Phys.makeAI(o.skill),
-      parts: [], splashed: {}, spl: [], splKey: {}, flame: { me: 0, rv: 0 }, flameD: { me: 0.1, rv: 0.1 }, fireK: { me: 1, rv: 1 }, puffs: [], att: [], seen: {}, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
+      D, me: Phys.makeRacer(spec, 1, D.d), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1, D.d), ai: Phys.makeAI(o.skill),
+      ex: (o.pack || []).map((p, i) => ({ lane: 'r' + (i + 2), name: p.name, cfg: p.cfg, r: Phys.makeRacer(p.spec, (p.skill.perf || 1) * (p.perf || 1), D.d), ai: Phys.makeAI(p.skill) })),
+      parts: [], splashed: {}, spl: [], splKey: {}, flame: {}, flameD: {}, fireK: {}, puffs: [], att: [], seen: {}, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
+    for (const l of ['me'].concat(rivals())) { R.flame[l] = 0; R.flameD[l] = 0.1; R.fireK[l] = 1; }
     input.gas = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
@@ -28,6 +32,13 @@
     G.mode = 'race';
   }
   function say(t, c) { R.msg = { t, c, at: R.clock }; }
+  // carriles de los rivales y acceso a cada coche
+  const rivals = () => ['rv'].concat(R.ex.map(e => e.lane));
+  const exOf = lane => R.ex.find(e => e.lane === lane);
+  const racer = lane => lane === 'me' ? R.me : lane === 'rv' ? R.rv : exOf(lane).r;
+  const cfgOf = lane => lane === 'me' ? R.cfg : lane === 'rv' ? R.rcfg : exOf(lane).cfg;
+  const nameOf = lane => lane === 'rv' ? R.o.rivalName : exOf(lane).name;
+  const aiOf = lane => lane === 'rv' ? R.ai : exOf(lane).ai;
 
   // ---------- Entrada ----------
   function gasDown(id) {
@@ -70,11 +81,11 @@
     }
   }
   function firePops() {
-    const S = Scenes.get(R.map), gap = Math.abs(R.rv.d - R.me.d);
+    const S = Scenes.get(R.map);
     R.popQ = R.popQ.filter(p => {
       if (p.t > R.clock) return true;
-      const far = p.lane === 'rv' ? Math.max(0.12, 0.8 - gap / 50) : 1;
-      Snd.bang(p.k * far, p.lane === 'rv' ? Math.max(-0.8, Math.min(0.8, (R.rv.d - R.me.d) / 25)) : -0.05, S.street ? 0.75 : 0.4);
+      const o = racer(p.lane), gap = Math.abs(o.d - R.me.d), far = p.lane !== 'me' ? Math.max(0.12, 0.8 - gap / 50) * (p.lane === 'rv' ? 1 : 0.7) : 1;
+      Snd.bang(p.k * far, p.lane !== 'me' ? Math.max(-0.8, Math.min(0.8, (o.d - R.me.d) / 25)) : -0.05, S.street ? 0.75 : 0.4);
       R.flame[p.lane] = R.flameD[p.lane] = 0.2 + 0.12 * Math.min(1.2, p.k); R.fireK[p.lane] = (0.6 + p.k * 0.8) * (p.lane === 'me' && R.tune ? R.tune.flame : 1);
       if (p.lane === 'me' && p.k > 0.95) R.shake = Math.max(R.shake, 0.1);
       return false;
@@ -82,7 +93,7 @@
   }
   // Humo negro del escape: se queda en la carretera donde salió (d = metros) y crece hacia atrás
   function exhaustPuff(lane, s, a) {
-    const r = R[lane], cf = lane === 'me' ? R.cfg : R.rcfg, bd = Cars.BODIES[cf.body];
+    const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body];
     R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75, s, a, ex: true });
   }
   function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); } }
@@ -103,23 +114,28 @@
 
   // ---------- Lógica ----------
   function finish() {
-    const m = R.me, r = R.rv, o = R.o;
-    const mine = m.rt + m.finishT, theirs = R.ai.rt + r.finishT, win = mine < theirs;
+    const m = R.me, o = R.o, four = R.ex.length > 0;
+    const mine = m.rt + m.finishT, tot = l => { const r = racer(l); return r.finishT < 90 ? aiOf(l).rt + r.finishT : 999; };
+    const theirs = tot('rv'), pos = 1 + rivals().filter(l => tot(l) < mine).length, win = pos === 1;
     const replay = o.career >= 0 && o.career < G.save.career;
-    let base = win ? o.reward * (replay ? 0.3 : 1) : Math.round(o.reward * 0.08);
+    const k = four ? [1, 0.35, 0.15, 0.08, 0.05][pos - 1] : win ? 1 : 0.08;
+    let base = Math.round(o.reward * (win && replay ? 0.3 : 1) * k);
     const bonus = [];
     if (win && m.rt < 0.15) bonus.push(['Salida perfecta', Math.round(base * 0.1)]);
     if (win && R.shifts.p) bonus.push([`${R.shifts.p} cambios perfectos`, Math.round(base * 0.04 * R.shifts.p)]);
     const total = Math.round(base + bonus.reduce((a, b) => a + b[1], 0));
-    const id = G.save.cur, best = G.save.best[id], record = !best || m.finishT < best;
-    if (record) G.save.best[id] = m.finishT;
+    const id = G.save.cur, bk = R.D.d === Phys.QUARTER ? id : id + '@' + (o.dist || 'cuarto'), best = G.save.best[bk], record = !best || m.finishT < best;
+    if (record) G.save.best[bk] = m.finishT;
     G.save.stats.races++; if (win) G.save.stats.wins++;
     const unlocked = win && o.career >= 0 && o.career === G.save.career;
     if (unlocked) G.save.career++;
     Save.earn(total);
-    R.result = { win, mine, theirs, record, base: Math.round(base), bonus, total, unlocked };
+    // clasificación: tú y los rivales por tiempo total
+    const table = [{ lane: 'me', name: 'TÚ', t: mine, et: m.finishT, v: m.finishV, rt: m.rt }]
+      .concat(rivals().map(l => ({ lane: l, name: nameOf(l), t: tot(l), et: racer(l).finishT, v: racer(l).finishV, rt: aiOf(l).rt }))).sort((a, b) => a.t - b.t);
+    R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table };
     R.phase = 'done'; R.doneAt = R.clock;
-    { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); crackle('rv', 3, 1, 0.8); }
+    { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
     if (win) Snd.cash();
   }
   function update(dt) {
@@ -134,15 +150,21 @@
       acc += dt;
       while (acc >= DT) {
         acc -= DT;
-        if (R.phase === 'race') Phys.driveAI(R.ai, R.rv, R.clock - R.greenAt);
-        const g = R.rv.gear; Phys.step(R.rv, DT);
-        if (R.rv.gear !== g) crackle('rv', 1 + (Math.random() < 0.5), 0.15, 0.85);
+        for (const l of rivals()) {
+          const rr = racer(l);
+          if (R.phase === 'race') Phys.driveAI(aiOf(l), rr, R.clock - R.greenAt);
+          const g = rr.gear; Phys.step(rr, DT);
+          if (rr.gear !== g && (l === 'rv' || Math.random() < 0.6)) crackle(l, 1 + (Math.random() < 0.5), 0.15, l === 'rv' ? 0.85 : 0.65);
+        }
         Phys.step(R.me, DT);
       }
-      if (R.phase === 'race' && R.me.finished && (R.rv.finished || R.me.t > R.rv.t + 4)) { if (!R.rv.finished) R.rv.finishT = 99; finish(); }
+      if (R.phase === 'race' && R.me.finished && rivals().every(l => racer(l).finished || R.me.t > racer(l).t + 4)) {
+        for (const l of rivals()) if (!racer(l).finished) racer(l).finishT = 99;
+        finish();
+      }
       const wet = Scenes.get(R.map).wet;
-      for (const [r, lane] of [[R.me, 'me'], [R.rv, 'rv']]) {
-        const cf = lane === 'me' ? R.cfg : R.rcfg, bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
+      for (const lane of ['me'].concat(rivals())) {
+        const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
         const spr = Scenes.img('fx_humo');
         if (r.spin && spr && Math.random() < dt * 16) // humo de rueda quemando: nubes que crecen y se quedan atrás
           R.puffs.push({ kind: 'humo', d: rear + 0.4, lane, t: 0, life: 1.1 + Math.random() * 0.5, s: (0.42 + Math.random() * 0.22) * (lane === 'rv' ? 0.85 : 1), a: wet ? 0.55 : 0.85, vx: -0.6 - Math.random() * 1.4 });
@@ -178,7 +200,8 @@
       R.gasWas = input.gas; R.cutWas = m0.cut > 0;
     }
     firePops();
-    R.flame.me -= dt; R.flame.rv -= dt; R.shake = Math.max(0, R.shake - dt);
+    for (const l in R.flame) R.flame[l] -= dt;
+    R.shake = Math.max(0, R.shake - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
     Snd.engine('me', m.rpm, input.gas && R.phase !== 'done', m.boost, true, R.exh.vol);
     Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
@@ -188,14 +211,14 @@
 
   // ---------- Dibujo ----------
   function drawCar(r, lane, cfg, x, reflect) {
-    const shake = r.launched && !r.finished && Math.random() < 0.4 ? -1 : 0, c = G.ctx, gy = LANE[lane];
+    const shake = r.launched && !r.finished && Math.random() < 0.4 ? -1 : 0, c = G.ctx, gy = LANE[lane], P = CP * LSC[lane];
     if (reflect) { // reflejo en el asfalto mojado
-      c.save(); c.beginPath(); c.rect(0, gy, W, lane === 'rv' ? 6 : 26); c.clip();
+      c.save(); c.beginPath(); c.rect(0, gy, W, lane === 'me' ? 26 : 6); c.clip();
       c.globalAlpha = 0.28; c.translate(0, 2 * gy + 2); c.scale(1, -1);
-      Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { pitch: r.pitch });
+      Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { pitch: r.pitch });
       c.restore();
     }
-    Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
+    Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
   }
   function scene() {
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
@@ -204,33 +227,35 @@
     Scenes.draw(c, R.map, cam, PPM, R.clock, L);
     const sx = d => FRONT_X + (d - cam) * PPM;
     Scenes.poles(c, R.map, cam, PPM, sx, L);
-    for (const m of Phys.MARKS) {
+    for (const m of R.D.marks) {
       const x = sx(m.d); if (x < -40 || x > W + 40) continue;
       c.fillStyle = '#1b2029'; c.fillRect(x - 1, L.roadTop - 30, 2, 26);
       G.rr(x - 20, L.roadTop - 46, 40, 18, 3); c.fill(); G.text(m.l, x, L.roadTop - 32, 13, G.COL.GOLD, 'center');
     }
     const x0 = sx(0); if (x0 > -10 && x0 < W + 10) { c.fillStyle = '#f2f2f2'; c.fillRect(x0, L.roadTop + 4, 5, L.curbY - L.roadTop - 6); }
-    const fx = sx(Phys.QUARTER);
+    const fx = sx(R.D.d);
     if (fx > -20 && fx < W + 20) for (let y = L.roadTop + 4; y < L.curbY - 2; y += 7) for (let k = 0; k < 2; k++) { c.fillStyle = ((y / 7 | 0) + k) % 2 ? '#111' : '#f5f5f5'; c.fillRect(fx + k * 7, y, 7, 7); }
     // árbol de luces junto a la salida (al otro lado de la calzada)
     const tx = sx(2.6);
     if (tx > -40 && tx < W + 40) Scenes.tree(c, tx, L.roadTop + 6, 118, [1, R.lights > 0, R.lights > 1, R.lights > 2, R.lights > 3, 0]);
     Scenes.puddles(c, R.map, cam, PPM, sx, LANE, R.clock);
     const smoke = p => { c.fillStyle = `rgba(${p.c || '214,218,226'},${p.a})`; c.beginPath(); c.arc(sx(p.d), LANE[p.lane] - 6 + p.y, p.r, 0, 7); c.fill(); };
-    for (const p of R.parts) if (p.lane === 'rv') smoke(p);
     const spl = lane => { for (const p of R.spl) if (p.lane === lane) Scenes.splash(c, sx(p.d), LANE[lane] + 2, p.t, p.s * (lane === 'rv' ? 0.9 : 1)); };
     // humo (de ruedas y del escape) y chispas de los bajos, pegadas al coche
     const puffs = lane => { for (const p of R.puffs) if (p.lane === lane) {
-      const k = p.t / p.life, y = LANE[lane] + (p.ex ? -Cars.BODIES[(lane === 'me' ? R.cfg : R.rcfg).body].R * Cars.K * CP * 0.9 : 2);
-      Scenes.fx(c, p.kind, k * ((root.FXMETA || {})[p.kind] || { n: 6 }).n, sx(p.d), y, p.s * CP, p.a * Math.min(1, (1 - k) * 3));
+      const k = p.t / p.life, y = LANE[lane] + (p.ex ? -Cars.BODIES[cfgOf(lane).body].R * Cars.K * CP * LSC[lane] * 0.9 : 2);
+      Scenes.fx(c, p.kind, k * ((root.FXMETA || {})[p.kind] || { n: 6 }).n, sx(p.d), y, p.s * CP * LSC[lane], p.a * Math.min(1, (1 - k) * 3));
     } };
     const sparks = (lane, x) => { for (const p of R.att) if (p.lane === lane) {
-      const cf = lane === 'me' ? R.cfg : R.rcfg, rear = x - Cars.BODIES[cf.body].L * Cars.K * CP;
-      c.save(); c.globalCompositeOperation = 'lighter'; Scenes.fx(c, 'chispas', p.t / p.life * 4, rear + 10, LANE[lane] - 1, p.s * CP); c.restore();
+      const cf = cfgOf(lane), rear = x - Cars.BODIES[cf.body].L * Cars.K * CP * LSC[lane];
+      c.save(); c.globalCompositeOperation = 'lighter'; Scenes.fx(c, 'chispas', p.t / p.life * 4, rear + 10, LANE[lane] - 1, p.s * CP * LSC[lane]); c.restore();
     } };
-    drawCar(R.rv, 'rv', R.rcfg, sx(R.rv.d), S.wet);
-    sparks('rv', sx(R.rv.d)); puffs('rv');
-    spl('rv');
+    for (const l of rivals().reverse()) { // de atrás hacia delante
+      const rr = racer(l), x = sx(rr.d);
+      for (const p of R.parts) if (p.lane === l) smoke(p);
+      drawCar(rr, l, cfgOf(l), x, S.wet);
+      sparks(l, x); puffs(l); spl(l);
+    }
     for (const p of R.parts) if (p.lane === 'me' && !p.g) smoke(p);
     drawCar(R.me, 'me', R.cfg, FRONT_X, S.wet);
     sparks('me', FRONT_X); puffs('me');
@@ -252,18 +277,22 @@
     const et = m.launched ? (m.finished ? m.finishT : m.t) : 0;
     G.text('ET', 68, 25, 10, G.COL.MUTED, 'left', 700); G.text(G.fmt(et), 84, 26, 18, '#ffffff', 'left', 800, true);
     G.text('RT', 146, 25, 10, G.COL.MUTED, 'left', 700); G.text(m.rt !== undefined ? G.fmt(m.rt) : '-.---', 162, 26, 18, G.COL.GOLD, 'left', 800, true);
-    const x0 = 234, x1 = 468, px = d => x0 + (x1 - x0) * Math.min(1, d / Phys.QUARTER);
+    const x0 = 234, x1 = 468, px = d => x0 + (x1 - x0) * Math.min(1, d / R.D.d);
     c.fillStyle = '#2b3a4a'; c.fillRect(x0, 12, x1 - x0, 3);
     c.fillStyle = G.COL.ORANGE; c.fillRect(x0, 12, px(m.d) - x0, 3);
-    for (const k of Phys.MARKS) { c.fillStyle = '#5b6b7c'; c.fillRect(px(k.d) - 1, 8, 2, 11); G.text(k.l, px(k.d), 31, 9, G.COL.MUTED, 'center', 700); }
-    dot(px(R.rv.d), 13.5, G.COL.BLUE); dot(px(m.d), 13.5, G.COL.ORANGE);
+    for (const k of R.D.marks) { c.fillStyle = '#5b6b7c'; c.fillRect(px(k.d) - 1, 8, 2, 11); G.text(k.l, px(k.d), 31, 9, G.COL.MUTED, 'center', 700); }
+    for (const l of rivals().reverse()) dot(px(racer(l).d), 13.5, l === 'rv' ? G.COL.BLUE : DOT[l]);
+    dot(px(m.d), 13.5, G.COL.ORANGE);
     G.rr(486, 8, 112, 22, 11); c.fillStyle = '#05090e'; c.fill();
     for (let i = 0; i < 4; i++) {
       const on = R.lights > i, col = i < 3 ? '#ffb020' : '#33ff8a';
       c.fillStyle = on ? col : '#1d2630'; c.beginPath(); c.arc(502 + i * 26, 19, 7, 0, 7); c.fill();
       if (on) { c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(500 + i * 26, 17, 2, 0, 7); c.fill(); }
     }
-    G.text(R.o.rivalName, W - 8, 25, 12, '#9fc4ff', 'right', 800, true);
+    if (R.ex.length) { // posición en directo
+      const pos = 1 + rivals().filter(l => racer(l).d > m.d).length;
+      G.text(pos + 'º', W - 8, 27, 20, pos === 1 ? G.COL.GOLD : '#ffffff', 'right', 900, true); G.text('de ' + (R.ex.length + 2), W - 36, 26, 10, G.COL.MUTED, 'right', 700);
+    } else G.text(R.o.rivalName, W - 8, 25, 12, '#9fc4ff', 'right', 800, true);
     if (m.t200) G.text('100-200 ' + G.fmt(m.t200 - m.t100, 2) + ' s', 228, 26, 10, G.COL.MUTED, 'right', 700);
   }
   function tach(cx, cy, Rr, r) {
@@ -336,7 +365,8 @@
     c.fillStyle = 'rgba(3,6,10,.55)'; c.fillRect(0, 0, W, H);
     const X = 130, Wd = 380;
     G.panel(X, 14, Wd, 332, 0.95);
-    G.outlined(res.win ? '¡GANASTE!' : 'PERDISTE', W / 2, 52, 34, res.win ? G.COL.GREEN : G.COL.RED, 'center');
+    const four = R.ex.length > 0;
+    G.outlined(four ? (res.win ? '¡1º! ¡GANASTE!' : res.pos + 'º PUESTO') : res.win ? '¡GANASTE!' : 'PERDISTE', W / 2, 52, 34, res.win ? G.COL.GREEN : four && res.pos <= 3 ? G.COL.GOLD : G.COL.RED, 'center');
     const tro = res.win && Scenes.img(R.o.boss ? 'trofeo_oro' : R.o.career >= 0 ? 'trofeo_plata' : 'trofeo_bronce');
     if (tro) { // copa que aparece con un rebote
       const k = Math.min(1, (t - 0.8) / 0.35), sc = k < 1 ? k * 1.15 : 1, h = 56 * sc, w = h * tro.width / tro.height;
@@ -345,21 +375,35 @@
     let y = 68;
     if (res.unlocked) { G.text(R.o.boss ? '¡Jefe derrotado! Nueva zona abierta' : 'Siguiente rival desbloqueado', W / 2, y, 12, G.COL.GOLD, 'center', 800); y += 14; }
     if (res.record) { G.text('Nuevo récord con este coche', W / 2, y, 11, '#9fc4ff', 'center', 700); }
-    const rows = [['', 'TÚ', R.o.rivalName.toUpperCase()],
+    if (four) { // clasificación de los cinco
+      G.text('Pos.', X + 18, 100, 11, '#9fb2c6', 'left', 700); G.text('Piloto', X + 56, 100, 11, '#9fb2c6', 'left', 700);
+      G.text('RT', X + 220, 100, 11, '#9fb2c6', 'right', 700); G.text('Total', X + 290, 100, 11, '#9fb2c6', 'right', 700); G.text('Vel. final', X + Wd - 18, 100, 11, '#9fb2c6', 'right', 700);
+      res.table.forEach((e, i) => {
+        const yy = 122 + i * 20, me = e.lane === 'me';
+        if (me) { G.rr(X + 10, yy - 14, Wd - 20, 19, 5); c.fillStyle = 'rgba(255,122,47,.18)'; c.fill(); }
+        dot(X + 26, yy - 4, me ? G.COL.ORANGE : e.lane === 'rv' ? G.COL.BLUE : DOT[e.lane]);
+        G.text(i + 1 + 'º', X + 38, yy, 12, i === 0 ? G.COL.GOLD : '#ffffff', 'left', 900);
+        G.text(e.name, X + 64, yy, 12, me ? G.COL.ORANGE : '#ffffff', 'left', 800);
+        G.text(G.fmt(e.rt), X + 220, yy, 12, G.COL.INK, 'right', 700);
+        G.text(e.t < 90 ? G.fmt(e.t) + ' s' : '—', X + 290, yy, 13, '#ffffff', 'right', 800);
+        G.text(e.v ? G.speed(e.v) + ' ' + G.unit() : '—', X + Wd - 18, yy, 12, G.COL.INK, 'right', 700);
+      });
+    }
+    const rows = four ? [] : [['', 'TÚ', R.o.rivalName.toUpperCase()],
       ['Tiempo (ET)', G.fmt(m.finishT) + ' s', r.finishT < 90 ? G.fmt(r.finishT) + ' s' : '—'],
       ['Reacción (RT)', G.fmt(m.rt) + ' s', G.fmt(R.ai.rt) + ' s'],
       ['Total', G.fmt(res.mine) + ' s', r.finishT < 90 ? G.fmt(res.theirs) + ' s' : '—'],
       ['Vel. final', G.speed(m.finishV) + ' ' + G.unit(), r.finishV ? G.speed(r.finishV) + ' ' + G.unit() : '—'],
       ['0–100 km/h', G.fmt(m.t100, 2) + ' s', G.fmt(r.t100, 2) + ' s'],
       ['Cambios perfectos', R.shifts.p + ' de ' + R.shifts.t, '']];
-    rows.forEach((row, i) => {
+    if (!four) rows.forEach((row, i) => {
       const yy = 100 + i * 19, head = i === 0;
       G.text(row[0], X + 18, yy, 12, '#9fb2c6', 'left', 600);
       G.text(row[1], X + 250, yy, 13, head ? G.COL.ORANGE : '#ffffff', 'right', 800);
       G.text(row[2], X + Wd - 18, yy, head ? 10 : 13, head ? '#9fc4ff' : G.COL.INK, 'right', 700);
     });
     c.fillStyle = G.COL.LINE; c.fillRect(X + 18, 228, Wd - 36, 1);
-    G.text(res.win ? 'Premio' : 'Por participar', X + 18, 246, 12, '#9fb2c6', 'left', 700); G.text(G.money(res.base), X + Wd - 18, 246, 13, '#ffffff', 'right', 800);
+    G.text(res.win ? 'Premio' : four && res.pos <= 3 ? 'Premio del ' + res.pos + 'º' : 'Por participar', X + 18, 246, 12, '#9fb2c6', 'left', 700); G.text(G.money(res.base), X + Wd - 18, 246, 13, '#ffffff', 'right', 800);
     res.bonus.forEach((b, i) => { G.text(b[0], X + 18, 262 + i * 15, 11, '#9fb2c6', 'left', 600); G.text('+' + G.money(b[1]), X + Wd - 18, 262 + i * 15, 12, G.COL.GREEN, 'right', 800); });
     const shown = Math.min(res.total, Math.round(res.total * Math.min(1, (t - 0.8) / 0.8)));
     G.outlined('+' + G.money(shown), W / 2, 302, 26, G.COL.GOLD, 'center');

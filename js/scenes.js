@@ -53,52 +53,31 @@
       x += bw + (rand() < 0.3 ? 6 + rand() * 10 : 0);
     }
   }
+  // Escenarios hechos en 3D con Blender (tools/blender/mapas.py y pista.py). Las capas dibujadas aquí solo se ven mientras cargan las imágenes.
   const SCENES = {
+    ciudad: {
+      name: 'Ciudad (lluvia)', street: true, wet: true, rain: 1, flash: true, sky: ['#05070d', '#0d111c', '#1c1a26', '#3a2a2a'],
+      band: ['#1c1f27', '#14161c'], asphalt: '#16181d', lane: '#191b21', barrier: ['#6f7682', '#3a3f48'], pole: 'street', glow: 'rgba(255,200,140,', midPar: 0.7,
+      far: () => layer(800, 150, 41, (g, w, h) => skyline(g, w, h, '#10131c', 'rgba(255,220,160,.45)', false)),
+      mid: () => layer(1100, 130, 43, (g, w, h) => shops(g, w, h, ['#3b2f2a', '#2b3240', '#40342c', '#2c2a36'], true)),
+    },
     puerto: {
-      name: 'Puerto', sky: ['#0b2238', '#1f4a63', '#e97a58', '#ffc977'], sun: [250, 218, 20, '#fff1c7', 'rgba(255,214,140,.85)'],
-      band: ['#d97b5f', '#183a52'], sparkle: 'rgba(255,236,180,.7)', asphalt: '#26282f', lane: '#2d3038', barrier: ['#9ba3ad', '#d33a3a'], pole: 'lamp',
-      far: () => layer(720, 100, 7, (g, w, h) => {
-        skyline(g, w, h, '#1c3550', 'rgba(255,214,140,.55)');
-        for (let i = 0; i < 4; i++) {
-          const cx = 60 + i * 180 + rand() * 40, top = 8 + rand() * 10; g.fillStyle = '#112437';
-          g.fillRect(cx, top, 3, h - top); g.fillRect(cx + 26, top, 3, h - top); g.fillRect(cx - 34, top + 6, 96, 4); g.fillRect(cx - 2, top - 6, 33, 6); g.fillRect(cx, top + 30, 29, 2);
-          g.fillStyle = '#ff4d5e'; g.fillRect(cx + 13, top - 9, 3, 3);
-        }
-      }),
-      mid: () => layer(900, 64, 3, (g, w, h) => {
-        const cols = ['#b5473a', '#2f6f8f', '#c98a2e', '#3f7a52', '#7a4a8c', '#9aa3ad'];
-        for (let x = 10; x < w - 60;) {
-          if (rand() < 0.45) { const bw = 60 + rand() * 50, bh = 22 + rand() * 14; g.fillStyle = '#2a3442'; g.fillRect(x, h - bh, bw, bh); g.fillStyle = '#323e4f'; g.fillRect(x, h - bh, bw, 4); g.fillStyle = 'rgba(255,200,120,.7)'; g.fillRect(x + bw * 0.3, h - bh + 10, 10, 4); x += bw + 30 + rand() * 50; }
-          else { const n = 2 + (rand() * 4 | 0); for (let i = 0; i < n; i++) { const st = 1 + (rand() * 3 | 0); for (let s = 0; s < st; s++) { g.fillStyle = cols[rand() * cols.length | 0]; g.fillRect(x + i * 26, h - 9 - s * 9, 25, 8); g.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 3; k < 25; k += 3) g.fillRect(x + i * 26 + k, h - 9 - s * 9, 1, 8); } } x += n * 26 + 40 + rand() * 60; }
-        }
-      }),
+      name: 'Puerto (atardecer)', street: true, wet: true, rain: 0, sky: ['#0b1433', '#26345f', '#c9604a', '#ffa45a'],
+      band: ['#3a2f38', '#2a2630'], asphalt: '#22232a', lane: '#26272e', barrier: ['#9ba3ad', '#d33a3a'], pole: 'lamp', glow: 'rgba(255,170,110,', midPar: 0.6,
+      far: () => layer(720, 100, 7, (g, w, h) => skyline(g, w, h, '#1c2540', 'rgba(255,214,140,.55)')),
+      mid: () => layer(900, 64, 3, (g, w, h) => { const cols = ['#b5473a', '#2f6f8f', '#c98a2e', '#3f7a52']; for (let x = 0; x < w; x += 70) { g.fillStyle = cols[(x / 70) % 4]; g.fillRect(x, h - 30, 64, 30); } }),
     },
     desierto: {
-      name: 'Desierto', sky: ['#2f7fd1', '#69b3ea', '#bfe3f6', '#f7e3b5'], sun: [80, 120, 15, '#fffbe8', 'rgba(255,250,220,.7)'],
-      band: ['#e8bf83', '#c9955a'], asphalt: '#34343a', lane: '#3b3b42', barrier: ['#d9c09a', '#a8562f'], pole: 'cactus',
-      far: () => layer(800, 100, 11, (g, w, h) => {
-        for (let x = -20; x < w;) { const mw = 50 + rand() * 90, mh = 25 + rand() * 45; g.fillStyle = '#c4683e'; g.fillRect(x, h - mh, mw, mh); g.fillStyle = '#e08452'; g.fillRect(x, h - mh, mw, 4); g.fillStyle = '#a5532f'; g.fillRect(x + mw * 0.7, h - mh, mw * 0.3, mh); x += mw + 20 + rand() * 80; }
-      }),
-      mid: () => layer(900, 64, 5, (g, w, h) => {
-        for (let x = 20; x < w; x += 40 + rand() * 90) {
-          if (rand() < 0.5) { g.fillStyle = '#3f7d3a'; const ch = 18 + rand() * 20; g.fillRect(x, h - ch, 5, ch); g.fillRect(x - 6, h - ch * 0.7, 4, ch * 0.35); g.fillRect(x - 6, h - ch * 0.7, 8, 3); g.fillRect(x + 7, h - ch * 0.8, 4, ch * 0.4); g.fillRect(x + 3, h - ch * 0.5, 8, 3); }
-          else { g.fillStyle = '#9b6a44'; g.beginPath(); g.ellipse(x, h - 3, 9 + rand() * 8, 5, 0, Math.PI, 0); g.fill(); }
-        }
-      }),
+      name: 'Desierto (atardecer)', sky: ['#1a3373', '#4d73bf', '#f29a66', '#ffd28c'],
+      band: ['#c98a55', '#a86c40'], asphalt: '#34343a', lane: '#3b3b42', barrier: ['#d9c09a', '#a8562f'], pole: 'cactus', midPar: 0.55,
+      far: () => layer(800, 100, 11, (g, w, h) => { for (let x = -20; x < w;) { const mw = 50 + rand() * 90, mh = 25 + rand() * 45; g.fillStyle = '#b8643a'; g.fillRect(x, h - mh, mw, mh); x += mw + 20 + rand() * 60; } }),
+      mid: () => layer(900, 64, 5, (g, w, h) => { for (let x = 20; x < w; x += 60 + rand() * 90) { g.fillStyle = '#3f7d3a'; const ch = 18 + rand() * 20; g.fillRect(x, h - ch, 5, ch); } }),
     },
-    neon: {
-      name: 'Ciudad de neón', sky: ['#05060f', '#0d1030', '#271a48', '#4a2257'], moon: [70, 110, 12], stars: true,
-      band: ['#1a1230', '#0b0a16'], reflect: true, asphalt: '#15161c', lane: '#1b1c24', barrier: ['#2b2e3a', '#ff4fd8'], pole: 'neon',
-      far: () => layer(720, 140, 13, (g, w, h) => skyline(g, w, h, '#151735', 'rgba(140,220,255,.6)', true)),
-      mid: () => layer(900, 80, 17, (g, w, h) => {
-        for (let x = 0; x < w;) {
-          const bw = 40 + rand() * 50, bh = 30 + rand() * 45; g.fillStyle = '#1b1d2e'; g.fillRect(x, h - bh, bw, bh);
-          const c = ['#ff4fd8', '#2fd6ff', '#ffe14f', '#4dff9a'][rand() * 4 | 0];
-          g.fillStyle = c; g.fillRect(x + 6, h - bh + 8, bw - 12, 7); g.fillStyle = '#1b1d2e'; g.fillRect(x + 8, h - bh + 10, bw - 16, 3);
-          g.fillStyle = 'rgba(255,230,160,.55)'; for (let wy = h - bh + 22; wy < h - 4; wy += 7) for (let wx = x + 5; wx < x + bw - 5; wx += 6) if (rand() < 0.4) g.fillRect(wx, wy, 3, 3);
-          x += bw + 6 + rand() * 20;
-        }
-      }),
+    montana: {
+      name: 'Montaña nevada', sky: ['#1a4080', '#4d80cc', '#a6c6eb', '#f2e6d9'],
+      band: ['#e9f0f8', '#cdd9e8'], asphalt: '#2b2e35', lane: '#32353d', barrier: ['#e6edf5', '#c43b3b'], pole: 'pine', midPar: 0.55,
+      far: () => layer(820, 120, 19, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 50 + rand() * 60; tri(g, x, h, mw, mh, '#55709b'); tri(g, x + mw * 0.32, h - mh * 0.64, mw * 0.36, mh * 0.36, '#eef4fb'); } }),
+      mid: () => layer(900, 70, 23, (g, w, h) => { for (let x = 10; x < w; x += 14 + rand() * 30) { const th = 22 + rand() * 30; tri(g, x, h - 4, 13, th, '#1f4a3a'); } }),
     },
     // Pista de aceleración de noche: gradas, torres de luz y muro hechos en 3D con Blender (tools/blender/pista.py)
     pista: {
@@ -107,74 +86,13 @@
       far: () => layer(720, 120, 21, (g, w, h) => skyline(g, w, h, '#121a2c', 'rgba(255,230,180,.5)', false)),
       mid: () => layer(600, 40, 23, (g, w, h) => { g.fillStyle = '#6b6e74'; g.fillRect(0, h - 18, w, 18); g.fillStyle = '#ff7a2f'; for (let x = 0; x < w; x += 40) g.fillRect(x, h - 12, 20, 5); }),
     },
-    nieve: {
-      name: 'Montaña nevada', sky: ['#1d3561', '#3f5f93', '#c79bb2', '#ffd1a6'], sun: [290, 214, 16, '#fff0d8', 'rgba(255,200,170,.7)'],
-      band: ['#e9f0f8', '#c5d4e6'], asphalt: '#2b2e35', lane: '#32353d', barrier: ['#e6edf5', '#c43b3b'], pole: 'pine',
-      far: () => layer(820, 120, 19, (g, w, h) => {
-        for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 50 + rand() * 60; tri(g, x, h, mw, mh, '#55709b'); tri(g, x + mw * 0.32, h - mh * 0.64, mw * 0.36, mh * 0.36, '#eef4fb'); }
-      }),
-      mid: () => layer(900, 70, 23, (g, w, h) => {
-        for (let x = 10; x < w; x += 14 + rand() * 30) { const th = 22 + rand() * 30; g.fillStyle = '#4a3020'; g.fillRect(x + 5, h - 6, 3, 6); tri(g, x, h - 4, 13, th, '#1f4a3a'); tri(g, x + 2, h - th * 0.5, 9, th * 0.5, '#e9f2fa'); }
-      }),
-    },
-    costa: {
-      name: 'Costa', sky: ['#1e78d6', '#4aa6ee', '#a8dbfb', '#e6f6ff'], sun: [300, 100, 14, '#ffffff', 'rgba(255,255,230,.6)'],
-      band: ['#28b4c8', '#11698f'], sparkle: 'rgba(255,255,255,.8)', asphalt: '#303238', lane: '#373a40', barrier: ['#f0f0f0', '#2a7fd1'], pole: 'palm',
-      far: () => layer(800, 60, 29, (g, w, h) => {
-        for (let x = 0; x < w; x += 160 + rand() * 200) { const iw = 60 + rand() * 90, ih = 12 + rand() * 24; g.fillStyle = '#4c7d8e'; g.beginPath(); g.ellipse(x, h, iw, ih, 0, Math.PI, 0); g.fill(); }
-      }),
-      mid: () => layer(900, 60, 31, (g, w, h) => {
-        for (let x = 0; x < w; x += 120 + rand() * 120) { g.fillStyle = '#e3cf9a'; g.beginPath(); g.ellipse(x, h, 70, 10, 0, Math.PI, 0); g.fill(); }
-      }),
-    },
-    centro: {
-      name: 'Centro (lluvia)', street: true, wet: true, rain: 1, flash: true, sky: ['#0a0d16', '#141b2b', '#22293c', '#343a4c'], stars: false,
-      band: ['#2a2f3a', '#1d2129'], asphalt: '#16181d', lane: '#191b21', barrier: ['#6f7682', '#3a3f48'], pole: 'street', glow: 'rgba(255,214,150,', midPar: 0.7,
-      far: () => layer(800, 150, 41, (g, w, h) => skyline(g, w, h, '#1a2030', 'rgba(255,220,160,.45)', false)),
-      mid: () => layer(1100, 130, 43, (g, w, h) => shops(g, w, h, ['#3b2f2a', '#2b3240', '#40342c', '#2c2a36', '#3a3a3a'], true)),
-    },
-    barrio: {
-      name: 'Barrio (tras la lluvia)', street: true, wet: true, rain: 0, sky: ['#1d1838', '#4a2e5a', '#c0607a', '#f2a066'], sun: [520, 150, 18, '#ffe2b0', 'rgba(255,170,120,.7)'],
-      band: ['#3a3438', '#2a2629'], asphalt: '#1f2026', lane: '#22232a', barrier: ['#8a8f99', '#4a4f58'], pole: 'street', glow: 'rgba(255,226,170,', midPar: 0.7,
-      far: () => layer(820, 120, 47, (g, w, h) => skyline(g, w, h, '#3a2c4a', 'rgba(255,210,150,.5)', false)),
-      mid: () => layer(1100, 130, 53, (g, w, h) => shops(g, w, h, ['#8a4a3a', '#a0603f', '#6e4a3c', '#c2a37e', '#7a5c50'], false)),
-    },
-    poligono: {
-      name: 'Polígono (de noche)', street: true, wet: true, rain: 0.45, fog: true, sky: ['#07090d', '#10141b', '#1c2129', '#2b2a2a'],
-      band: ['#2a2723', '#1e1c19'], asphalt: '#18191c', lane: '#1b1c1f', barrier: ['#7a7468', '#c9a43a'], pole: 'sodium', glow: 'rgba(255,170,70,', midPar: 0.6,
-      far: () => layer(820, 110, 59, (g, w, h) => {
-        for (let x = 0; x < w;) { const bw = 60 + rand() * 90, bh = 30 + rand() * 50; g.fillStyle = '#151820'; g.fillRect(x, h - bh, bw, bh); g.fillRect(x + bw * 0.2, h - bh - 30, 6, 30); g.fillStyle = 'rgba(255,90,70,.8)'; g.fillRect(x + bw * 0.2 + 1, h - bh - 32, 4, 3); x += bw + 10 + rand() * 40; }
-      }),
-      mid: () => layer(1100, 120, 61, (g, w, h) => {
-        for (let x = 0; x < w;) {
-          if (rand() < 0.55) { // nave con persiana
-            const bw = 140 + rand() * 80, bh = 70 + rand() * 30;
-            g.fillStyle = '#3a3d44'; g.fillRect(x, h - bh, bw, bh); g.fillStyle = '#4a4e57'; for (let k = 0; k < bw; k += 8) g.fillRect(x + k, h - bh, 2, bh);
-            g.fillStyle = '#2a2c31'; g.beginPath(); g.moveTo(x - 4, h - bh); g.lineTo(x + bw / 2, h - bh - 18); g.lineTo(x + bw + 4, h - bh); g.fill();
-            g.fillStyle = '#5c6068'; g.fillRect(x + bw * 0.25, h - 46, bw * 0.4, 46); g.fillStyle = '#4a4e56'; for (let k = 0; k < 46; k += 4) g.fillRect(x + bw * 0.25, h - 46 + k, bw * 0.4, 1);
-            g.fillStyle = 'rgba(255,180,90,.9)'; g.fillRect(x + bw * 0.75, h - 40, 10, 6);
-            g.fillStyle = '#c9a43a'; g.fillRect(x + 8, h - bh + 10, 40, 8); x += bw + 20;
-          } else { // contenedores apilados
-            const cols = ['#a0402f', '#2f6f8f', '#c98a2e', '#3f7a52', '#7a4a8c'];
-            const n = 1 + (rand() * 3 | 0);
-            for (let i = 0; i < n; i++) for (let st = 0; st < 1 + (rand() * 3 | 0); st++) {
-              g.fillStyle = cols[rand() * cols.length | 0]; g.fillRect(x + i * 62, h - 24 - st * 24, 60, 23);
-              g.fillStyle = 'rgba(0,0,0,.25)'; for (let k = 3; k < 60; k += 4) g.fillRect(x + i * 62 + k, h - 24 - st * 24, 1, 23);
-            }
-            x += n * 62 + 30;
-          }
-        }
-        // valla metálica
-        g.fillStyle = 'rgba(150,150,150,.35)'; for (let k = 0; k < w; k += 6) g.fillRect(k, h - 22, 1, 22); g.fillRect(0, h - 22, w, 1);
-      }),
-    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
-  const IMG = {}, FILES = ['centro_sky.jpg', 'centro_far.png', 'centro_mid.png', 'barrio_sky.jpg', 'barrio_far.png', 'barrio_mid.png',
-    'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+  const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
-    'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/dyno.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
+    'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
     'fx/llama.png', 'fx/nitro.png', 'fx/humo.png', 'fx/humo_negro.png', 'fx/chispas.png', 'fx/arbol.png', 'fx/arbol_off.png'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
     'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso',
@@ -225,7 +143,7 @@
     if (im) tileImg(ctx, im, off, y0 - im.height * MIDK, W, MIDK); else tile(ctx, S.mid, off, y0 - S.mid.height + 2, W);
   }
   const built = {};
-  function get(id) { const s = SCENES[id] || SCENES.puerto; if (!built[id]) built[id] = { far: s.far(), mid: s.mid() }; return Object.assign({ id }, s, built[id]); }
+  function get(id) { if (!SCENES[id]) id = 'ciudad'; const s = SCENES[id]; if (!built[id]) built[id] = { far: s.far(), mid: s.mid() }; return Object.assign({ id }, s, built[id]); }
   function tile(ctx, img, offset, y, W) { let x = -(((offset % img.width) + img.width) % img.width); for (; x < W; x += img.width) ctx.drawImage(img, Math.round(x), y); }
 
   // Fondo completo. L = { W, top, horizon, roadTop, bottom }. cam en metros, PPM píxeles por metro.

@@ -12,20 +12,20 @@
   const R = (name, body, look, up, skill, reward, map, boss) => ({ name, body, look, up, skill, reward, map, boss: !!boss });
   const CAREER = [
     R('Rata', 'hachi', { paint: '#f4f4f4', roof: 'negro', wheel: 'acero', rim: '#2b2e33' }, {}, 'novato', 1200, 'puerto'),
-    R('Chispa', 'falke30', { paint: '#3d8bff', sticker: 'franjas', stickerColor: '#f4f4f4' }, {}, 'novato', 1600, 'barrio'),
-    R('Abuelo Nils', 'nordik', { paint: '#7a1f2b', wheel: 'disco' }, { turbo: 2 }, 'medio', 2000, 'nieve'),
-    R('Kenta', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2 }, {}, 'medio', 2600, 'centro'),
-    R('La Sombra', 'r32', { paint: '#1b1e23', finish: 'mate', wheel: 'r5', rim: '#2b2e33', tint: 'negra', neon: 'azul' }, { motor: 2, gomas: 1 }, 'bueno', 5000, 'neon', true),
-    R('Gata', 'sti', { paint: '#2a3fbf', wheel: 'r5', rim: '#d4a93a', sticker: 'patro', stickerColor: '#ffc53d' }, { turbo: 1 }, 'medio', 3500, 'nieve'),
+    R('Chispa', 'falke30', { paint: '#3d8bff', sticker: 'franjas', stickerColor: '#f4f4f4' }, {}, 'novato', 1600, 'pista'),
+    R('Abuelo Nils', 'nordik', { paint: '#7a1f2b', wheel: 'disco' }, { turbo: 2 }, 'medio', 2000, 'montana'),
+    R('Kenta', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2 }, {}, 'medio', 2600, 'ciudad'),
+    R('La Sombra', 'r32', { paint: '#1b1e23', finish: 'mate', wheel: 'r5', rim: '#2b2e33', tint: 'negra', neon: 'azul' }, { motor: 2, gomas: 1 }, 'bueno', 5000, 'ciudad', true),
+    R('Gata', 'sti', { paint: '#2a3fbf', wheel: 'r5', rim: '#d4a93a', sticker: 'patro', stickerColor: '#ffc53d' }, { turbo: 1 }, 'medio', 3500, 'montana'),
     R('Dante', 'bravo', { paint: '#ff7a2f', sticker: 'franjas', stickerColor: '#1b1e23', wheel: 'acero' }, { motor: 2 }, 'bueno', 4000, 'desierto'),
-    R('Kenji', 'r7', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'poligono'),
-    R('Lola', 'falkem', { paint: '#1fb5c9', finish: 'metal', wheel: 'malla' }, { motor: 2, peso: 2 }, 'bueno', 5000, 'costa'),
+    R('Kenji', 'r7', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'pista'),
+    R('Lola', 'falkem', { paint: '#1fb5c9', finish: 'metal', wheel: 'malla' }, { motor: 2, peso: 2 }, 'bueno', 5000, 'puerto'),
     R('El Toro', 'toro69', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 3, gomas: 3, nitro: 1 }, 'pro', 12000, 'desierto', true),
     R('Viper', 'oni', { paint: '#9be15d', finish: 'perla', wheel: 'r5', rim: '#2b2e33', sticker: 'numero', num: 4 }, { turbo: 2, gomas: 2 }, 'pro', 9000, 'puerto'),
-    R('Nova', 'raijin', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'centro'),
-    R('Max', 'geckot', { paint: '#b8bfc8', finish: 'metal', wheel: 'turbina', rim: '#2b2e33' }, { caja: 2, nitro: 1, gomas: 2 }, 'pro', 14000, 'costa'),
-    R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2, exhaust: 'directo' }, 'pro', 18000, 'poligono'),
-    R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'neon', true),
+    R('Nova', 'raijin', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'ciudad'),
+    R('Max', 'geckot', { paint: '#b8bfc8', finish: 'metal', wheel: 'turbina', rim: '#2b2e33' }, { caja: 2, nitro: 1, gomas: 2 }, 'pro', 14000, 'desierto'),
+    R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2, exhaust: 'directo' }, 'pro', 18000, 'pista'),
+    R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'ciudad', true),
   ];
   // Retratos de algunos rivales (assets/ui/cara_*.png), por su número en la carrera
   const FACES = { 0: 'cara_rata', 2: 'cara_nils', 9: 'cara_toro', 11: 'cara_nova', 14: 'cara_reina' };
@@ -37,7 +37,7 @@
   const Save = {
     fresh() {
       return { v: 1, money: DINERO_PRUEBA || 8000, cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
-        best: {}, sound: true, units: 'kmh', map: 'centro', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
+        best: {}, sound: true, units: 'kmh', map: 'ciudad', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
     },
     load() {
       let d = null;
@@ -51,6 +51,7 @@
         } catch (e) { /* nada que migrar */ }
       }
       if (DINERO_PRUEBA && d.money < DINERO_PRUEBA) d.money = DINERO_PRUEBA;
+      if (root.Scenes && !root.Scenes.SCENES[d.map]) d.map = 'ciudad'; // v0.13: los mapas antiguos se quitaron
       for (const id in d.cars) if (!Cars.BODIES[id]) delete d.cars[id];
       if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || 'lince';
       if (!d.cars[d.cur]) d.cars.lince = { look: Cars.defaultCfg('lince'), up: {} };
