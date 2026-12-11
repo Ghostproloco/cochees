@@ -1,6 +1,6 @@
 # Redline Rush
 
-Juego de arrancones (drag racing) de 1/4 de milla en pixel art, para el navegador y pensado para el móvil en horizontal (si lo tienes en vertical, se gira solo).
+Juego de arrancones (drag racing) de 1/4 de milla en pixel art, para el navegador y que se juega **solo en horizontal**: en un móvil o tableta en vertical sale «Gira el móvil» y el juego se pausa.
 
 - Sales cuando el semáforo se pone en **verde** (antes = salida en falso).
 - Mantienes pisado **ACELERAR** y pulsas **SUBIR** cuando parpadean las luces del tacómetro.

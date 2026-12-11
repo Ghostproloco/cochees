@@ -1257,7 +1257,7 @@
     if (st.level > 0.02) {
       st.acc += dt * Math.min(5, st.level) * (steam ? 26 : heavy ? 24 : 13);
       while (st.acc >= 1) {
-        st.acc -= 1; if (st.parts.length >= (heavy ? 170 : 70)) continue;
+        st.acc -= 1; if (st.parts.length >= (heavy ? 170 : 70) * (root.DEVICE && root.DEVICE.low ? 0.55 : 1)) continue; // v0.35: menos humo en móviles viejos
         const push = 0.6 + Math.min(1.5, st.level) * 0.35;
         if (steam) { st.parts.push({ x: (R() - 0.5) * 0.5 * spx, y: 0, age: 0, seed: R() * 6.28, k: Math.min(1, st.level) * (0.7 + R() * 0.4), g: 0.8 + R() * 0.5, sx: (R() - 0.5) * 0.9,
           u: v * 0.5, j: 0, w: -(0.5 + R() * 0.7), life: 1.3 + R() * 0.8, r0: 0.07 + R() * 0.05, steam: 1 }); continue; }

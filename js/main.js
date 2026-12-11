@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const G = window.G, cv = document.getElementById('game'), ctx = G.ctx = cv.getContext('2d');
-  let scale = 1, rot = false, last = performance.now(), lastMode = G.mode;
+  let scale = 1, last = performance.now(), lastMode = G.mode, paused = false, sndHeld = false, locked = false;
   Save.load();
   const account = window.AccountCloud;
   if (!account) { const panel = document.getElementById('account'); panel.showModal(); document.getElementById('account-message').textContent = 'No se pudo cargar el inicio de sesión. Recarga para reintentar.'; }
@@ -13,6 +13,13 @@
 
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // v0.35: en vertical (móvil o tableta) el juego se para y no suena hasta que lo gires
+    const D = window.DEVICE;
+    if (D && D.portrait()) {
+      if (!paused) { paused = true; Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); if (Snd.ctx && Snd.ctx.state === 'running') { Snd.ctx.suspend(); sndHeld = true; } }
+      requestAnimationFrame(frame); return;
+    }
+    if (paused) { paused = false; if (sndHeld && Snd.ctx) Snd.ctx.resume(); sndHeld = false; }
     G.clock += dt; G.ui = [];
     try {
       if (!account || account.blocked) { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
@@ -29,14 +36,15 @@
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }
-  // Con el móvil en vertical el juego se gira 90°: así se juega en horizontal aunque el giro de pantalla esté bloqueado.
+  // v0.35: solo horizontal (antes, en vertical, el juego se giraba 90°). En vertical sale «Gira el móvil» (js/device.js).
   const toLogical = e => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    return rot ? [y / scale, G.H - x / scale] : [x / scale, y / scale];
+    return [x / scale, y / scale];
   };
   cv.addEventListener('pointerdown', e => {
     if (!account || account.blocked) return;
-    e.preventDefault(); Snd.init(); if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre'].includes(G.mode)); }
+    e.preventDefault(); Snd.init();
+    if (!locked && window.DEVICE) { locked = true; window.DEVICE.lock(); } // Android: pantalla completa y bloqueo en horizontal if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre'].includes(G.mode)); }
     const [x, y] = toLogical(e);
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       G.tap = { x, y, at: G.clock, hit: 1 };
@@ -53,12 +61,10 @@
   addEventListener('keydown', e => { if (e.repeat || !account || account.blocked) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } });
   addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); else if (G.mode === 'libre') G.Libre.key(e.key, false); });
   function resize() {
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    rot = innerHeight > innerWidth * 1.1;
-    const sw = rot ? innerHeight : innerWidth, sh = rot ? innerWidth : innerHeight;
-    scale = Math.min(sw / G.W, sh / G.H);
+    const D = window.DEVICE, dpr = Math.min(D && D.low ? 2 : 3, window.devicePixelRatio || 1); // modo ahorro: menos resolución
+    scale = Math.min(innerWidth / G.W, innerHeight / G.H);
     cv.style.width = G.W * scale + 'px'; cv.style.height = G.H * scale + 'px';
-    cv.style.transform = rot ? 'rotate(90deg)' : 'none';
+    cv.style.transform = 'none';
     cv.width = Math.round(G.W * scale * dpr); cv.height = Math.round(G.H * scale * dpr);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   }
