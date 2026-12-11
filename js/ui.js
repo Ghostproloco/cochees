@@ -151,3 +151,24 @@
   G.speed = v => G.save.units === 'mph' ? Math.round(v * 2.23694) : Math.round(v * 3.6);
   G.unit = () => G.save.units === 'mph' ? 'mph' : 'km/h';
 })(window);
+// v0.19: caja para escribir texto (apodo, buscar amigos). Ventana HTML encima del juego; cb(texto) o cb(null) si se cancela.
+(function () {
+  const G = window.G;
+  G.ask = (title, initial, cb, max) => {
+    const old = document.getElementById('rr-ask'); if (old) old.remove();
+    const wrap = document.createElement('div'); wrap.id = 'rr-ask';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(3,6,10,.72);font-family:"Saira Condensed",sans-serif';
+    const box = document.createElement('div');
+    box.style.cssText = 'background:#101820;border:2px solid #ff7a2f;border-radius:14px;padding:16px;width:min(86vw,380px);box-shadow:0 10px 40px rgba(0,0,0,.6)';
+    const h = document.createElement('div'); h.textContent = title; h.style.cssText = 'color:#fff;font-weight:800;font-size:20px;margin-bottom:10px';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = initial || ''; inp.maxLength = max || 16; inp.autocomplete = 'off'; inp.spellcheck = false;
+    inp.style.cssText = 'width:100%;box-sizing:border-box;font-size:20px;padding:10px 12px;border-radius:10px;border:1px solid #33404e;background:#05090e;color:#fff;outline:none;font-family:inherit';
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;margin-top:12px';
+    const mk = (t, bg, fn) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `flex:1;font-size:18px;font-weight:800;padding:10px;border-radius:10px;border:0;color:#fff;background:${bg};font-family:inherit`; b.onclick = fn; return b; };
+    const done = v => { wrap.remove(); cb(v); };
+    row.append(mk('CANCELAR', '#2a3440', () => done(null)), mk('ACEPTAR', '#ff7a2f', () => done(inp.value.trim())));
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(inp.value.trim()); if (e.key === 'Escape') done(null); });
+    inp.addEventListener('keyup', e => e.stopPropagation());
+    box.append(h, inp, row); wrap.append(box); document.body.append(wrap); setTimeout(() => inp.focus(), 50);
+  };
+})();
