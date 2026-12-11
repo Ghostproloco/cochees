@@ -15,6 +15,12 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.31 · siete mapas más en 3D y selector de mapas por páginas
+- Generador nuevo `tools/three/mapa.html?m=<id>` (una configuración por mapa: cielo, montañas, horizonte de fábricas o pueblo, mar, objetos del borde). Render: `GEN=1 MAP=<id> node render.js` con un servidor en 8766 y `three.module.min.js` al lado.
+- Mapas: **Cumbre Fría** (nieve, pinos nevados), **Vega del Motor** (campos, canal, casas), **Dunas del Sol** (tierra con barro, banderas, carpas, cactus), **Isla del Faro** (anochecer, faro), **Aeródromo Olvidado** (hangares, torre de control, manga de viento), **Fundición Roja** (noche, fábricas y chimeneas encendidas), **Autocine Lunar** (noche, luna, pantalla, palmeras, farolas). Ya son 18 mapas.
+- Carrera rápida y Libre: los mapas van en páginas de 5 con flechas.
+- Probado (Chromium): libre en los 7 mapas, menús de libre y carrera rápida, regresiones. Sin probar en iPhone.
+
 ## v0.30 · rumores, distritos con jefe, club, garajes de amigos y obra entre todos
 - `js/social.js`. Accesos nuevos en el inicio: 📱 RUMORES, 🏙 DISTRITOS, 👥 CLUB, 🏗 OBRA (debajo del título).
 - **Rumores**: 3 mensajes que cambian cada 3 días: quedada (3 km en un mapa → 8 ♦), piezas tiradas (5 km en un mapa → llantas, o 15.000 € si ya las tienes) y pista de un coche secreto. Botón IR abre libre en ese mapa. `save.soc.rum`.
