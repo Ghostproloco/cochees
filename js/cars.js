@@ -213,6 +213,7 @@
   // Cambios de motor: sustituyen el motor de serie. tq = par base, boost = bar de serie, kg = peso que añade.
   const ENGINES = {
     serie: { name: 'De serie', price: 0 },
+    diesel: { name: '2.0 turbodiésel preparado', snd: 'diesel', tq: 510, boost: 1.8, kg: 55, price: 12500, diesel: true, desc: 'Mucho par, corte a 5.400 rpm y humo negro bajo carga' },
     i4t:   { name: '2.0 turbo 16V',        snd: 'i4',     tq: 300, boost: 1.1, kg: 10,  price: 7000,  desc: '4 cilindros turbo, ligero' },
     rot:   { name: 'Rotativo biturbo',     snd: 'rotary', tq: 300, boost: 1.25, kg: -20, price: 11000, desc: 'Gira muchísimo y pesa poco' },
     i6t:   { name: '3.0 6 en línea biturbo', snd: 'i6',   tq: 420, boost: 1.3, kg: 50,  price: 18000, desc: 'El clásico de los 90' },
@@ -224,6 +225,8 @@
     v12bt: { name: 'V12 biturbo de carreras', snd: 'v12', tq: 700, boost: 1.2, kg: 140, price: 95000, desc: 'Lo más bestia del taller' },
   };
   const EXHAUSTS = { serie: { name: 'Serie', price: 0, tq: 0, vol: 1 }, deportivo: { name: 'Deportivo', price: 1500, tq: 0.03, vol: 1.3 }, directo: { name: 'Directo', price: 3500, tq: 0.06, vol: 1.6, pops: true } };
+  const OUTLETS = { trasero: { name: 'Trasero', price: 0 }, capo: { name: 'Salida por el capó', price: 4500 } };
+  const SMOKE = { auto: 'Según motor', limpio: 'Discreto', denso: 'Competición' };
   const RIM_COLORS = ['#c9ced6', '#eef1f4', '#2b2e33', '#d4a93a', '#b86b3a', '#e63946', '#3d8bff', '#1fbf75'];
   const SIZES = { 15: '15"', 17: '17"', 18: '18"' };
   const STICKERS = { none: 'Ninguna', franjas: 'Franjas', numero: 'Número', llamas: 'Llamas', rayo: 'Rayo', damero: 'Damero', degradado: 'Degradado', patro: 'Patrocinio',
@@ -303,7 +306,7 @@
       antilag: 0, cut: 'combustible', bangs: 1, flame: 1, shot: 0 };
   }
   const tuneOf = (up, id) => Object.assign(defaultTune(id), (up || {}).tune || {});
-  function maxRpm(up) { let r = 7900; for (const k in PARTS) r += partOf(up, k).rpm || 0; return r; }
+  function maxRpm(up) { if (up && up.engine === 'diesel') return 5400; let r = 7900; for (const k in PARTS) r += partOf(up, k).rpm || 0; return r; }
   // Especificaciones físicas de un coche con sus mejoras, piezas y reglajes
   function spec(id, up) {
     up = up || {};
@@ -344,6 +347,10 @@
       s.limiter = Math.min(maxRpm(up), T.limit); s.redline = s.limiter - 300;
       s.launchRpm = T.launch; s.shiftLo = Math.min(s.limiter - 150, T.shiftAt);
       if (s.maxBoost) { s.boostGear = T.boost.slice(); s.antilag = T.antilag; }
+    }
+    if (E && E.diesel) {
+      s.diesel = true; s.limiter = Math.min(s.limiter, 5400); s.redline = s.limiter - 300; s.shiftLo = s.limiter - 650;
+      s.launchRpm = Math.min(s.launchRpm, 2900); s.boostStart = 1400; s.tqLo += 0.18;
     }
     // Tope de potencia de cada coche (v0.14): por mucho que lo prepares, un utilitario no corre como un hiperdeportivo
     const cap = capOf(id), pw = rawPower(s);
@@ -886,51 +893,96 @@
       const rp = Math.round(b.wr[i] * K * 2) / 2, ws = wheelSprite(cfg, rp, step), N = ws.logical;
       ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(y - rp * P - N / 2 * P), N * P, N * P);
     });
-    const ex = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip) ? ox - 6 * sc - 2 * P : ox + 2 * P, ey = y - Rpx * 0.9 * P - lift;
+    const outlet = exhaustAt(cfg, x, y, P);
+    if (outlet.mount === 'capo') drawHoodPipe(ctx, outlet, P);
+    const ex = outlet.x, ey = outlet.y;
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(outlet.angle); ctx.translate(-ex, -ey);
     const SC = root.Scenes;
-    if (opt.nos && SC && SC.fx(ctx, 'nitro', (performance.now() / 45 | 0) % 4, ex + 3 * P, ey, (0.58 + Math.random() * 0.06) * P)) {
+    if (opt.nos && !b.stats.ev && !cfg.diesel && SC && SC.fx(ctx, 'nitro', (performance.now() / 45 | 0) % 4, ex + 3 * P, ey, (0.58 + Math.random() * 0.06) * P)) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; SC.fx(ctx, 'nitro', (performance.now() / 45 + 2 | 0) % 4, ex + 3 * P, ey, 0.6 * P, 0.45); // resplandor azul sobre el asfalto
       const g = ctx.createRadialGradient(ex - 18 * P, ey, 1, ex - 18 * P, ey, 34 * P); g.addColorStop(0, 'rgba(80,140,255,.35)'); g.addColorStop(1, 'rgba(80,140,255,0)');
       ctx.fillStyle = g; ctx.fillRect(ex - 54 * P, ey - 34 * P, 72 * P, 68 * P); ctx.restore();
-    } else if (opt.nos) { // llama azul del nitro (dibujada, si la imagen no ha cargado)
+    } else if (opt.nos && !b.stats.ev && !cfg.diesel) { // llama azul del nitro (dibujada, si la imagen no ha cargado)
       const l = (26 + Math.random() * 14) * P;
       const ng = ctx.createLinearGradient(ex, 0, ex - l, 0); ng.addColorStop(0, '#e8fbff'); ng.addColorStop(0.3, '#4fc8ff'); ng.addColorStop(1, 'rgba(60,120,255,0)');
       ctx.fillStyle = ng; ctx.beginPath(); ctx.moveTo(ex, ey - 3.5 * P); ctx.lineTo(ex - l, ey); ctx.lineTo(ex, ey + 3.5 * P); ctx.fill();
     }
-    const fF = opt.fireF === undefined ? 0.3 : opt.fireF, fK = Math.min(1.4, opt.fireK || 1);
-    if (opt.fire && SC && SC.img('fx_llama')) { // llamarada del petardazo: 6 fotogramas, de la llama al humo
-      if (fF < 0.5) {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        const L = 30 * P * fK, gl = ctx.createRadialGradient(ex - L * 0.3, ey, 1, ex - L * 0.3, ey, L * 1.3);
-        gl.addColorStop(0, `rgba(255,150,50,${0.55 * (1 - fF * 2)})`); gl.addColorStop(1, 'rgba(255,60,0,0)');
-        ctx.fillStyle = gl; ctx.fillRect(ex - L * 1.7, ey - L * 1.3, L * 2.7, L * 2.6); ctx.restore();
-      }
-      SC.fx(ctx, 'llama', fF * 6, ex + 2 * P, ey, (0.5 + 0.22 * fK) * P);
-      if (fF < 0.45) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; SC.fx(ctx, 'llama', fF * 6, ex + 2 * P, ey, (0.5 + 0.22 * fK) * P, 0.5); ctx.restore(); }
-    } else if (opt.fire) { // llamarada del petardazo: resplandor, llama en capas y chispas
-      const fk = opt.fireK || 1, r = Math.random, L = (16 + r() * 12) * P * fk, wv = (3 + r() * 1.5) * P * Math.sqrt(fk);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const gl = ctx.createRadialGradient(ex - L * 0.3, ey, 1, ex - L * 0.3, ey, L * 1.3);
-      gl.addColorStop(0, 'rgba(255,150,50,.55)'); gl.addColorStop(0.4, 'rgba(255,90,20,.18)'); gl.addColorStop(1, 'rgba(255,60,0,0)');
-      ctx.fillStyle = gl; ctx.fillRect(ex - L * 1.7, ey - L * 1.3, L * 2.7, L * 2.6);
-      const fl = (len, w, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ex, ey - w); ctx.quadraticCurveTo(ex - len * 0.5, ey - w * 1.6 + (r() - 0.5) * w, ex - len, ey + (r() - 0.5) * w); ctx.quadraticCurveTo(ex - len * 0.5, ey + w * 1.6 + (r() - 0.5) * w, ex, ey + w); ctx.fill(); };
-      fl(L, wv, 'rgba(255,80,20,.85)'); fl(L * 0.72, wv * 0.75, 'rgba(255,170,40,.95)'); fl(L * 0.4, wv * 0.45, 'rgba(255,245,190,1)');
-      ctx.fillStyle = '#ffd27a'; for (let i = 0; i < 3 + fk * 3; i++) ctx.fillRect(ex - r() * L * 1.4, ey + (r() - 0.5) * wv * 4, 1.5 * P * 0.6, 1.5 * P * 0.6);
-      ctx.restore();
-    }
+    ctx.restore();
+    if (opt.fire && !b.stats.ev && !cfg.diesel) drawBackfire(ctx, outlet.x, outlet.y, P, opt.fireF, opt.fireK, outlet.angle);
     return b;
   }
   // Boca del escape (para colocar humo y llamas en la carretera): x = parachoques delantero, y = suelo
   // Posición en pantalla de las ruedas (para los rodillos del banco)
   function wheelXs(cfg, x, P) { const b = BODIES[cfg.body], ox = Math.round(x - b.L * K * P); return { xs: b.wheels.map(w => ox + w * K * P), r: b.R * K * P }; }
   function exhaustAt(cfg, x, y, P) {
-    const b = BODIES[cfg.body]; sprite(cfg);
-    const lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P);
-    const ox = Math.round(x - b.L * K * P), tip = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip);
-    return { x: tip ? ox - 6 * b.img.s * P - 2 * P : ox + 2 * P, y: y - (b.R || 3) * K * 0.9 * P - lift, rear: x - b.L * K * P };
+    const b = BODIES[cfg.body], lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P), ox = Math.round(x - b.L * K * P);
+    if (cfg.outlet === 'capo' && !b.stats.ev) {
+      const hoodY = y - b.R * K * 2.25 * P - lift;
+      return { x: ox + (b.wheels[1] - 3) * K * P, y: hoodY - 9 * P, baseY: hoodY, angle: Math.PI / 2 - 0.16, mount: 'capo', rear: ox };
+    }
+    const tip = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip);
+    return { x: tip ? ox - 6 * b.img.s * P - 2 * P : ox + 2 * P, y: y - (b.R || 3) * K * 0.9 * P - lift, angle: 0, mount: 'trasero', rear: ox };
+  }
+  function drawHoodPipe(ctx, e, P) {
+    ctx.save();
+    const g = ctx.createLinearGradient(e.x - 3 * P, 0, e.x + 3 * P, 0);
+    g.addColorStop(0, '#29313c'); g.addColorStop(0.35, '#d6e7ed'); g.addColorStop(0.6, '#75899e'); g.addColorStop(1, '#242b35');
+    ctx.fillStyle = '#151d27'; ctx.fillRect(e.x - 4 * P, e.baseY - P, 8 * P, 2 * P);
+    ctx.fillStyle = g; ctx.fillRect(e.x - 2.6 * P, e.y, 5.2 * P, e.baseY - e.y);
+    ctx.fillStyle = '#a4bfda'; ctx.beginPath(); ctx.ellipse(e.x, e.y, 3 * P, 1.5 * P, -0.12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#060b11'; ctx.beginPath(); ctx.ellipse(e.x, e.y - 0.2 * P, 2.2 * P, P, -0.12, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // Original layered blue jet and orange fireball. The envelope expands sharply,
+  // breaks into tongues, then fades; it never becomes a permanent flame sticker.
+  function drawBackfire(ctx, x, y, P, phase, strength, angle) {
+    const f = Math.max(0, Math.min(1, phase === undefined ? 0.2 : phase));
+    if (f >= 1) return;
+    const k = Math.max(0.25, Math.min(1.7, strength || 1));
+    const pulse = Math.sin(Math.PI * Math.pow(f, 0.55)), flicker = 0.92 + Math.sin(performance.now() * 0.08) * 0.08;
+    const L = (13 + 19 * pulse) * P * k * flicker, w = (2 + 3 * pulse) * P * Math.sqrt(k);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle || 0); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha *= Math.min(1, (1 - f) * 3);
+    const halo = ctx.createRadialGradient(-L * 0.3, 0, 0, -L * 0.3, 0, L * 0.9);
+    halo.addColorStop(0, 'rgba(58,145,255,.32)'); halo.addColorStop(0.5, 'rgba(255,123,30,.12)'); halo.addColorStop(1, 'rgba(255,90,10,0)');
+    ctx.fillStyle = halo; ctx.fillRect(-L * 1.2, -L, L * 1.7, L * 2);
+    const tongue = (len, width, color, shift) => {
+      ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-2 * P, -width);
+      ctx.bezierCurveTo(-len * 0.35, -width * 1.5 + shift, -len * 0.7, -width * 0.8, -len, shift);
+      ctx.bezierCurveTo(-len * 0.65, width * 0.6, -len * 0.3, width * 1.3, 0, width); ctx.closePath(); ctx.fill();
+    };
+    const orange = ctx.createLinearGradient(0, 0, -L, 0); orange.addColorStop(0, 'rgba(71,112,255,.15)'); orange.addColorStop(0.4, '#ffb64a'); orange.addColorStop(1, 'rgba(255,74,14,.2)');
+    tongue(L, w, orange, Math.sin(f * 25) * w * 0.45);
+    tongue(L * 0.68, w * 0.65, '#258eff', -w * 0.22);
+    tongue(L * 0.48, w * 0.43, '#6eeaff', w * 0.1);
+    tongue(L * 0.2, w * 0.25, '#f2fcff', 0);
+    if (f > 0.1 && f < 0.7) { ctx.fillStyle = '#ffbf63'; for (let i = 0; i < 4; i++) ctx.fillRect(-L * (0.65 + i * 0.14), Math.sin(i * 4 + f * 30) * w, P, P * 0.7); }
+    ctx.restore();
+  }
+  function smokeStrength(cfg, up, throttle, boost) {
+    if (!throttle || BODIES[cfg.body].stats.ev) return 0;
+    const diesel = (up || {}).engine === 'diesel' || cfg.diesel;
+    const tune = (up || {}).tune || {}, prepared = diesel ? 1 : Math.min(0.5, ((up || {}).turbo || 0) * 0.08 + ((up || {}).motor || 0) * 0.05 + (tune.antilag || 0) * 0.08);
+    return prepared * (0.3 + Math.min(1.3, boost || 0) * 0.7) * (cfg.smoke === 'limpio' ? 0.25 : cfg.smoke === 'denso' ? 1.3 : 1);
+  }
+  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle) {
+    if (density <= 0) return;
+    ctx.save();
+    for (let i = 13; i >= 0; i--) {
+      const age = ((clock * 2.5 + i / 14) % 1), grow = (2 + age * 12) * P;
+      const wind = (5 + Math.min(100, speed || 0) * 0.6) * age * P;
+      const hood = angle > 0.5;
+      const dx = hood ? -wind - Math.sin(age * 19 + i) * grow * 0.28 : -wind - age * 18 * P;
+      const dy = hood ? -age * 42 * P : -age * 11 * P;
+      ctx.globalAlpha = Math.min(0.6, density * 0.45) * Math.pow(1 - age, 1.5);
+      const gradient = ctx.createRadialGradient(x + dx, y + dy, grow * 0.15, x + dx, y + dy, grow);
+      gradient.addColorStop(0, '#0c1016'); gradient.addColorStop(0.55, '#20242b'); gradient.addColorStop(1, 'rgba(32,36,43,0)');
+      ctx.fillStyle = gradient; ctx.beginPath(); ctx.ellipse(x + dx, y + dy, grow, grow * 0.75, age * 0.8, 0, 7); ctx.fill();
+    }
+    ctx.restore();
   }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
-  root.Cars = { FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
+  root.Cars = { OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
     UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);

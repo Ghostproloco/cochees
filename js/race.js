@@ -77,6 +77,7 @@
   // ---------- Petardazos (sonido + llamarada a la vez) ----------
   // Fuerza según el escape y el tipo de motor: n = cuántos, k = lo fuerte que suenan
   function popPower() {
+    if (Save.car().up.engine === 'diesel') return { n: 0, k: 0, off: true };
     const e = (Save.car().up.exhaust) || 'serie', f = Snd.popsOf(Cars.sndOf(G.save.cur, Save.car().up)) + 0.4;
     const b = { serie: { n: 0.6, k: 0.5 }, deportivo: { n: 1.2, k: 0.8 }, directo: { n: 2.2, k: 1.15 } }[e] || { n: 0.6, k: 0.5 };
     const T = R.tune; // centralita programable: petardeo apagado, tamaño de la llama y corte por encendido
@@ -84,7 +85,7 @@
     return { n: b.n * f, k: b.k };
   }
   function crackle(lane, n, span, k) {
-    if ((Cars.BODIES[cfgOf(lane).body].stats || {}).ev) return; // los eléctricos no petardean
+    if ((Cars.BODIES[cfgOf(lane).body].stats || {}).ev || cfgOf(lane).diesel) return; // los eléctricos no petardean
     if (lane === 'me' && R.tune && !R.tune.bangs) return;
     for (let i = 0; i < n; i++) {
       const dt = i === 0 ? 0.015 : Math.pow(Math.random(), 0.8) * span;
@@ -105,6 +106,7 @@
   // Humo negro del escape: se queda en la carretera donde salió (d = metros) y crece hacia atrás
   function exhaustPuff(lane, s, a) {
     const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body];
+    if (cf.outlet === 'capo' || cf.diesel) return;
     R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75 + 0.35 * (R.tl[lane] || 0), s, a, ex: true, vx: r.v * 0.8 }); // v0.16: la nube sigue un poco al coche
   }
   function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
@@ -267,6 +269,9 @@
       c.restore();
     }
     Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
+    const up = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {};
+    const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, r.throttle || (lane === 'me' && input.pre), r.boost);
+    if (r.rpm > 1600 && !r.finished) Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle);
   }
   function scene() {
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
@@ -503,5 +508,6 @@
     if (R.phase === 'done') results();
     for (const p of R.conf) { if (p.y > H + 10) continue; const c = G.ctx; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-3, -1.5, 6 * Math.abs(Math.cos(p.r * 1.7)) + 1, 3); c.restore(); }
   }
-  G.Race = { start, update, draw, press, release, key, get R() { return R; }, gasDown, upShift, nos, releaseAll: () => { input.gas = false; } };
+  G.setRaceView = value => { R = value; };
+  G.Race = { start, update, draw, press, release, key, get R() { return R; }, input, gasDown, upShift, nos, releaseAll: () => { input.gas = false; } };
 })(window);

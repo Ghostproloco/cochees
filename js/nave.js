@@ -27,7 +27,7 @@
     gar().deco[k] = v; Save.write();
   }
   // ---------- Código para compartir ----------
-  const LOOK_KEYS = ['body', 'paint', 'finish', 'wheel', 'rim', 'size', 'sticker', 'stickerColor', 'num', 'height', 'caliper', 'tire', 'lights', 'neon', 'neonMode', 'kit', 'kitColor', 'tip', 'decal'];
+  const LOOK_KEYS = ['body', 'paint', 'finish', 'wheel', 'rim', 'size', 'sticker', 'stickerColor', 'num', 'height', 'caliper', 'tire', 'lights', 'neon', 'neonMode', 'kit', 'kitColor', 'tip', 'decal', 'outlet', 'smoke', 'diesel'];
   function code() {
     const ids = Object.keys(G.save.cars).slice(0, 12);
     const d = { a: G.save.story ? G.save.story.apodo : 'Piloto', c: ids.map(id => LOOK_KEYS.map(k => G.save.cars[id].look[k])), d: gar().deco, f: G.save.story ? Object.keys(G.save.story.finales || {}) : [] };

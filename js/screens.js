@@ -2,8 +2,9 @@
 (function (root) {
   'use strict';
   const G = root.G, W = 640, H = 360, S = G.screens, K = () => Cars.K;
-  const SND_NAME = { i4: '4 cilindros turbo', i4hi: '4 cilindros de alto régimen', i5: '5 cilindros turbo', i6: '6 en línea', v6: 'V6', v8: 'V8', v8sc: 'V8 con compresor', flat4: 'Bóxer de 4', flat6: 'Bóxer de 6', rotary: 'Rotativo', v10: 'V10', v12: 'V12', w16: 'W16 de cuatro turbos', ev: 'Eléctrico' };
+  const SND_NAME = { diesel: 'Turbodiésel preparado', i4: '4 cilindros turbo', i4hi: '4 cilindros de alto régimen', i5: '5 cilindros turbo', i6: '6 en línea', v6: 'V6', v8: 'V8', v8sc: 'V8 con compresor', flat4: 'Bóxer de 4', flat6: 'Bóxer de 6', rotary: 'Rotativo', v10: 'V10', v12: 'V12', w16: 'W16 de cuatro turbos', ev: 'Eléctrico' };
   const ui = { tab: 'pintura', dealer: 0, tier: null, map: 'aleatorio', confirm: 0, modo: '1v1', dist: 'cuarto' };
+  G.ScreenUI = ui;
   const go = m => { G.mode = m; Snd.click(); };
   const byPrice = () => Object.keys(Cars.BODIES).sort((a, b) => Cars.BODIES[a].price - Cars.BODIES[b].price);
   const motorName = (id, up) => { const E = Cars.ENGINES[(up || {}).engine]; return E && E.tq ? E.name : SND_NAME[Cars.BODIES[id].snd]; };
@@ -113,7 +114,7 @@
 
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
-  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', mejoras: 'MEJORAS', reloj: 'RELOJ' };
+  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', escape: 'ESCAPE', mejoras: 'MEJORAS', reloj: 'RELOJ' };
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
   function seg(x, y, w, h, opts, key, cols, size) {
@@ -242,7 +243,7 @@
     } else if (T === 'motor') {
       label('Cambio de motor (se compra una vez; cambiar entre los tuyos es gratis)', y - 4);
       Object.keys(Cars.ENGINES).forEach((k, i) => {
-        const E = Cars.ENGINES[k], yy = y + 2 + i * 21.5, cur = (own.up.engine || 'serie') === k, has = Save.owns('engine', k);
+        const E = Cars.ENGINES[k], yy = y + 2 + i * 19, cur = (own.up.engine || 'serie') === k, has = Save.owns('engine', k);
         if (cur) { G.rr(RX - 3, yy - 1, RW + 6, 20, 6); c.fillStyle = '#1f3040'; c.fill(); }
         const nm = k === 'serie' ? 'De serie · ' + SND_NAME[b.snd] : E.name;
         G.text(nm, RX + 2, yy + 13, 11.5, cur ? '#ffffff' : ui.eng === k ? G.COL.GOLD : G.COL.INK, 'left', 800);
@@ -251,13 +252,21 @@
         const lbl = cur ? 'PUESTO' : has ? 'PONER' : G.money(E.price);
         G.button(RX + 194, yy, RW - 194, 18, lbl, cur ? 'off' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off', () => { if (Save.part('engine', k)) { has ? Snd.click() : Snd.cash(); } }, 10.5);
       });
-      const ey = y + 2 + Object.keys(Cars.ENGINES).length * 21.5 + 6;
-      G.text('Escape', RX, ey + 14, 11.5, '#9fb2c6', 'left', 700);
+    } else if (T === 'escape') {
+      if (b.stats.ev) { G.wrap('Este coche es eléctrico: no lleva escape, llamas de combustión ni humo negro.', RX, y + 15, RW, 15, G.COL.INK, 22); return; }
+      label('Escape · compra una vez y vuelve a montarlo gratis', y); y += 12;
       Object.keys(Cars.EXHAUSTS).forEach((k, i) => {
-        const E = Cars.EXHAUSTS[k], cur = (own.up.exhaust || 'serie') === k, has = Save.owns('exhaust', k), bw = (RW - 52) / 3;
-        G.button(RX + 52 + i * bw, ey, bw - 4, 22, E.name + (has || cur ? '' : ' ' + G.money(E.price)), cur ? 'on' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off',
-          () => { ui.eng = 'escape_' + k; if (Save.part('exhaust', k)) has ? Snd.click() : Snd.cash(); }, 10);
+        const E = Cars.EXHAUSTS[k], on = (own.up.exhaust || 'serie') === k, has = Save.owns('exhaust', k), bw = RW / 3;
+        G.button(RX + i * bw, y, bw - 4, 32, E.name + (has ? '' : ' ' + G.money(E.price)), on ? 'on' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off', () => { if (Save.part('exhaust', k)) Snd.cash(); }, 10);
       });
+      y += 58; label('Dónde sale · tubo visible sobre el capó', y); y += 12;
+      Object.keys(Cars.OUTLETS).forEach((k, i) => {
+        const E = Cars.OUTLETS[k], on = (own.look.outlet || 'trasero') === k, has = !E.price || !!(own.owned || {})['outlet:' + k];
+        G.button(RX + i * RW / 2, y, RW / 2 - 4, 34, E.name + (has ? '' : ' ' + G.money(E.price)), on ? 'on' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off', () => { if (Save.outlet(k)) Snd.cash(); }, 11);
+      });
+      y += 62; label('Humo bajo carga · cambia con el motor, turbo y acelerador', y); y += 12;
+      seg(RX, y, RW, 30, Cars.SMOKE, 'smoke', 3, 10.5);
+      G.wrap('Gasolina: chorro azul con llamarada naranja al cambiar, cortar y soltar gas. Diésel preparado: humo negro espeso, sin petardazos de gasolina.', RX, y + 48, RW, 11, G.COL.MUTED, 16);
     } else if (T === 'reloj') { // v0.16: cuentavueltas para la carrera
       const Gg = G.Gauge, sel = ui.gsel || Gg.cur(), sk = Gg.SKINS[sel], t = G.clock % 3.2, rpm = t < 2.4 ? 1200 + 7400 * Math.pow(t / 2.4, 0.8) : 8600 - 7400 * (t - 2.4) / 0.8;
       c.fillStyle = 'rgba(5,9,14,.6)'; G.rr(RX, y - 4, 112, 210, 10); c.fill();

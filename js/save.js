@@ -121,7 +121,14 @@
       c.owned = c.owned || {};
       const tag = kind + ':' + key;
       if (key !== 'serie' && !c.owned[tag]) { if (!this.spend(P.price)) return false; c.owned[tag] = 1; }
-      c.up[kind] = key === 'serie' ? undefined : key; this.write(); return true;
+      c.up[kind] = key === 'serie' ? undefined : key; if (kind === 'engine') c.look.diesel = key === 'diesel'; this.write(); return true;
+    },
+    outlet(key) {
+      const c = this.car(), item = Cars.OUTLETS[key];
+      if (!item || Cars.BODIES[G.save.cur].stats.ev) return false;
+      c.owned = c.owned || {}; const tag = 'outlet:' + key;
+      if (item.price && !c.owned[tag]) { if (!this.spend(item.price)) return false; c.owned[tag] = 1; }
+      c.look.outlet = key; this.write(); return true;
     },
     owns(kind, key) { const c = this.car(); return key === 'serie' || !!(c.owned && c.owned[kind + ':' + key]); },
     rival(i) {

@@ -152,7 +152,7 @@
   }
   function driveAI(ai, s, sinceGreen) {
     if (!s.launched && sinceGreen >= ai.rt) { s.launched = true; s.throttle = true; }
-    if (s.launched && s.shifting <= 0 && s.rpm >= ai.next && s.gear < s.car.gears.length) {
+    if (s.launched && s.shifting <= 0 && s.rpm >= Math.min(ai.next, s.car.limiter - 180) && s.gear < s.car.gears.length) {
       shiftUp(s); ai.next = rnd(ai.L.shift[0], ai.L.shift[1]);
     }
     if (s.gear >= ai.nosGear && s.shifting <= 0) nitro(s);

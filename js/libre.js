@@ -92,7 +92,7 @@
       acc -= DT;
       // cambio automático
       if (m.shifting <= 0) {
-        if (m.rpm >= m.car.shiftLo + 200 && m.gear < m.car.gears.length && m.throttle) { Phys.shiftUp(m); if (Math.random() < 0.5 && !Cars.BODIES[R.cfg.body].stats.ev) R.flame = 0.18; }
+        if (m.rpm >= m.car.shiftLo + 200 && m.gear < m.car.gears.length && m.throttle) { Phys.shiftUp(m); if (Math.random() < 0.5 && !Cars.BODIES[R.cfg.body].stats.ev && !R.cfg.diesel) { Snd.bang(0.65, -0.05, 0.3); R.flame = 0.18; } }
         else if (m.rpm < 2600 && m.gear > 1) Phys.shiftDown(m);
       }
       if (m.v < 0.5 && !m.throttle) { m.gear = 1; }
@@ -185,6 +185,8 @@
         const y = laneY(R.laneF), P = CP * laneS(R.laneF);
         if (S0.wet) { c.save(); c.beginPath(); c.rect(0, y, Wz, 26); c.clip(); c.globalAlpha = 0.25; c.translate(0, 2 * y + 2); c.scale(1, -1); Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { pitch: m.pitch }); c.restore(); }
         Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch: m.pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
+        const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle, m.boost);
+        if (m.rpm > 1600 && !R.ended) Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle);
       } else {
         const t = e.t, x = sx(t.d); if (x < -200 || x > Wz + 200) continue;
         Cars.draw(c, t.cfg, x, laneY(t.laneF), CP * laneS(t.laneF), t.ang, { beam: true, brake: t.hit > 0, shake: t.hit > 0.7 ? 1 : 0 });
@@ -247,5 +249,6 @@
       G.button(328, 258, 140, 32, 'MENÚ', 'ghost', () => { quit(); G.mode = 'libreMenu'; R = null; }, 15);
     }
   }
+  G.setLibreView = value => { R = value; if (R) R.parkCache = new Map(); };
   G.Libre = { start, update, draw, press, release, key, end, get R() { return R; }, input };
 })(window);

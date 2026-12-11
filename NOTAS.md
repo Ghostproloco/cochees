@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v0.17 · escape por el capó, diésel, humo bajo carga y petardazos azul/naranja
+- Taller → Estética → **ESCAPE**: comprar salida por el capó (4.500 €, una vez por coche), volver al trasero gratis y elegir humo según motor, discreto o competición. No se ofrece escape de combustión a eléctricos.
+- Motor turbodiésel preparado (12.500 €), 510 Nm base, turbo 1,8 bar y corte a 5.400 rpm. Suena más grave y genera humo negro bajo carga, sin petardazos de gasolina. IA adaptada al corte de cada motor.
+- Tubo metálico visible sobre el capó. Humo y llamaradas salen de la boca elegida, también en libre y banco. El humo crece, sube, se desplaza hacia atrás y se disipa según acelerador, turbo, motor y configuración.
+- Petardazos originales por capas: núcleo blanco/cian, chorro azul y lenguas naranjas; crecen y desaparecen en cada golpe. Dos golpes de sonido recortados de los vídeos aportados por la persona dueña, con ataque corto y grave contenido.
+- Se conservan el dinero de prueba y el guardado local del juego actual. Las cuentas Firebase y la economía verificada se preparan en otra rama y requieren configurar el proyecto y el servidor antes de activarse.
+- Probado: todas las pestañas de estética, compra única y persistencia de salida/motor, límite diésel, simulación de los coches; navegador Chromium con dibujo real del tubo y humo. También probados con Firebase emulado en la rama de nube. Sin probar: iPhone real y escucha con altavoces reales.
+
+
 ## v0.16 · más realismo, humo negro, cuentavueltas, efectos, botones animados, 2 mapas y más historia
 - **Menús**: los coches aparcados ya no giran las ruedas (inicio, estética, concesionario y conversación). Botones con relieve, sombra, brillo que los recorre, entrada escalonada al cambiar de pantalla, se hunden al tocarlos, onda en el dedo y clic doble. Cambio de pantalla con un corte en diagonal y franja naranja (`G.snapshot` / `G.transition` en `js/ui.js`).
 - **Carrera** (`js/race.js`): cada coche tiene un nivel de preparación (`R.tl`, según CV contra los de serie). Con mucho tuning echa **humo negro** a todo gas, en la salida y en cada cambio; el morro se levanta al salir; aire caliente detrás del escape y **paracaídas** que frena tras la meta. **Two-step**: mantener ACELERAR antes del verde sube el motor al limitador con petardeo; si lo mantienes en el verde sale solo (~0,3 s de reacción, para la perfecta hay que pulsar en el verde). Cámara que se queda atrás al acelerar y con nitro, viñeta a mucha velocidad, rayas de zoom en la salida y el nitro, destello verde en el cambio perfecto y dorado en la salida perfecta, cámara lenta al cruzar la meta, flashes de fotos, luces de freno y confeti al ganar.

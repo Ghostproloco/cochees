@@ -4,6 +4,7 @@
   const G = root.G, W = 640, H = 360, S = G.screens;
   const go = m => { G.mode = m; Snd.click(); };
   const ui = { part: 'ecu', tab: 'turbo', run: null };
+  G.WorkshopUI = ui;
   const NAR = G.COL.ORANGE, CIAN = '#5fd4ff';
 
   // ---------- Ayudantes ----------
@@ -231,10 +232,10 @@
   function popTest(cfg) { // prueba del petardeo en el banco
     const p = ui.pop; if (!p) return;
     p.t += 1 / 60; const T = tune();
-    if (p.n < 6 && p.t > p.n * 0.16) { p.n++; Snd.init(); Snd.bang((0.7 + Math.random() * 0.5) * (0.75 + 0.25 * T.flame), -0.1, 0.5); p.f = 0; }
+    if (!cfg.diesel && p.n < 6 && p.t > p.n * 0.16) { p.n++; Snd.init(); Snd.bang((0.7 + Math.random() * 0.5) * (0.75 + 0.25 * T.flame), -0.1, 0.5); p.f = 0; }
     p.f = (p.f || 0) + 1 / 60;
     const b = Cars.BODIES[cfg.body], P = Math.min(2.6, 300 / (b.L * Cars.K)), x = 222 + b.L * Cars.K * P / 2, e = Cars.exhaustAt(cfg, x, 268, P);
-    if (p.f < 0.25) { G.ctx.save(); G.ctx.globalCompositeOperation = 'lighter'; Scenes.fx(G.ctx, 'llama', p.f / 0.25 * 6, e.x, e.y, 0.5 * P * T.flame); G.ctx.restore(); }
+    if (p.f < 0.25 && !cfg.diesel) Cars.drawBackfire(G.ctx, e.x, e.y, P, p.f / 0.25, T.flame, e.angle);
     if (p.t > 1.4) ui.pop = null;
   }
 
@@ -285,7 +286,7 @@
       R.t += 1 / 60; const dur = 4.2;
       if (R.t < dur) rpm = 1500 + (sp.limiter - 1500) * Math.pow(R.t / dur, 1.15);
       else if (R.t < dur + 0.7) { rpm = sp.limiter - (((R.t * 14) | 0) % 2) * 300; if (!R.cut) { R.cut = 1; } }
-      else { rpm = Math.max(sp.idle, sp.limiter - (R.t - dur - 0.7) * 6000); if (!R.pops) { R.pops = 1; const T = tune(); if (!sp.prog || T.bangs) for (let i = 0; i < 6; i++) Snd.bang(0.6 + Math.random() * 0.5, -0.1, 0.5, Snd.ctx ? Snd.ctx.currentTime + 0.05 + i * (0.08 + Math.random() * 0.12) : undefined); R.fl = 0; } }
+      else { rpm = Math.max(sp.idle, sp.limiter - (R.t - dur - 0.7) * 6000); if (!R.pops) { R.pops = 1; const T = tune(); if (!o.look.diesel && (!sp.prog || T.bangs)) for (let i = 0; i < 6; i++) Snd.bang(0.6 + Math.random() * 0.5, -0.1, 0.5, Snd.ctx ? Snd.ctx.currentTime + 0.05 + i * (0.08 + Math.random() * 0.12) : undefined); R.fl = 0; } }
       R.ang = (R.ang || 0) + rpm / 60 / 60 * 0.4; spin = R.ang;
       G.engineHold = true;
       Snd.engine('me', rpm, R.t < dur + 0.7, R.t < dur ? (sp.maxBoost || 0) * Math.min(1, R.t / 2) : 0, true, 1.1);
@@ -293,7 +294,8 @@
       if (R.t > dur + 2.4) { ui.run = null; }
     }
     const r = onDyno(o.look, spin);
-    if (R && R.fl !== undefined) { R.fl += 1 / 60; if (R.fl < 0.9) { const e = Cars.exhaustAt(o.look, r.x, 268, r.P); c.save(); c.globalCompositeOperation = 'lighter'; Scenes.fx(c, 'llama', (R.fl * 18) % 6, e.x, e.y, 0.45 * r.P); c.restore(); } }
+    if (R && R.fl !== undefined) { R.fl += 1 / 60; if (R.fl < 0.9 && !o.look.diesel) { const e = Cars.exhaustAt(o.look, r.x, 268, r.P); Cars.drawBackfire(c, e.x, e.y, r.P, (R.fl % 0.18) / 0.18, 1, e.angle); } }
+    if (R && R.t < 4.2) { const e = Cars.exhaustAt(o.look, r.x, 268, r.P); Cars.drawExhaustSmoke(c, e.x, e.y, r.P, G.clock, 0, Cars.smokeStrength(o.look, o.up, true, sp.maxBoost), e.angle); }
     G.header('BANCO DE POTENCIA', () => { ui.run = null; go('garage'); });
     lcd(392, 50, 240, 150);
     const upto = R ? rpm : (ui.done ? 1e9 : 0);
