@@ -1,0 +1,55 @@
+// Ayudantes de dibujo de la interfaz (lienzo lógico de 360×640) y estado compartido G.
+(function (root) {
+  'use strict';
+  const G = root.G = { W: 360, H: 640, ui: [], clock: 0, mode: 'home', screens: {} };
+  const ORANGE = '#ff7a2f', INK = '#c5d2df', MUTED = '#7f90a3';
+  G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
+  const FONT = '"Saira Condensed", "Arial Narrow", sans-serif';
+  G.rr = (x, y, w, h, r) => { const c = G.ctx; c.beginPath(); c.roundRect(x, y, w, h, r); };
+  G.text = (s, x, y, size, color, align, weight, italic) => {
+    const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`;
+    c.textAlign = align || 'left'; c.fillStyle = color; c.fillText(s, x, y);
+  };
+  G.outlined = (s, x, y, size, color, align, stroke) => {
+    const c = G.ctx; c.font = `italic 900 ${size}px ${FONT}`; c.textAlign = align || 'left'; c.lineJoin = 'round';
+    c.lineWidth = stroke || 5; c.strokeStyle = '#0a0f16'; c.strokeText(s, x, y); c.fillStyle = color; c.fillText(s, x, y);
+  };
+  G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
+  G.money = v => Math.round(v).toLocaleString('es-ES') + ' €';
+  G.panel = (x, y, w, h, a) => { const c = G.ctx; c.fillStyle = `rgba(8,14,22,${a || 0.88})`; G.rr(x, y, w, h, 14); c.fill(); c.lineWidth = 2; c.strokeStyle = G.COL.LINE; c.stroke(); };
+  // Botón: estilo 'primary' (naranja), 'ghost' (oscuro), 'on' (seleccionado), 'off' (desactivado)
+  G.button = (x, y, w, h, label, style, go, size) => {
+    const c = G.ctx, st = style || 'ghost';
+    const fill = { primary: ORANGE, on: ORANGE, ghost: '#1a2430', off: '#141b23', green: '#1f9e5c' }[st];
+    const stroke = { primary: '#ffb08a', on: '#ffb08a', ghost: '#33404e', off: '#222c38', green: '#6dffa8' }[st];
+    const ink = { primary: '#1a0d05', on: '#1a0d05', ghost: INK, off: '#4f5d6c', green: '#eafff3' }[st];
+    G.rr(x, y, w, h, Math.min(12, h / 3)); c.fillStyle = fill; c.fill(); c.lineWidth = 1.5; c.strokeStyle = stroke; c.stroke();
+    if (st === 'primary') { c.fillStyle = 'rgba(255,255,255,.18)'; G.rr(x + 3, y + 3, w - 6, h * 0.38, Math.min(9, h / 4)); c.fill(); }
+    const fs = size || Math.min(22, Math.max(12, h * 0.38));
+    G.text(label, x + w / 2, y + h / 2 + fs * 0.36, fs, ink, 'center', 800, true);
+    if (go && st !== 'off') G.ui.push({ x, y, w, h, go });
+  };
+  G.hit = (x, y, w, h, go) => G.ui.push({ x, y, w, h, go });
+  G.header = (title, back) => {
+    const c = G.ctx; c.fillStyle = '#0b1620'; c.fillRect(0, 0, G.W, 54);
+    c.fillStyle = G.COL.LINE; c.fillRect(0, 54, G.W, 1);
+    if (back) { G.button(10, 10, 40, 34, '‹', 'ghost', back, 26); }
+    G.outlined(title, back ? 60 : 16, 38, 28, '#ffffff');
+    G.moneyBadge(G.W - 12, 20);
+  };
+  G.moneyBadge = (xr, y) => {
+    const c = G.ctx, s = G.money(G.save.money);
+    c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
+    G.rr(xr - w, y - 4, w, 26, 13); c.fillStyle = '#0f1922'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3a4a5c'; c.stroke();
+    c.fillStyle = G.COL.GOLD; c.beginPath(); c.arc(xr - w + 13, y + 9, 6, 0, 7); c.fill();
+    G.text('€', xr - w + 13, y + 13, 10, '#5a3d00', 'center', 900);
+    G.text(s, xr - 10, y + 14.5, 15, '#ffffff', 'right', 800);
+  };
+  G.bar = (x, y, w, k, col, label, val) => {
+    const c = G.ctx; G.text(label, x, y, 12, MUTED, 'left', 700); G.text(val, x + w, y, 12, INK, 'right', 800);
+    c.fillStyle = '#1c2632'; G.rr(x, y + 5, w, 6, 3); c.fill();
+    c.fillStyle = col; G.rr(x, y + 5, Math.max(6, w * Math.min(1, k)), 6, 3); c.fill();
+  };
+  G.speed = v => G.save.units === 'mph' ? Math.round(v * 2.23694) : Math.round(v * 3.6);
+  G.unit = () => G.save.units === 'mph' ? 'mph' : 'km/h';
+})(window);

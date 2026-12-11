@@ -1,0 +1,75 @@
+// Partida guardada (localStorage), economía y modo carrera.
+(function (root) {
+  'use strict';
+  const G = root.G, KEY = 'rr.save';
+  const SKILL = {
+    novato: { rt: [0.38, 0.6], shift: [5600, 6700], perf: 1 },
+    medio:  { rt: [0.26, 0.4], shift: [6300, 7200], perf: 1 },
+    bueno:  { rt: [0.2, 0.3],  shift: [6700, 7400], perf: 1 },
+    pro:    { rt: [0.16, 0.24], shift: [6900, 7500], perf: 1 },
+    elite:  { rt: [0.13, 0.19], shift: [7000, 7550], perf: 1 },
+  };
+  const R = (name, body, look, up, skill, reward, map, boss) => ({ name, body, look, up, skill, reward, map, boss: !!boss });
+  const CAREER = [
+    R('Rata', 'hachi', { paint: '#f4f4f4', roof: 'negro', wheel: 'acero', rim: '#2b2e33' }, {}, 'novato', 1200, 'puerto'),
+    R('Chispa', 'falke30', { paint: '#3d8bff', sticker: 'franjas', stickerColor: '#f4f4f4' }, {}, 'novato', 1600, 'desierto'),
+    R('Abuelo Nils', 'nordik', { paint: '#7a1f2b', wheel: 'disco' }, { turbo: 2 }, 'medio', 2000, 'nieve'),
+    R('Kenta', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2 }, {}, 'medio', 2600, 'puerto'),
+    R('La Sombra', 'r32', { paint: '#1b1e23', finish: 'mate', wheel: 'r5', rim: '#2b2e33', tint: 'negra', neon: 'azul' }, { motor: 2, gomas: 1 }, 'bueno', 5000, 'neon', true),
+    R('Gata', 'sti', { paint: '#2a3fbf', wheel: 'r5', rim: '#d4a93a', sticker: 'patro', stickerColor: '#ffc53d' }, { turbo: 1 }, 'medio', 3500, 'nieve'),
+    R('Dante', 'bravo', { paint: '#ff7a2f', sticker: 'franjas', stickerColor: '#1b1e23', wheel: 'acero' }, { motor: 2 }, 'bueno', 4000, 'desierto'),
+    R('Kenji', 'r7', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'neon'),
+    R('Lola', 'falkem', { paint: '#1fb5c9', finish: 'metal', wheel: 'malla' }, { motor: 2, peso: 2 }, 'bueno', 5000, 'costa'),
+    R('El Toro', 'toro69', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 3, gomas: 3, nitro: 1 }, 'pro', 12000, 'desierto', true),
+    R('Viper', 'oni', { paint: '#9be15d', finish: 'perla', wheel: 'r5', rim: '#2b2e33', sticker: 'numero', num: 4 }, { turbo: 2, gomas: 2 }, 'pro', 9000, 'puerto'),
+    R('Nova', 'raijin', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'neon'),
+    R('Max', 'geckot', { paint: '#b8bfc8', finish: 'metal', wheel: 'turbina', rim: '#2b2e33' }, { caja: 2, nitro: 1, gomas: 2 }, 'pro', 14000, 'costa'),
+    R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2 }, 'pro', 18000, 'nieve'),
+    R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'neon', true),
+  ];
+  const TIERS = ['Barrio', 'Polígono', 'Autopista'];
+  const OLD = { oni: 'oni', raijin: 'raijin', tora: 'evo', falke: 'falke30', lince: 'lince', toro: 'toro69', gecko: 'gecko' };
+
+  const Save = {
+    fresh() {
+      return { v: 1, money: 8000, cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
+        best: {}, sound: true, units: 'kmh', map: 'puerto', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
+    },
+    load() {
+      let d = null;
+      try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
+      if (!d || !d.cars) {
+        d = this.fresh();
+        try { // coche del prototipo anterior
+          const old = JSON.parse(localStorage.getItem('rr.car'));
+          const id = old && OLD[old.body];
+          if (id) { d.cars[id] = { look: Object.assign(Cars.defaultCfg(id), old, { body: id }), up: {} }; d.cur = id; }
+        } catch (e) { /* nada que migrar */ }
+      }
+      for (const id in d.cars) if (!Cars.BODIES[id]) delete d.cars[id];
+      if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || 'lince';
+      if (!d.cars[d.cur]) d.cars.lince = { look: Cars.defaultCfg('lince'), up: {} };
+      G.save = d; return d;
+    },
+    write() { try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { /* sin almacenamiento */ } },
+    reset() { G.save = this.fresh(); this.write(); },
+    car(id) { return G.save.cars[id || G.save.cur]; },
+    spend(v) { if (G.save.money < v) return false; G.save.money -= v; this.write(); return true; },
+    earn(v) { G.save.money += v; G.save.stats.earned += v; this.write(); },
+    buy(id) {
+      if (G.save.cars[id] || !this.spend(Cars.BODIES[id].price)) return false;
+      G.save.cars[id] = { look: Cars.defaultCfg(id), up: {} };
+      G.save.cur = id; this.write(); return true;
+    },
+    upgrade(key) {
+      const c = this.car(), lvl = c.up[key] || 0;
+      if (lvl >= Cars.UPGRADES[key].max || !this.spend(Cars.upPrice(G.save.cur, key, lvl))) return false;
+      c.up[key] = lvl + 1; this.write(); return true;
+    },
+    rival(i) {
+      const r = CAREER[i];
+      return { name: r.name, cfg: Object.assign(Cars.defaultCfg(r.body), r.look), spec: Cars.spec(r.body, r.up), up: r.up, skill: SKILL[r.skill], reward: r.reward, map: r.map, boss: r.boss };
+    },
+  };
+  root.Save = Save; root.CAREER = CAREER; root.TIERS = TIERS; root.SKILL = SKILL;
+})(window);

@@ -10,6 +10,7 @@ Lee primero `NOTAS.md` (estado, decisiones, pendientes).
 
 ## Mapa rápido
 - HTML/JS/CSS estáticos, sin build. Canvas 2D de 360×640 lógicos escalado a la pantalla.
-- `js/physics.js` (física, también corre en Node), `js/audio.js` (WebAudio), `js/game.js` (estado, entrada, dibujo).
+- `js/physics.js` (física, también corre en Node), `js/cars.js` (marcas, coches, taller, dibujo), `js/audio.js` (WebAudio), `js/scenes.js` (escenarios), `js/save.js` (partida y modo carrera), `js/race.js` (carrera), `js/screens.js` (menús), `js/ui.js` y `js/main.js`.
+- Coches: imágenes en `assets/cars/` y medidas en `js/carmeta.js`, generadas con `tools/sprites.py` (ver `NOTAS.md`).
 - Afinar la física: `node tools/sim.js`.
 - Pruebas en navegador: Playwright (`require('playwright')`), abrir `file:///.../index.html`. `window.RR` expone el estado para las pruebas.

@@ -1,23 +1,26 @@
 # Notas del proyecto
 
-## Estado (v0.2 · taller)
-- 7 coches con nombre inventado y sin logos, inspirados en estilos clásicos: Oni GT (coupé japonés 90s), Raijin RZ (GT turbo), Tora EVO (sedán de rally), Falke 30 (sedán europeo 80s), Lince GTi (compacto), Toro 69 (muscle car), Gecko RS (motor trasero). Datos en `js/cars.js`.
-- Cada coche tiene su peso, par, turbo y agarre: de ~10,6 s (Tora EVO) a ~12,3 s (Falke 30) con cambios perfectos.
-- Taller: pintura (16 colores, brillo/mate/metal/perla, techo), llantas (6 diseños, 8 colores, 3 tamaños), vinilos (franjas, número, llamas, rayo, damero, degradado, patrocinio, con color), piezas (alerón, altura, lunas, faros, neón). Se guarda en `localStorage` (`rr.car`). Todo gratis de momento.
-- Coches detallados (v0.3): perfil suavizado (Chaikin) dibujado a K = 2,6 px por unidad (~150 px de largo en carrera, ×2 en el taller), con pintura con reflejo de cielo y horizonte, línea de hombro, puertas, manilla, retrovisor, faldón, toma de aire, escape, faros y pilotos con lente. Ruedas con neumático, disco, pinza roja y llanta vectorial (16 posiciones de giro). Al final se quitan las semitransparencias para que los bordes queden en píxel limpio. El rival sale con un coche y aspecto al azar pero con el mismo rendimiento que el tuyo.
-- Un escenario (puerto al atardecer), rival de la máquina en 3 niveles.
-- Física en `js/physics.js`: curva de par, 6 marchas, turbo con retardo, límite de agarre (humo al patinar), corte de inyección, resistencia del aire.
-- Calidad del cambio: perfecto (≥ 6900 rpm, sin corte) dura 0,14 s; pronto o tarde, 0,3 s.
-- Resultado: gana quien tenga menor RT + ET (como en una pista real). Récord por nivel guardado en `localStorage`.
-- Sonido sintetizado con WebAudio (motor, turbo, válvula, pitidos del semáforo).
+## Estado (v0.4 · juego completo con coches de imagen)
+- **20 coches** de 11 marcas inventadas (Kaido, Raijin, Hikari, Tora, Falke, Lince, Gecko, Toro, Bravo, Stella, Nordik), con logos propios dibujados en código. Sin nombres ni logos reales: los modelos se llaman p. ej. "Lince GT 16V", "Kaido Oni GT-X", "Stella Furia 40". Datos en `js/cars.js`.
+- **Sprites de imagen** (desde v0.4): la persona dueña generó los coches en pixel art con ChatGPT (de perfil, mirando a la derecha, sin ruedas, fondo transparente). `tools/sprites.py` los procesa:
+  - quita logos que venían pintados (letras de la franja del "73 RS" y el escudo de la puerta del "Furia 40"),
+  - reescala a 400 px de largo,
+  - saca la **chapa en gris** con su máscara (`assets/cars/<id>_p.png`) para poder repintar, y deja el coche tal cual en `assets/cars/<id>.png`,
+  - detecta los **pasos de rueda** (tramos oscuros desde abajo) y guarda tamaño, ruedas y color de fábrica en `js/carmeta.js`.
+  - Para regenerar hacen falta los recortes originales (`python3 -I tools/sprites.py <carpeta_recortes> .`); no están en el repositorio.
+- En el juego (`Cars.draw`): la chapa se repinta con el modo de mezcla *overlay* (gris de la imagen + color elegido), así se conservan sombras y brillos. Vinilos encima, recortados a la chapa. Acabados: mate (menos contraste), metal (destellos), perla (cambia de tono). Las ruedas (6 diseños, 16 posiciones de giro) se dibujan encima de los pasos de rueda. No hace falta leer píxeles, así que funciona también abriendo el archivo directamente.
+- Taller: pintura (color de fábrica + 15 colores, 4 acabados), llantas (diseño, color, tamaño), vinilos (7 + color + número), piezas (altura, faros, neón) y mejoras de motor, turbo, caja, neumáticos, peso y nitro. Se quitaron techo, alerón y lunas porque ya vienen en la imagen.
+- Juego: menú, garaje, concesionario, modo carrera (15 rivales en 3 zonas con jefes), carrera rápida, ajustes (sonido, km/h o mph, reinicio). Dinero, compras y récords en `localStorage` (`rr.save`).
+- Física (`js/physics.js`): curva de par, 6 marchas, turbo con retardo, límite de agarre, corte, nitro, cabeceo de la carrocería. **El acelerador no hace nada hasta el verde.**
+- Sonido sintetizado por tipo de motor (4 cilindros, 6 en línea, V8, bóxer, rotativo, V12…), turbo, válvula, petardeo, chirrido, nitro.
+- Tiempos de serie de 12,4 s (Lince GT 16V) a 9,6 s (Stella Furia 40): `node tools/sim.js`.
 
-## Cómo se probó
-- `node tools/sim.js`: un piloto perfecto marca ~10,8 s y ~230 km/h; cambiando a 5500 rpm, ~11,9 s.
-- Playwright (Chromium de escritorio, ventana de móvil): primer plano ×3 de dos coches, hoja con los 7 coches y aspectos al azar, las 5 pestañas del taller, menú, carrera completa con 5/5 cambios perfectos, pantalla de resultados, salida en falso, sin errores en consola.
-- **No probado** en un iPhone real (toques, sonido con el modo silencio).
+## Cómo se probó (v0.4)
+- Playwright (Chromium de escritorio, ventana de 360×640): hoja con los 20 coches con colores, acabados, vinilos y llantas distintos; menú, garaje (5 pestañas), concesionario, compra de un coche, mejoras de motor y nitro, cambio a mph, carrera rápida completa con nitro y 5/5 cambios perfectos, resultados. Sin errores en consola.
+- Antes (v0.4 sin imágenes): pulsar el acelerador antes del verde no arranca; carrera del modo carrera ganada y cobrada.
+- **No probado**: en un iPhone real (toques, rendimiento, sonido con el modo silencio); el sonido no se puede oír en las pruebas automáticas.
 
 ## Pendiente / ideas
-1. Mejoras de rendimiento (motor, turbo, neumáticos, peso, caja, nitro) y monedas; precios en el taller.
-2. Más escenarios (desierto, ciudad con neones, montaña nevada…); siluetas más trabajadas.
+1. Probar en el iPhone y ajustar tamaños si hace falta.
+2. Más coches: pedir más imágenes a ChatGPT con la misma plantilla y pasarlas por `tools/sprites.py`.
 3. Carreras 1 contra 1 en línea y ranking.
-4. Vibración al cambiar, pantalla de récords.

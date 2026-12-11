@@ -18,6 +18,7 @@
     peakTorque: 440,          // Nm sin turbo
     maxBoost: 1.5, boostGain: 0.45, // +42 % de par por bar
     cdA: 0.62, crr: 0.014, mu: 1.5, rearWeight: 0.6,
+    shiftK: 1, spool: 0.45, boostStart: 2500, nitroPower: 0, nitroTime: 2.6,
   };
   // Par relativo según rpm (interpolación lineal)
   const CURVE = [[0, 0.5], [1000, 0.55], [2500, 0.76], [4000, 0.95], [5000, 1], [6000, 0.98], [7000, 0.92], [7600, 0.86], [8200, 0.7]];
@@ -36,7 +37,8 @@
       car, perf: perf || 1,
       d: 0, v: 0, gear: 1, rpm: car.idle, boost: 0, throttle: false,
       launched: false, shifting: 0, cut: 0, spin: false,
-      t: 0, finishT: 0, topV: 0, t100: 0, finished: false,
+      t: 0, finishT: 0, topV: 0, t100: 0, t200: 0, finished: false,
+      acc: 0, pitch: 0, pitchV: 0, nos: 0, nosLeft: car.nitroPower ? car.nitroTime : 0,
     };
   }
 
@@ -52,7 +54,7 @@
     else if (s.rpm >= c.shiftLo) { q = 'perfect'; dur = 0.14; }
     else if (s.rpm >= c.shiftLo - 900) { q = 'good'; dur = 0.22; }
     else { q = 'early'; dur = 0.3; }
-    s.shifting = dur; s.gear++;
+    s.shifting = dur * (c.shiftK || 1); s.gear++;
     return q;
   }
   function shiftDown(s) {
@@ -62,6 +64,10 @@
     return true;
   }
 
+  function nitro(s) {
+    if (!s.launched || s.finished || s.nos > 0 || s.nosLeft <= 0) return false;
+    s.nos = s.nosLeft; return true;
+  }
   function step(s, dt) {
     const c = s.car;
     const thr = s.launched && s.throttle && !s.finished;
@@ -82,26 +88,36 @@
       s.rpm = rpm;
       if (rpm >= c.limiter) s.cut = 0.07;
       if (thr && s.cut <= 0) {
-        const tq = c.peakTorque * torqueAt(rpm) * (1 + c.boostGain * s.boost) * s.perf;
+        let tq = c.peakTorque * torqueAt(rpm) * (1 + c.boostGain * s.boost) * s.perf;
+        if (s.nos > 0) tq *= 1 + c.nitroPower;
         drive = tq * ratio(s, s.gear) * c.eff / c.wheelR;
         const grip = c.mu * c.mass * G * c.rearWeight * (1 + Math.min(0.12, s.v / 300));
         if (drive > grip) { drive = grip * 0.9; s.spin = true; }
       }
     }
     // Turbo: sube con rpm y acelerador, cae al soltar o al cambiar
-    const want = thr && s.shifting <= 0 ? c.maxBoost * Math.max(0, Math.min(1, (s.rpm - 2500) / 2800)) : 0;
-    s.boost += (want - s.boost) * Math.min(1, dt / (want > s.boost ? 0.45 : 0.12));
+    const bs = c.boostStart || 2500;
+    const want = thr && s.shifting <= 0 ? c.maxBoost * Math.max(0, Math.min(1, (s.rpm - bs) / 2800)) : 0;
+    s.boost += (want - s.boost) * Math.min(1, dt / (want > s.boost ? (c.spool || 0.45) : 0.12));
+    if (s.nos > 0) { s.nos -= dt; s.nosLeft = Math.max(0, s.nosLeft - dt); if (s.nosLeft <= 0) s.nos = 0; }
 
     let F = drive - 0.5 * AIR * c.cdA * s.v * s.v - (s.v > 0.1 ? c.crr * c.mass * G : 0);
     if (s.finished) F -= c.mass * 4; // frena tras la meta
     else if (s.launched && !thr && s.shifting <= 0) F -= s.rpm * 0.12 * ratio(s, s.gear); // freno motor
-    s.v = Math.max(0, s.v + F / c.mass * dt);
+    const a = F / c.mass;
+    s.v = Math.max(0, s.v + a * dt);
+    // Cabeceo de la carrocería (muelle amortiguado): morro arriba al acelerar, abajo al cambiar
+    s.acc += (a - s.acc) * Math.min(1, dt * 10);
+    const target = Math.max(-0.02, Math.min(0.055, s.acc * 0.0062));
+    s.pitchV += ((target - s.pitch) * 160 - s.pitchV * 14) * dt;
+    s.pitch += s.pitchV * dt;
     const prevD = s.d;
     s.d += s.v * dt;
     if (s.launched) {
       s.t += dt;
       s.topV = Math.max(s.topV, s.v);
       if (!s.t100 && s.v >= 100 / 3.6) s.t100 = s.t;
+      if (!s.t200 && s.v >= 200 / 3.6) s.t200 = s.t;
       if (!s.finished && s.d >= QUARTER) {
         s.finished = true;
         s.finishT = s.t - dt * (s.d - QUARTER) / Math.max(1e-6, s.d - prevD);
@@ -118,16 +134,17 @@
   };
   const rnd = (a, b) => a + Math.random() * (b - a);
   function makeAI(level) {
-    const L = LEVELS[level];
-    return { L, rt: rnd(L.rt[0], L.rt[1]), next: rnd(L.shift[0], L.shift[1]) };
+    const L = typeof level === 'string' ? LEVELS[level] : level;
+    return { L, rt: rnd(L.rt[0], L.rt[1]), next: rnd(L.shift[0], L.shift[1]), nosGear: 3 + (Math.random() * 2 | 0) };
   }
   function driveAI(ai, s, sinceGreen) {
     if (!s.launched && sinceGreen >= ai.rt) { s.launched = true; s.throttle = true; }
     if (s.launched && s.shifting <= 0 && s.rpm >= ai.next && s.gear < s.car.gears.length) {
       shiftUp(s); ai.next = rnd(ai.L.shift[0], ai.L.shift[1]);
     }
+    if (s.gear >= ai.nosGear && s.shifting <= 0) nitro(s);
   }
 
-  const api = { QUARTER, MARKS, CAR, LEVELS, torqueAt, makeRacer, step, shiftUp, shiftDown, makeAI, driveAI };
+  const api = { QUARTER, MARKS, CAR, LEVELS, torqueAt, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Phys = api;
 })(typeof window !== "undefined" ? window : globalThis);
