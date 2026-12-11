@@ -1,7 +1,7 @@
-// Ayudantes de dibujo de la interfaz (lienzo lógico de 360×640) y estado compartido G.
+// Ayudantes de dibujo de la interfaz (lienzo lógico de 640×360, en horizontal) y estado compartido G.
 (function (root) {
   'use strict';
-  const G = root.G = { W: 360, H: 640, ui: [], clock: 0, mode: 'home', screens: {} };
+  const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'home', screens: {} };
   const ORANGE = '#ff7a2f', INK = '#c5d2df', MUTED = '#7f90a3';
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif';
@@ -31,11 +31,11 @@
   };
   G.hit = (x, y, w, h, go) => G.ui.push({ x, y, w, h, go });
   G.header = (title, back) => {
-    const c = G.ctx; c.fillStyle = '#0b1620'; c.fillRect(0, 0, G.W, 54);
-    c.fillStyle = G.COL.LINE; c.fillRect(0, 54, G.W, 1);
-    if (back) { G.button(10, 10, 40, 34, '‹', 'ghost', back, 26); }
-    G.outlined(title, back ? 60 : 16, 38, 28, '#ffffff');
-    G.moneyBadge(G.W - 12, 20);
+    const c = G.ctx; c.fillStyle = '#0b1620'; c.fillRect(0, 0, G.W, 42);
+    c.fillStyle = G.COL.LINE; c.fillRect(0, 42, G.W, 1);
+    if (back) { G.button(8, 6, 38, 30, '‹', 'ghost', back, 24); }
+    G.outlined(title, back ? 56 : 14, 31, 24, '#ffffff');
+    G.moneyBadge(G.W - 10, 12);
   };
   G.moneyBadge = (xr, y) => {
     const c = G.ctx, s = G.money(G.save.money);

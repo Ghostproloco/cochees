@@ -106,6 +106,16 @@
       setTimeout(() => this.burst(260, 1.5, 0.35, 0.07), 70);
     },
     nos() { this.burst(5200, 0.5, 0.18, 1.2); },
+    splash(k) { this.burst(900, 0.6, 0.25 * k + 0.05, 0.4); setTimeout(() => this.burst(2400, 0.7, 0.12 * k, 0.3), 40); }, // charco
+    rain(k) { // lluvia de fondo (ruido filtrado en bucle)
+      if (!this.ctx) return;
+      if (!this.rg) {
+        const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(); this.rg = c.createGain();
+        src.buffer = this.noise; src.loop = true; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.4;
+        this.rg.gain.value = 0; src.connect(f); f.connect(this.rg); this.rg.connect(this.master); src.start();
+      }
+      this.rg.gain.setTargetAtTime(0.05 * k, this.ctx.currentTime, 0.3);
+    },
     beep(freq, dur) {
       if (!this.ctx) return;
       const c = this.ctx, o = c.createOscillator(), g = c.createGain();

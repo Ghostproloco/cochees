@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v0.5 · horizontal, calles mojadas, ruedas y motores
+- **Horizontal**: lienzo lógico de 640×360. Si el móvil está en vertical, el lienzo se gira 90° con CSS (`js/main.js`, variable `rot`) y los toques se traducen; así se juega en horizontal aunque el giro de pantalla esté bloqueado.
+- **Ruedas**: `tools/sprites.py` ahora mide el paso de rueda entero (la cuerda de abajo) y supone que es un semicírculo con centro en el eje: radio de rueda = 0,9 × radio del arco, el mismo para las dos ruedas (manda el paso más limpio). La rueda puede sobresalir por debajo de la imagen; `ground` en `js/carmeta.js` es donde va el suelo. Las ruedas se dibujan a ×3 de resolución.
+- **Calles**: escenarios `centro` (lluvia y relámpagos), `barrio` (atardecer tras la lluvia) y `poligono` (noche, llovizna y niebla) en `js/scenes.js`: fachadas con tiendas, toldos, balcones y grafitis; asfalto mojado con reflejo de las fachadas, de las farolas y de los coches; charcos fijos en la pista (`puddleList`) que salpican al pisarlos (partículas y sonido); spray de agua tras las ruedas; lluvia en pantalla y sonido de lluvia.
+- **Taller**: pestaña MOTOR con 9 cambios de motor (cambian par, turbo, peso y sonido; se compran una vez por coche) y 3 escapes (más par, más volumen y petardeo). En LLANTAS: 10 diseños, color de pinzas de freno y neumático (normal, letras blancas, banda blanca). 23 colores + el de fábrica.
+- Carrera: coches a ×1,5 (PPM 48), mandos a los lados, cuentavueltas abajo a la derecha.
+- `IMAGENES_CHATGPT.md`: qué imágenes pedirle a ChatGPT y cómo.
+- Probado con Playwright (640×360 y 360×640 girado): todas las pantallas, compra de motor V8 y escape directo, carrera rápida en el centro con lluvia, resultados, toque con la pantalla girada. Sin errores. **No probado en iPhone real.**
+
 ## Estado (v0.4 · juego completo con coches de imagen)
 - **20 coches** de 11 marcas inventadas (Kaido, Raijin, Hikari, Tora, Falke, Lince, Gecko, Toro, Bravo, Stella, Nordik), con logos propios dibujados en código. Sin nombres ni logos reales: los modelos se llaman p. ej. "Lince GT 16V", "Kaido Oni GT-X", "Stella Furia 40". Datos en `js/cars.js`.
 - **Sprites de imagen** (desde v0.4): la persona dueña generó los coches en pixel art con ChatGPT (de perfil, mirando a la derecha, sin ruedas, fondo transparente). `tools/sprites.py` los procesa:

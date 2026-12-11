@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const G = window.G, cv = document.getElementById('game'), ctx = G.ctx = cv.getContext('2d');
-  let scale = 1, last = performance.now();
+  let scale = 1, rot = false, last = performance.now();
   Save.load();
   Cars.loadImages();
   Snd.on = G.save.sound;
@@ -15,12 +15,16 @@
       if (G.mode === 'race') { G.Race.update(dt); G.Race.draw(); }
       else {
         (G.screens[G.mode] || G.screens.home)();
-        Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0);
+        Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }
-  const toLogical = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+  // Con el móvil en vertical el juego se gira 90°: así se juega en horizontal aunque el giro de pantalla esté bloqueado.
+  const toLogical = e => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    return rot ? [y / scale, G.H - x / scale] : [x / scale, y / scale];
+  };
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); Snd.init();
     const [x, y] = toLogical(e);
@@ -34,8 +38,11 @@
   addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); });
   function resize() {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    scale = Math.min(innerWidth / G.W, innerHeight / G.H);
+    rot = innerHeight > innerWidth * 1.1;
+    const sw = rot ? innerHeight : innerWidth, sh = rot ? innerWidth : innerHeight;
+    scale = Math.min(sw / G.W, sh / G.H);
     cv.style.width = G.W * scale + 'px'; cv.style.height = G.H * scale + 'px';
+    cv.style.transform = rot ? 'rotate(90deg)' : 'none';
     cv.width = Math.round(G.W * scale * dpr); cv.height = Math.round(G.H * scale * dpr);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   }
