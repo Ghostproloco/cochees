@@ -21,6 +21,7 @@
     };
     input.gas = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
+    R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
     Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
     Snd.voice('rv', Cars.sndOf(o.rivalCfg.body, o.rivalUp), o.rivalSpec.maxBoost > 0);
     say('PREPARADOS', '#ffffff');
@@ -48,7 +49,7 @@
     if ((R.cfg.height | 0) === 2 && R.me.v > 15 && Math.random() < 0.5) R.att.push({ lane: 'me', t: 0, life: 0.3, s: 0.4 });
     if (R.me.boost > 0.3) Snd.pssh(q === 'perfect' ? 1 : 0.6);
     const X = popPower();
-    crackle('me', Math.round(1 + X.n * (0.6 + Math.random())), 0.2, X.k);
+    crackle('me', Math.round((X.shot ? 2 : 1) + X.n * (0.6 + Math.random())), 0.2, X.k * (X.shot ? 1.25 : 1));
     const M = { perfect: ['CAMBIO PERFECTO', G.COL.GREEN], good: ['BUEN CAMBIO', '#ffffff'], early: ['CAMBIO PRONTO', '#ffb347'], late: ['CAMBIO TARDE', G.COL.RED] };
     say(M[q][0], M[q][1]);
   }
@@ -57,9 +58,12 @@
   function popPower() {
     const e = (Save.car().up.exhaust) || 'serie', f = Snd.popsOf(Cars.sndOf(G.save.cur, Save.car().up)) + 0.4;
     const b = { serie: { n: 0.6, k: 0.5 }, deportivo: { n: 1.2, k: 0.8 }, directo: { n: 2.2, k: 1.15 } }[e] || { n: 0.6, k: 0.5 };
+    const T = R.tune; // centralita programable: petardeo apagado, tamaño de la llama y corte por encendido
+    if (T) { if (!T.bangs) return { n: 0, k: 0, off: true }; return { n: b.n * f * (T.cut === 'encendido' ? 1.4 : 1), k: b.k * (0.75 + 0.25 * T.flame), flame: T.flame, cut: T.cut === 'encendido', shot: T.shot }; }
     return { n: b.n * f, k: b.k };
   }
   function crackle(lane, n, span, k) {
+    if (lane === 'me' && R.tune && !R.tune.bangs) return;
     for (let i = 0; i < n; i++) {
       const dt = i === 0 ? 0.015 : Math.pow(Math.random(), 0.8) * span;
       R.popQ.push({ t: R.clock + dt, lane, k: k * (0.45 + Math.random() * 0.7) * (1 - 0.5 * dt / (span || 1)) });
@@ -71,7 +75,7 @@
       if (p.t > R.clock) return true;
       const far = p.lane === 'rv' ? Math.max(0.12, 0.8 - gap / 50) : 1;
       Snd.bang(p.k * far, p.lane === 'rv' ? Math.max(-0.8, Math.min(0.8, (R.rv.d - R.me.d) / 25)) : -0.05, S.street ? 0.75 : 0.4);
-      R.flame[p.lane] = R.flameD[p.lane] = 0.2 + 0.12 * Math.min(1.2, p.k); R.fireK[p.lane] = 0.6 + p.k * 0.8;
+      R.flame[p.lane] = R.flameD[p.lane] = 0.2 + 0.12 * Math.min(1.2, p.k); R.fireK[p.lane] = (0.6 + p.k * 0.8) * (p.lane === 'me' && R.tune ? R.tune.flame : 1);
       if (p.lane === 'me' && p.k > 0.95) R.shake = Math.max(R.shake, 0.1);
       return false;
     });
@@ -170,7 +174,7 @@
     if (R.phase !== 'lights') {
       const X = popPower(), m0 = R.me;
       if (R.gasWas && !input.gas && m0.rpm > 3500) crackle('me', Math.round(2 + X.n * 4 * (0.7 + Math.random() * 0.6)), 1.1, X.k * 0.85);
-      if (m0.cut > 0 && !R.cutWas && input.gas && Math.random() < 0.3 + X.n * 0.25) crackle('me', 1, 0, X.k * 0.75);
+      if (m0.cut > 0 && !R.cutWas && input.gas && Math.random() < (X.cut ? 0.85 : 0.3 + X.n * 0.25)) crackle('me', 1, 0, X.k * 0.75);
       R.gasWas = input.gas; R.cutWas = m0.cut > 0;
     }
     firePops();
