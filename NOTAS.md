@@ -1,5 +1,11 @@
 # Notas del proyecto
 
+## v0.15 · 20 caras nuevas
+- 20 retratos nuevos en `assets/ui/cara_*.png` (recortados al contorno y escalados a 240 px de alto, como los de antes). Mecánica, abuelo, drifter y rica venían solo en un collage con fondo: recortados con un quitafondos casero (bordes suaves + mayor mancha), quedan bordes rectos abajo/lados.
+- Historia: Vidal, Kato, Lupe y Sombra ya tienen cara (antes silueta). Personajes nuevos en `PJ` con frases nuevas: DJ Voltio y Las Neón (azotea), Bulldog (polígono), Pixel (Sombra), Tomás y Rosa (Copa del Desguace), Don Ramón (antes de la montaña), la foto de la Reina de joven (bote rojo), Ryo (montaña), Paco el del camión (desierto), Dani (final leyenda), Marta Ruiz y Álex Vega (final neón), Valeria (final corona). Chispa y El Rubio corren con su propia cara.
+- Liga: los 15 rivales tienen cara. Carrera rápida: el rival sale con nombre y cara de un grupo de 12.
+- Probado: grafo de la historia (79 escenas, 5 finales, sin errores), 3 partidas automáticas, capturas de cada cara en conversación, liga y VS. Sin probar en iPhone.
+
 ## v0.14 · modo historia, conducción libre, Mi garaje, diamantes, 24 coches nuevos, kits, neones, fuego y nitro en Blender
 Qué se hizo:
 - **Fuera alerones** (no encajaban con los coches): se quitaron del garaje, del dibujo y de los archivos; las partidas guardadas se limpian solas.
