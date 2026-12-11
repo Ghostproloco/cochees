@@ -164,7 +164,7 @@
     ui.typed = Math.min(t.length, ui.typed + 1.6);
     const npc = who !== 'narr' && who !== 'tu';
     if (npc) portrait(c, who, 128, 178, 214);
-    if (who === 'tu') { const b = Cars.BODIES[G.save.cur], Pp = 210 / (b.L * Cars.K); Cars.draw(c, Save.car().look, W - 40, 252, Pp, G.clock * 0.3, { beam: true }); }
+    if (who === 'tu') { const b = Cars.BODIES[G.save.cur], Pp = 210 / (b.L * Cars.K); Cars.draw(c, Save.car().look, W - 40, 252, Pp, 0, { beam: true }); }
     box(c, 104);
     if (P.n) { const nm = sub(P.n); c.font = 'italic 900 16px "Saira Condensed", sans-serif'; const w = c.measureText(nm).width + 26;
       G.rr(28, H - 128, w, 26, 9); c.fillStyle = P.col; c.fill(); G.text(nm, 41, H - 110, 16, '#0b0f14', 'left', 900, true);

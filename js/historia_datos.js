@@ -51,9 +51,11 @@
     montana: { n: 'Puerto de montaña', x: 579, y: 108, fondo: 'montana' },
     desierto:{ n: 'Recta del desierto', x: 584, y: 307, fondo: 'desierto' },
     pista:   { n: 'Aeródromo', x: 340, y: 296, fondo: 'pista' },
+    costa:   { n: 'Paseo marítimo', x: 46, y: 292, fondo: 'costa' },
+    autopista:{ n: 'Autopista elevada', x: 548, y: 178, fondo: 'autopista' },
   };
   const CAPS = ['Prólogo · Llegada', 'Capítulo 1 · El chico de la gorra', 'Capítulo 2 · Noche Neón', 'Capítulo 3 · Los Cuernos',
-    'Capítulo 4 · La montaña', 'Capítulo 5 · La Reina', 'Final · La última noche', 'Interludio · Favores'];
+    'Capítulo 4 · La montaña', 'Capítulo 5 · La Reina', 'Final · La última noche', 'Interludio · Favores', 'Interludio · Noches de verano'];
   // Rivales de la historia
   const RV = (name, who, body, look, up, skill, map, dist, reward, gems, extra) => Object.assign({ name, who, body, look, up, skill, map, dist, reward, gems }, extra || {});
   const relOk = (s, k, v) => (s.rel[k] || 0) >= v;
@@ -480,12 +482,124 @@
       ['kato', 'Nadie nos había ganado en esta montaña desde... ella.'],
       ['kato', 'Aquí tienes. Pero un consejo: la Reina no corre contra cualquier coche. Necesitarás algo que pase de 600 CV.'],
       { premio: { gemas: 6 }, fx: { rep: 2 } },
-      { ir: 'c5a' },
+      { ir: 'v1a' },
     ] },
     c4i: { cap: 4, lugar: 'montana', titulo: 'La niebla gana', pasos: [
       ['kato', 'Buen intento. La montaña no perdona. Vuelve cuando tu coche tenga más pulmón.'],
       ['nils', 'Mejora el coche. Más potencia, desarrollos largos, nitro. Y vuelve a subir.'],
       { ir: 'c4e' },
+    ] },
+    // ===================== INTERLUDIO 2 · NOCHES DE VERANO (v0.16) =====================
+    v1a: { cap: 8, lugar: 'taller', titulo: 'Dos semanas', pasos: [
+      ['nils', 'La Reina no corre con nadie hasta dentro de dos semanas. Así que tienes dos semanas para ponerte a su altura.'],
+      ['nils', 'Y eso no se hace en el taller. Se hace corriendo. Verano, playa, autopista... la ciudad entera sale de noche.'],
+      ['narr', 'Suena la puerta. Una mujer con una grabadora y una sonrisa de las que saben cosas.'],
+      ['periodista', 'Marta Ruiz, revista Motor y Asfalto. Estoy haciendo un reportaje: "El verano más rápido de Puerto Rojo". Y tú sales en todas las conversaciones.'],
+      ['periodista', '¿Me dejas seguirte estas dos semanas? Fotos, carreras, la verdad. Sin trucos.'],
+      { elige: [
+        { t: 'Vale. Pero escribe lo que pase, sin inventar.', fx: { rep: 1, marcas: { marta: 1 } }, ir: 'v1b' },
+        { t: 'Prefiero que hable el coche, no las revistas.', fx: { honor: 1 }, ir: 'v1b' },
+      ] },
+    ] },
+    v1b: { cap: 8, lugar: 'costa', titulo: 'Fiesta en la playa', pasos: [
+      ['narr', 'El paseo marítimo al atardecer. Palmeras, chiringuitos y una fila de coches con las ventanillas bajadas.'],
+      ['dj', '¡Bienvenidos a la Noche de la Costa! Hoy la música la pongo yo... y las carreras, el que más corra.'],
+      ['gemela', '(grabando) ¡Mirad quién ha venido! El de la montaña. Saluda a los seguidores, {apodo}.'],
+      ['dj', 'Antes de correr, calienta: el paseo está lleno de coches. Seis adelantamientos por los pelos y te ganas un sitio en la parrilla.'],
+      { libre: { mapa: 'costa', pelos: 6 }, ok: 'v1c' },
+    ] },
+    v1c: { cap: 8, lugar: 'costa', titulo: 'Una apuesta', pasos: [
+      ['rica', 'Bonito. Me gusta cómo conduces. Soy Valeria, y aquí las apuestas las cubro yo.'],
+      ['rica', 'Ryo, el chico de la montaña, quiere revancha por los Kato. Media milla. Si apuestas conmigo, doblo tu premio... si ganas.'],
+      ['drifter', 'No es nada personal, {apodo}. Los Kato son mi familia. Bueno, casi.'],
+      { elige: [
+        { t: 'Apuesto. Dobla el premio.', fx: { rep: 1, marcas: { apuesta: 1 } }, ir: 'v1d' },
+        { t: 'Sin apuestas. Corremos por correr.', fx: { honor: 1, rel: { nils: 1 } }, ir: 'v1d' },
+      ] },
+    ] },
+    v1d: { cap: 8, lugar: 'costa', titulo: 'Media milla junto al mar', pasos: [
+      ['narr', 'El sol toca el agua. Ryo enciende las luces de su coche y el paseo entero se calla.'],
+      { carrera: { rival: RV('Ryo', 'drifter', 'kaze', { paint: '#e63946', wheel: 'r5', rim: '#2b2e33', sticker: 'franjas', stickerColor: '#f4f4f4', neon: 'rojo' }, { motor: 2, turbo: 2, gomas: 2, nitro: 1 }, 'bueno', 'costa', 'media', 9000, 5) }, gana: 'v1e', pierde: 'v1e2' },
+    ] },
+    v1e: { cap: 8, lugar: 'costa', titulo: 'El rey de la playa', pasos: [
+      ['drifter', 'Rápido. Muy rápido. Ahora entiendo por qué los Kato te dieron el número.'],
+      { si: [[s => s.marcas.apuesta, 'v1e3'], [null, 'v1e4']] },
+    ] },
+    v1e3: { cap: 8, lugar: 'costa', titulo: 'Valeria paga', pasos: [
+      ['rica', 'Un trato es un trato. Aquí tienes. Y guarda mi número: los que ganan dinero conmigo... siempre vuelven.'],
+      { premio: { dinero: 9000, gemas: 2 }, fx: { rel: { toro: 1 }, marcas: { valeria: 1 } } },
+      { ir: 'v1f' },
+    ] },
+    v1e4: { cap: 8, lugar: 'costa', titulo: 'Aplausos', pasos: [
+      ['dj', '¡QUÉ CARRERA! ¡Un aplauso para los dos! Esta canción va por {apodo}.'],
+      { premio: { gemas: 4 }, fx: { rep: 1 } },
+      { ir: 'v1f' },
+    ] },
+    v1e2: { cap: 8, lugar: 'costa', titulo: 'Ryo se lleva la playa', pasos: [
+      ['drifter', 'Hoy no era tu día. Pero me has hecho sudar, y eso no lo consigue cualquiera.'],
+      { si: [[s => s.marcas.apuesta, 'v1e5'], [null, 'v1f']] },
+    ] },
+    v1e5: { cap: 8, lugar: 'costa', titulo: 'La deuda', pasos: [
+      ['rica', 'Qué pena. Las apuestas son apuestas: me debes un favor. Ya te avisaré.'],
+      { fx: { honor: -1, marcas: { deuda: 1 } } },
+      { ir: 'v1f' },
+    ] },
+    v1f: { cap: 8, lugar: 'autopista', titulo: 'Medianoche en la autopista', pasos: [
+      ['narr', 'La autopista elevada, de noche. Rascacielos llenos de pantallas y un pórtico verde que marca la milla.'],
+      ['piloto', 'Así que tú eres {apodo}. Álex Vega. Corro en circuito, pero de vez en cuando bajo a ver quién viene detrás.'],
+      ['piloto', 'Una milla. Tú y yo. Si me ganas, le hablo de ti a mi equipo.'],
+      ['gemela', '¿Aquí? ¿En la autopista abierta? Esto revienta las redes...'],
+      { elige: [
+        { t: 'Aquí y ahora. La autopista es nuestra.', fx: { rep: 2, honor: -1, marcas: { autopista: 1, vidalMira: 1 } }, ir: 'v1g' },
+        { t: 'Mejor en el aeródromo cerrado. Nadie sale herido.', fx: { honor: 2, rel: { vidal: 1 } }, ir: 'v1g2' },
+      ] },
+    ] },
+    v1g: { cap: 8, lugar: 'autopista', titulo: 'Una milla entre rascacielos', pasos: [
+      { carrera: { rival: RV('Álex Vega', 'piloto', 'r7', { paint: '#eef1f4', finish: 'perla', wheel: 'turbina', rim: '#e63946', sticker: 'numero', num: 7 }, { motor: 3, turbo: 2, caja: 2, gomas: 3, nitro: 1 }, 'pro', 'autopista', 'milla', 16000, 8) }, gana: 'v1h', pierde: 'v1h2' },
+    ] },
+    v1g2: { cap: 8, lugar: 'pista', titulo: 'Una milla en el aeródromo', pasos: [
+      ['piloto', 'Me gusta. Así se hace en serio. Te espero en la línea.'],
+      { carrera: { rival: RV('Álex Vega', 'piloto', 'r7', { paint: '#eef1f4', finish: 'perla', wheel: 'turbina', rim: '#e63946', sticker: 'numero', num: 7 }, { motor: 3, turbo: 2, caja: 2, gomas: 3, nitro: 1 }, 'pro', 'pista', 'milla', 16000, 8) }, gana: 'v1h', pierde: 'v1h2' },
+    ] },
+    v1h: { cap: 8, lugar: 'taller', titulo: 'Una puerta abierta', pasos: [
+      ['piloto', 'Increíble. Te lo digo en serio: si algún día quieres correr en circuitos, llámame.'],
+      { si: [[s => s.marcas.marta, 'v1h3'], [null, 'v1i']] },
+    ] },
+    v1h3: { cap: 8, lugar: 'taller', titulo: 'Portada', pasos: [
+      ['periodista', 'Ya tengo titular: "El chico del taller que ganó a Álex Vega". Sales en portada, {apodo}.'],
+      { premio: { gemas: 5 }, fx: { rep: 1, rel: { nova: 1 } } },
+      { ir: 'v1i' },
+    ] },
+    v1h2: { cap: 8, lugar: 'taller', titulo: 'Lección de un profesional', pasos: [
+      ['piloto', 'Bien corrido. Te falta coche, no corazón. Mejora la caja y la salida, y vuelve a llamarme.'],
+      { elige: [
+        { t: 'Otra vez. Ahora.', ir: 'v1f' },
+        { t: 'Lo dejamos para otro día.', ir: 'v1i' },
+      ] },
+    ] },
+    v1i: { cap: 8, lugar: 'taller', titulo: 'El novato', pasos: [
+      { si: [[s => s.marcas.autopista, 'v1i2'], [null, 'v1i3']] },
+    ] },
+    v1i2: { cap: 8, lugar: 'comisaria', titulo: 'Las redes lo ven todo', pasos: [
+      ['vidal', 'Un millón de visitas. Una carrera en la autopista abierta. ¿Sabes lo que me ha costado que no te detengan?'],
+      ['hacker', '(desde el ordenador) Ya he borrado la matrícula del vídeo. La próxima vez no habrá suerte.'],
+      ['vidal', 'Te tengo vigilado, {apodo}. No me hagas arrepentirme.'],
+      { ir: 'v1i3' },
+    ] },
+    v1i3: { cap: 8, lugar: 'taller', titulo: 'El novato', pasos: [
+      ['narr', 'Al volver al taller hay un chaval sentado en la acera, junto a un coche viejo que pierde aceite.'],
+      ['novato', '¿Eres {apodo}? Me llamo Dani. He visto todos tus vídeos. ¿Me... me enseñas a salir del semáforo?'],
+      ['nils', '(desde dentro) Ya empezamos. Primero te recogen a ti de la calle, y ahora tú recoges a otros. Así es esto.'],
+      { elige: [
+        { t: 'Ven el sábado. Te enseño lo que me enseñó Nils.', fx: { honor: 1, rel: { nils: 2 }, marcas: { dani: 1 } }, ir: 'v1j' },
+        { t: 'Ahora no tengo tiempo, chaval. Después de la Reina.', fx: { rep: 1 }, ir: 'v1j' },
+      ] },
+    ] },
+    v1j: { cap: 8, lugar: 'taller', titulo: 'La hora de la Reina', pasos: [
+      ['nils', 'Dos semanas. Ni una más. Mañana, al amanecer, el desierto.'],
+      ['nils', 'Revisa el coche. Neumáticos, nitro, desarrollos. Y duerme, que con sueño no se gana a nadie.'],
+      { premio: { gemas: 3 } },
+      { ir: 'c5a' },
     ] },
     // ===================== CAPÍTULO 5 =====================
     c5a: { cap: 5, lugar: 'desierto', titulo: 'La Reina del Asfalto', pasos: [

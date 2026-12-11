@@ -65,7 +65,7 @@
       this.hi.frequency.setTargetAtTime(f * 2.01, t, 0.015);
       this.lfo.frequency.setTargetAtTime(rpm / 60 * 0.5 + 3, t, 0.05);
       this.lp.frequency.setTargetAtTime((260 + rpm * 0.32 + (thr ? 1300 : 0)) * P.cut, t, 0.04);
-      this.vol.gain.setTargetAtTime(on ? (0.07 + (thr ? 0.12 : 0)) * gain * this.synthK : 0, t, 0.05);
+      this.vol.gain.setTargetAtTime(on ? (0.085 + (thr ? 0.15 : 0)) * gain * this.synthK : 0, t, 0.05);
       const E = Snd.eng[this.prof];
       if (!this.rec && E && E.lo && E.hi) this.recStart(E);
       if (this.rec) {
@@ -74,10 +74,10 @@
         R.hi.s.playbackRate.setTargetAtTime(Math.max(0.55, Math.min(1.45, rpm / 6600)), t, 0.02);
         R.lo.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, 0.05);
         R.hi.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, 0.05);
-        this.recOut.gain.setTargetAtTime(on ? (0.22 + (thr ? 0.38 : 0)) * gain : 0, t, 0.05);
+        this.recOut.gain.setTargetAtTime(on ? (0.27 + (thr ? 0.47 : 0)) * gain : 0, t, 0.05); // v0.16: el motor suena más
       }
       if (P.whine) { this.tw.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tf.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tg.gain.setTargetAtTime(on && thr ? 0.014 * gain * rpm / 7000 : 0, t, 0.05); }
-      else { this.tw.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tf.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tg.gain.setTargetAtTime(on && this.turbo ? boost * 0.016 * gain : 0, t, 0.08); }
+      else { this.tw.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tf.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tg.gain.setTargetAtTime(on && this.turbo ? boost * 0.028 * gain : 0, t, 0.08); }
     }
     stop() {
       for (const o of [this.main, this.subO, this.hi, this.lfo, this.tw]) try { o.stop(); } catch (e) { /* ya parado */ }
@@ -101,8 +101,9 @@
       if (!AC) return;
       const c = this.ctx = new AC();
       this.master = c.createGain(); this.master.gain.value = this.on ? 0.7 : 0;
-      const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
-      this.master.connect(comp); comp.connect(c.destination);
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.15;
+      const make = c.createGain(); make.gain.value = 1.35; // ganancia tras el compresor: todo suena más lleno
+      this.master.connect(comp); comp.connect(make); make.connect(c.destination);
       const len = c.sampleRate * 0.6, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
@@ -240,7 +241,15 @@
       g.gain.setValueAtTime(0.07, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
       o.connect(g); g.connect(this.master); o.start(); o.stop(c.currentTime + dur + 0.02);
     },
-    click() { this.beep(1400, 0.03); },
+    // Cambio de marcha: golpe seco de la caja (grave) y chasquido metálico
+    shift(k) {
+      if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.08);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * k, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.14);
+      this.burst(2400, 4, 0.08 * k, 0.03);
+    },
+    click() { const t = performance.now(); if (t - (this._ck || 0) < 60) return; this._ck = t; this.beep(1400, 0.025); setTimeout(() => this.beep(2100, 0.02), 18); },
     cash() { this.beep(1320, 0.08); setTimeout(() => this.beep(1760, 0.12), 90); },
     // Efectos sueltos grabados (v0.14, ElevenLabs): assets/snd/fx_<nombre>.mp3. Si no cargan, no suena nada (o el sintetizado de quien llama).
     FX: ['choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia'], fxb: {},

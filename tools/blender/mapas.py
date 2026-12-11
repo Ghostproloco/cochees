@@ -1,9 +1,9 @@
 # Mapas en 3D: cielo, capa lejana y capa media de cada escenario (se repiten en horizontal sin cortes).
-# Uso: ../../blendenv/bin/python mapas.py <ciudad|puerto|desierto|montana> <cielo|lejos|medio|todo> <carpeta_salida>
+# Uso: ../../blendenv/bin/python mapas.py <ciudad|puerto|desierto|montana|costa|autopista> <cielo|lejos|medio|todo> <carpeta_salida>
 import sys, math, random
 sys.path.insert(0, '.')
 from comun import *
-MAPA, CAPA, OUT = (sys.argv + ['', '', ''])[-3:]
+MAPA, CAPA, OUT = (sys.argv[1:] + ['', '', ''])[:3]
 TAU = math.pi * 2
 FW, FH = 70, 15      # capa lejana: 70 x 15 m -> 1400 x 300 px
 MW, MH = 24, 6       # capa media: 24 x 6 m -> 1200 x 300 px
@@ -442,6 +442,168 @@ def montana_medio():
     box((0, 3, 0.0), (MW * 3, 9, 0.3), nieve)
     light_area((-15, -10, 12), (math.radians(55), 0, math.radians(-50)), 25, 3000, (1, 0.96, 0.88))
     light_area((10, -10, 5), (math.radians(70), 0, math.radians(40)), 20, 300, (0.5, 0.6, 0.95))
+    ortho(MW * 50, MH * 50, 0, MH / 2, MW)
+    render(f'{OUT}/{MAPA}_mid.png')
+
+# ---------------------------------------------------------------- COSTA: paseo marítimo al atardecer (v0.16)
+def costa_cielo():
+    cielo([(0.06, 0.08, 0.28), (0.35, 0.22, 0.45), (1, 0.45, 0.3), (1, 0.72, 0.38)], ((0.4, 0.18, 0.35), (1, 0.6, 0.4)), 0.45, sol=(0.5, 0.08, 0.05, (1, 0.8, 0.45)), escala=(1.2, 8))
+
+def costa_lejos():
+    reset(); setup(FW * 20, FH * 20, samples=40, film_transparent=True); world((0.8, 0.5, 0.45), 0.6)
+    rnd = random.Random(31)
+    mar = mat('mar', (0.08, 0.12, 0.25), rough=0.05, metal=0.3)
+    acant = ruido_color('acant', (0.18, 0.12, 0.16), (0.32, 0.2, 0.2), escala=0.8, bandas=2.0, bump=0.4)
+    isla = mat('isla', (0.28, 0.2, 0.32), rough=0.9)
+    blanco = mat('faroB', (0.9, 0.88, 0.85), 0.5); rojoF = mat('faroR', (0.6, 0.06, 0.05), 0.5)
+    luzF = emis('luzF', (1, 0.9, 0.6), 60); casas = ventanas('casasC', (0.5, 0.4, 0.38), lit=(1, 0.8, 0.5), estr=3, bw=0.5, rh=0.6, umbral=0.7)
+    vela = mat('vela', (0.95, 0.93, 0.9), 0.6); casco = mat('cascoV', (0.15, 0.1, 0.08), 0.5)
+    # mar: plano ancho hasta el horizonte, que refleja el sol
+    box((0, 20, 0.6), (FW * 3, 40, 1.2), mar)
+    # islas lejanas (perfil periódico)
+    ondas = [(k, rnd.uniform(0.3, 1.0) / k, rnd.uniform(0, TAU)) for k in range(2, 8)]
+    pts = [(-FW * 1.5 + i * 0.5, max(0.8, 1.2 + periodico(-FW * 1.5 + i * 0.5, FW, ondas, rnd) * 1.6)) for i in range(int(FW * 3 / 0.5) + 1)]
+    prisma_xz([(pts[0][0], 0)] + pts + [(pts[-1][0], 0)], 38, 40, isla)
+    # cabo con acantilado, pueblo blanco y faro
+    def cabo(x):
+        pts = [(x - 12, 0), (x - 10, 2.5), (x - 7, 4.2), (x - 3, 5.2), (x + 2, 5.6), (x + 6, 5.0), (x + 7.5, 3.5), (x + 8, 1.2), (x + 8.6, 0)]
+        o = prisma_xz(pts, 8, 16, acant)
+        md = o.modifiers.new('s', 'SUBSURF'); md.levels = 3; md.subdivision_type = 'SIMPLE'
+        tx = bpy.data.textures.new('t', 'CLOUDS'); tx.noise_scale = 0.6
+        d = o.modifiers.new('d', 'DISPLACE'); d.texture = tx; d.strength = 0.35
+        for i in range(9):
+            cx = x - 6 + i * 1.1 + rnd.uniform(-0.2, 0.2); cz = 4.6 + 0.6 * math.sin(i * 0.7)
+            box((cx, 7.6, cz + 0.45), (0.9, 1.0, 0.9 + rnd.random() * 0.6), casas)
+        box((x + 5, 7.5, 6.8), (0.7, 0.7, 2.6), blanco)
+        for k in range(3): box((x + 5, 7.48, 5.9 + k * 0.8), (0.72, 0.72, 0.25), rojoF)
+        box((x + 5, 7.5, 8.35), (0.55, 0.55, 0.5), luzF); box((x + 5, 7.5, 8.75), (0.8, 0.8, 0.15), rojoF)
+    rep(FW, cabo, 18)
+    def velero(x, s):
+        box((x, 4, 1.3), (1.8 * s, 0.4, 0.3 * s), casco)
+        prisma_xz([(x - 0.1, 1.45), (x - 0.1, 1.45 + 2.2 * s), (x + 0.9 * s, 1.45)], 3.9, 4.1, vela)
+        prisma_xz([(x - 0.2, 1.45), (x - 0.2, 1.45 + 1.8 * s), (x - 0.9 * s, 1.45)], 3.9, 4.1, vela)
+    for x, s in ((-24, 0.8), (-6, 0.55), (4, 0.7)): rep(FW, velero, x, s)
+    light_area((0, 40, 3), (math.radians(95), 0, math.radians(180)), 60, 9000, (1, 0.55, 0.3))
+    light_area((0, -30, 15), (math.radians(60), 0, 0), 60, 500, (0.5, 0.45, 0.8))
+    ortho(FW * 20, FH * 20, 0, FH / 2, FW)
+    render(f'{OUT}/{MAPA}_far.png')
+
+def costa_medio():
+    reset(); setup(MW * 50, MH * 50, samples=56, film_transparent=True); world((0.7, 0.45, 0.45), 0.5)
+    rnd = random.Random(33)
+    tronco = ruido_color('troncoP', (0.25, 0.17, 0.1), (0.4, 0.28, 0.16), escala=10, bandas=8, bump=0.5)
+    hoja = ruido_color('hojaP', (0.03, 0.15, 0.06), (0.1, 0.3, 0.1), escala=5, bump=0.3)
+    arena = ruido_color('arena', (0.75, 0.55, 0.35), (0.9, 0.7, 0.45), escala=3, bump=0.1)
+    muro = ruido_color('muroC', (0.8, 0.78, 0.72), (0.65, 0.62, 0.58), escala=4, bump=0.2)
+    madera = ruido_color('maderaC', (0.35, 0.2, 0.1), (0.5, 0.3, 0.15), escala=8, bandas=12)
+    toldo = [mat('tC%d' % i, c, 0.7) for i, c in enumerate([(0.1, 0.4, 0.6), (0.8, 0.2, 0.15), (0.95, 0.75, 0.2)])]
+    bombilla = emis('bomb', (1, 0.75, 0.4), 30); cartel = [emis('cC%d' % i, c, 2.5) for i, c in enumerate([(0.2, 0.9, 1), (1, 0.3, 0.6)])]
+    hierro = mat('hierroC', (0.85, 0.85, 0.85), rough=0.3, metal=0.8)
+    def palmera(x, h, y, lean):
+        pts = [(x + lean * (k / 6) ** 1.6 * h, y, k / 6 * h) for k in range(7)]
+        tube(pts, 0.12, tronco)
+        tx, tz = pts[-1][0], pts[-1][2]
+        for i in range(9):
+            a = i / 9 * TAU + rnd.uniform(-0.2, 0.2); L = rnd.uniform(1.4, 2.0)
+            tube([(tx, y, tz), (tx + math.cos(a) * L * 0.5, y + math.sin(a) * L * 0.3, tz + 0.35), (tx + math.cos(a) * L, y + math.sin(a) * L * 0.5, tz - 0.4)], 0.09, hoja)
+        for i in range(3): sphere((tx + rnd.uniform(-0.1, 0.1), y - 0.1, tz - 0.15), 0.11, tronco)
+    def chiringuito(x):
+        box((x, 2.5, 1.1), (3.2, 2, 2.2), madera)
+        box((x, 1.3, 2.35), (3.6, 1.6, 0.1), toldo[int(x * 7) % 3], rot=(math.radians(-14), 0, 0))
+        box((x, 1.48, 1.6), (2.6, 0.05, 0.7), cartel[int(abs(x)) % 2])
+        for i in range(10): sphere((x - 1.6 + i * 0.36, 0.9, 2.5 - 0.15 * math.sin(i / 9 * math.pi)), 0.05, bombilla)
+    def tramo(x):
+        box((x, -0.35, 0.45), (0.06, 0.06, 0.9), hierro)
+        for z in (0.45, 0.9): box((x + 1, -0.35, z), (2, 0.04, 0.04), hierro)
+    box((0, -0.2, 0.18), (MW * 3, 0.5, 0.36), muro)
+    for xx in range(-12, 12, 2): rep(MW, tramo, xx)
+    box((0, 3, 0.1), (MW * 3, 7, 0.2), arena)
+    for x in (-7, 6): rep(MW, chiringuito, x)
+    for i in range(9):
+        x = -MW / 2 + i * MW / 9 + rnd.uniform(-0.5, 0.5)
+        rep(MW, palmera, x, rnd.uniform(3.2, 4.8), rnd.uniform(0.6, 4), rnd.uniform(-0.7, 0.7))
+    def farolaC(x):
+        box((x, 0.1, 1.8), (0.1, 0.1, 3.6), hierro); sphere((x, 0.1, 3.7), 0.18, bombilla)
+    for xx in (-10, -2, 4): rep(MW, farolaC, xx)
+    light_area((15, 20, 3), (math.radians(95), 0, math.radians(150)), 20, 3500, (1, 0.55, 0.3))
+    light_area((0, -10, 8), (math.radians(50), 0, 0), 30, 400, (0.5, 0.5, 0.85))
+    ortho(MW * 50, MH * 50, 0, MH / 2, MW)
+    render(f'{OUT}/{MAPA}_mid.png')
+
+# ---------------------------------------------------------------- AUTOPISTA: elevada, de noche, rascacielos de neón (v0.16)
+def autopista_cielo():
+    cielo([(0.02, 0.01, 0.05), (0.06, 0.03, 0.12), (0.25, 0.06, 0.25), (0.5, 0.15, 0.35)], ((0.05, 0.03, 0.08), (0.6, 0.2, 0.45)), 0.7, escala=(2, 5))
+
+def autopista_lejos():
+    reset(); setup(FW * 20, FH * 20, samples=40, film_transparent=True); world((0.03, 0.02, 0.06), 0.4)
+    rnd = random.Random(41)
+    t1 = ventanas('rasA', (0.02, 0.02, 0.04), lit=(0.5, 0.75, 1), estr=3.5, bw=0.4, rh=0.55, umbral=0.6, alt=(1, 0.5, 0.9))
+    t2 = ventanas('rasB', (0.03, 0.02, 0.04), lit=(1, 0.7, 0.4), estr=4, bw=0.5, rh=0.7, umbral=0.62, alt=(0.4, 1, 0.9))
+    remate = mat('remateA', (0.04, 0.04, 0.05), rough=0.4, metal=0.7)
+    neon = [emis('nA%d' % i, c, 16) for i, c in enumerate([(1, 0.15, 0.6), (0.15, 0.85, 1), (1, 0.6, 0.1), (0.6, 0.3, 1), (0.3, 1, 0.5)])]
+    pant = [emis('pA%d' % i, c, 2.2) for i, c in enumerate([(1, 0.25, 0.55), (0.2, 0.6, 1), (1, 0.75, 0.3)])]
+    rojo = emis('rojoA', (1, 0.08, 0.05), 40)
+    def torre(x, w, h, y, m):
+        box((x, y, h / 2), (w, 3, h), m)
+        box((x, y, h + 0.2), (w * 0.85, 2.6, 0.4), remate)
+        r = rnd.random()
+        if r < 0.35: box((x, y - 1.55, h * rnd.uniform(0.5, 0.85)), (w * 0.8, 0.05, w * 0.5), rnd.choice(pant))   # pantalla gigante
+        elif r < 0.7:
+            n = rnd.choice(neon)
+            for k in range(rnd.randint(2, 4)): box((x - w / 2 + 0.05, y - 1.55, h - 0.6 - k * 1.2), (0.12, 0.05, 0.9), n)  # letrero vertical
+        if rnd.random() < 0.5:
+            box((x, y, h + 2), (0.1, 0.1, 3.2), remate); box((x, y - 0.1, h + 3.65), (0.3, 0.3, 0.3), rojo)
+        if rnd.random() < 0.4: box((x, y - 1.55, h - 0.05), (w, 0.05, 0.1), rnd.choice(neon))
+    x = -FW / 2
+    while x < FW / 2:
+        w = 2 + rnd.random() * 3; h = 9 + rnd.random() * 6
+        rep(FW, torre, x + w / 2, w, h, 14, t1); x += w + rnd.random() * 0.4
+    x = -FW / 2 + 1
+    while x < FW / 2:
+        w = 2.5 + rnd.random() * 3.5; h = 4 + rnd.random() * 7
+        rep(FW, torre, x + w / 2, w, h, 2, t2); x += w + 0.6 + rnd.random() * 2.5
+    light_area((0, -30, 20), (math.radians(60), 0, 0), 60, 250, (0.7, 0.5, 1))
+    ortho(FW * 20, FH * 20, 0, FH / 2, FW)
+    render(f'{OUT}/{MAPA}_far.png')
+
+def autopista_medio():
+    reset(); setup(MW * 50, MH * 50, samples=56, film_transparent=True); world((0.03, 0.03, 0.06), 0.4)
+    rnd = random.Random(43)
+    hormigon = ruido_color('horm', (0.2, 0.2, 0.22), (0.3, 0.3, 0.32), escala=5, bump=0.3)
+    acero = mat('aceroA', (0.6, 0.62, 0.66), rough=0.3, metal=0.9)
+    panel = mat('panelA', (0.08, 0.1, 0.14), rough=0.3, metal=0.5)
+    sodio = emis('sodio', (1, 0.6, 0.2), 40); verde = mat('cartelV', (0.02, 0.25, 0.12), 0.5); blancoE = emis('blancoE', (0.95, 0.95, 1), 3)
+    cint = emis('cinta', (0.2, 0.85, 1), 10); cint2 = emis('cinta2', (1, 0.2, 0.6), 10)
+    # pantalla acústica de paneles transparentes, con una cinta de luz arriba
+    def pantalla(x):
+        box((x, 0.4, 1.0), (0.12, 0.12, 2.0), acero)
+        box((x + 1, 0.42, 1.0), (1.9, 0.04, 1.9), panel)
+        box((x + 1, 0.38, 2.02), (2, 0.05, 0.05), cint if int(x) % 4 == 0 else cint2)
+    for xx in range(-12, 12, 2): rep(MW, pantalla, xx)
+    # farolas de sodio de doble brazo
+    def farola(x):
+        box((x, 0.7, 2.7), (0.14, 0.14, 5.4), acero)
+        for d in (-1, 1):
+            box((x + d * 0.6, 0.7, 5.35), (1.2, 0.12, 0.1), acero); box((x + d * 1.15, 0.7, 5.25), (0.5, 0.22, 0.08), sodio)
+    for xx in (-9, -1, 7): rep(MW, farola, xx)
+    # pórtico con cartel verde (sin texto: flechas)
+    def portico(x):
+        for d in (-3.5, 3.5): box((x + d, 1.2, 2.9), (0.25, 0.25, 5.8), acero)
+        box((x, 1.2, 5.6), (7.4, 0.3, 0.35), acero)
+        box((x, 1.0, 4.9), (5, 0.1, 1.3), verde)
+        for k in range(3):
+            ax = x - 1.6 + k * 1.6
+            box((ax, 0.94, 4.75), (0.12, 0.02, 0.6), blancoE)   # flecha hacia arriba: palo y punta en V
+            box((ax - 0.12, 0.94, 5.1), (0.34, 0.02, 0.1), blancoE, rot=(0, math.radians(-40), 0)); box((ax + 0.12, 0.94, 5.1), (0.34, 0.02, 0.1), blancoE, rot=(0, math.radians(40), 0))
+    rep(MW, portico, 3)
+    # pilares de otra autopista por detrás
+    for xx in range(-11, 12, 5):
+        rep(MW, lambda x: (box((x, 4, 2), (0.8, 0.8, 4), hormigon), box((x, 4, 4.2), (6, 1.6, 0.5), hormigon)), xx)
+    box((0, 4, 4.5), (MW * 3, 1.4, 0.3), hormigon)
+    for xx in range(-12, 12, 1): rep(MW, lambda x: box((x, 3.25, 4.62), (0.4, 0.05, 0.05), sodio), xx)
+    box((0, 0.2, 0.05), (MW * 3, 1.2, 0.1), hormigon)
+    light_area((0, -8, 3), (math.radians(80), 0, 0), 30, 150, (1, 0.7, 0.4))
+    light_area((-6, -4, 6), (math.radians(40), 0, math.radians(-30)), 8, 150, (0.6, 0.4, 1))
     ortho(MW * 50, MH * 50, 0, MH / 2, MW)
     render(f'{OUT}/{MAPA}_mid.png')
 

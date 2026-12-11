@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const G = window.G, cv = document.getElementById('game'), ctx = G.ctx = cv.getContext('2d');
-  let scale = 1, rot = false, last = performance.now();
+  let scale = 1, rot = false, last = performance.now(), lastMode = G.mode;
   Save.load();
   Cars.loadImages(); Scenes.loadImages();
   Snd.on = G.save.sound;
@@ -20,7 +20,8 @@
         if (!G.engineHold) Snd.engine('me', 0, false, 0, false); // el banco de potencia usa el motor fuera de la carrera
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
-      G.drawToast();
+      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; }
+      G.transition(); G.drawTap(); G.drawToast();
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }
@@ -32,7 +33,10 @@
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); Snd.init();
     const [x, y] = toLogical(e);
-    for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { if (b.drag) { drag = b.drag; drag(x); } else b.go(); return; } }
+    for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+      G.tap = { x, y, at: G.clock, hit: 1 };
+      if (b.drag) { drag = b.drag; drag(x); } else { G.press = { x: b.x, y: b.y, w: b.w, at: G.clock }; if (G.mode !== 'race' && G.mode !== 'libre') Snd.click(); G.snapshot(); b.go(); G.dropSnap(); } return; } }
+    if (G.mode !== 'race' && G.mode !== 'libre') G.tap = { x, y, at: G.clock };
     if (G.mode === 'race') G.Race.press(x, y, e.pointerId);
     else if (G.mode === 'libre') G.Libre.press(x, y, e.pointerId);
   });
