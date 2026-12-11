@@ -179,7 +179,7 @@
       else {
         G.text('PRESIÓN POR MARCHA', X, 70, 11, G.COL.MUTED, 'left', 800);
         T.boost.forEach((v, i) => {
-          const y = 88 + i * 26; G.text((i + 1) + 'ª', X, y + 4, 11, '#ffffff', 'left', 800);
+          const y = 88 + i * Math.min(26, 156 / T.boost.length); G.text((i + 1) + 'ª', X, y + 4, 11, '#ffffff', 'left', 800);
           G.slider(X + 24, y, 150, v, 0.3, 1, 0.05, nv => { const a = tune().boost.slice(); a[i] = nv; set('boost', a); });
           G.text(G.fmt(sp.maxBoost * v, 2) + ' bar', X + Wd, y + 4, 10, '#ffffff', 'right', 800);
         });
@@ -188,7 +188,7 @@
         G.text(Math.round(T.antilag * 100) + ' %', X + Wd, 274, 11, '#ffffff', 'right', 800);
         // pantalla: barras por marcha
         G.text('TURBO ' + G.fmt(sp.maxBoost, 2) + ' BAR MÁX.', 22, 66, 11, CIAN, 'left', 800);
-        T.boost.forEach((v, i) => { const bh = v * 62; c.fillStyle = i ? CIAN : NAR; c.fillRect(30 + i * 36, 138 - bh, 22, bh); G.text(String(i + 1), 41 + i * 36, 149, 9, '#5b7a90', 'center', 700); });
+        const bs = Math.min(36, 216 / T.boost.length); T.boost.forEach((v, i) => { const bh = v * 62; c.fillStyle = i ? CIAN : NAR; c.fillRect(30 + i * bs, 138 - bh, bs * 0.62, bh); G.text(String(i + 1), 30 + i * bs + bs * 0.31, 149, 9, '#5b7a90', 'center', 700); });
       }
     } else if (ui.tab === 'salida') {
       G.text('VUELTAS DE SALIDA', X, 70, 11, G.COL.MUTED, 'left', 800);
@@ -260,7 +260,7 @@
     card(8, 50, 386, 252, 0.7);
     G.text('CAJA DE CAMBIOS', 20, 70, 12, NAR, 'left', 800, true);
     G.text('velocidad máx. en cada marcha', 382, 70, 9.5, G.COL.MUTED, 'right', 700);
-    const rowY = i => 92 + i * 29;
+    const rowY = i => 92 + i * Math.min(29, 176 / T.gears.length); // v0.34: con 7 u 8 marchas, más juntas
     G.text('Grupo', 20, rowY(0) + 4, 11, '#ffffff', 'left', 800);
     G.slider(70, rowY(0), 220, T.final, 2.5, 5.5, 0.05, nv => set('final', nv));
     G.text(G.fmt(T.final, 2), 382, rowY(0) + 4, 11, '#ffffff', 'right', 800);
