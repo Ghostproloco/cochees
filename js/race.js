@@ -486,6 +486,7 @@
       const k = Math.min(1, (t - 0.8) / 0.35), sc = k < 1 ? k * 1.15 : 1, h = 56 * sc, w = h * tro.width / tro.height;
       c.drawImage(tro, X + 46 - w / 2, 48 - h * 0.62, w, h); c.drawImage(tro, X + Wd - 46 - w / 2, 48 - h * 0.62, w, h);
     }
+    if (R.photo && t > 1.2) G.button(X + Wd - 64, 20, 56, 22, 'FOTO', 'ghost', () => { R.showPhoto = true; }, 11);
     let y = 68;
     if (res.unlocked) { G.text(R.o.boss ? '¡Jefe derrotado! Nueva zona abierta' : 'Siguiente rival desbloqueado', W / 2, y, 12, G.COL.GOLD, 'center', 800); y += 14; }
     if (res.record) { G.text('Nuevo récord con este coche', W / 2, y, 11, '#9fc4ff', 'center', 700); }
@@ -530,6 +531,34 @@
       G.button(X + Wd - 184, 310, 166, 30, 'SALIR', 'ghost', () => { G.mode = R.o.back || 'home'; R = null; }, 15);
     }
   }
+  function snap() { // copia de la pantalla sin el HUD, con marco y datos
+    try {
+      const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+      g.drawImage(G.ctx.canvas, 0, 0, W, H);
+      const vg = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(6,10,16,.78)'; g.fillRect(0, H - 40, W, 40);
+      g.fillStyle = '#ff7a2f'; g.fillRect(0, H - 40, 5, 40);
+      g.font = 'italic 900 20px "Saira Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.fillText('FOTO DE LLEGADA', 16, H - 26);
+      const m = R.me, cfg = R.cfg;
+      g.font = '700 12px "Saira Condensed", sans-serif'; g.fillStyle = '#9fb2c6';
+      g.fillText(Cars.fullName(G.save.cur) + ' · ' + new Date().toLocaleDateString('es'), 16, H - 10);
+      g.textAlign = 'right'; g.font = 'italic 900 22px "Saira Condensed", sans-serif'; g.fillStyle = '#ffd36b';
+      g.fillText(G.fmt(m.finishT) + ' s · ' + G.speed(m.finishV) + ' ' + G.unit(), W - 112, H - 20);
+      Cars.drawPlate(g, W - 100, H - 32, 88, cfg.plate || 'normal', cfg.plateTxt || 'RR·000', 0);
+      g.textAlign = 'left'; g.font = 'italic 900 13px "Saira Condensed", sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('REDLINE RUSH', 14, 20);
+      return o;
+    } catch (e) { return null; }
+  }
+  function photoView() {
+    const c = G.ctx, ph = R.photo; if (!ph) { R.showPhoto = false; return; }
+    c.fillStyle = 'rgba(0,0,0,.8)'; c.fillRect(0, 0, W, H); G.hit(0, 0, W, H, () => {});
+    const w = 528, h = w * H / W, x = (W - w) / 2, y = 12;
+    c.fillStyle = '#f4f1e8'; c.fillRect(x - 6, y - 6, w + 12, h + 12); c.drawImage(ph, x, y, w, h);
+    G.button(x, y + h + 12, 200, 30, 'GUARDAR FOTO', 'primary', () => {
+      try { const a = document.createElement('a'); a.download = 'redline-rush-' + Date.now() + '.png'; a.href = ph.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); G.toast('Foto guardada'); } catch (e) { G.toast('No se pudo guardar'); }
+    }, 14);
+    G.button(x + w - 140, y + h + 12, 140, 30, 'CERRAR', 'ghost', () => { R.showPhoto = false; }, 14);
+  }
   function tutorial() {
     const t = tutStep(); if (!t) return;
     const c = G.ctx, b = t.b, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 120);
@@ -542,8 +571,10 @@
   }
   function draw() {
     if (!R) return;
-    scene(); top(); dash(); msg(); tutorial();
-    if (R.phase === 'done') results();
+    scene();
+    if (R.me.finished && !R.photo) R.photo = snap(); // v0.20: foto de llegada, justo al cruzar la meta
+    top(); dash(); msg(); tutorial();
+    if (R.phase === 'done') { results(); if (R.showPhoto) photoView(); }
     for (const p of R.conf) { if (p.y > H + 10) continue; const c = G.ctx; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-3, -1.5, 6 * Math.abs(Math.cos(p.r * 1.7)) + 1, 3); c.restore(); }
   }
   G.setRaceView = value => { R = value; };

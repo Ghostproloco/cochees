@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v0.20 · chapa (daños y reparación), matrículas propias, foto de llegada y viento
+- **Daños**: cada golpe en conducción libre abolla y raya tu coche (`look.dmg`, 0–1). Se ve en todas partes (taller, carreras, libre): rayones de metal, abolladuras, masilla y algo de óxido, pintados solo sobre la carrocería (`dmgLayer` en `js/cars.js`, 3 niveles, guardado en caché). Al acabar el paseo avisa del % de daños.
+- **TALLER › CHAPA** (pestaña nueva): barra de daños y botón REPARAR (precio según el coche y el daño). Debajo, la **matrícula**: 5 estilos (clásica, negra, dorada, neón, carbono) + 1 por mapa (se gana cogiendo sus 10 estrellas en LIBRE); dorada, neón y carbono salen en la temporada de METAS. Texto propio de hasta 8 letras o números (`look.plate`, `look.plateTxt`). Diseño propio, no imita las de ningún país.
+- La matrícula se ve en el taller, en la lista de AMIGOS (online) y en la **foto de llegada**.
+- **Foto de llegada** (`js/race.js`): al cruzar la meta se hace una foto de la pantalla (sin marcadores) con tu tiempo, velocidad, coche, fecha y matrícula. Botón FOTO en el resultado → se ve en grande y se puede GUARDAR (PNG).
+- **Viento** a más de ~190 km/h en libre.
+- Pestañas del taller con letra más pequeña (ya no se pisan).
+- Probado (Playwright): pestaña CHAPA con 55 % y 90 % de daños, reparar (cobra y deja a 0), choque en libre que sube el daño y aviso en el resumen, carrera completa con foto de llegada y vista grande; regresiones (grafo de la historia, menús, libre, carrera, eventos, online con base de datos de imitación) sin errores. **Sin probar**: guardar la foto en un iPhone real (Safari puede abrirla en otra pestaña en vez de descargarla) y el sonido del viento con altavoces.
+
 ## v0.19 · aparcamiento, metas y temporada, eventos (torneo, cara o cruz, tráfico, drift), coleccionables, noche y tormentas, ONLINE con amigos y retos
 - **Aparcamiento** en conducción libre (`parking()` en `js/libre.js`): banda de aparcar con plazas pintadas (en perspectiva), bloques de 14 plazas con entrada (paso de cebra y señal P), parquímetros con luz y coches dentro de su plaza (72 % ocupadas, siempre los mismos en el mismo sitio).
 - **METAS** (`js/metas.js`, botón en el inicio con punto rojo si hay premios): 3 misiones diarias iguales para todos ese día (15 posibles), cofre al completar las 3, y **Temporada 1 · Verano de neón** con 30 niveles (250 XP cada uno): diamantes, dinero, relojes, 5 **bocinas exclusivas** (timbre, patito, tren, barco, fanfarria) y **matrículas** (dorada, neón, carbono). Todo el juego avisa con `G.Metas.ev(clave, n)`.
