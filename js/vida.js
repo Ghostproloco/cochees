@@ -17,7 +17,7 @@
   // ---------- Segunda mano ----------
   function offers() {
     const st = G.save.usados && G.save.usados.day === today() ? G.save.usados : (G.save.usados = { day: today(), sold: {} });
-    const r = rng(hash('usados:' + today())), ids = Object.keys(Cars.BODIES).filter(id => Cars.BODIES[id].price <= 120000 && !Cars.BODIES[id].stats.ev);
+    const r = rng(hash('usados:' + today())), ids = Object.keys(Cars.BODIES).filter(id => Cars.BODIES[id].price <= 120000 && !Cars.BODIES[id].stats.ev && !(G.Secretos && G.Secretos.SECRETS[id]));
     const list = [];
     for (let i = 0; i < 6; i++) {
       const id = ids[r() * ids.length | 0], b = Cars.BODIES[id], km = 15000 + Math.round(r() * 280) * 1000;

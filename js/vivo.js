@@ -112,7 +112,7 @@
     G.Race.start({ rivalName: pc.name, rivalFace: null, rivalCfg: pc.look, rivalUp: pc.up, rivalSpec: Object.assign({}, pc.spec, { name: Cars.fullName(pc.body) }), skill: Phys.LEVELS.normal,
       ghost, greenAt: +m.green || 3, reward: 0, map, career: -1, back: 'vivo', dist: 'cuarto', pack: [], afterLabel: 'VOLVER A LA SALA',
       live: { n: ghost.n, send: (i, d) => out('data', { n: ghost.n, i, d }), fin: (rt, et) => out('ev', { k: 'fin', rt, et }) },
-      after: (w, gh, res) => { V.last = { win: w, mine: res && res.mine, theirs: res && res.theirs }; V.score[w ? 0 : 1]++; V.st = V.net ? 'listo' : 'solo'; G.mode = 'vivo'; out('car', { k: 'lobby' }); if (w) { Save.earn(1000); G.Metas && G.Metas.ev('amigo'); } } });
+      after: (w, gh, res) => { V.last = { win: w, mine: res && res.mine, theirs: res && res.theirs }; V.score[w ? 0 : 1]++; V.st = V.net ? 'listo' : 'solo'; G.mode = 'vivo'; out('car', { k: 'lobby' }); if (w) { G.save.vivoWins = (G.save.vivoWins || 0) + 1; Save.earn(1000); G.Metas && G.Metas.ev('amigo'); } } });
   }
   function hostGo() {
     if (!V.peerCar || !V.peerLobby) return;

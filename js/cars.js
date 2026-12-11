@@ -223,7 +223,12 @@
   const FINISHES = { brillo: 'Brillo', mate: 'Mate', satinado: 'Satinado', metal: 'Metal', perla: 'Perla', cromo: 'Cromo', camaleon: 'Camaleón' };
   const FINISH_GEMS = { cromo: 15, camaleon: 20 }; // acabados que se desbloquean con diamantes
   const WHEELS = { r5: '5 radios', malla: 'Malla', disco: 'Disco', dish: 'Deep dish', turbina: 'Turbina', acero: 'Acero',
-    estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas', y6: 'Y doble', forjada: 'Forjada', panal: 'Panal', aero: 'Aero' };
+    estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas', y6: 'Y doble', forjada: 'Forjada', panal: 'Panal', aero: 'Aero',
+    // v0.26: llantas nuevas (dibujadas aquí; se compran una vez y valen para todos tus coches)
+    tres: '3 radios', seis: '6 radios', ocho: '8 finos', doble5: '5 dobles', hojas: 'Hojas', ventilador: 'Ventilador', aspa: 'Aspa', gota: 'Gotas',
+    retro: 'Retro cromo', alambre: 'Alambre', carbono: 'Carbono', bloque: 'Monobloque', tapacubos: 'Tapacubos', malla2: 'Malla doble' };
+  const WHEEL_PRICE = { tres: { money: 2500 }, seis: { money: 1800 }, ocho: { money: 2200 }, doble5: { money: 3500 }, hojas: { money: 4000 }, ventilador: { money: 3000 }, aspa: { money: 1500 },
+    gota: { money: 2800 }, retro: { money: 5000 }, alambre: { money: 6500 }, carbono: { gems: 30 }, bloque: { money: 4500 }, tapacubos: { money: 800 }, malla2: { gems: 15 } };
   // Accesorios en 3D (v0.13): renders de Blender en assets/acc, anclajes en js/accmeta.js
   const SPOILERS = { no: 'Sin alerón', labio: 'Labio', pato: 'Cola de pato', gt: 'GT', cisne: 'Cuello de cisne', doble: 'Doble plano', drag: 'Drag' };
   const SPOILER_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d', '#3d8bff', '#1fbf75'];
@@ -240,7 +245,7 @@
   };
   const KIT_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d'];
   const CALIPERS = ['#d6312f', '#ffc53d', '#3d8bff', '#1fbf75', '#ff5fa8', '#eef1f4', '#2b2e33', '#ff7a2f'];
-  const TIRES = { normal: 'Normal', letras: 'Letras blancas', banda: 'Banda blanca' };
+  const TIRES = { normal: 'Normal', letras: 'Letras blancas', banda: 'Banda blanca', letrasA: 'Letras amarillas', roja: 'Raya roja', azul: 'Raya azul' }; // v0.26: tres más
   // Cambios de motor: sustituyen el motor de serie. tq = par base, boost = bar de serie, kg = peso que añade.
   const ENGINES = {
     serie: { name: 'De serie', price: 0 },
@@ -259,9 +264,10 @@
   const OUTLETS = { trasero: { name: 'Trasero', price: 0 }, capo: { name: 'Salida por el capó', price: 4500 } };
   const SMOKE = { auto: 'Según motor', limpio: 'Discreto', denso: 'Competición' };
   const RIM_COLORS = ['#c9ced6', '#eef1f4', '#2b2e33', '#d4a93a', '#b86b3a', '#e63946', '#3d8bff', '#1fbf75'];
-  const SIZES = { 15: '15"', 17: '17"', 18: '18"' };
+  const SIZES = { 15: '15"', 17: '17"', 18: '18"', 19: '19"', 20: '20"' };
   const STICKERS = { none: 'Ninguna', franjas: 'Franjas', numero: 'Número', llamas: 'Llamas', rayo: 'Rayo', damero: 'Damero', degradado: 'Degradado', patro: 'Patrocinio',
-    tribal: 'Tribal', pixel: 'Píxeles', ondas: 'Ondas', camuflaje: 'Camuflaje', tiburon: 'Dientes', hockey: 'Hockey', sol: 'Sol naciente', triangulos: 'Triángulos', carreras: 'Resistencia', manchas: 'Manchas' };
+    tribal: 'Tribal', pixel: 'Píxeles', ondas: 'Ondas', camuflaje: 'Camuflaje', tiburon: 'Dientes', hockey: 'Hockey', sol: 'Sol naciente', triangulos: 'Triángulos', carreras: 'Resistencia', manchas: 'Manchas',
+    zigzag: 'Zigzag', puntos: 'Tramado', flecha: 'Flecha', drift: 'DRIFT', estrellas: 'Estrellas', rombos: 'Rombos', japo: 'Círculo rojo', velocidad: 'Velocidad', garras: 'Garras', fuego: 'Fuego azul' }; // v0.26: 10 más
   const STICKER_COLORS = ['#f4f4f4', '#1b1e23', '#ffc53d', '#e63946', '#3d8bff', '#1fbf75', '#ff5fa8', '#ff7a2f'];
   const HEIGHTS = { 0: 'Serie', 1: 'Bajo', 2: 'Muy bajo' };
   const LIGHTS = { blanco: 'Blancos', ambar: 'Ámbar', azul: 'Azules' };
@@ -638,6 +644,17 @@
         g.fillStyle = '#111'; g.font = 'italic 900 13px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(cfg.num), cx, cy + 1);
         break;
       }
+      // v0.26
+      case 'zigzag': g.beginPath(); g.moveTo(0, mid); for (let x = 0, k = 0; x <= front; x += 7, k++) g.lineTo(x, mid + (k % 2 ? -4 : 4)); for (let x = front, k = Math.round(front / 7); x >= 0; x -= 7, k--) g.lineTo(x, mid + 4 + (k % 2 ? -4 : 4)); g.fill(); break;
+      case 'puntos': for (let x = front * 0.2; x < front; x += 4) { const r = 0.4 + (x - front * 0.2) / (front * 0.8) * 1.6; for (let y = belt + 2; y < bot; y += 4) { g.beginPath(); g.arc(x + ((y / 4 | 0) % 2) * 2, y, r, 0, 7); g.fill(); } } break;
+      case 'flecha': g.beginPath(); g.moveTo(8, mid - 2); g.lineTo(front * 0.7, mid - 2); g.lineTo(front * 0.7, mid - 7); g.lineTo(front - 6, mid + 1.5); g.lineTo(front * 0.7, mid + 10); g.lineTo(front * 0.7, mid + 5); g.lineTo(8, mid + 5); g.fill(); break;
+      case 'drift': g.font = 'italic 900 16px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DRIFT', (b.wheels[0] + b.wheels[1]) / 2 * K, mid + 1); g.fillRect(b.wheels[0] * K + 10, mid + 9, (b.wheels[1] - b.wheels[0]) * K - 20, 1.5); break;
+      case 'estrellas': { const R = rnd(17); for (let i = 0; i < 14; i++) { const x = front * 0.15 + R() * front * 0.8, y = belt + R() * (bot - belt), r = 1.5 + R() * 2.5; g.beginPath(); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, d = j % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.fill(); } break; }
+      case 'rombos': for (let x = 6; x < front - 6; x += 10) { g.beginPath(); g.moveTo(x, mid + 1); g.lineTo(x + 5, mid - 4); g.lineTo(x + 10, mid + 1); g.lineTo(x + 5, mid + 6); g.fill(); } break;
+      case 'japo': { const cx = (b.wheels[0] + b.wheels[1]) / 2 * K, cy = mid; g.fillStyle = '#f4f4f4'; g.beginPath(); g.arc(cx, cy, 11, 0, 7); g.fill(); g.fillStyle = '#e63946'; g.beginPath(); g.arc(cx, cy, 7, 0, 7); g.fill(); break; }
+      case 'velocidad': for (let i = 0; i < 6; i++) { const y = belt + 3 + i * (bot - belt - 6) / 6, L = front * (0.25 + (i % 3) * 0.12); g.fillRect(front * 0.05 + (i % 2) * 10, y, L, 1.6); } break;
+      case 'garras': { const x0 = b.wheels[0] * K + 12; for (let i = 0; i < 3; i++) { g.save(); g.translate(x0 + i * 6, belt + 2); g.rotate(0.35); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(3, (bot - belt) * 0.5, 0, bot - belt - 2); g.lineTo(2.2, bot - belt - 5); g.quadraticCurveTo(5, (bot - belt) * 0.5, 2, 0); g.fill(); g.restore(); } break; }
+      case 'fuego': { const blue = ['#7fe8ff', '#3d8bff', '#1a3fbf']; blue.forEach((col, j) => { g.fillStyle = col; g.beginPath(); g.moveTo(front - 4, bot - 2 - j); for (let x = front - 4, k = 0; x > front * (0.2 + j * 0.12); x -= 8, k++) { g.lineTo(x - 4, bot - 12 - (k % 2) * 6 + j * 3); g.lineTo(x - 8, bot - 4 - j); } g.lineTo(front * 0.2, bot); g.lineTo(front - 4, bot); g.fill(); }); break; }
       case 'manchas': {
         const R = rnd(29);
         for (let i = 0; i < 9; i++) {
@@ -724,14 +741,15 @@
     if (cache.has(key)) return cache.get(key);
     const Q = 3, N = Math.ceil(Rpx * 2) + 2, c = document.createElement('canvas'); c.width = c.height = N * Q;
     const g = c.getContext('2d'), m = N / 2, rc = hex(cfg.rim); g.scale(Q, Q); c.logical = N;
-    const rimR = Rpx - { 15: 4.2, 17: 3.2, 18: 2.4 }[cfg.size];
+    const rimR = Rpx - ({ 15: 4.2, 17: 3.2, 18: 2.4, 19: 1.8, 20: 1.3 }[cfg.size] || 3.2);
     // neumático
     const tire = g.createRadialGradient(m, m, rimR, m, m, Rpx);
     tire.addColorStop(0, '#0b0b0d'); tire.addColorStop(0.35, '#33353b'); tire.addColorStop(0.7, '#1c1d21'); tire.addColorStop(1, '#0a0a0c');
     g.fillStyle = tire; g.beginPath(); g.arc(m, m, Rpx, 0, 7); g.fill();
     if (cfg.tire === 'banda') { g.strokeStyle = '#e9ecef'; g.lineWidth = (Rpx - rimR) * 0.35; g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * 0.45, 0, 7); g.stroke(); }
-    if (cfg.tire === 'letras') { // letras blancas en el flanco (giran con la rueda)
-      g.save(); g.translate(m, m); g.rotate(step / 16 * Math.PI * 2); g.fillStyle = '#eef1f4';
+    if (cfg.tire === 'roja' || cfg.tire === 'azul') { g.strokeStyle = cfg.tire === 'roja' ? '#e63946' : '#3d8bff'; g.lineWidth = Math.max(0.7, (Rpx - rimR) * 0.16); g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * 0.3, 0, 7); g.stroke(); }
+    if (cfg.tire === 'letras' || cfg.tire === 'letrasA') { // letras blancas en el flanco (giran con la rueda)
+      g.save(); g.translate(m, m); g.rotate(step / 16 * Math.PI * 2); g.fillStyle = cfg.tire === 'letrasA' ? '#ffd23f' : '#eef1f4';
       const rr = rimR + (Rpx - rimR) * 0.5;
       for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) { g.save(); g.rotate(k * Math.PI - 0.55 + i * 0.16); g.fillRect(-0.45, -rr - 0.7, 0.9, 1.4); g.restore(); }
       g.restore();
@@ -793,8 +811,46 @@
         cap.addColorStop(0, '#ffffff'); cap.addColorStop(1, '#8c949e');
         g.fillStyle = cap; g.beginPath(); g.arc(0, 0, rimR * 0.38, 0, 7); g.fill(); break;
       }
+      // v0.26
+      case 'tres': spokes(3, 5, 6.2); break;
+      case 'seis': spokes(6, 2.6, 3.4); break;
+      case 'ocho': spokes(8, 1.3, 1.7); break;
+      case 'doble5': for (const d of [-0.13, 0.13]) { g.save(); g.rotate(d); spokes(5, 1.4, 1.8); g.restore(); } break;
+      case 'hojas': spokes(6, 2, 4.4, 4.5); break;
+      case 'ventilador': spokes(12, 1.1, 3.2, 6); break;
+      case 'aspa': spokes(4, 4.2, 5.2); break;
+      case 'malla2': g.lineWidth = 0.7; for (let i = 0; i < 16; i++) { g.save(); g.rotate(i * Math.PI / 8); g.beginPath(); g.moveTo(0, -2); g.lineTo(rimR * 0.4, -rimR + 0.5); g.moveTo(0, -2); g.lineTo(-rimR * 0.4, -rimR + 0.5); g.stroke(); g.restore(); } break;
+      case 'alambre': g.lineWidth = 0.45; g.strokeStyle = '#e4e8ee'; for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18; g.beginPath(); g.moveTo(Math.cos(a) * 2.2, Math.sin(a) * 2.2); g.lineTo(Math.cos(a + 0.9) * (rimR - 0.8), Math.sin(a + 0.9) * (rimR - 0.8)); g.stroke(); } g.strokeStyle = metal; break;
+      case 'gota': {
+        g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill(); g.fillStyle = '#16181c';
+        for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.ellipse(0, -rimR * 0.58, rimR * 0.13, rimR * 0.26, 0, 0, 7); g.fill(); g.restore(); }
+        g.fillStyle = metal; g.beginPath(); g.arc(0, 0, 2.4, 0, 7); g.fill(); break;
+      }
+      case 'bloque': {
+        g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill(); g.fillStyle = '#16181c';
+        for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; g.beginPath(); g.arc(Math.cos(a) * rimR * 0.55, Math.sin(a) * rimR * 0.55, rimR * 0.24, 0, 7); g.fill(); }
+        g.fillStyle = metal; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); break;
+      }
+      case 'retro': {
+        const ch = g.createRadialGradient(-rimR * 0.3, -rimR * 0.3, 0, 0, 0, rimR); ch.addColorStop(0, '#ffffff'); ch.addColorStop(0.5, '#b8c0ca'); ch.addColorStop(1, '#58606a');
+        g.fillStyle = ch; g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill(); g.fillStyle = 'rgba(20,22,26,.8)';
+        for (let i = 0; i < 10; i++) { g.save(); g.rotate(i * Math.PI / 5); g.fillRect(-0.5, -rimR * 0.85, 1, rimR * 0.22); g.restore(); }
+        g.fillStyle = metal; g.beginPath(); g.arc(0, 0, rimR * 0.36, 0, 7); g.fill(); break;
+      }
+      case 'carbono': {
+        g.fillStyle = '#1d2026'; g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill(); g.save(); g.clip();
+        for (let x = -rimR; x < rimR; x += 1.6) for (let y = -rimR; y < rimR; y += 1.6) if (((x + y) / 1.6 | 0) % 2) { g.fillStyle = '#2f343c'; g.fillRect(x, y, 1.6, 1.6); }
+        g.restore(); g.strokeStyle = metal; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, rimR - 0.6, 0, 7); g.stroke();
+        g.fillStyle = metal; g.beginPath(); g.arc(0, 0, 2.4, 0, 7); g.fill(); break;
+      }
+      case 'tapacubos': {
+        const hc = g.createLinearGradient(-rimR, -rimR, rimR, rimR); hc.addColorStop(0, '#f6f7f9'); hc.addColorStop(1, '#9aa1aa');
+        g.fillStyle = hc; g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill(); g.fillStyle = '#2a2d32';
+        for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); g.fillRect(-0.7, -rimR * 0.82, 1.4, rimR * 0.34); g.restore(); }
+        g.fillStyle = '#c9ced6'; g.beginPath(); g.arc(0, 0, rimR * 0.3, 0, 7); g.fill(); break;
+      }
     }
-    if (!['dish', 'disco', 'acero', 'rally'].includes(cfg.wheel)) { // labio y tapa
+    if (!['dish', 'disco', 'acero', 'rally', 'gota', 'bloque', 'retro', 'carbono', 'tapacubos'].includes(cfg.wheel)) { // labio y tapa
       g.strokeStyle = metal; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, rimR - 0.8, 0, 7); g.stroke();
       g.fillStyle = metal; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill();
       g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill();
@@ -1111,6 +1167,6 @@
   function roofAt(cfg, y, P) { const b = BODIES[cfg.body]; sprite(cfg); return b.img ? y - b.img.ground * b.img.s * P * 0.97 : y - (b.R || 3) * K * P * 4; }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
-  root.Cars = { PLATE_STYLES, MAP_PLATE, drawPlate, plateText, dmgLevel, OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
+  root.Cars = { PLATE_STYLES, MAP_PLATE, drawPlate, plateText, dmgLevel, OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, WHEEL_PRICE, wheelSprite, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
     UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);

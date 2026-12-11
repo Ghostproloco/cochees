@@ -141,6 +141,29 @@
   }
   const label = (t, y) => G.text(t, RX, y, 11, G.COL.MUTED, 'left', 700);
   // Botones de elegir con algunos bloqueados por diamantes: gems = { clave: precio }
+  // v0.26: llantas en rejilla con dibujo, por páginas. Las nuevas se compran una vez (dinero o diamantes) y valen para todos los coches
+  function wheelGrid(y) {
+    const c = G.ctx, look = Save.car().look, ks = Object.keys(Cars.WHEELS), per = 10, pages = Math.ceil(ks.length / per);
+    if (ui.wpage === undefined) ui.wpage = Math.max(0, Math.floor(ks.indexOf(look.wheel) / per));
+    ui.wpage = (ui.wpage + pages) % pages;
+    G.button(RX + RW - 92, y - 22, 26, 18, '‹', 'ghost', () => { ui.wpage--; Snd.click(); }, 12);
+    G.text((ui.wpage + 1) + '/' + pages, RX + RW - 46, y - 9, 10, G.COL.MUTED, 'center', 800);
+    G.button(RX + RW - 26, y - 22, 26, 18, '›', 'ghost', () => { ui.wpage++; Snd.click(); }, 12);
+    const cw = (RW - 4 * 5) / 5, ch = 44;
+    ks.slice(ui.wpage * per, ui.wpage * per + per).forEach((k, i) => {
+      const x = RX + (i % 5) * (cw + 5), yy = y + Math.floor(i / 5) * (ch + 5), P = Cars.WHEEL_PRICE[k], lock = P && !Save.unlocked('wheel:' + k), on = look.wheel === k;
+      G.rr(x, yy, cw, ch, 8); c.fillStyle = on ? 'rgba(255,122,47,.28)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(140,160,180,.25)'; c.stroke();
+      try { const ws = Cars.wheelSprite({ wheel: k, rim: look.rim || '#c9ced6', size: 17, caliper: look.caliper, tire: 'normal' }, 12, 0), N = ws.logical; c.drawImage(ws, x + cw / 2 - N / 2, yy + 3, N, N); } catch (e) {}
+      if (lock) { c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(x, yy, cw, ch, 8); c.fill(); G.text(P.gems ? '💎' + P.gems : G.money(P.money), x + cw / 2, yy + 20, 9.5, P.gems ? '#bff1ff' : G.COL.GOLD, 'center', 900, true); }
+      G.text(Cars.WHEELS[k], x + cw / 2, yy + ch - 4, 7.5, on ? '#ffffff' : '#c7d2de', 'center', 800);
+      G.hit(x, yy, cw, ch, () => {
+        if (!lock) { choose('wheel', k); return; }
+        const ok = P.gems ? Save.unlockGems('wheel:' + k, P.gems) : (Save.spend(P.money) && (G.save.unlocks['wheel:' + k] = 1, Save.write(), true));
+        if (ok) { Snd.cash(); choose('wheel', k); G.toast('¡Llanta ' + Cars.WHEELS[k] + ' comprada! Vale para todos tus coches', G.COL.GREEN); } else { G.toast(P.gems ? 'Te faltan diamantes' : 'Te falta dinero'); Snd.click(); }
+      });
+    });
+    return 2 * (ch + 5);
+  }
   function segGems(x, y, w, h, opts, key, cols, size, gems) {
     const look = Save.car().look, ks = Object.keys(opts), n = cols, bw = (w - (n - 1) * 5) / n;
     ks.forEach((k, i) => {
@@ -197,14 +220,14 @@
       y += swatches(y, [b.color].concat(Cars.PAINTS), 'paint', 22, 10) + 8;
       label('Acabado (cromo y camaleón se desbloquean con diamantes)', y); y += 5; y += segGems(RX, y, RW, 26, Cars.FINISHES, 'finish', 4, 11.5, Cars.FINISH_GEMS);
     } else if (T === 'llantas') {
-      label('Diseño (en 3D)', y); y += 5; y += seg(RX, y, RW, 22, Cars.WHEELS, 'wheel', 5, 10) + 6;
-      label('Color de la llanta', y); y += 5; y += swatches(y, Cars.RIM_COLORS, 'rim', 26) + 8;
-      label('Pinzas de freno', y); y += 5; y += swatches(y, Cars.CALIPERS, 'caliper', 26) + 8;
+      label('Diseño · ' + Object.keys(Cars.WHEELS).length + ' llantas', y); y += 5; y += wheelGrid(y) + 4;
+      label('Color de la llanta', y); y += 5; y += swatches(y, Cars.RIM_COLORS, 'rim', 22) + 6;
+      label('Pinzas de freno', y); y += 5; y += swatches(y, Cars.CALIPERS, 'caliper', 22) + 6;
       label('Tamaño', y); G.text('Neumático', RX + RW * 0.42, y, 11, G.COL.MUTED, 'left', 700); y += 5;
-      seg(RX, y, RW * 0.4 - 4, 26, Cars.SIZES, 'size', 3, 11);
-      seg(RX + RW * 0.42, y, RW * 0.58, 26, Cars.TIRES, 'tire', 3, 10);
+      seg(RX, y, RW * 0.4 - 4, 20, Cars.SIZES, 'size', 5, 8.5);
+      seg(RX + RW * 0.42, y, RW * 0.58, 20, Cars.TIRES, 'tire', 3, 8);
     } else if (T === 'vinilos') {
-      label('Vinilo', y); y += 5; y += seg(RX, y, RW, 22, Cars.STICKERS, 'sticker', 5, 9.5) + 6;
+      label('Vinilo · ' + Object.keys(Cars.STICKERS).length, y); y += 5; y += seg(RX, y, RW, 20, Cars.STICKERS, 'sticker', 6, 8.5) + 4;
       label('Color', y); y += 5; y += swatches(y, Cars.STICKER_COLORS, 'stickerColor') + 8;
       label('Número (para el vinilo "Número")', y); y += 5;
       const nums = {}; for (let i = 0; i < 10; i++) nums[i] = String(i);
@@ -335,15 +358,27 @@
     showroom(0, 43, 370, H, B.color + '30', 'concesionario');
     G.header('CONCESIONARIO', () => go('home'));
     if (G.Vida) G.button(236, 8, 132, 28, '🔑 SEGUNDA MANO', 'ghost', () => { G.backUsados = 'dealer'; go('usados'); }, 12);
+    const look = owned ? G.save.cars[id].look : Cars.defaultCfg(id), secret = G.Secretos && G.Secretos.locked(id);
     Cars.logo(c, b.brand, 28, 74, 15);
     G.text(B.name.toUpperCase() + ' · ' + B.from, 50, 68, 11, B.color, 'left', 800);
-    G.outlined(b.name, 50, 92, 24, '#ffffff');
-    G.text(b.desc, 14, 116, 12, G.COL.INK, 'left', 600);
-    const look = owned ? G.save.cars[id].look : Cars.defaultCfg(id);
-    bigCar(look, 185, 290, 300, 0);
+    G.outlined(secret ? '? ? ?' : b.name, 50, 92, 24, '#ffffff');
+    G.text(secret ? 'Coche secreto: se consigue jugando, no con dinero.' : b.desc, 14, 116, 12, G.COL.INK, 'left', 600);
+    if (secret) { // v0.26: coche secreto sin conseguir: silueta negra con «?»
+      const P = Math.min(2.4, 300 / (b.L * K())); G.Secretos.silhouette(c, look, 185 + b.L * K() * P / 2, 290, P);
+      const pul = 0.75 + 0.25 * Math.sin(G.clock * 4); c.globalAlpha = pul; G.outlined('?', 185, 236, 64, '#7fe8ff', 'center', 6); c.globalAlpha = 1;
+    } else bigCar(look, 185, 290, 300, 0);
     G.button(4, 170, 28, 60, '‹', 'ghost', () => { ui.dealer--; Snd.click(); }, 22);
     G.button(338, 170, 28, 60, '›', 'ghost', () => { ui.dealer++; Snd.click(); }, 22);
     G.text((ui.dealer + 1) + ' / ' + list.length, 185, 350, 11, G.COL.MUTED, 'center', 700);
+    if (secret) {
+      const X = 386, BW = W - X - 14;
+      const S2 = G.Secretos.SECRETS[id], pr = S2.prog ? S2.prog() : null;
+      G.outlined('COCHE SECRETO', X, 100, 22, '#7fe8ff');
+      G.wrap('No se compra. ' + S2.how + '.', X, 128, BW, 13, '#ffffff', 16);
+      if (pr) { c.fillStyle = '#1c2632'; G.rr(X, 190, BW, 10, 5); c.fill(); c.fillStyle = '#7fe8ff'; G.rr(X, 190, BW * Math.min(1, pr[0] / pr[1]), 10, 5); c.fill(); G.text(Math.min(pr[0], pr[1]) + ' / ' + pr[1], X + BW, 214, 11, G.COL.MUTED, 'right', 800); }
+      G.text('Marcas y modelos inventados.', X + BW / 2, 340, 10.5, '#4f5d6c', 'center', 600);
+      return;
+    }
     const sp = Cars.spec(id), cv = Cars.power(id), et = Cars.estimate(id), X = 386, BW = W - X - 14;
     G.bar(X, 70, BW, cv / 700, G.COL.ORANGE, 'Potencia', cv + ' CV');
     G.bar(X, 98, BW, (2000 - sp.mass) / 1100, '#7fe8ff', 'Ligereza', Math.round(sp.mass) + ' kg');
