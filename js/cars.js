@@ -1025,22 +1025,54 @@
   function smokeStrength(cfg, up, throttle, boost) {
     if (!throttle || BODIES[cfg.body].stats.ev) return 0;
     const diesel = (up || {}).engine === 'diesel' || cfg.diesel;
-    const tune = (up || {}).tune || {}, prepared = diesel ? 1 : Math.min(0.5, ((up || {}).turbo || 0) * 0.08 + ((up || {}).motor || 0) * 0.05 + (tune.antilag || 0) * 0.08);
-    return prepared * (0.3 + Math.min(1.3, boost || 0) * 0.7) * (cfg.smoke === 'limpio' ? 0.25 : cfg.smoke === 'denso' ? 1.3 : 1);
+    const tune = (up || {}).tune || {}, prepared = diesel ? 3.8 : Math.min(0.5, ((up || {}).turbo || 0) * 0.08 + ((up || {}).motor || 0) * 0.05 + (tune.antilag || 0) * 0.08);
+    // Even before boost builds, a prepared diesel produces a large launch cloud.
+    const load = diesel ? 0.75 + Math.min(1.8, boost || 0) * 0.65 : 0.3 + Math.min(1.3, boost || 0) * 0.7;
+    return prepared * load * (cfg.smoke === 'limpio' ? 0.25 : cfg.smoke === 'denso' ? 1.4 : 1);
   }
-  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle) {
-    if (density <= 0) return;
+  const exhaustClouds = new WeakMap(), smokeSprites = [];
+  function smokeSprite(heavy) {
+    const index = heavy ? 1 : 0;
+    if (smokeSprites[index]) return smokeSprites[index];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96;
+    const c = cv.getContext('2d');
+    const puff = (x, y, radius, rgb, opacity) => {
+      const g = c.createRadialGradient(x, y, radius * 0.12, x, y, radius);
+      g.addColorStop(0, `rgba(${rgb},${opacity})`); g.addColorStop(0.5, `rgba(${rgb},${opacity * 0.85})`);
+      g.addColorStop(0.82, `rgba(${rgb},${opacity * 0.25})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      c.fillStyle = g; c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    };
+    // Soft charcoal lobes keep the black cloud visible on both bright and dark maps.
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4; puff(48 + Math.cos(a) * 18, 48 + Math.sin(a) * 13, 26, heavy ? '48,51,55' : '67,71,77', 0.85);
+    }
+    puff(48, 48, 33, heavy ? '8,9,12' : '25,28,33', 1);
+    smokeSprites[index] = cv; return cv;
+  }
+  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle, sourceKey) {
+    const now = performance.now() / 1000, key = sourceKey || 'exhaust';
+    let sources = exhaustClouds.get(ctx);
+    if (!sources) { sources = new Map(); exhaustClouds.set(ctx, sources); }
+    let state = sources.get(key);
+    if (!state || now - state.at > 0.3) state = { at: now - 1 / 60, density: 0, heavy: density > 1 };
+    const dt = Math.max(0, Math.min(0.05, now - state.at)); state.at = now;
+    state.density += (Math.max(0, density) - state.density) * (1 - Math.exp(-dt * (density > state.density ? 18 : 3.4)));
+    if (density > 0) state.heavy = density > 1;
+    sources.set(key, state);
+    if (state.density < 0.015) return;
+    const heavy = state.heavy, strength = state.density, count = heavy ? 44 : 14, life = heavy ? 1.75 : 0.8;
+    const sprite = smokeSprite(heavy), hood = angle > 0.5, alpha = ctx.globalAlpha;
+    const volume = heavy ? Math.min(1.6, 0.75 + Math.sqrt(strength) * 0.2) : 1;
     ctx.save();
-    for (let i = 13; i >= 0; i--) {
-      const age = ((clock * 2.5 + i / 14) % 1), grow = (2 + age * 12) * P;
-      const wind = (5 + Math.min(100, speed || 0) * 0.6) * age * P;
-      const hood = angle > 0.5;
-      const dx = hood ? -wind - Math.sin(age * 19 + i) * grow * 0.28 : -wind - age * 18 * P;
-      const dy = hood ? -age * 42 * P : -age * 11 * P;
-      ctx.globalAlpha = Math.min(0.6, density * 0.45) * Math.pow(1 - age, 1.5);
-      const gradient = ctx.createRadialGradient(x + dx, y + dy, grow * 0.15, x + dx, y + dy, grow);
-      gradient.addColorStop(0, '#0c1016'); gradient.addColorStop(0.55, '#20242b'); gradient.addColorStop(1, 'rgba(32,36,43,0)');
-      ctx.fillStyle = gradient; ctx.beginPath(); ctx.ellipse(x + dx, y + dy, grow, grow * 0.75, age * 0.8, 0, 7); ctx.fill();
+    for (let i = count - 1; i >= 0; i--) {
+      const age = (clock / life + i / count) % 1, wobble = Math.sin(i * 2.399 + age * 10);
+      const grow = (heavy ? 9 + Math.pow(age, 0.65) * 42 : 2 + age * 12) * P * volume;
+      const wind = (heavy ? 80 + Math.min(90, Math.max(0, speed || 0)) * 3.4 : 12 + Math.max(0, speed || 0) * 0.7) * age * P;
+      const dx = -wind + wobble * grow * 0.22;
+      const dy = -(hood ? (18 + age * 38) * Math.sqrt(age) : age * (heavy ? 23 : 11)) * P + Math.cos(i * 1.7 + age * 8) * grow * 0.2;
+      ctx.globalAlpha = alpha * Math.min(0.95, strength * 0.34) * Math.pow(1 - age, heavy ? 0.7 : 1.5);
+      const width = grow * (heavy ? 2.65 : 2), height = grow * (heavy ? 2 : 1.5);
+      ctx.drawImage(sprite, x + dx - width / 2, y + dy - height / 2, width, height);
     }
     ctx.restore();
   }

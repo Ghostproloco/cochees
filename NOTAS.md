@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## Humo diésel muy abundante (vídeo de referencia nuevo)
+- Diésel preparado: nube negra grande desde la salida, aun antes de que cargue el turbo; aumenta bajo carga. Gasolina y eléctricos mantienen su lógica anterior.
+- Sale de la boca del escape montado: capó si se ha comprado/montado, o escape trasero en caso contrario. También funciona en los rivales diésel.
+- 44 masas de humo superpuestas, con textura precalculada y reutilizada; estela larga y gruesa que crece y se desplaza hacia atrás con la velocidad. Los modos Discreto/Según motor/Competición conservan diferencias de volumen.
+- Entrada progresiva al acelerar y disipación al soltar gas o terminar. Cada carril mantiene su propia emisión para que no se mezclen densidades de coches distintos.
+- Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
+
+
 ## v0.21 · libre: moverte arriba y abajo con el dedo y aviso de coche delante
 - **Cambiar de carril con el dedo** (`js/libre.js` `move`, `js/main.js` reenvía `pointermove` a libre): desliza arriba o abajo por la carretera (un carril cada 24 px, puedes cruzar varios de un deslizamiento) o toca encima o debajo de tu coche. Siguen el selector de la izquierda y las flechas ↑/↓ del teclado (y J para bajar).
 - **Aviso de coche delante** (`threat`/`warnDraw`): calcula cuánto falta para alcanzar al coche de tu carril. Si son menos de 3,2 s sale un triángulo ⚠ encima de él (o un cartel con los metros si aún no se ve). Por debajo de 1,5 s se pone rojo, parpadea y pita dos veces. Una **flecha verde SUBE/BAJA** junto a tu coche señala el carril libre (el que tiene el siguiente coche más lejos); si no hay ninguno, sale **¡FRENA!**. En el selector de carril, tu carril se pinta de rojo y el libre de verde.
