@@ -15,6 +15,15 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.28 · pase de temporada nuevo con PASE ORO, 7 piezas más, mapa Bosque de otoño y 7 sonidos
+- **Pase** (`js/pase.js`, METAS → VER EL PASE): pantalla completa con fila GRATIS y fila ORO, tarjetas con dibujo del premio (llantas, diamantes, dinero, coche), línea de progreso, días que quedan y animación al recoger.
+  - PASE ORO: 120 ♦ (se compra una vez). Premios ORO: diamantes, dinero (máx. 150.000 € por premio por el límite de +1M por guardado en la nube), 9 llantas y el coche **gt40** al nivel 30. Se guarda dentro de `save.pase` (`oro`, `got2`): no añade claves nuevas.
+- **Piezas nuevas** (`js/cars.js` PARTS, taller → PIEZAS ahora por páginas): turbo grande, inyectores, combustible (E85), volante motor, diferencial (agarre `mu`), chasis (−kg) y **bloque motor**, que sube el tope de CV del coche (`capK`, hasta +28 %). Las que no tienen dibujo usan emoji.
+- **Mapa «Bosque de otoño (tierra)»** renderizado en 3D (`tools/three/otono.html`; `MAP=otono node render.js`), con barro como en la Sierra.
+- **Sonidos nuevos** (ElevenLabs): surtidor, lavado, grava (en tierra), fanfarria (pase), turbo grande y llave de impacto (piezas), sensor de aparcar.
+- La barra de la cuenta solo se ve en inicio y ajustes (tapaba botones abajo).
+- Probado (Chromium): comprar PASE ORO, recoger gratis y oro, coche del nivel 30, piezas (lince 188 → 294 CV, tope 390 → 500), mapa otoño en libre y carrera, regresiones de libre, gasolina, aparcar, vida y menús. Sin probar en iPhone ni cómo suenan los sonidos nuevos con cascos.
+
 ## v0.27 · mapa Sierra (tierra) en 3D y barro en el coche
 - **Mapa nuevo «Sierra (tierra)»** (`js/scenes.js`): cielo, montañas nevadas, colinas, pinos, valla de madera y pacas de paja renderizados en 3D con three.js (`tools/three/sierra.html` + `render.js`; copia `three.module.min.js` al lado para volver a renderizar). Capas que se repiten sin costura.
 - Camino de tierra (`dirtRoad`): roderas, piedras y charcos de barro; sin rayas de carril.

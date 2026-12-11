@@ -332,6 +332,14 @@
     intercooler:{ name: 'Intercooler', icon: 'intercooler', opts: [{ n: 'De serie' }, { n: 'Frontal grande', turbo: 0.07, p: 2400, d: '+7 % de par (solo con turbo)' }] },
     embrague:   { name: 'Embrague', icon: 'embrague', opts: [{ n: 'De serie' }, { n: 'Cerámico', shift: 0.85, p: 2600, d: 'Cambios un 15 % más rápidos' }] },
     traccion:   { name: 'Tracción', icon: 'traccion', opts: [{ n: 'De serie' }, { n: 'Conversión a 4x4', awd: true, kg: 70, p: 15000, d: 'Tira de las 4 ruedas, +70 kg' }] },
+    // v0.28: más piezas para que vaya muchísimo más rápido (las que no tienen dibujo llevan emoji)
+    turbokit:   { name: 'Turbo grande', icon: 'turbo', opts: [{ n: 'De serie' }, { n: 'Híbrido', bar: 0.3, turbo: 0.04, spool: 1.1, p: 7500, d: '+0,3 bar y +4 % (con turbo). Carga algo más tarde' }, { n: 'De bolas, enorme', bar: 0.7, turbo: 0.1, spool: 1.35, rpm: 300, p: 19000, d: '+0,7 bar, +10 %, +300 rpm. Mucho retraso' }] },
+    inyectores: { name: 'Inyectores', emo: '💉', opts: [{ n: 'De serie' }, { n: '650 cc', tq: 0.03, p: 2200, d: '+3 % de par' }, { n: '1.000 cc', tq: 0.06, hi: 0.03, p: 5800, d: '+6 % y más arriba' }] },
+    gasolina:   { name: 'Combustible', emo: '⛽', opts: [{ n: 'Normal 95' }, { n: 'Sin plomo 100', tq: 0.02, p: 800, d: '+2 % de par' }, { n: 'E85 de carreras', tq: 0.05, turbo: 0.03, p: 4200, d: '+5 % y +3 % más con turbo' }] },
+    volante:    { name: 'Volante motor', emo: '🥏', opts: [{ n: 'De serie' }, { n: 'Aligerado', shift: 0.92, rpm: 200, p: 2100, d: 'Sube de vueltas más rápido, +200 rpm' }] },
+    diferencial:{ name: 'Diferencial', emo: '⚙️', opts: [{ n: 'Abierto' }, { n: 'Autoblocante', mu: 0.06, p: 3400, d: 'Patina menos al salir' }, { n: 'Bloqueado de drag', mu: 0.12, p: 7800, d: 'Pega las ruedas al suelo en la salida' }] },
+    chasis:     { name: 'Chasis', emo: '🪶', opts: [{ n: 'De serie' }, { n: 'Sin asientos traseros', kg: -45, p: 1500, d: '−45 kg' }, { n: 'Paneles de carbono', kg: -110, p: 14000, d: '−110 kg' }] },
+    bloque:     { name: 'Bloque motor', emo: '🧱', opts: [{ n: 'De serie' }, { n: 'Reforzado', capK: 0.12, rpm: 200, p: 12000, d: 'Aguanta +12 % de potencia máxima' }, { n: 'De competición', capK: 0.28, rpm: 500, p: 38000, d: 'Aguanta +28 % de potencia máxima, +500 rpm' }] },
     ecu:        { name: 'Centralita', icon: 'centralita', opts: [{ n: 'De serie' }, { n: 'Fase 1', tq: 0.05, p: 1500, d: '+5 % de par' }, { n: 'Fase 2', tq: 0.09, p: 3500, d: '+9 % de par' }, { n: 'Programable', tq: 0.12, prog: true, p: 9000, d: '+12 % y desbloquea todos los reglajes' }] },
   };
   const partOf = (up, k) => (PARTS[k].opts[((up || {}).parts || {})[k] | 0]) || PARTS[k].opts[0];
@@ -373,6 +381,8 @@
       if (o.kg) s.mass += o.kg;
       if (o.awd) { s.rearWeight = 0.95; s.awd = true; }
       if (o.prog) s.prog = true;
+      if (o.mu) s.mu *= 1 + o.mu;
+      if (o.capK) s.capK = (s.capK || 0) + o.capK;
     }
     s.peakTorque *= 1 + tq;
     // reglajes
@@ -390,7 +400,7 @@
       s.launchRpm = Math.min(s.launchRpm, 2900); s.boostStart = 1400; s.tqLo += 0.18;
     }
     // Tope de potencia de cada coche (v0.14): por mucho que lo prepares, un utilitario no corre como un hiperdeportivo
-    const cap = capOf(id), pw = rawPower(s);
+    const cap = Math.round(capOf(id) * (1 + (s.capK || 0)) / 10) * 10, pw = rawPower(s);
     s.cap = cap; s.capped = pw > cap;
     if (pw > cap) s.peakTorque *= cap / pw;
     return s;

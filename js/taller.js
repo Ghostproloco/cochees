@@ -21,7 +21,7 @@
   }
   function card(x, y, w, h, a) { const c = G.ctx; c.fillStyle = `rgba(7,12,19,${a || 0.82})`; G.rr(x, y, w, h, 10); c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,122,47,.35)'; c.stroke(); }
   function icon(key, cx, cy, size) {
-    const im = Scenes.img(key); if (!im) return;
+    const im = key && Scenes.img(key); if (!im) { if (icon.emo) { G.ctx.font = Math.round(size * 0.8) + 'px sans-serif'; G.ctx.textAlign = 'center'; G.ctx.textBaseline = 'middle'; G.ctx.fillText(icon.emo, cx, cy + 1); G.ctx.textBaseline = 'alphabetic'; } return; }
     const k = size / Math.max(im.width, im.height); G.ctx.drawImage(im, cx - im.width * k / 2, cy - im.height * k / 2, im.width * k, im.height * k);
   }
   const cur = () => G.save.cur, own = () => Save.car();
@@ -110,18 +110,22 @@
     G.header('PIEZAS', () => go('garage'));
     const id = cur(), o = own(), up = o.up, ks = Object.keys(Cars.PARTS);
     if (!Cars.PARTS[ui.part]) ui.part = ks[0];
-    ks.forEach((k, i) => {
+    const PER = 9, pages = Math.ceil(ks.length / PER); ui.pp = Math.max(0, Math.min(pages - 1, ui.pp | 0)); // v0.28: piezas por páginas
+    G.button(8, 326, 60, 28, '‹', ui.pp ? 'ghost' : 'off', () => { ui.pp--; Snd.click(); }, 16);
+    G.text('Página ' + (ui.pp + 1) + ' / ' + pages, 108, 345, 10, G.COL.INK, 'center', 800);
+    G.button(148, 326, 60, 28, '›', ui.pp < pages - 1 ? 'ghost' : 'off', () => { ui.pp++; Snd.click(); }, 16);
+    ks.slice(ui.pp * PER, ui.pp * PER + PER).forEach((k, i) => {
       const P = Cars.PARTS[k], y = 50 + i * 30.5, on = ui.part === k, lvl = (up.parts || {})[k] | 0;
       G.rr(8, y, 200, 28, 7); c.fillStyle = on ? '#1f3040' : 'rgba(18,27,38,.85)'; c.fill();
       if (on) { c.fillStyle = NAR; c.fillRect(8, y + 4, 3, 20); }
-      icon(P.icon, 28, y + 14, 22);
+      icon.emo = P.emo; icon(P.icon, 28, y + 14, 22);
       G.text(P.name, 44, y + 12, 11.5, on ? '#ffffff' : G.COL.INK, 'left', 800);
       G.text(P.opts[lvl].n, 44, y + 24, 9, lvl ? G.COL.GREEN : G.COL.MUTED, 'left', 700);
       G.hit(8, y, 200, 28, () => { ui.part = k; Snd.click(); });
     });
     const P = Cars.PARTS[ui.part], lvl = (up.parts || {})[ui.part] | 0;
     card(218, 50, 414, 252, 0.6);
-    icon(P.icon, 425, 108, 104);
+    icon.emo = P.emo; icon(P.icon, 425, 108, P.emo ? 80 : 104); icon.emo = null;
     G.text(P.name.toUpperCase(), 232, 72, 18, '#ffffff', 'left', 900, true);
     const base = Cars.power(id, up), baseT = Cars.estimate(id, up);
     const n = P.opts.length, gap = 6, cw = (400 - gap * (n - 1)) / n;
@@ -134,7 +138,7 @@
       const dcv = Cars.power(id, tryUp) - base, dt = Cars.estimate(id, tryUp) - baseT;
       if (!on) G.text((dcv >= 0 ? '+' : '') + dcv + ' CV · ' + (dt <= 0 ? '' : '+') + G.fmt(dt, 2) + ' s', x + cw / 2, y + 92, 10, dt < 0 ? G.COL.GREEN : dt > 0 ? G.COL.RED : G.COL.MUTED, 'center', 800);
       const lbl = on ? 'PUESTA' : has ? 'PONER' : G.money(op.p);
-      G.button(x + 6, y + 100, cw - 12, 22, lbl, on ? 'off' : has ? 'ghost' : G.save.money >= op.p ? 'green' : 'off', () => { if (Save.piece(ui.part, i)) has ? Snd.click() : Snd.cash(); }, 11);
+      G.button(x + 6, y + 100, cw - 12, 22, lbl, on ? 'off' : has ? 'ghost' : G.save.money >= op.p ? 'green' : 'off', () => { if (Save.piece(ui.part, i)) { if (has) Snd.click(); else { Snd.cash(); Snd.fx(ui.part === 'turbokit' ? 'turbo_grande' : 'pieza', 0.6); } } }, 11);
     });
     statsLine(326);
     if (ui.part === 'ecu' && lvl === 3) G.text('Ajusta la centralita en GARAJE → CENTRALITA', W / 2, 346, 10, CIAN, 'center', 700);

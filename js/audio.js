@@ -272,7 +272,7 @@
     click() { const t = performance.now(); if (t - (this._ck || 0) < 60) return; this._ck = t; this.beep(1400, 0.025); setTimeout(() => this.beep(2100, 0.02), 18); },
     cash() { this.beep(1320, 0.08); setTimeout(() => this.beep(1760, 0.12), 90); },
     // Efectos sueltos grabados (v0.14, ElevenLabs): assets/snd/fx_<nombre>.mp3. Si no cargan, no suena nada (o el sintetizado de quien llama).
-    FX: ['choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia', 'claxon2', 'claxon3', 'claxon4', 'bov', 'petardeo', 'arranque', 'sirena', 'flash', 'cambio', 'derrape', 'claxon_tren', 'claxon_barco', 'claxon_bici', 'claxon_fanfarria', 'claxon_pato', 'cofre', 'nivel', 'trueno', 'golpe', 'viento'], fxb: {},
+    FX: ['choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia', 'claxon2', 'claxon3', 'claxon4', 'bov', 'petardeo', 'arranque', 'sirena', 'flash', 'cambio', 'derrape', 'claxon_tren', 'claxon_barco', 'claxon_bici', 'claxon_fanfarria', 'claxon_pato', 'cofre', 'nivel', 'trueno', 'golpe', 'viento', 'surtidor', 'lavado', 'grava', 'fanfarria', 'turbo_grande', 'pieza', 'aparcar'], fxb: {}, // v0.28: 7 sonidos más
     loadFx() {
       if (!this.ctx || this.fxLoaded || typeof fetch === 'undefined') return; this.fxLoaded = true;
       for (const k of this.FX) fetch('assets/snd/fx_' + k + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())

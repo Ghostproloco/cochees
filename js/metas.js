@@ -119,7 +119,8 @@
       else G.text('🔒', 606, y + 21, 11, G.COL.MUTED, 'right', 700);
     }
     G.button(330, 310, 60, 30, '‹', ui.page ? 'ghost' : 'off', () => { ui.page--; }, 18);
-    G.text((ui.page + 1) + ' / ' + pages, 475, 330, 11, G.COL.INK, 'center', 800);
+    if (G.screens.pase) G.button(396, 310, 158, 30, (G.Pase && G.Pase.hasOro() ? '★ ' : '') + 'VER EL PASE', 'primary', () => { G.mode = 'pase'; Snd.click(); }, 12); // v0.28
+    else G.text((ui.page + 1) + ' / ' + pages, 475, 330, 11, G.COL.INK, 'center', 800);
     G.button(560, 310, 60, 30, '›', ui.page < pages - 1 ? 'ghost' : 'off', () => { ui.page++; }, 18);
     if (ui.chest && G.clock - ui.chest.at < 3) { // animación del cofre
       const k = Math.min(1, (G.clock - ui.chest.at) * 2), a = Math.min(1, (3 - (G.clock - ui.chest.at)) * 2);
@@ -130,5 +131,5 @@
       c.restore(); c.globalAlpha = 1;
     }
   };
-  G.Metas = { ev, missions, claim, chestReady, openChest, lvl, claimLevel, pending, hornOk, plateOk, PLATES, REW, POOL, xp };
+  G.Metas = { rewardText, ev, missions, claim, chestReady, openChest, lvl, claimLevel, pending, hornOk, plateOk, PLATES, REW, POOL, xp };
 })(window);
