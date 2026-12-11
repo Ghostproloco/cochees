@@ -492,10 +492,14 @@
   for (const id in BODIES) {
     const b = BODIES[id], M = META[id]; if (!M) continue;
     const s = b.L * K / M.w, rr = M.wheels[0][1], gnd = M.ground || M.h;
-    b.img = { s, w: M.w, h: M.h, r: rr, ground: gnd };
+    // v0.17: las dos ruedas iguales, cada una centrada en su paso de rueda. Si en el dibujo un paso está más alto que el otro,
+    // la carrocería se inclina un poco (gira sobre la rueda delantera) para que las dos pisen el suelo, en vez de agrandar una rueda.
+    const [wr0, wf0] = M.wheels, botR = wr0[2] + wr0[1], botF = wf0[2] + wf0[1], extra = Math.max(0, gnd - Math.max(botR, botF));
+    b.rake = Math.max(-0.045, Math.min(0.045, Math.atan2(botF - botR, wf0[0] - wr0[0])));
+    b.img = { s, w: M.w, h: M.h, r: rr, ground: botF + extra, fx: wf0[0], fy: wf0[2] };
     b.wheels = M.wheels.map(w => w[0] * s / K);
-    // v0.14: cada rueda llena su paso de rueda (si el trasero está más alto, la rueda de atrás es algo más grande) y las dos pisan el suelo
-    b.wr = M.wheels.map(w => Math.min(w[1] * 1.18, Math.max(w[1] * 0.9, (gnd - (w[2] - w[1])) / 2)) * s / K);
+    const rad = Math.max(wr0[1], wf0[1]) * 1.02;
+    b.wr = M.wheels.map(() => rad * s / K);
     b.R = Math.max(...b.wr);
     b.color = M.color;
   }
@@ -862,6 +866,7 @@
     const pitch = opt.pitch || 0, px0 = ox + b.wheels[0] * K * P, py0 = wy;
     // carrocería (gira un poco sobre la rueda trasera al acelerar)
     ctx.save();
+    if (b.rake) { const fx = ox + b.img.fx * sc, fy = oy + b.img.fy * sc; ctx.translate(fx, fy); ctx.rotate(-b.rake); ctx.translate(-fx, -fy); }
     if (pitch) { ctx.translate(px0, py0); ctx.rotate(-pitch); ctx.translate(-px0, -py0); }
     if (sp) {
       const dev = Math.abs(ctx.getTransform().a) * sc; // px de pantalla por px de imagen
@@ -981,8 +986,10 @@
     }
     ctx.restore();
   }
+  // v0.17: altura del techo (para la sirena de la policía, etc.)
+  function roofAt(cfg, y, P) { const b = BODIES[cfg.body]; sprite(cfg); return b.img ? y - b.img.ground * b.img.s * P * 0.97 : y - (b.R || 3) * K * P * 4; }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
   root.Cars = { OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
-    UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
+    UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);
