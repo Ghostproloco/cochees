@@ -86,11 +86,24 @@
       far: () => layer(720, 120, 21, (g, w, h) => skyline(g, w, h, '#121a2c', 'rgba(255,230,180,.5)', false)),
       mid: () => layer(600, 40, 23, (g, w, h) => { g.fillStyle = '#6b6e74'; g.fillRect(0, h - 18, w, 18); g.fillStyle = '#ff7a2f'; for (let x = 0; x < w; x += 40) g.fillRect(x, h - 12, 20, 5); }),
     },
+    // v0.16: paseo marítimo al atardecer y autopista elevada de noche (tools/blender/mapas.py costa|autopista)
+    costa: {
+      name: 'Costa (atardecer)', sky: ['#101a48', '#5a3873', '#ff7350', '#ffb862'], sparkle: 'rgba(255,214,150,.55)', sun: [180, 150, 12, '#fff0c0', 'rgba(255,190,120,.5)'],
+      band: ['#2b2a48', '#1f1f33'], asphalt: '#2a2b31', lane: '#303138', barrier: ['#e8e2d6', '#2f6f8f'], pole: 'lamp', midPar: 0.55,
+      far: () => layer(800, 90, 29, (g, w, h) => { g.fillStyle = '#26284a'; g.fillRect(0, h - 14, w, 14); g.fillStyle = '#5a3550'; g.fillRect(w * 0.6, h - 40, 120, 26); }),
+      mid: () => layer(900, 70, 31, (g, w, h) => { for (let x = 20; x < w; x += 80 + rand() * 60) { g.fillStyle = '#5a3a22'; g.fillRect(x, h - 50, 4, 50); g.fillStyle = '#1f5a2a'; g.fillRect(x - 14, h - 54, 32, 6); } }),
+    },
+    autopista: {
+      name: 'Autopista (de noche)', street: true, sky: ['#05030c', '#12081e', '#3a0f3e', '#6a2050'], reflect: true,
+      band: ['#16121e', '#0d0b12'], asphalt: '#17181d', lane: '#1c1d23', barrier: ['#7a7f88', '#2fd6ff'], pole: 'sodium', glow: 'rgba(255,160,70,', midPar: 0.6,
+      far: () => layer(800, 150, 37, (g, w, h) => skyline(g, w, h, '#0c0a16', 'rgba(160,200,255,.5)', true)),
+      mid: () => layer(900, 60, 39, (g, w, h) => { g.fillStyle = '#2a2d34'; g.fillRect(0, h - 22, w, 22); g.fillStyle = '#2fd6ff'; g.fillRect(0, h - 22, w, 2); }),
+    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
-    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',

@@ -23,7 +23,11 @@
       parts: [], splashed: {}, spl: [], splKey: {}, flame: {}, flameD: {}, fireK: {}, puffs: [], att: [], seen: {}, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
     for (const l of ['me'].concat(rivals())) { R.flame[l] = 0; R.flameD[l] = 0.1; R.fireK[l] = 1; }
-    input.gas = false; input.gasId = null; acc = 0;
+    // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
+    const tl = (id, up) => { try { const p = Cars.power(id, up || {}), p0 = Cars.power(id, {}); return Math.max(0, Math.min(1, Math.max((p / p0 - 1) / 1.1, (p - 450) / 700))); } catch (e) { return 0; } };
+    R.tl = { me: tl(G.save.cur, own.up), rv: tl(o.rivalCfg.body, o.rivalUp) }; R.ex.forEach(e => { R.tl[e.lane] = Math.min(0.6, tl(e.cfg.body, {}) + 0.1); });
+    R.chute = {}; R.camX = FRONT_X; R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
+    input.gas = false; input.pre = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
     Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
@@ -42,12 +46,16 @@
 
   // ---------- Entrada ----------
   function gasDown(id) {
-    if (!R || R.phase !== 'race' || input.gas) return; // antes del verde el acelerador no hace nada
+    // v0.16: antes del verde, mantener el acelerador sube el motor al limitador de salida (two-step) con petardeo
+    if (R && R.phase === 'lights') { if (!input.pre) { input.pre = true; input.gasId = id; } return; }
+    if (!R || R.phase !== 'race' || input.gas) return;
     input.gas = true; input.gasId = id;
     const m = R.me;
     if (!m.launched) {
       m.launched = true; m.rt = Math.max(0, performance.now() / 1000 - R.greenWall); R.shake = 0.35;
       const rt = m.rt;
+      if (rt < 0.15) R.fx.push({ k: 'edge', col: '255,211,107', t: 0, life: 0.5 });
+      R.fx.push({ k: 'zoom', t: 0, life: 0.6 });
       say(rt < 0.15 ? '¡SALIDA PERFECTA!' : rt < 0.25 ? 'BUENA SALIDA' : rt < 0.45 ? 'SALIDA OK' : 'SALIDA LENTA', rt < 0.25 ? G.COL.GREEN : rt < 0.45 ? '#ffffff' : '#ffb347');
     }
   }
@@ -55,8 +63,10 @@
     if (!R || R.phase !== 'race') return;
     const q = Phys.shiftUp(R.me); if (!q) return;
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
+    Snd.shift && Snd.shift(q === 'perfect' ? 1 : 0.7);
     R.flame.me = R.flameD.me = 0.2;
-    exhaustPuff('me', 0.3, 0.45);
+    exhaustPuff('me', 0.3 + 0.35 * R.tl.me, 0.45 + 0.35 * R.tl.me);
+    if (q === 'perfect') R.fx.push({ k: 'edge', col: '77,255,154', t: 0, life: 0.35 });
     if ((R.cfg.height | 0) === 2 && R.me.v > 15 && Math.random() < 0.5) R.att.push({ lane: 'me', t: 0, life: 0.3, s: 0.4 });
     if (R.me.boost > 0.3) Snd.pssh(q === 'perfect' ? 1 : 0.6);
     const X = popPower();
@@ -95,16 +105,16 @@
   // Humo negro del escape: se queda en la carretera donde salió (d = metros) y crece hacia atrás
   function exhaustPuff(lane, s, a) {
     const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body];
-    R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75, s, a, ex: true });
+    R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75 + 0.35 * (R.tl[lane] || 0), s, a, ex: true, vx: r.v * 0.8 }); // v0.16: la nube sigue un poco al coche
   }
-  function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); } }
+  function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
   function press(x, y, id) {
     if (inB(BTN.gas, x, y)) gasDown(id);
     else if (inB(BTN.up, x, y)) upShift();
     else if (inB(BTN.down, x, y)) { if (R.phase === 'race') Phys.shiftDown(R.me); }
     else if (inB(BTN.nos, x, y)) nos();
   }
-  function release(id) { if (id === input.gasId) { input.gas = false; input.gasId = null; } }
+  function release(id) { if (id === input.gasId) { input.gas = false; input.pre = false; input.gasId = null; R && (R.autoAt = 0); } }
   function key(k, down) {
     if (k === ' ' || k === 'ArrowUp' || k === 'w') { if (down) gasDown('key'); else release('key'); }
     else if (!down) return;
@@ -136,6 +146,7 @@
       .concat(rivals().map(l => ({ lane: l, name: nameOf(l), t: tot(l), et: racer(l).finishT, v: racer(l).finishV, rt: aiOf(l).rt }))).sort((a, b) => a.t - b.t);
     R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table };
     R.phase = 'done'; R.doneAt = R.clock;
+    if (win) for (let i = 0; i < 90; i++) R.conf.push({ x: Math.random() * W, y: -10 - Math.random() * 120, vx: (Math.random() - 0.5) * 60, vy: 40 + Math.random() * 80, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: ['#ff7a2f', '#ffd36b', '#4dff9a', '#2fd6ff', '#ff4fd8', '#ffffff'][i % 6] });
     { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
     if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.7), 250); }
   }
@@ -152,12 +163,21 @@
   }
   function update(dt) {
     if (!R) return;
+    if (R.slow > 0) { R.slow -= dt; dt *= 0.3; } // cámara lenta al cruzar la meta
+    if (R.me.finished && !R.slowDone) { R.slowDone = 1; R.slow = 0.35; for (let i = 0; i < 14; i++) R.bulbs.push({ x: Math.random() * W, y: 120 + Math.random() * 60, t: -Math.random() * 0.8 }); }
     const tut = tutStep(); if (tut && R.phase !== 'lights') dt *= tut.slow;
     R.clock += dt;
     if (R.phase === 'lights') {
       while (R.lights < 3 && R.clock >= R.seq[R.lights]) { R.lights++; Snd.beep(620, 0.12); }
-      if (R.clock >= R.greenAt) { R.phase = 'race'; R.lights = 4; R.greenWall = performance.now() / 1000; Snd.beep(1040, 0.3); say('¡YA!', G.COL.GREEN); }
+      if (R.clock >= R.greenAt) { R.phase = 'race'; R.lights = 4; R.greenWall = performance.now() / 1000; Snd.beep(1040, 0.3); say('¡YA!', G.COL.GREEN); if (input.pre) R.autoAt = R.clock + 0.26 + Math.random() * 0.08; }
+      if (input.pre && R.phase === 'lights') { // two-step: el motor rebota en el limitador de salida
+        const c = R.me.car, top = (c.launchRpm || 4500) + 400;
+        R.me.rpm += (top - (Math.random() < 0.35 ? 700 : 0) - R.me.rpm) * Math.min(1, dt * 14);
+        const X = popPower(); if (!X.off && Math.random() < dt * (2 + 6 * R.tl.me + 3 * X.n)) crackle('me', 1, 0, X.k * 0.6);
+        if (R.tl.me > 0.35 && Math.random() < dt * 3 * R.tl.me) exhaustPuff('me', 0.25 + 0.25 * R.tl.me, 0.4);
+      } else if (R.phase === 'lights') R.me.rpm += (R.me.car.idle - R.me.rpm) * Math.min(1, dt * 5);
     }
+    if (R.autoAt && R.clock >= R.autoAt && input.pre) { R.autoAt = 0; const id = input.gasId; input.pre = false; gasDown(id); }
     if (R.phase !== 'lights') {
       R.me.throttle = input.gas;
       acc += dt;
@@ -167,6 +187,7 @@
           const rr = racer(l);
           if (R.phase === 'race') Phys.driveAI(aiOf(l), rr, R.clock - R.greenAt);
           const g = rr.gear; Phys.step(rr, DT);
+          if (rr.gear !== g && R.tl[l] > 0.3) exhaustPuff(l, 0.3 + 0.3 * R.tl[l], 0.6);
           if (rr.gear !== g && (l === 'rv' || Math.random() < 0.6)) crackle(l, 1 + (Math.random() < 0.5), 0.15, l === 'rv' ? 0.85 : 0.65);
         }
         Phys.step(R.me, DT);
@@ -182,8 +203,12 @@
         if (r.spin && spr && Math.random() < dt * 16) // humo de rueda quemando: nubes que crecen y se quedan atrás
           R.puffs.push({ kind: 'humo', d: rear + 0.4, lane, t: 0, life: 1.1 + Math.random() * 0.5, s: (0.42 + Math.random() * 0.22) * (lane === 'rv' ? 0.85 : 1), a: wet ? 0.55 : 0.85, vx: -0.6 - Math.random() * 1.4 });
         if (!R.seen[lane] && r.launched) { // salida: bocanada negra y, si va bajo, chispas de los bajos
-          R.seen[lane] = 1; exhaustPuff(lane, 0.5, 0.8);
+          R.seen[lane] = 1; exhaustPuff(lane, 0.5 + 0.4 * R.tl[lane], 0.8);
+          for (let i = 0; i < Math.round(R.tl[lane] * 4); i++) setTimeout(() => R && exhaustPuff(lane, 0.55 + 0.35 * R.tl[lane] + Math.random() * 0.2, 0.85), 90 + i * 110);
           if ((cf.height | 0) >= 1 || r.spin) R.att.push({ lane, t: 0, life: 0.4, s: 0.45 + 0.1 * (cf.height | 0) });
+        }
+        { const T = R.tl[lane], thr = lane === 'me' ? input.gas : r.throttle; // con mucho tuning: humo negro a todo gas y calor del escape
+          if (T > 0.35 && thr && r.launched && !r.finished && r.rpm > 4800 && r.gear <= 3 && Math.random() < dt * (2 + 9 * T)) exhaustPuff(lane, 0.3 + 0.35 * T, 0.45 + 0.3 * T);
         }
         if (((r.spin && !spr) || r.nos > 0) && Math.random() < 0.8)
           R.parts.push({ d: rear - 2 * MPU(), lane, r: 5, a: r.spin ? (wet ? 0.35 : 0.6) : 0.25, y: 0, vy: -12 - Math.random() * 16, vx: -2 - Math.random() * 3 });
@@ -204,6 +229,14 @@
     R.parts = R.parts.filter(p => p.a > 0);
     for (const p of R.puffs) { p.t += dt; p.d += (p.vx || 0) * dt; } R.puffs = R.puffs.filter(p => p.t < p.life);
     for (const p of R.att) p.t += dt; R.att = R.att.filter(p => p.t < p.life);
+    for (const l of ['me'].concat(rivals())) { const rr = racer(l); if (rr.finished && rr.v > 22 && R.tl[l] > 0.4 && !R.chute[l]) R.chute[l] = { t: 0 }; if (R.chute[l]) { R.chute[l].t += dt; if (R.chute[l].t > 0.3) rr.v = Math.max(0, rr.v - dt * 9); } } // el paracaídas frena de verdad
+    for (const f of R.fx) f.t += dt; R.fx = R.fx.filter(f => f.t < f.life);
+    for (const p of R.conf) { p.vy += 30 * dt; p.x += p.vx * dt + Math.sin(R.clock * 3 + p.r) * 0.6; p.y += p.vy * dt; p.r += p.vr * dt; }
+    for (const b of R.bulbs) b.t += dt;
+    { // cámara: el coche se queda un poco atrás al acelerar fuerte y con el nitro (sensación de empuje)
+      const m = R.me, tgt = FRONT_X - Math.max(0, Math.min(14, m.acc || 0)) * 2.6 - (m.nos > 0 ? 18 : 0) + (m.finished ? 150 : 0); // tras la meta la cámara se adelanta para ver la frenada
+      R.camX += (tgt - R.camX) * Math.min(1, dt * 2.5);
+    }
     for (const p of R.spl) p.t += dt / 0.45; R.spl = R.spl.filter(p => p.t < 1);
     // soltar el acelerador con el motor alto: ráfaga de petardeo; tocar el corte: ¡bang!
     if (R.phase !== 'lights') {
@@ -216,7 +249,7 @@
     for (const l in R.flame) R.flame[l] -= dt;
     R.shake = Math.max(0, R.shake - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
-    Snd.engine('me', m.rpm, input.gas && R.phase !== 'done', m.boost, true, R.exh.vol);
+    Snd.engine('me', m.rpm, (input.gas || input.pre) && R.phase !== 'done', m.boost, true, R.exh.vol);
     Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
     Snd.screech(m.spin ? 1 : 0);
     Snd.rain(Scenes.get(R.map).rain || 0);
@@ -224,6 +257,8 @@
 
   // ---------- Dibujo ----------
   function drawCar(r, lane, cfg, x, reflect) {
+    const lift = r.launched && !r.finished && r.t < 1.6 ? R.tl[lane] * 0.03 * Math.max(0, Math.min(1, (r.acc || 0) / 10)) * (1 - r.t / 1.6) * (r.gear <= 2 ? 1 : 0.3) : 0;
+    r = Object.create(r); r.pitch = (r.pitch || 0) + lift;
     const shake = r.launched && !r.finished && Math.random() < 0.4 ? -1 : 0, c = G.ctx, gy = LANE[lane], P = CP * LSC[lane];
     if (reflect) { // reflejo en el asfalto mojado
       c.save(); c.beginPath(); c.rect(0, gy, W, lane === 'me' ? 26 : 6); c.clip();
@@ -231,14 +266,14 @@
       Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { pitch: r.pitch });
       c.restore();
     }
-    Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
+    Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
   }
   function scene() {
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     if (R.shake > 0 || R.me.v > 40) { const k = R.shake * 6 + (R.me.v > 40 ? 0.6 : 0); c.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
     Scenes.draw(c, R.map, cam, PPM, R.clock, L);
-    const sx = d => FRONT_X + (d - cam) * PPM;
+    const CX = R.camX || FRONT_X, sx = d => CX + (d - cam) * PPM;
     Scenes.poles(c, R.map, cam, PPM, sx, L);
     for (const m of R.D.marks) {
       const x = sx(m.d); if (x < -40 || x > W + 40) continue;
@@ -270,8 +305,11 @@
       sparks(l, x); puffs(l); spl(l);
     }
     for (const p of R.parts) if (p.lane === 'me' && !p.g) smoke(p);
-    drawCar(R.me, 'me', R.cfg, FRONT_X, S.wet);
-    sparks('me', FRONT_X); puffs('me');
+    chute('rv', sx); for (const l of rivals()) if (l !== 'rv') chute(l, sx);
+    heat('me', CX);
+    drawCar(R.me, 'me', R.cfg, CX, S.wet);
+    chute('me', sx);
+    sparks('me', CX); puffs('me');
     spl('me');
     for (const p of R.parts) if (p.lane === 'me' && p.g) smoke(p);
     if (R.me.nos > 0 || R.me.v > 55) { // líneas de velocidad
@@ -279,7 +317,47 @@
       for (let i = 0; i < 12; i++) { const y = 40 + ((i * 71 + R.clock * 900) % 290), x = (W - ((R.clock * 2200 + i * 137) % (W + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); }
     }
     Scenes.rain(c, R.map, R.clock, L, R.me.v);
+    screenFx(c);
     c.restore();
+  }
+  // Paracaídas de frenada (coches muy preparados, tras la meta)
+  function chute(lane, sx) {
+    const ch = R.chute[lane]; if (!ch) return;
+    const r = racer(lane), c = G.ctx, cf = cfgOf(lane), bd = Cars.BODIES[cf.body], s = CP * LSC[lane], gy = LANE[lane];
+    const rx = sx(r.d) - bd.L * Cars.K * s, ry = gy - bd.R * Cars.K * s * 1.6, k = Math.min(1, ch.t / 0.45), open = Math.min(1, Math.max(0, (ch.t - 0.15) / 0.35));
+    const dx = 18 * s + 36 * s * k, cx = rx - dx, cy = ry - 10 * s * open + Math.sin(R.clock * 9) * 1.5 * open, rr = 4 * s + 15 * s * open;
+    c.save(); c.strokeStyle = 'rgba(230,230,230,.8)'; c.lineWidth = 0.8;
+    for (const o of [-1, -0.4, 0.4, 1]) { c.beginPath(); c.moveTo(rx, ry); c.lineTo(cx + rr * 0.35, cy + o * rr * 0.9); c.stroke(); }
+    c.translate(cx, cy); c.scale(0.55, 1);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#f4f4f4' : (lane === 'me' ? '#e63946' : '#3d8bff'); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rr, Math.PI / 2 + i * Math.PI / 6, Math.PI / 2 + (i + 1) * Math.PI / 6); c.fill(); }
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, rr, Math.PI / 2, Math.PI * 1.5); c.stroke();
+    c.restore();
+  }
+  // Aire caliente que tiembla detrás del escape (coches preparados o con el motor muy alto)
+  function heat(lane, x) {
+    const r = racer(lane), T = R.tl[lane]; if (T < 0.25 || !r.launched || r.finished) return;
+    const c = G.ctx, cf = cfgOf(lane), bd = Cars.BODIES[cf.body], s = CP * LSC[lane], ex = x - bd.L * Cars.K * s, y = LANE[lane] - bd.R * Cars.K * s * 0.9;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const k = ((R.clock * 2.2 + i / 6) % 1), xx = ex - 8 - k * 46, yy = y - k * 10 + Math.sin(R.clock * 25 + i * 2) * 2;
+      c.fillStyle = `rgba(255,170,110,${0.06 * T * (1 - k)})`; c.beginPath(); c.ellipse(xx, yy, 10 + k * 14, 3 + k * 4, 0, 0, 7); c.fill();
+    }
+    c.restore();
+  }
+  // Destellos de borde, zoom de velocidad, viñeta, flashes de fotos y confeti
+  function screenFx(c) {
+    const m = R.me, vk = Math.max(0, Math.min(1, (m.v - 25) / 60));
+    if (vk > 0) { const g = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.35 * vk})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    for (const f of R.fx) {
+      const k = f.t / f.life;
+      if (f.k === 'edge') { const a = (1 - k) * 0.55, g = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.6); g.addColorStop(0, `rgba(${f.col},0)`); g.addColorStop(1, `rgba(${f.col},${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+      if (f.k === 'zoom') { // rayas que salen del centro
+        c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,255,255,${0.22 * (1 - k)})`; c.lineWidth = 1.5;
+        for (let i = 0; i < 26; i++) { const a = i * 2.39996, r0 = 120 + ((i * 53 + R.clock * 900) % 260); c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0 * 0.6); c.lineTo(W / 2 + Math.cos(a) * (r0 + 70), H / 2 + Math.sin(a) * (r0 + 70) * 0.6); c.stroke(); }
+        c.restore();
+      }
+    }
+    for (const b of R.bulbs) if (b.t > 0 && b.t < 0.18) { const a = 1 - b.t / 0.18; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, 22); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(b.x - 22, b.y - 22, 44, 44); c.restore(); }
   }
   function dot(x, y, col) { const c = G.ctx; c.fillStyle = '#0b1620'; c.beginPath(); c.arc(x, y, 6.5, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); }
   function top() {
@@ -308,26 +386,7 @@
     } else G.text(R.o.rivalName, W - 8, 25, 12, '#9fc4ff', 'right', 800, true);
     if (m.t200) G.text('100-200 ' + G.fmt(m.t200 - m.t100, 2) + ' s', 228, 26, 10, G.COL.MUTED, 'right', 700);
   }
-  function tach(cx, cy, Rr, r) {
-    const c = G.ctx, k = Phys.CAR, MAX = 9000, a0 = Math.PI * 0.75, sw = Math.PI * 1.5, ang = v => a0 + sw * Math.min(v, MAX) / MAX;
-    const bez = c.createLinearGradient(0, cy - Rr, 0, cy + Rr); bez.addColorStop(0, '#5a6675'); bez.addColorStop(1, '#141a21');
-    c.fillStyle = bez; c.beginPath(); c.arc(cx, cy, Rr + 4, 0, 7); c.fill();
-    c.fillStyle = 'rgba(10,14,19,.94)'; c.beginPath(); c.arc(cx, cy, Rr, 0, 7); c.fill();
-    c.lineWidth = 6; c.strokeStyle = '#e8344e'; c.beginPath(); c.arc(cx, cy, Rr - 8, ang(k.redline), ang(MAX)); c.stroke();
-    c.strokeStyle = '#2fd6ff'; c.beginPath(); c.arc(cx, cy, Rr - 8, ang(k.shiftLo), ang(k.redline)); c.stroke();
-    for (let v = 0; v <= MAX; v += 500) {
-      const a = ang(v), big = v % 1000 === 0, r1 = Rr - (big ? 16 : 12);
-      c.strokeStyle = v >= k.redline ? '#ff6b7c' : '#c8d3df'; c.lineWidth = big ? 2.2 : 1.1;
-      c.beginPath(); c.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); c.lineTo(cx + Math.cos(a) * (Rr - 3), cy + Math.sin(a) * (Rr - 3)); c.stroke();
-      if (big) G.text(String(v / 1000), cx + Math.cos(a) * (Rr - 25), cy + Math.sin(a) * (Rr - 25) + 4, 11, '#e3ebf3', 'center', 800);
-    }
-    G.text(String(r.gear), cx, cy + 6, 34, r.shifting > 0 ? G.COL.GOLD : '#ffffff', 'center', 900, true);
-    G.text(String(G.speed(r.v)) + ' ' + G.unit(), cx, cy + 34, 13, '#ffffff', 'center', 800, true);
-    const a = ang(r.rpm + (r.cut > 0 ? Math.random() * 150 : 0));
-    c.strokeStyle = '#ff3d3d'; c.lineWidth = 3; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(cx - Math.cos(a) * 10, cy - Math.sin(a) * 10); c.lineTo(cx + Math.cos(a) * (Rr - 10), cy + Math.sin(a) * (Rr - 10)); c.stroke();
-    c.lineCap = 'butt'; c.fillStyle = '#2a333d'; c.beginPath(); c.arc(cx, cy, 5, 0, 7); c.fill();
-  }
+  function tach(cx, cy, Rr, r) { G.Gauge.draw(G.ctx, cx, cy, Rr, r, Phys.CAR); } // estilos en hud.js
   function pad(b, label, icon, on, col) {
     const c = G.ctx; G.rr(b.x, b.y, b.w, b.h, 12); c.fillStyle = on ? 'rgba(36,54,74,.9)' : 'rgba(20,28,38,.82)'; c.fill();
     c.lineWidth = 2; c.strokeStyle = on ? col : '#33404e'; c.stroke();
@@ -442,6 +501,7 @@
     if (!R) return;
     scene(); top(); dash(); msg(); tutorial();
     if (R.phase === 'done') results();
+    for (const p of R.conf) { if (p.y > H + 10) continue; const c = G.ctx; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-3, -1.5, 6 * Math.abs(Math.cos(p.r * 1.7)) + 1, 3); c.restore(); }
   }
   G.Race = { start, update, draw, press, release, key, get R() { return R; }, gasDown, upShift, nos, releaseAll: () => { input.gas = false; } };
 })(window);

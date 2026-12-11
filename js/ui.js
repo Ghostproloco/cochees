@@ -17,17 +17,70 @@
   G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
   G.money = v => Math.round(v).toLocaleString('es-ES') + ' €';
   G.panel = (x, y, w, h, a) => { const c = G.ctx; c.fillStyle = `rgba(8,14,22,${a || 0.88})`; G.rr(x, y, w, h, 14); c.fill(); c.lineWidth = 2; c.strokeStyle = G.COL.LINE; c.stroke(); };
+  // ---------- Animaciones de la interfaz (v0.16) ----------
+  // Entrada escalonada de cada botón al cambiar de pantalla, botón que se hunde al tocarlo y brillo que recorre los principales.
+  const ease = k => 1 - Math.pow(1 - k, 3), back = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+  G.modeAt = 0; G.press = null;
+  G.enter = (c, x, y, w, h) => { // devuelve true si ha hecho save(): quien llama hace restore()
+    const i = G.ui.length, k = Math.max(0, Math.min(1, (G.clock - G.modeAt - 0.05 - Math.min(i, 14) * 0.028) / 0.3));
+    const p = G.press, pk = p && p.x === x && p.y === y && p.w === w ? Math.max(0, 1 - (G.clock - p.at) / 0.22) : 0;
+    if (k >= 1 && !pk) return false;
+    c.save(); const cx = x + w / 2, cy = y + h / 2, sc = (k < 1 ? 0.86 + 0.14 * back(k) : 1) * (1 - 0.07 * Math.sin(pk * Math.PI));
+    c.globalAlpha *= ease(k); c.translate(cx, cy + (1 - ease(k)) * 16); c.scale(sc, sc); c.translate(-cx, -cy);
+    return true;
+  };
+  G.shine = (x, y, w, h, r, a) => { // franja de luz que cruza el botón cada pocos segundos
+    const c = G.ctx, t = ((G.clock * 0.45 + x * 0.003 + y * 0.002) % 1.6) / 1.6; if (t > 0.5) return;
+    const sx = x - 40 + (w + 80) * (t / 0.5);
+    c.save(); G.rr(x, y, w, h, r); c.clip(); const g = c.createLinearGradient(sx - 26, 0, sx + 26, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a || 0.35})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.transform(1, 0, -0.35, 1, y * 0.35, 0); c.fillRect(sx - 26, y, 52, h); c.restore();
+  };
   // Botón: estilo 'primary' (naranja), 'ghost' (oscuro), 'on' (seleccionado), 'off' (desactivado)
   G.button = (x, y, w, h, label, style, go, size) => {
-    const c = G.ctx, st = style || 'ghost';
-    const fill = { primary: ORANGE, on: ORANGE, ghost: '#1a2430', off: '#141b23', green: '#1f9e5c' }[st];
-    const stroke = { primary: '#ffb08a', on: '#ffb08a', ghost: '#33404e', off: '#222c38', green: '#6dffa8' }[st];
+    const c = G.ctx, st = style || 'ghost', anim = G.enter(c, x, y, w, h), r = Math.min(12, h / 3);
+    const top = { primary: '#ff9a52', on: '#ff9a52', ghost: '#222e3c', off: '#141b23', green: '#2bb86d' }[st];
+    const fill = { primary: '#e85e1c', on: '#e85e1c', ghost: '#151d27', off: '#11171e', green: '#17804a' }[st];
+    const stroke = { primary: '#ffc09a', on: '#ffc09a', ghost: '#3a4858', off: '#222c38', green: '#6dffa8' }[st];
     const ink = { primary: '#1a0d05', on: '#1a0d05', ghost: INK, off: '#4f5d6c', green: '#eafff3' }[st];
-    G.rr(x, y, w, h, Math.min(12, h / 3)); c.fillStyle = fill; c.fill(); c.lineWidth = 1.5; c.strokeStyle = stroke; c.stroke();
-    if (st === 'primary') { c.fillStyle = 'rgba(255,255,255,.18)'; G.rr(x + 3, y + 3, w - 6, h * 0.38, Math.min(9, h / 4)); c.fill(); }
+    if (st !== 'off') { c.fillStyle = 'rgba(0,0,0,.35)'; G.rr(x, y + 2.5, w, h, r); c.fill(); } // sombra
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, top); g.addColorStop(1, fill);
+    G.rr(x, y, w, h, r); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = stroke; c.stroke();
+    if (st === 'primary' || st === 'on' || st === 'green') { c.fillStyle = 'rgba(255,255,255,.16)'; G.rr(x + 3, y + 3, w - 6, h * 0.38, Math.min(9, h / 4)); c.fill(); }
+    else if (st === 'ghost') { c.fillStyle = 'rgba(255,255,255,.05)'; G.rr(x + 2, y + 2, w - 4, h * 0.4, Math.min(9, h / 4)); c.fill(); }
+    if (st === 'primary') { G.shine(x, y, w, h, r); const p = 0.5 + 0.5 * Math.sin(G.clock * 3); c.save(); c.shadowColor = 'rgba(255,122,47,.8)'; c.shadowBlur = 6 + 8 * p; G.rr(x, y, w, h, r); c.strokeStyle = 'rgba(255,190,140,.5)'; c.stroke(); c.restore(); }
     const fs = size || Math.min(22, Math.max(12, h * 0.38));
     G.text(label, x + w / 2, y + h / 2 + fs * 0.36, fs, ink, 'center', 800, true);
+    if (anim) c.restore();
     if (go && st !== 'off') G.ui.push({ x, y, w, h, go });
+  };
+  // Al cambiar de pantalla: la anterior se va con un corte en diagonal y una franja naranja
+  let snap = null, snapMode = null;
+  G.snapshot = () => {
+    const cv = G.ctx.canvas; if (!snap) snap = document.createElement('canvas');
+    if (snap.width !== cv.width || snap.height !== cv.height) { snap.width = cv.width; snap.height = cv.height; }
+    snap.getContext('2d').drawImage(cv, 0, 0); snapMode = G.mode;
+  };
+  G.dropSnap = () => { if (snapMode === G.mode) snapMode = null; };
+  G.transition = () => {
+    if (!snap || snapMode === null) return; const k = (G.clock - G.modeAt) / 0.42;
+    if (snapMode === G.mode || k >= 1 || k < 0) { if (k >= 1) snapMode = null; return; }
+    const c = G.ctx, e = ease(k), W = G.W, H = G.H, edge = -120 + (W + 240) * e, sl = 90;
+    c.save(); c.beginPath(); c.moveTo(edge, 0); c.lineTo(W + 10, 0); c.lineTo(W + 10, H); c.lineTo(edge - sl, H); c.closePath(); c.clip();
+    const m = c.getTransform(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 - 0.5 * e; c.drawImage(snap, 0, 0); c.setTransform(m);
+    c.restore();
+    c.save(); c.globalAlpha = 1 - e * 0.6;
+    c.fillStyle = G.COL.ORANGE; c.beginPath(); c.moveTo(edge - 10, 0); c.lineTo(edge + 6, 0); c.lineTo(edge - sl + 6, H); c.lineTo(edge - sl - 10, H); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(edge + 9, 0); c.lineTo(edge + 12, 0); c.lineTo(edge - sl + 12, H); c.lineTo(edge - sl + 9, H); c.fill();
+    c.restore();
+  };
+  // Onda al tocar la pantalla
+  G.tap = null;
+  G.drawTap = () => {
+    const t = G.tap; if (!t) return; const k = (G.clock - t.at) / 0.4; if (k > 1) { G.tap = null; return; }
+    const c = G.ctx; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.55;
+    c.strokeStyle = t.hit ? '#ffb08a' : '#9fc4ff'; c.lineWidth = 3 * (1 - k) + 0.5; c.beginPath(); c.arc(t.x, t.y, 6 + 34 * ease(k), 0, 7); c.stroke();
+    c.globalAlpha = (1 - k) * 0.25; c.fillStyle = c.strokeStyle; c.beginPath(); c.arc(t.x, t.y, 4 + 14 * ease(k), 0, 7); c.fill(); c.restore();
   };
   G.hit = (x, y, w, h, go) => G.ui.push({ x, y, w, h, go });
   // Deslizador: se arrastra o se toca. v entre a y b, con paso st; set(v) al cambiar

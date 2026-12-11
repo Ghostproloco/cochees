@@ -54,7 +54,7 @@
 
   // ---------- Inicio (v0.13: azotea en 3D hecha con Blender) ----------
   function tile(x, y, w, h, title, sub, go, main) {
-    const c = G.ctx;
+    const c = G.ctx, anim = G.enter(c, x, y, w, h);
     G.rr(x, y, w, h, 10);
     const g = c.createLinearGradient(x, y, x + w, y + h);
     g.addColorStop(0, main ? 'rgba(255,122,47,.92)' : 'rgba(14,20,28,.86)'); g.addColorStop(1, main ? 'rgba(200,60,20,.92)' : 'rgba(8,12,18,.78)');
@@ -62,7 +62,9 @@
     if (!main) { c.fillStyle = G.COL.ORANGE; G.rr(x, y + 8, 4, h - 16, 2); c.fill(); }
     G.text(title, x + 16, y + (sub ? h / 2 - 1 : h / 2 + 6), main ? 20 : 15, '#ffffff', 'left', 900, true);
     if (sub) G.text(sub, x + 16, y + h / 2 + 14, 10, main ? '#fff1e6' : G.COL.MUTED, 'left', 700);
-    G.text('›', x + w - 14, y + h / 2 + 8, 24, main ? '#ffffff' : G.COL.ORANGE, 'center', 900);
+    G.text('›', x + w - 14 + (main ? Math.sin(G.clock * 5) * 2 : 0), y + h / 2 + 8, 24, main ? '#ffffff' : G.COL.ORANGE, 'center', 900);
+    if (main) G.shine(x, y, w, h, 10, 0.3);
+    if (anim) c.restore();
     G.hit(x, y, w, h, go);
   }
   S.home = () => {
@@ -74,7 +76,7 @@
     const gl = c.createRadialGradient(cx, gy, 10, cx, gy, 150); gl.addColorStop(0, `rgba(255,120,40,${0.1 + 0.12 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)');
     c.fillStyle = gl; c.save(); c.translate(cx, gy); c.scale(1, 0.22); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore();
     c.restore();
-    const P = Math.min(1.6, 250 / (b.L * Cars.K)), Lp = b.L * Cars.K * P, ang = G.clock * 0.6;
+    const P = Math.min(1.6, 250 / (b.L * Cars.K)), Lp = b.L * Cars.K * P, ang = 0; // aparcado: las ruedas no giran
     c.save(); c.beginPath(); c.rect(0, gy, W, 40); c.clip(); c.globalAlpha = 0.3; c.translate(0, 2 * gy + 2); c.scale(1, -1); Cars.draw(c, own.look, cx + Lp / 2, gy, P, ang, {}); c.restore();
     Cars.draw(c, own.look, cx + Lp / 2, gy, P, ang, { beam: true, pitch: Math.sin(G.clock * 3) * 0.003 });
     // título
@@ -111,7 +113,7 @@
 
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
-  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', mejoras: 'MEJORAS' };
+  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', mejoras: 'MEJORAS', reloj: 'RELOJ' };
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
   function seg(x, y, w, h, opts, key, cols, size) {
@@ -155,7 +157,7 @@
     Cars.logo(c, b.brand, 20, 62, 9);
     G.text(Cars.fullName(id), 34, 67, 16, '#ffffff', 'left', 800, true);
     G.text(ids.indexOf(id) + 1 + ' / ' + ids.length, 320, 67, 11, G.COL.MUTED, 'right', 700);
-    bigCar(own.look, 165, 236, 270, G.clock * 0.6);
+    bigCar(own.look, 165, 236, 270, 0);
     if (ui.tab === 'motor') { // dibujo del motor elegido (si ya tenemos su imagen)
       const ek = ui.eng || own.up.engine || 'serie', ic = Scenes.img(ek);
       const nm = ek.startsWith('escape_') ? 'Escape ' + Cars.EXHAUSTS[ek.slice(7)].name.toLowerCase() : Cars.ENGINES[ek].name;
@@ -256,6 +258,24 @@
         G.button(RX + 52 + i * bw, ey, bw - 4, 22, E.name + (has || cur ? '' : ' ' + G.money(E.price)), cur ? 'on' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off',
           () => { ui.eng = 'escape_' + k; if (Save.part('exhaust', k)) has ? Snd.click() : Snd.cash(); }, 10);
       });
+    } else if (T === 'reloj') { // v0.16: cuentavueltas para la carrera
+      const Gg = G.Gauge, sel = ui.gsel || Gg.cur(), sk = Gg.SKINS[sel], t = G.clock % 3.2, rpm = t < 2.4 ? 1200 + 7400 * Math.pow(t / 2.4, 0.8) : 8600 - 7400 * (t - 2.4) / 0.8;
+      c.fillStyle = 'rgba(5,9,14,.6)'; G.rr(RX, y - 4, 112, 210, 10); c.fill();
+      Gg.draw(c, RX + 56, y + 58, 46, { rpm, gear: 1 + Math.min(5, rpm / 1800 | 0), v: rpm / 160, shifting: 0, cut: 0 }, Phys.CAR, sel);
+      G.text(sk.n, RX + 56, y + 128, 14, '#ffffff', 'center', 900, true);
+      G.wrap(sk.d, RX + 56, y + 144, 100, 9.5, G.COL.MUTED, 11, 'center');
+      const own = Gg.owned(sel), on = Gg.cur() === sel;
+      G.button(RX + 6, y + 176, 100, 26, on ? 'PUESTO' : own ? 'PONER' : sk.g ? sk.g + ' ♦' : G.money(sk.p), on ? 'off' : own ? 'green' : 'primary', () => Gg.buy(sel), 11);
+      Object.keys(Gg.SKINS).forEach((k, i) => {
+        const S2 = Gg.SKINS[k], yy = y - 4 + i * 30, mine = Gg.owned(k);
+        G.button(RX + 118, yy, RW - 118, 26, '', ui.gsel === k || (!ui.gsel && Gg.cur() === k) ? 'on' : 'ghost', () => { ui.gsel = k; }, 11);
+        const dark = ui.gsel === k || (!ui.gsel && Gg.cur() === k);
+        G.text(S2.n, RX + 128, yy + 17, 11.5, dark ? '#1a0d05' : '#ffffff', 'left', 800, true);
+        if (Gg.cur() === k) G.text('✔', RX + RW - 10, yy + 17, 12, dark ? '#1a0d05' : G.COL.GREEN, 'right', 900);
+        else if (mine) G.text('tuyo', RX + RW - 10, yy + 17, 10, dark ? '#1a0d05' : G.COL.GREEN, 'right', 800);
+        else if (S2.g) { G.gemIcon(RX + RW - 30, yy + 13, 5); G.text(String(S2.g), RX + RW - 10, yy + 17, 10.5, dark ? '#1a0d05' : '#bff1ff', 'right', 800); }
+        else G.text(G.money(S2.p), RX + RW - 10, yy + 17, 10, dark ? '#1a0d05' : G.COL.GOLD, 'right', 800);
+      });
     } else if (T === 'mejoras') {
       Object.keys(Cars.UPGRADES).forEach((k, i) => {
         const U = Cars.UPGRADES[k], lvl = own.up[k] || 0, yy = y - 8 + i * 42, max = lvl >= U.max, price = Cars.upPrice(id, k, lvl);
@@ -282,7 +302,7 @@
     G.outlined(b.name, 50, 92, 24, '#ffffff');
     G.text(b.desc, 14, 116, 12, G.COL.INK, 'left', 600);
     const look = owned ? G.save.cars[id].look : Cars.defaultCfg(id);
-    bigCar(look, 185, 290, 300, G.clock * 0.6);
+    bigCar(look, 185, 290, 300, 0);
     G.button(4, 170, 28, 60, '‹', 'ghost', () => { ui.dealer--; Snd.click(); }, 22);
     G.button(338, 170, 28, 60, '›', 'ghost', () => { ui.dealer++; Snd.click(); }, 22);
     G.text((ui.dealer + 1) + ' / ' + list.length, 185, 350, 11, G.COL.MUTED, 'center', 700);
@@ -338,15 +358,15 @@
     G.text('Dificultad', 14, 62, 11, G.COL.MUTED, 'left', 700);
     Object.keys(Phys.LEVELS).forEach((k, i) => G.button(84 + i * 112, 48, 106, 26, Phys.LEVELS[k].name, G.save.level === k ? 'on' : 'ghost', () => { G.save.level = k; Save.write(); Snd.click(); }, 13));
     G.text('Rival con un coche igual de rápido que el tuyo.', W - 14, 66, 11, G.COL.INK, 'right', 600);
-    const maps = Scenes.ids.concat('aleatorio'), tw = 116, th = 64;
+    const maps = Scenes.ids.concat('aleatorio'), tw = Math.min(116, (W - 28 - (maps.length - 1) * 6) / maps.length), th = 58; // v0.16: todos los mapas en una fila
     maps.forEach((m, i) => {
-      const x = 14 + (i % 5) * (tw + 7), y = 86 + Math.floor(i / 5) * (th + 22), on = ui.map === m;
+      const x = 14 + i * (tw + 6), y = 86, on = ui.map === m;
       c.save(); G.rr(x, y, tw, th, 9); c.clip();
       if (m === 'aleatorio') { c.fillStyle = '#1a2430'; c.fillRect(x, y, tw, th); G.outlined('?', x + tw / 2, y + 46, 36, G.COL.ORANGE, 'center'); }
       else { c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0); }
       c.restore();
       G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
-      G.text(m === 'aleatorio' ? 'Aleatorio' : Scenes.SCENES[m].name, x + tw / 2, y + th + 14, 11, on ? '#ffffff' : G.COL.INK, 'center', 800);
+      G.text(m === 'aleatorio' ? 'Aleatorio' : Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 13, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
       G.hit(x, y, tw, th + 18, () => { ui.map = m; Snd.click(); });
     });
     // modo y distancia (v0.13)
@@ -385,15 +405,15 @@
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('CONDUCCIÓN LIBRE', () => go('home'));
     G.moneyBadge(W - 10, 8);
-    const maps = Scenes.ids, tw = 116, th = 64;
+    const maps = Scenes.ids, tw = Math.min(116, (W - 28 - (maps.length - 1) * 6) / maps.length), th = 64;
     if (!ui.lmap) ui.lmap = maps[0];
     maps.forEach((m, i) => {
-      const x = 14 + (i % 5) * (tw + 7), y = 54 + Math.floor(i / 5) * (th + 22), on = ui.lmap === m;
+      const x = 14 + i * (tw + 6), y = 54, on = ui.lmap === m;
       c.save(); G.rr(x, y, tw, th, 9); c.clip();
       c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0);
       c.restore();
       G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
-      G.text(Scenes.SCENES[m].name, x + tw / 2, y + th + 14, 11, on ? '#ffffff' : G.COL.INK, 'center', 800);
+      G.text(Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 14, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
       G.hit(x, y, tw, th + 18, () => { ui.lmap = m; Snd.click(); });
     });
     const y0 = 54 + Math.ceil(maps.length / 5) * (th + 22) + 4, F = G.save.free;

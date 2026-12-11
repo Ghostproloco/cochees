@@ -9,7 +9,7 @@ cd tools/blender
 ../../blendenv/bin/python dyno.py out/dyno.png           # sala del banco (assets/ui/dyno.jpg)
 ../../blendenv/bin/python piezas.py todas out/piezas     # piezas del motor (assets/parts/*.png)
 ../../blendenv/bin/python pista.py out                   # pista de noche (assets/scenes/pista_far.png y pista_mid.png)
-../../blendenv/bin/python mapas.py ciudad todo out/mapas  # también puerto, desierto y montana (cielo, lejos o medio por separado)
+../../blendenv/bin/python mapas.py ciudad todo out/mapas  # también puerto, desierto, montana, costa y autopista (cielo, lejos o medio por separado)
 ../../blendenv/bin/python accesorios.py llantas out/acc   # y alerones, escapes (se puede añadir un id para hacer solo uno)
 ../../blendenv/bin/python menu.py out/menu3d.png         # fondo del menú principal
 ../../blendenv/bin/python mapa_historia.py out/mapa_historia.png  # mapa de la historia (+ out/mapa_historia.json con la posición de cada lugar)
