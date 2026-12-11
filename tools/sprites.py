@@ -67,14 +67,18 @@ for id in WHITE + COLOR + DARK:
             segs.append((len(idx), idx[0], idx[-1], H - run[idx].max()))
         segs = sorted(sorted(segs, reverse=True)[:2], key=lambda s: s[1])
         if len(segs) != 2: return None
-        wheels = []
+        arcs = []
         for w, x0, x1, apex in segs:
-            cx = (x0 + x1) / 2; depth = H - apex
-            r = min(0.47 * w, 0.49 * depth)
-            wheels.append([round(cx, 1), round(r, 1)])
+            # ancho real del paso de rueda (cuerda de abajo), sin meterse en los voladizos
+            a0, a1, lim = x0, x1, 0.3 * w
+            while a0 > 0 and x0 - a0 < lim and run[a0 - 1] > 0.05 * H: a0 -= 1
+            while a1 < OUTW - 1 and a1 - x1 < lim and run[a1 + 1] > 0.05 * H: a1 += 1
+            arcs.append(((a0 + a1) / 2, (a1 - a0 + 1) / 2, apex))
+        ra = min(a[1] for a in arcs)  # las dos ruedas iguales; manda el paso más limpio
+        wheels = [[round(cx, 1), round(ra * 0.9, 1), round(apex + ra * 0.98, 1)] for cx, _, apex in arcs]
         return wheels
     wheels = detect(dark)
-    if wheels is None or min(r for _, r in wheels) < 15: wheels = detect(darkA)  # pasos poco oscuros (p. ej. evo)
+    if wheels is None or min(w[1] for w in wheels) < 15: wheels = detect(darkA)  # pasos poco oscuros (p. ej. evo)
     assert wheels, id
     # ---- pintura
     if id in WHITE:
@@ -119,7 +123,8 @@ for id in WHITE + COLOR + DARK:
     colb = [np.nonzero(al[:, x])[0].max() for x in range(x0 + 10, x1 - 10)]
     sill = int(np.median(colb))
     # altura de faro delantero y escape trasero
-    meta[id] = dict(w=OUTW, h=H, wheels=wheels, belt=belt, sill=sill, color='#%02x%02x%02x' % tuple(c),
+    ground = round(max(H, max(w[2] + w[1] for w in wheels)), 1)
+    meta[id] = dict(w=OUTW, h=H, ground=ground, wheels=wheels, belt=belt, sill=sill, color='#%02x%02x%02x' % tuple(c),
                     paintPx=int(paint.sum()))
     print(id, OUTW, H, wheels, belt, sill, meta[id]['color'], paint.sum())
 

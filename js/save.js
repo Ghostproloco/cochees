@@ -12,19 +12,19 @@
   const R = (name, body, look, up, skill, reward, map, boss) => ({ name, body, look, up, skill, reward, map, boss: !!boss });
   const CAREER = [
     R('Rata', 'hachi', { paint: '#f4f4f4', roof: 'negro', wheel: 'acero', rim: '#2b2e33' }, {}, 'novato', 1200, 'puerto'),
-    R('Chispa', 'falke30', { paint: '#3d8bff', sticker: 'franjas', stickerColor: '#f4f4f4' }, {}, 'novato', 1600, 'desierto'),
+    R('Chispa', 'falke30', { paint: '#3d8bff', sticker: 'franjas', stickerColor: '#f4f4f4' }, {}, 'novato', 1600, 'barrio'),
     R('Abuelo Nils', 'nordik', { paint: '#7a1f2b', wheel: 'disco' }, { turbo: 2 }, 'medio', 2000, 'nieve'),
-    R('Kenta', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2 }, {}, 'medio', 2600, 'puerto'),
+    R('Kenta', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2 }, {}, 'medio', 2600, 'centro'),
     R('La Sombra', 'r32', { paint: '#1b1e23', finish: 'mate', wheel: 'r5', rim: '#2b2e33', tint: 'negra', neon: 'azul' }, { motor: 2, gomas: 1 }, 'bueno', 5000, 'neon', true),
     R('Gata', 'sti', { paint: '#2a3fbf', wheel: 'r5', rim: '#d4a93a', sticker: 'patro', stickerColor: '#ffc53d' }, { turbo: 1 }, 'medio', 3500, 'nieve'),
     R('Dante', 'bravo', { paint: '#ff7a2f', sticker: 'franjas', stickerColor: '#1b1e23', wheel: 'acero' }, { motor: 2 }, 'bueno', 4000, 'desierto'),
-    R('Kenji', 'r7', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'neon'),
+    R('Kenji', 'r7', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'poligono'),
     R('Lola', 'falkem', { paint: '#1fb5c9', finish: 'metal', wheel: 'malla' }, { motor: 2, peso: 2 }, 'bueno', 5000, 'costa'),
     R('El Toro', 'toro69', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 3, gomas: 3, nitro: 1 }, 'pro', 12000, 'desierto', true),
     R('Viper', 'oni', { paint: '#9be15d', finish: 'perla', wheel: 'r5', rim: '#2b2e33', sticker: 'numero', num: 4 }, { turbo: 2, gomas: 2 }, 'pro', 9000, 'puerto'),
-    R('Nova', 'raijin', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'neon'),
+    R('Nova', 'raijin', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'centro'),
     R('Max', 'geckot', { paint: '#b8bfc8', finish: 'metal', wheel: 'turbina', rim: '#2b2e33' }, { caja: 2, nitro: 1, gomas: 2 }, 'pro', 14000, 'costa'),
-    R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2 }, 'pro', 18000, 'nieve'),
+    R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2, exhaust: 'directo' }, 'pro', 18000, 'poligono'),
     R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'neon', true),
   ];
   const TIERS = ['Barrio', 'Polígono', 'Autopista'];
@@ -33,7 +33,7 @@
   const Save = {
     fresh() {
       return { v: 1, money: 8000, cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
-        best: {}, sound: true, units: 'kmh', map: 'puerto', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
+        best: {}, sound: true, units: 'kmh', map: 'centro', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
     },
     load() {
       let d = null;
@@ -66,9 +66,18 @@
       if (lvl >= Cars.UPGRADES[key].max || !this.spend(Cars.upPrice(G.save.cur, key, lvl))) return false;
       c.up[key] = lvl + 1; this.write(); return true;
     },
+    // Motores y escapes: se compran una vez por coche y luego se cambian gratis
+    part(kind, key) { // kind: 'engine' | 'exhaust'
+      const c = this.car(), list = kind === 'engine' ? Cars.ENGINES : Cars.EXHAUSTS, P = list[key];
+      c.owned = c.owned || {};
+      const tag = kind + ':' + key;
+      if (key !== 'serie' && !c.owned[tag]) { if (!this.spend(P.price)) return false; c.owned[tag] = 1; }
+      c.up[kind] = key === 'serie' ? undefined : key; this.write(); return true;
+    },
+    owns(kind, key) { const c = this.car(); return key === 'serie' || !!(c.owned && c.owned[kind + ':' + key]); },
     rival(i) {
       const r = CAREER[i];
-      return { name: r.name, cfg: Object.assign(Cars.defaultCfg(r.body), r.look), spec: Cars.spec(r.body, r.up), up: r.up, skill: SKILL[r.skill], reward: r.reward, map: r.map, boss: r.boss };
+      return { name: r.name, cfg: Object.assign(Cars.defaultCfg(r.body), r.look), spec: Cars.spec(r.body, r.up), up: r.up, rivalUp: r.up, skill: SKILL[r.skill], reward: r.reward, map: r.map, boss: r.boss };
     },
   };
   root.Save = Save; root.CAREER = CAREER; root.TIERS = TIERS; root.SKILL = SKILL;

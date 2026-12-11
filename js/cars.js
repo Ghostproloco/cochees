@@ -66,9 +66,27 @@
 
   // ---------- Opciones del taller ----------
   const PAINTS = ['#e63946', '#ff7a2f', '#ffc53d', '#9be15d', '#1fbf75', '#1fb5c9', '#3d8bff', '#2a3fbf',
-    '#8f4dff', '#ff5fa8', '#f4f4f4', '#b8bfc8', '#5b636e', '#1b1e23', '#7a1f2b', '#3b5d3a'];
+    '#8f4dff', '#ff5fa8', '#f4f4f4', '#b8bfc8', '#5b636e', '#1b1e23', '#7a1f2b', '#3b5d3a',
+    '#c6ff3d', '#00e0b8', '#6a3d9a', '#d4a93a', '#b86b3a', '#e9d8b4', '#4a6fa5'];
   const FINISHES = { brillo: 'Brillo', mate: 'Mate', metal: 'Metal', perla: 'Perla' };
-  const WHEELS = { r5: '5 radios', malla: 'Malla', disco: 'Disco', dish: 'Deep dish', turbina: 'Turbina', acero: 'Acero' };
+  const WHEELS = { r5: '5 radios', malla: 'Malla', disco: 'Disco', dish: 'Deep dish', turbina: 'Turbina', acero: 'Acero',
+    estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas' };
+  const CALIPERS = ['#d6312f', '#ffc53d', '#3d8bff', '#1fbf75', '#ff5fa8', '#eef1f4', '#2b2e33', '#ff7a2f'];
+  const TIRES = { normal: 'Normal', letras: 'Letras blancas', banda: 'Banda blanca' };
+  // Cambios de motor: sustituyen el motor de serie. tq = par base, boost = bar de serie, kg = peso que añade.
+  const ENGINES = {
+    serie: { name: 'De serie', price: 0 },
+    i4t:   { name: '2.0 turbo 16V',        snd: 'i4',     tq: 300, boost: 1.1, kg: 10,  price: 7000,  desc: '4 cilindros turbo, ligero' },
+    rot:   { name: 'Rotativo biturbo',     snd: 'rotary', tq: 300, boost: 1.25, kg: -20, price: 11000, desc: 'Gira muchísimo y pesa poco' },
+    i6t:   { name: '3.0 6 en línea biturbo', snd: 'i6',   tq: 420, boost: 1.3, kg: 50,  price: 18000, desc: 'El clásico de los 90' },
+    f6t:   { name: 'Bóxer 6 turbo',        snd: 'flat6',  tq: 440, boost: 1.2, kg: 30,  price: 22000, desc: 'Bajo y con mucho empuje' },
+    v8:    { name: 'V8 5.7 atmosférico',   snd: 'v8',     tq: 640, boost: 0,   kg: 90,  price: 20000, desc: 'Par a cualquier vuelta' },
+    v8sc:  { name: 'V8 6.2 con compresor', snd: 'v8sc',   tq: 650, boost: 0.9, kg: 120, price: 34000, desc: 'Empuja desde abajo, suena a silbido', spool: 0.06, boostStart: 1200 },
+    v10:   { name: 'V10 5.0',              snd: 'v10',    tq: 700, boost: 0,   kg: 70,  price: 42000, desc: 'Agudo y rabioso' },
+    v12:   { name: 'V12 6.5',              snd: 'v12',    tq: 860, boost: 0,   kg: 110, price: 60000, desc: 'Doce cilindros, suave y brutal' },
+    v12bt: { name: 'V12 biturbo de carreras', snd: 'v12', tq: 700, boost: 1.2, kg: 140, price: 95000, desc: 'Lo más bestia del taller' },
+  };
+  const EXHAUSTS = { serie: { name: 'Serie', price: 0, tq: 0, vol: 1 }, deportivo: { name: 'Deportivo', price: 1500, tq: 0.03, vol: 1.3 }, directo: { name: 'Directo', price: 3500, tq: 0.06, vol: 1.6, pops: true } };
   const RIM_COLORS = ['#c9ced6', '#eef1f4', '#2b2e33', '#d4a93a', '#b86b3a', '#e63946', '#3d8bff', '#1fbf75'];
   const SIZES = { 15: '15"', 17: '17"', 18: '18"' };
   const STICKERS = { none: 'Ninguna', franjas: 'Franjas', numero: 'Número', llamas: 'Llamas', rayo: 'Rayo', damero: 'Damero', degradado: 'Degradado', patro: 'Patrocinio' };
@@ -82,12 +100,12 @@
   function defaultCfg(body) {
     const b = BODIES[body] || BODIES.lince;
     return { body: b.id, paint: (META[b.id] && META[b.id].color) || '#ff7a2f', finish: 'brillo', wheel: 'r5', rim: '#c9ced6', size: 17,
-      sticker: 'none', stickerColor: '#f4f4f4', num: 7, height: 0, lights: 'blanco', neon: 'no' };
+      sticker: 'none', stickerColor: '#f4f4f4', num: 7, height: 0, caliper: '#d6312f', tire: 'normal', lights: 'blanco', neon: 'no' };
   }
   function randomCfg(body) {
     const keys = Object.keys(BODIES), pick = a => a[Math.random() * a.length | 0];
     const c = defaultCfg(body || pick(keys));
-    c.paint = pick(PAINTS); c.finish = pick(Object.keys(FINISHES)); c.wheel = pick(Object.keys(WHEELS)); c.rim = pick(RIM_COLORS);
+    c.caliper = pick(CALIPERS); c.tire = Math.random() < 0.3 ? pick(Object.keys(TIRES)) : 'normal'; c.paint = pick(PAINTS); c.finish = pick(Object.keys(FINISHES)); c.wheel = pick(Object.keys(WHEELS)); c.rim = pick(RIM_COLORS);
     c.sticker = Math.random() < 0.5 ? 'none' : pick(Object.keys(STICKERS)); c.stickerColor = pick(STICKER_COLORS);
     c.height = Math.random() * 3 | 0; c.num = Math.random() * 10 | 0;
     return c;
@@ -109,7 +127,12 @@
     const b = BODIES[id];
     const s = Object.assign({}, root.Phys ? root.Phys.CAR : {}, BASE, b.stats);
     s.name = fullName(id);
-    s.peakTorque *= 1 + 0.07 * (up.motor || 0);
+    const E = ENGINES[up.engine];
+    if (E && E.tq) {
+      s.peakTorque = E.tq; s.maxBoost = E.boost; s.mass += E.kg;
+      s.boostStart = E.boostStart || 2500; s.spool = E.spool || 0.45;
+    }
+    s.peakTorque *= (1 + 0.07 * (up.motor || 0)) * (1 + ((EXHAUSTS[up.exhaust] || {}).tq || 0));
     if (up.turbo) { if (!s.maxBoost) { s.maxBoost = 0.35; s.boostStart = 3000; } s.maxBoost += 0.15 * up.turbo; }
     s.shiftK = 1 - 0.12 * (up.caja || 0);
     s.mu += 0.07 * (up.gomas || 0);
@@ -117,6 +140,7 @@
     s.nitroPower = [0, 0.25, 0.35, 0.45][up.nitro || 0];
     return s;
   }
+  const sndOf = (id, up) => { const E = ENGINES[(up || {}).engine]; return E && E.snd ? E.snd : BODIES[id].snd; };
   function power(id, up) { // CV aproximados
     const s = spec(id, up); let best = 0;
     for (let r = 2000; r <= 7600; r += 100) best = Math.max(best, s.peakTorque * root.Phys.torqueAt(r) * (1 + s.boostGain * s.maxBoost) * r / 7022);
@@ -199,8 +223,8 @@
   // Geometría del coche en unidades del juego a partir de la imagen
   for (const id in BODIES) {
     const b = BODIES[id], M = META[id]; if (!M) continue;
-    const s = b.L * K / M.w, rr = (M.wheels[0][1] + M.wheels[1][1]) / 2;
-    b.img = { s, w: M.w, h: M.h, r: rr };
+    const s = b.L * K / M.w, rr = M.wheels[0][1];
+    b.img = { s, w: M.w, h: M.h, r: rr, ground: M.ground || M.h };
     b.wheels = M.wheels.map(w => w[0] * s / K);
     b.R = rr * s / K;
     b.color = M.color;
@@ -295,19 +319,26 @@
 
   // Rueda detallada: neumático, disco de freno, pinza y llanta. step = 0..15 (giro)
   function wheelSprite(cfg, Rpx, step) {
-    const key = cfg.wheel + cfg.rim + cfg.size + Rpx + '|' + step;
+    const key = [cfg.wheel, cfg.rim, cfg.size, cfg.caliper, cfg.tire, Rpx, step].join('|');
     if (cache.has(key)) return cache.get(key);
-    const N = Math.ceil(Rpx * 2) + 2, c = document.createElement('canvas'); c.width = c.height = N;
-    const g = c.getContext('2d'), m = N / 2, rc = hex(cfg.rim);
+    const Q = 3, N = Math.ceil(Rpx * 2) + 2, c = document.createElement('canvas'); c.width = c.height = N * Q;
+    const g = c.getContext('2d'), m = N / 2, rc = hex(cfg.rim); g.scale(Q, Q); c.logical = N;
     const rimR = Rpx - { 15: 4.2, 17: 3.2, 18: 2.4 }[cfg.size];
     // neumático
     const tire = g.createRadialGradient(m, m, rimR, m, m, Rpx);
     tire.addColorStop(0, '#0b0b0d'); tire.addColorStop(0.35, '#33353b'); tire.addColorStop(0.7, '#1c1d21'); tire.addColorStop(1, '#0a0a0c');
     g.fillStyle = tire; g.beginPath(); g.arc(m, m, Rpx, 0, 7); g.fill();
+    if (cfg.tire === 'banda') { g.strokeStyle = '#e9ecef'; g.lineWidth = (Rpx - rimR) * 0.35; g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * 0.45, 0, 7); g.stroke(); }
+    if (cfg.tire === 'letras') { // letras blancas en el flanco (giran con la rueda)
+      g.save(); g.translate(m, m); g.rotate(step / 16 * Math.PI * 2); g.fillStyle = '#eef1f4';
+      const rr = rimR + (Rpx - rimR) * 0.5;
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) { g.save(); g.rotate(k * Math.PI - 0.55 + i * 0.16); g.fillRect(-0.45, -rr - 0.7, 0.9, 1.4); g.restore(); }
+      g.restore();
+    }
     // disco de freno y pinza
     g.fillStyle = '#5c616a'; g.beginPath(); g.arc(m, m, rimR - 0.8, 0, 7); g.fill();
     g.fillStyle = '#2a2d32'; g.beginPath(); g.arc(m, m, rimR * 0.45, 0, 7); g.fill();
-    g.fillStyle = '#d6312f'; g.beginPath(); g.arc(m, m, rimR - 1.5, Math.PI * 1.05, Math.PI * 1.45); g.arc(m, m, rimR * 0.62, Math.PI * 1.45, Math.PI * 1.05, true); g.fill();
+    g.fillStyle = cfg.caliper || '#d6312f'; g.beginPath(); g.arc(m, m, rimR - 1.5, Math.PI * 1.05, Math.PI * 1.45); g.arc(m, m, rimR * 0.62, Math.PI * 1.45, Math.PI * 1.05, true); g.fill();
     // llanta
     const a0 = step / 16 * Math.PI * 2;
     g.save(); g.translate(m, m); g.rotate(a0);
@@ -337,6 +368,14 @@
         g.fillStyle = metal; spokes(8, 1.8, 2.2, 0, 1.5); break;
       }
       case 'turbina': spokes(10, 1.6, 2.6, 3.5); break;
+      case 'estrella': spokes(5, 2.2, 1.2); g.save(); g.rotate(Math.PI / 5); spokes(5, 1.2, 2.4, 0, 3); g.restore(); break;
+      case 'multi': g.lineWidth = 0.8; for (let i = 0; i < 20; i++) { g.save(); g.rotate(i * Math.PI / 10); g.beginPath(); g.moveTo(0, -2); g.lineTo(0.6, -rimR + 0.5); g.stroke(); g.restore(); } break;
+      case 'rally': {
+        g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill();
+        g.fillStyle = '#16181c'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.arc(Math.cos(a) * rimR * 0.6, Math.sin(a) * rimR * 0.6, rimR * 0.16, 0, 7); g.fill(); }
+        break;
+      }
+      case 'cuchillas': for (let i = 0; i < 7; i++) { g.save(); g.rotate(i * Math.PI * 2 / 7); g.beginPath(); g.moveTo(-1, -2); g.quadraticCurveTo(rimR * 0.5, -rimR * 0.4, rimR * 0.35, -rimR + 0.5); g.lineTo(rimR * 0.05, -rimR + 0.5); g.quadraticCurveTo(rimR * 0.2, -rimR * 0.5, 1, -2); g.fill(); g.restore(); } break;
       case 'acero': {
         g.fillStyle = rgb(dark(rc, 0.15)); g.beginPath(); g.arc(0, 0, rimR, 0, 7); g.fill();
         g.fillStyle = '#16181c'; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.beginPath(); g.ellipse(Math.cos(a) * rimR * 0.62, Math.sin(a) * rimR * 0.62, 1.6, 1.1, a, 0, 7); g.fill(); }
@@ -345,7 +384,7 @@
         g.fillStyle = cap; g.beginPath(); g.arc(0, 0, rimR * 0.38, 0, 7); g.fill(); break;
       }
     }
-    if (cfg.wheel !== 'dish' && cfg.wheel !== 'disco' && cfg.wheel !== 'acero') { // labio y tapa
+    if (!['dish', 'disco', 'acero', 'rally'].includes(cfg.wheel)) { // labio y tapa
       g.strokeStyle = metal; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, rimR - 0.8, 0, 7); g.stroke();
       g.fillStyle = metal; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill();
       g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill();
@@ -366,7 +405,7 @@
     const L = b.L * K * P, ox = Math.round(x - L);
     const sc = b.img.s * P, bh = b.img.h * sc;
     const lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P) + (opt.shake || 0);
-    const oy = y - bh - lift;
+    const oy = y - b.img.ground * sc - lift;
     if (cfg.neon !== 'no') {
       const nc = NEON_COL[cfg.neon], gl = ctx.createRadialGradient(ox + L / 2, y, 2, ox + L / 2, y, L * 0.6);
       gl.addColorStop(0, nc + 'cc'); gl.addColorStop(1, nc + '00');
@@ -397,7 +436,8 @@
     // ruedas encima de los pasos de rueda (negros en la imagen)
     ctx.imageSmoothingEnabled = false;
     const step = ((Math.round(ang / (Math.PI * 2) * 16) % 16) + 16) % 16;
-    const ws = wheelSprite(cfg, Rpx, step), N = ws.width;
+    const ws = wheelSprite(cfg, Rpx, step), N = ws.logical;
+    ctx.imageSmoothingEnabled = true;
     for (const w of b.wheels) ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(wy - N / 2 * P), N * P, N * P);
     const ex = ox + 2 * P, ey = y - Rpx * 0.9 * P - lift;
     if (opt.nos) { // llama azul del nitro
@@ -414,5 +454,5 @@
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
   root.Cars = { BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
-    UPGRADES, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
+    UPGRADES, ENGINES, EXHAUSTS, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);
