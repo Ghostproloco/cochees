@@ -17,7 +17,7 @@
       o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
       me: Phys.makeRacer(spec, 1), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1), ai: Phys.makeAI(o.skill),
-      parts: [], splashed: {}, spl: [], splKey: {}, flame: { me: 0, rv: 0 }, fireK: { me: 1, rv: 1 }, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
+      parts: [], splashed: {}, spl: [], splKey: {}, flame: { me: 0, rv: 0 }, flameD: { me: 0.1, rv: 0.1 }, fireK: { me: 1, rv: 1 }, puffs: [], att: [], seen: {}, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
     input.gas = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
@@ -43,7 +43,9 @@
     if (!R || R.phase !== 'race') return;
     const q = Phys.shiftUp(R.me); if (!q) return;
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
-    R.flame.me = 0.12;
+    R.flame.me = R.flameD.me = 0.2;
+    exhaustPuff('me', 0.3, 0.45);
+    if ((R.cfg.height | 0) === 2 && R.me.v > 15 && Math.random() < 0.5) R.att.push({ lane: 'me', t: 0, life: 0.3, s: 0.4 });
     if (R.me.boost > 0.3) Snd.pssh(q === 'perfect' ? 1 : 0.6);
     const X = popPower();
     crackle('me', Math.round(1 + X.n * (0.6 + Math.random())), 0.2, X.k);
@@ -69,10 +71,15 @@
       if (p.t > R.clock) return true;
       const far = p.lane === 'rv' ? Math.max(0.12, 0.8 - gap / 50) : 1;
       Snd.bang(p.k * far, p.lane === 'rv' ? Math.max(-0.8, Math.min(0.8, (R.rv.d - R.me.d) / 25)) : -0.05, S.street ? 0.75 : 0.4);
-      R.flame[p.lane] = 0.05 + 0.06 * p.k; R.fireK[p.lane] = 0.6 + p.k * 0.8;
+      R.flame[p.lane] = R.flameD[p.lane] = 0.2 + 0.12 * Math.min(1.2, p.k); R.fireK[p.lane] = 0.6 + p.k * 0.8;
       if (p.lane === 'me' && p.k > 0.95) R.shake = Math.max(R.shake, 0.1);
       return false;
     });
+  }
+  // Humo negro del escape: se queda en la carretera donde salió (d = metros) y crece hacia atrás
+  function exhaustPuff(lane, s, a) {
+    const r = R[lane], cf = lane === 'me' ? R.cfg : R.rcfg, bd = Cars.BODIES[cf.body];
+    R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75, s, a, ex: true });
   }
   function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); } }
   function press(x, y, id) {
@@ -132,7 +139,14 @@
       const wet = Scenes.get(R.map).wet;
       for (const [r, lane] of [[R.me, 'me'], [R.rv, 'rv']]) {
         const cf = lane === 'me' ? R.cfg : R.rcfg, bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
-        if ((r.spin || r.nos > 0) && Math.random() < 0.8)
+        const spr = Scenes.img('fx_humo');
+        if (r.spin && spr && Math.random() < dt * 16) // humo de rueda quemando: nubes que crecen y se quedan atrás
+          R.puffs.push({ kind: 'humo', d: rear + 0.4, lane, t: 0, life: 1.1 + Math.random() * 0.5, s: (0.42 + Math.random() * 0.22) * (lane === 'rv' ? 0.85 : 1), a: wet ? 0.55 : 0.85, vx: -0.6 - Math.random() * 1.4 });
+        if (!R.seen[lane] && r.launched) { // salida: bocanada negra y, si va bajo, chispas de los bajos
+          R.seen[lane] = 1; exhaustPuff(lane, 0.5, 0.8);
+          if ((cf.height | 0) >= 1 || r.spin) R.att.push({ lane, t: 0, life: 0.4, s: 0.45 + 0.1 * (cf.height | 0) });
+        }
+        if (((r.spin && !spr) || r.nos > 0) && Math.random() < 0.8)
           R.parts.push({ d: rear - 2 * MPU(), lane, r: 5, a: r.spin ? (wet ? 0.35 : 0.6) : 0.25, y: 0, vy: -12 - Math.random() * 16, vx: -2 - Math.random() * 3 });
         if (wet && r.v > 6 && Math.random() < 0.6) // spray de agua detrás de la rueda
           R.parts.push({ d: rear - 3 * MPU(), lane, r: 3, a: Math.min(0.3, r.v / 120), y: -2, vy: -8 - Math.random() * 10, vx: -1 - r.v * 0.08, c: '200,215,235' });
@@ -149,6 +163,8 @@
     }
     for (const p of R.parts) { if (p.g) { p.vy += p.g * dt; p.a -= dt * 1.2; if (p.y > 2) p.a = 0; } else { p.r += dt * 30; p.a -= dt * 0.75; } p.y += p.vy * dt; p.d += p.vx * dt; }
     R.parts = R.parts.filter(p => p.a > 0);
+    for (const p of R.puffs) { p.t += dt; p.d += (p.vx || 0) * dt; } R.puffs = R.puffs.filter(p => p.t < p.life);
+    for (const p of R.att) p.t += dt; R.att = R.att.filter(p => p.t < p.life);
     for (const p of R.spl) p.t += dt / 0.45; R.spl = R.spl.filter(p => p.t < 1);
     // soltar el acelerador con el motor alto: ráfaga de petardeo; tocar el corte: ¡bang!
     if (R.phase !== 'lights') {
@@ -175,7 +191,7 @@
       Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { pitch: r.pitch });
       c.restore();
     }
-    Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
+    Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
   }
   function scene() {
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
@@ -192,14 +208,28 @@
     const x0 = sx(0); if (x0 > -10 && x0 < W + 10) { c.fillStyle = '#f2f2f2'; c.fillRect(x0, L.roadTop + 4, 5, L.curbY - L.roadTop - 6); }
     const fx = sx(Phys.QUARTER);
     if (fx > -20 && fx < W + 20) for (let y = L.roadTop + 4; y < L.curbY - 2; y += 7) for (let k = 0; k < 2; k++) { c.fillStyle = ((y / 7 | 0) + k) % 2 ? '#111' : '#f5f5f5'; c.fillRect(fx + k * 7, y, 7, 7); }
+    // árbol de luces junto a la salida (al otro lado de la calzada)
+    const tx = sx(2.6);
+    if (tx > -40 && tx < W + 40) Scenes.tree(c, tx, L.roadTop + 6, 118, [1, R.lights > 0, R.lights > 1, R.lights > 2, R.lights > 3, 0]);
     Scenes.puddles(c, R.map, cam, PPM, sx, LANE, R.clock);
     const smoke = p => { c.fillStyle = `rgba(${p.c || '214,218,226'},${p.a})`; c.beginPath(); c.arc(sx(p.d), LANE[p.lane] - 6 + p.y, p.r, 0, 7); c.fill(); };
     for (const p of R.parts) if (p.lane === 'rv') smoke(p);
     const spl = lane => { for (const p of R.spl) if (p.lane === lane) Scenes.splash(c, sx(p.d), LANE[lane] + 2, p.t, p.s * (lane === 'rv' ? 0.9 : 1)); };
+    // humo (de ruedas y del escape) y chispas de los bajos, pegadas al coche
+    const puffs = lane => { for (const p of R.puffs) if (p.lane === lane) {
+      const k = p.t / p.life, y = LANE[lane] + (p.ex ? -Cars.BODIES[(lane === 'me' ? R.cfg : R.rcfg).body].R * Cars.K * CP * 0.9 : 2);
+      Scenes.fx(c, p.kind, k * ((root.FXMETA || {})[p.kind] || { n: 6 }).n, sx(p.d), y, p.s * CP, p.a * Math.min(1, (1 - k) * 3));
+    } };
+    const sparks = (lane, x) => { for (const p of R.att) if (p.lane === lane) {
+      const cf = lane === 'me' ? R.cfg : R.rcfg, rear = x - Cars.BODIES[cf.body].L * Cars.K * CP;
+      c.save(); c.globalCompositeOperation = 'lighter'; Scenes.fx(c, 'chispas', p.t / p.life * 4, rear + 10, LANE[lane] - 1, p.s * CP); c.restore();
+    } };
     drawCar(R.rv, 'rv', R.rcfg, sx(R.rv.d), S.wet);
+    sparks('rv', sx(R.rv.d)); puffs('rv');
     spl('rv');
     for (const p of R.parts) if (p.lane === 'me' && !p.g) smoke(p);
     drawCar(R.me, 'me', R.cfg, FRONT_X, S.wet);
+    sparks('me', FRONT_X); puffs('me');
     spl('me');
     for (const p of R.parts) if (p.lane === 'me' && p.g) smoke(p);
     if (R.me.nos > 0 || R.me.v > 55) { // líneas de velocidad
@@ -303,6 +333,11 @@
     const X = 130, Wd = 380;
     G.panel(X, 14, Wd, 332, 0.95);
     G.outlined(res.win ? '¡GANASTE!' : 'PERDISTE', W / 2, 52, 34, res.win ? G.COL.GREEN : G.COL.RED, 'center');
+    const tro = res.win && Scenes.img(R.o.boss ? 'trofeo_oro' : R.o.career >= 0 ? 'trofeo_plata' : 'trofeo_bronce');
+    if (tro) { // copa que aparece con un rebote
+      const k = Math.min(1, (t - 0.8) / 0.35), sc = k < 1 ? k * 1.15 : 1, h = 56 * sc, w = h * tro.width / tro.height;
+      c.drawImage(tro, X + 46 - w / 2, 48 - h * 0.62, w, h); c.drawImage(tro, X + Wd - 46 - w / 2, 48 - h * 0.62, w, h);
+    }
     let y = 68;
     if (res.unlocked) { G.text(R.o.boss ? '¡Jefe derrotado! Nueva zona abierta' : 'Siguiente rival desbloqueado', W / 2, y, 12, G.COL.GOLD, 'center', 800); y += 14; }
     if (res.record) { G.text('Nuevo récord con este coche', W / 2, y, 11, '#9fc4ff', 'center', 700); }

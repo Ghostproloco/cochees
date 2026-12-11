@@ -38,7 +38,8 @@
 
   // ---------- Portada (al abrir el juego) ----------
   S.title = () => {
-    const c = G.ctx, im = Scenes.img('inicio');
+    if (!ui.tImg) ui.tImg = Math.random() < 0.5 ? 'inicio' : 'inicio2'; // una de las dos portadas, al azar
+    const c = G.ctx, im = Scenes.img(ui.tImg) || Scenes.img(ui.tImg === 'inicio' ? 'inicio2' : 'inicio');
     if (!im) { if (G.clock > 3) G.mode = 'home'; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
     else c.drawImage(im, 0, 0, W, H);
     Scenes.rain(c, 'centro', G.clock, { W, top: 0, bottom: H }, 4);
@@ -237,11 +238,15 @@
       c.save(); G.rr(12, y + 2, 120, 45, 9); c.clip(); c.globalAlpha = locked ? 0.35 : 1;
       const b = Cars.BODIES[cr.body], P = 104 / (b.L * K()); Cars.draw(c, r.cfg, 18 + b.L * K() * P, y + 44, P, 0, {});
       c.restore(); c.globalAlpha = 1;
-      G.text((i + 1) + '. ' + r.name, 142, y + 21, 17, locked ? '#5b6b7c' : '#ffffff', 'left', 800, true);
-      if (r.boss) { G.rr(142 + G.ctx.measureText((i + 1) + '. ' + r.name).width + 8, y + 7, 40, 17, 8); c.fillStyle = G.COL.GOLD; c.fill(); G.text('JEFE', 142 + G.ctx.measureText((i + 1) + '. ' + r.name).width + 28, y + 20, 11, '#3a2a00', 'center', 900); }
-      G.text(Cars.fullName(cr.body) + ' · ' + Scenes.SCENES[r.map].name, 142, y + 39, 11, G.COL.MUTED, 'left', 700);
+      const face = r.face && Scenes.img(r.face), tx = face ? 184 : 142;
+      if (face) { c.save(); G.rr(136, y + 3, 43, 43, 8); c.fillStyle = '#0b1118'; c.fill(); c.clip(); c.globalAlpha = locked ? 0.35 : 1; c.drawImage(face, 133, y + 3, 49, 49); c.restore(); }
+      G.text((i + 1) + '. ' + r.name, tx, y + 21, 17, locked ? '#5b6b7c' : '#ffffff', 'left', 800, true);
+      if (r.boss) { G.rr(tx + G.ctx.measureText((i + 1) + '. ' + r.name).width + 8, y + 7, 40, 17, 8); c.fillStyle = G.COL.GOLD; c.fill(); G.text('JEFE', tx + G.ctx.measureText((i + 1) + '. ' + r.name).width + 28, y + 20, 11, '#3a2a00', 'center', 900); }
+      G.text(Cars.fullName(cr.body) + ' · ' + Scenes.SCENES[r.map].name, tx, y + 39, 11, G.COL.MUTED, 'left', 700);
+      const tro = beaten && Scenes.img(r.boss ? 'trofeo_oro' : 'trofeo_plata');
+      if (tro) c.drawImage(tro, 474, y + 11, 28, 28 * tro.height / tro.width);
       G.text('Premio ' + G.money(beaten ? r.reward * 0.3 : r.reward), 470, y + 30, 13, beaten ? G.COL.MUTED : G.COL.GOLD, 'right', 800);
-      const o = { rivalName: r.name, rivalCfg: r.cfg, rivalSpec: r.spec, rivalUp: r.up, skill: r.skill, reward: r.reward, map: r.map, career: i, boss: r.boss, back: 'career' };
+      const o = { rivalFace: r.face, rivalName: r.name, rivalCfg: r.cfg, rivalSpec: r.spec, rivalUp: r.up, skill: r.skill, reward: r.reward, map: r.map, career: i, boss: r.boss, back: 'career' };
       if (next) G.button(W - 130, y + 9, 112, 31, 'CORRER', 'primary', () => raceVs(o), 15);
       else if (beaten) G.button(W - 130, y + 9, 112, 31, 'REPETIR', 'ghost', () => raceVs(o), 14);
       else G.text('BLOQUEADO', W - 74, y + 30, 12, '#4f5d6c', 'center', 800);
@@ -291,6 +296,11 @@
     G.outlined('TÚ', 40, 104, 26, G.COL.ORANGE);
     G.text(Cars.fullName(G.save.cur), 40, 124, 12, G.COL.INK, 'left', 700);
     G.text('¼ milla ~' + G.fmt(Cars.estimate(G.save.cur, own.up), 2) + ' s', 40, 140, 11, G.COL.MUTED, 'left', 700);
+    const face = o.rivalFace && Scenes.img(o.rivalFace);
+    if (face) {
+      const g = c.createRadialGradient(W - 84, 46, 4, W - 84, 46, 60); g.addColorStop(0, 'rgba(159,196,255,.35)'); g.addColorStop(1, 'rgba(159,196,255,0)');
+      c.fillStyle = g; c.fillRect(W - 150, 0, 140, 90); c.drawImage(face, W - 128, 0, 86, 86);
+    }
     G.outlined(o.rivalName.toUpperCase(), W - 40, 104, 26, '#9fc4ff', 'right');
     G.text(Cars.fullName(o.rivalCfg.body), W - 40, 124, 12, G.COL.INK, 'right', 700);
     if (o.career >= 0) G.text('¼ milla ~' + G.fmt(Cars.estimate(o.rivalCfg.body, CAREER[o.career].up), 2) + ' s', W - 40, 140, 11, G.COL.MUTED, 'right', 700);

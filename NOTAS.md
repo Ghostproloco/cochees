@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.10 · llamas, nitro, humo y chispas de imagen; árbol de luces, trofeos, rivales con cara y 8 coches japoneses
+- **Efectos** (`tools/efectos.py` → `assets/fx/*.png` y `js/fxmeta.js` con fotogramas y punto de anclaje): se quitó el tubo de escape que traían los dibujos y cada fotograma se alinea en la boca del escape.
+  - Petardazo: 6 fotogramas (llama → humo) en 0,2-0,35 s, más el resplandor naranja. Nitro: llama azul de 4 fotogramas en bucle con resplandor.
+  - Humo de rueda quemando (8 fotogramas): nubes que se quedan en la carretera; ya no son círculos. Humo negro del escape al salir y en cada cambio. Chispas de los bajos al salir si el coche está bajado (y a veces en los cambios con altura "muy bajo").
+  - Si una imagen no carga, se dibuja el efecto antiguo.
+- **Árbol de luces** junto a la salida, con lámparas que se encienden con la cuenta atrás (imagen apagada + filas encendidas recortadas de la imagen encendida).
+- **Trofeos**: al ganar sale la copa (oro si es un jefe, plata en el modo carrera, bronce en carrera rápida); en el modo carrera, copa junto a cada rival ganado.
+- **Rivales con cara**: Rata, Abuelo Nils, El Toro, Nova y Reina (`FACES` en `js/save.js`); se ven en la lista de carrera y en la pantalla VS. Los demás siguen sin retrato.
+- **Segunda portada** (coche quemando rueda bajo la lluvia): sale una de las dos al azar.
+- **8 coches nuevos** (hoja de ChatGPT, sin logos; nombres inventados): Hikari Hana (5.000 €), Hikari Ryu R, Hikari Sora 9, Shogun Tsubasa 35, Tora Rally VI, Kaido Seika GT4, Shogun Kenzan 32 y Shogun Kenzan 35 (120.000 €). Marca nueva: Shogun. `tools/sprites.py` admite gris medio (`GREY`). Los recortes están en la carpeta de trabajo, no en el repositorio.
+- Probado (Playwright, escritorio): todas las imágenes cargan; carrera con el Kenzan 35 bajado, escape directo y nitro: árbol encendiéndose, chispas y humo en la salida, llamas en los cambios, nitro azul; carrera ganada contra un jefe con copas de oro; lista de carrera con caras y copas; VS con la cara de Abuelo Nils; los 8 coches nuevos con ruedas bien puestas; tiempos de ¼ de milla de 13,5 s a 9,7 s acordes al precio. Sin errores en consola.
+- **No probado**: en un iPhone real (rendimiento con muchas nubes de humo).
+
 ## v0.9 · petardazos grabados (ElevenLabs) y dinero de prueba
 - A la persona dueña no le gustaron los petardazos sintetizados. Ahora se usan sonidos generados con **ElevenLabs** (`POST https://api.elevenlabs.io/v1/sound-generation`). La clave **no** está en el repositorio: está guardada como secreto de red del entorno, en la cabecera `xi-api-key`.
 - `tools/cortar_sonidos.py` encuentra cada golpe en las grabaciones, lo recorta, lo normaliza y se queda con los 14 más contundentes. Además se recortaron el soplido del turbo (`bov`) y el nitro (`nos`). Todo va en base64 en `js/sfx.js` (118 KB), para que funcione también abriendo el archivo directamente.
@@ -61,7 +74,7 @@
 - Probado con Playwright (640×360 y 360×640 girado): todas las pantallas, compra de motor V8 y escape directo, carrera rápida en el centro con lluvia, resultados, toque con la pantalla girada. Sin errores. **No probado en iPhone real.**
 
 ## Estado (v0.4 · juego completo con coches de imagen)
-- **20 coches** de 11 marcas inventadas (Kaido, Raijin, Hikari, Tora, Falke, Lince, Gecko, Toro, Bravo, Stella, Nordik), con logos propios dibujados en código. Sin nombres ni logos reales: los modelos se llaman p. ej. "Lince GT 16V", "Kaido Oni GT-X", "Stella Furia 40". Datos en `js/cars.js`.
+- **28 coches** (desde v0.10) de 12 marcas inventadas (Kaido, Raijin, Hikari, Tora, Falke, Lince, Gecko, Toro, Bravo, Stella, Nordik), con logos propios dibujados en código. Sin nombres ni logos reales: los modelos se llaman p. ej. "Lince GT 16V", "Kaido Oni GT-X", "Stella Furia 40". Datos en `js/cars.js`.
 - **Sprites de imagen** (desde v0.4): la persona dueña generó los coches en pixel art con ChatGPT (de perfil, mirando a la derecha, sin ruedas, fondo transparente). `tools/sprites.py` los procesa:
   - quita logos que venían pintados (letras de la franja del "73 RS" y el escudo de la puerta del "Furia 40"),
   - reescala a 400 px de largo,

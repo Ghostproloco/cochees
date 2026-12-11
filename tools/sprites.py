@@ -7,8 +7,9 @@ from scipy import ndimage
 
 SRC, REPO = sys.argv[1], sys.argv[2]
 OUTW = 400
-WHITE = ['lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot']
-COLOR = ['falkem', 'sti', 'r7', 'nx', 'tauro', 'furia']
+WHITE = ['lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika']
+COLOR = ['falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6']
+GREY = ['kenzan']  # gris medio
 DARK = ['demonio']
 
 def inpaint(id, a):
@@ -28,7 +29,7 @@ def inpaint(id, a):
     return a
 
 meta = {}
-for id in WHITE + COLOR + DARK:
+for id in WHITE + COLOR + DARK + GREY:
     im = Image.open(f'{SRC}/{id}.png').convert('RGBA')
     a = np.array(im)
     a = inpaint(id, a)
@@ -88,10 +89,12 @@ for id in WHITE + COLOR + DARK:
         hh = Hh[sel]; hist = np.histogram(hh, 36, (0, 360))[0]; h0 = (np.argmax(hist) + 0.5) * 10
         d = np.abs((Hh - h0 + 180) % 360 - 180)
         paint = al & (d < 40) & (S > 0.45) & (V > 0.1)
+    elif id in GREY:
+        paint = al & (S < 0.17) & (V > 0.19) & (V < 0.7)
     else:
         paint = al & (S < 0.3) & (V > 0.17) & (V < 0.75)
     # nada de pintura dentro de los pasos de rueda ni en el borde negro
-    if id in WHITE: paint &= ~dark
+    if id in WHITE or id in GREY: paint &= ~dark
     if id in DARK:  # gris oscuro: rellena huecos de la chapa
         yy = np.arange(H)[:, None] * np.ones((1, OUTW))
         xx = np.ones((H, 1)) * np.arange(OUTW)[None, :]

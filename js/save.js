@@ -27,6 +27,8 @@
     R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2, exhaust: 'directo' }, 'pro', 18000, 'poligono'),
     R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'neon', true),
   ];
+  // Retratos de algunos rivales (assets/ui/cara_*.png), por su número en la carrera
+  const FACES = { 0: 'cara_rata', 2: 'cara_nils', 9: 'cara_toro', 11: 'cara_nova', 14: 'cara_reina' };
   const TIERS = ['Barrio', 'Polígono', 'Autopista'];
   const OLD = { oni: 'oni', raijin: 'raijin', tora: 'evo', falke: 'falke30', lince: 'lince', toro: 'toro69', gecko: 'gecko' };
 
@@ -80,7 +82,7 @@
     owns(kind, key) { const c = this.car(); return key === 'serie' || !!(c.owned && c.owned[kind + ':' + key]); },
     rival(i) {
       const r = CAREER[i];
-      return { name: r.name, cfg: Object.assign(Cars.defaultCfg(r.body), r.look), spec: Cars.spec(r.body, r.up), up: r.up, rivalUp: r.up, skill: SKILL[r.skill], reward: r.reward, map: r.map, boss: r.boss };
+      return { name: r.name, cfg: Object.assign(Cars.defaultCfg(r.body), r.look), spec: Cars.spec(r.body, r.up), up: r.up, rivalUp: r.up, skill: SKILL[r.skill], reward: r.reward, map: r.map, boss: r.boss, face: FACES[i] };
     },
   };
   root.Save = Save; root.CAREER = CAREER; root.TIERS = TIERS; root.SKILL = SKILL;
