@@ -1,5 +1,10 @@
 # Notas del proyecto
 
+## v0.21 · libre: moverte arriba y abajo con el dedo y aviso de coche delante
+- **Cambiar de carril con el dedo** (`js/libre.js` `move`, `js/main.js` reenvía `pointermove` a libre): desliza arriba o abajo por la carretera (un carril cada 24 px, puedes cruzar varios de un deslizamiento) o toca encima o debajo de tu coche. Siguen el selector de la izquierda y las flechas ↑/↓ del teclado (y J para bajar).
+- **Aviso de coche delante** (`threat`/`warnDraw`): calcula cuánto falta para alcanzar al coche de tu carril. Si son menos de 3,2 s sale un triángulo ⚠ encima de él (o un cartel con los metros si aún no se ve). Por debajo de 1,5 s se pone rojo, parpadea y pita dos veces. Una **flecha verde SUBE/BAJA** junto a tu coche señala el carril libre (el que tiene el siguiente coche más lejos); si no hay ninguno, sale **¡FRENA!**. En el selector de carril, tu carril se pinta de rojo y el libre de verde.
+- Probado (Playwright): aviso con el coche lejos y cerca, flecha al carril libre, deslizar hacia abajo (baja un carril), tocar encima del coche (sube uno); regresiones de libre, eventos, taller y carrera sin errores. **Sin probar** en iPhone real: el deslizamiento con el dedo de verdad.
+
 ## v0.20 · chapa (daños y reparación), matrículas propias, foto de llegada y viento
 - **Daños**: cada golpe en conducción libre abolla y raya tu coche (`look.dmg`, 0–1). Se ve en todas partes (taller, carreras, libre): rayones de metal, abolladuras, masilla y algo de óxido, pintados solo sobre la carrocería (`dmgLayer` en `js/cars.js`, 3 niveles, guardado en caché). Al acabar el paseo avisa del % de daños.
 - **TALLER › CHAPA** (pestaña nueva): barra de daños y botón REPARAR (precio según el coche y el daño). Debajo, la **matrícula**: 5 estilos (clásica, negra, dorada, neón, carbono) + 1 por mapa (se gana cogiendo sus 10 estrellas en LIBRE); dorada, neón y carbono salen en la temporada de METAS. Texto propio de hasta 8 letras o números (`look.plate`, `look.plateTxt`). Diseño propio, no imita las de ningún país.

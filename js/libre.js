@@ -34,7 +34,7 @@
   const COLEC = map => Array.from({ length: 10 }, (_, i) => { const h = hashS(map + ':' + i); return { i, d: 650 + i * 1150 + h % 420, lane: (h >> 9) % 4 }; });
   const colecGot = map => ((G.save.colec || {})[map] || 0);
   let R = null, acc = 0;
-  const input = { gas: false, brake: false, ids: {} };
+  const input = { gas: false, brake: false, ids: {}, sw: {} };
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
   function start(map, opts) {
@@ -96,9 +96,19 @@
     else if (inB(BTN.hb, x, y)) { input.hb = true; input.ids[id] = 'hb'; }
     else if (inB(BTN.horn, x, y)) horn();
     else if (inB(BTN.haz, x, y)) { R.haz = !R.haz; Snd.click(); }
+    else if (x > 130 && x < 498 && y > 150) input.sw[id] = { y0: y, y, moved: false }; // v0.21: carretera: deslizar o tocar arriba/abajo
   }
+  function move(x, y, id) { // deslizar el dedo arriba/abajo por la carretera cambia de carril (uno cada 24 px)
+    const s2 = input.sw[id]; if (!s2 || !R || R.ended) return; s2.y = y;
+    const dy = y - s2.y0; if (Math.abs(dy) > 24) { laneTo(R.lane + Math.sign(dy)); s2.y0 = y; s2.moved = true; }
+  }
+  const carScreenY = () => H + (laneY(R.laneF) - 16 - H) * R.z;
   function brakeOn() { if (!input.brake && R && R.me.v > 20) Snd.fx(R.me.v > 40 && Math.random() < 0.5 ? 'derrape' : 'frenazo', 0.45); input.brake = true; }
-  function release(id) { const k = input.ids[id]; if (k) input[k] = false; delete input.ids[id]; }
+  function release(id) {
+    const k = input.ids[id]; if (k) input[k] = false; delete input.ids[id];
+    const s2 = input.sw[id]; delete input.sw[id];
+    if (s2 && !s2.moved && R && !R.ended) laneTo(R.lane + (s2.y < carScreenY() ? -1 : 1)); // toque: encima de tu coche sube, debajo baja
+  }
   function key(k, down) {
     if (!R || R.ended) return;
     if (k === ' ' || k === 'd' || k === 'ArrowRight') { input.gas = down; return; }
@@ -106,7 +116,7 @@
     if (k === 'b' || k === 'x') { input.hb = down; return; }
     if (!down) return;
     if (k === 'ArrowUp' || k === 'w') laneTo(R.lane - 1);
-    else if (k === 'ArrowDown') laneTo(R.lane + 1);
+    else if (k === 'ArrowDown' || k === 'j') laneTo(R.lane + 1);
     else if (k === 'n' || k === 'Shift') nos();
     else if (k === 'h') horn();
     else if (k === 'e') shift(1);
@@ -166,6 +176,7 @@
       for (const t of R.traffic) { t.d += t.v * DT; t.laneF += (t.lane - t.laneF) * Math.min(1, DT * (t.police ? 4 : 3)); }
     }
     R.laneF += (R.lane - R.laneF) * Math.min(1, dt * (R.drift.on ? 3 : 7)); // derrapando cruza más despacio, de lado
+    threat(dt);
     S.dist = m.d; S.top = Math.max(S.top, m.v); S.clean += m.v * dt;
     R.z += (Math.max(0.6, 1 - m.v / 90 * 0.4) - R.z) * Math.min(1, dt * 1.5); // la cámara se aleja con la velocidad
     // tráfico: aparece delante y detrás, se va al quedar lejos
@@ -416,8 +427,51 @@
     if (R.storm.flash > 0) { c.fillStyle = `rgba(215,228,255,${R.storm.flash * 0.45})`; c.fillRect(0, 0, W, H); if (R.storm.flash > 0.7) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.beginPath(); let x = 80 + R.storm.bolt * 480, y = 0; c.moveTo(x, y); while (y < 150) { x += (Math.random() - 0.5) * 30; y += 12 + Math.random() * 14; c.lineTo(x, y); } c.stroke(); } }
     if (R.radarFlash > 0) { c.fillStyle = `rgba(255,255,255,${R.radarFlash * 1.6})`; c.fillRect(0, 0, W, H); }
     if (R.police) { const k = (R.clock * 4 | 0) % 2, g = c.createLinearGradient(k ? 0 : W, 0, k ? 90 : W - 90, 0); g.addColorStop(0, k ? 'rgba(255,40,70,.28)' : 'rgba(40,110,255,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    warnDraw(c);
     hud();
     if (R.ended) summary();
+  }
+  // v0.21: aviso de coche delante en tu carril (tiempo hasta alcanzarlo) y carril libre recomendado
+  function threat(dt) {
+    const m = R.me; let best = null;
+    for (const t of R.traffic) {
+      if (t.police || t.lane !== R.lane) continue;
+      const gap = t.d - lenM(t.cfg) - m.d, cl = m.v - t.v; if (gap < -1 || gap > 160) continue;
+      const ttc = cl > 0.5 ? Math.max(0, gap) / cl : 99; if (!best || ttc < best.ttc) best = { t, gap, ttc };
+    }
+    if (!best || best.ttc > 3.2) { R.warn = null; return; }
+    const reach = m.d + Math.max(25, (m.v - best.t.v) * 3), free = [];
+    for (const l of [R.lane - 1, R.lane + 1]) {
+      if (l < 0 || l > 3) continue;
+      const blk = R.traffic.filter(o => (o.lane === l || Math.abs(o.laneF - l) < 0.5) && o.d > m.d - lenM(R.cfg) - 4 && o.d - lenM(o.cfg) < reach);
+      if (!blk.length) { const nx = R.traffic.filter(o => o.lane === l && o.d > m.d).reduce((a, o) => Math.min(a, o.d), 1e9); free.push({ l, nx }); }
+    }
+    free.sort((a, b) => b.nx - a.nx);
+    const was = R.warn && R.warn.t === best.t ? R.warn : null;
+    R.warn = { t: best.t, gap: best.gap, ttc: best.ttc, free: free.length ? free[0].l : null, beeped: was ? was.beeped : false };
+    if (best.ttc < 1.5 && !R.warn.beeped) { R.warn.beeped = true; Snd.beep(1320, 0.07); setTimeout(() => Snd.beep(1320, 0.07), 110); }
+  }
+  function warnDraw(c) {
+    const w = R.warn; if (!w || R.ended) return;
+    const z = R.z, urgent = w.ttc < 1.5, blink = (R.clock * (urgent ? 8 : 4) | 0) % 2, col = urgent ? '#ff4058' : '#ffb02e';
+    const tx = (370 / z + (w.t.d - R.me.d) * PPM) * z, ty = H + (laneY(w.t.laneF) - H) * z, myY = carScreenY();
+    if (tx < 490) { // se ve: triángulo encima del coche
+      const y = ty - 62 * laneS(w.t.laneF) * z - 10, x = tx - lenM(w.t.cfg) * PPM * z / 2;
+      if (blink || !urgent) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x + 11, y + 7); c.lineTo(x - 11, y + 7); c.closePath(); c.fill(); G.text('!', x, y + 5, 13, '#1a0d05', 'center', 900); }
+    } else { // aún fuera de la pantalla: aviso en el borde con la distancia
+      const x = 494, y = Math.min(ty - 14, 300);
+      c.fillStyle = 'rgba(6,10,16,.78)'; G.rr(x - 74, y - 13, 74, 26, 8); c.fill(); c.lineWidth = 2; c.strokeStyle = blink ? col : 'rgba(255,255,255,.25)'; c.stroke();
+      G.text('⚠ ' + Math.max(0, Math.round(w.gap)) + ' m ▶', x - 37, y + 5, 12, col, 'center', 900);
+    }
+    // flecha al carril libre, junto a tu coche
+    const ax = 372 * 1, up = w.free !== null && w.free < R.lane;
+    if (w.free !== null) {
+      const ay = myY + (up ? -40 : 30) * Math.max(0.7, z), pul = Math.sin(R.clock * 10) * 3;
+      c.fillStyle = 'rgba(109,255,168,.92)'; c.beginPath();
+      if (up) { c.moveTo(ax, ay - 12 + pul); c.lineTo(ax + 12, ay + 4 + pul); c.lineTo(ax - 12, ay + 4 + pul); }
+      else { c.moveTo(ax, ay + 12 - pul); c.lineTo(ax + 12, ay - 4 - pul); c.lineTo(ax - 12, ay - 4 - pul); }
+      c.closePath(); c.fill(); G.text(up ? 'SUBE' : 'BAJA', ax + 16, ay + 5, 11, '#6dffa8', 'left', 900, true);
+    } else if (urgent) G.outlined('¡FRENA!', ax, myY - 40, 18, '#ff4058', 'center');
   }
   function star(c, x, y, s) { // coleccionable: estrella dorada que gira y brilla
     const k = Math.abs(Math.cos(R.clock * 3)), r = 11 * s * 2, bob = Math.sin(R.clock * 4) * 3;
@@ -512,7 +566,7 @@
     if (R.race) raceHud(c);
     pedal(c, BTN.brake, 'FRENO', input.brake, '#ff6b7c', 0);
     pedal(c, BTN.gas, 'GAS', input.gas, '#4dff9a', 1);
-    if (R.clock < 6) G.text('Pisa GAS · toca el carril al que quieres ir · palanca: + / − · 📯 bocina', W / 2, 196, 11, '#ffffff', 'center', 700, true);
+    if (R.clock < 6) G.text('Pisa GAS · desliza el dedo arriba o abajo por la carretera para cambiar de carril · ⚠ te avisa de coches delante', W / 2, 196, 11, '#ffffff', 'center', 700, true);
   }
   // Pedales con relieve: se hunden al pisarlos
   function pedal(c, b, label, on, col, tall) {
@@ -534,7 +588,7 @@
     c.fillStyle = '#0b0f14'; G.rr(b.x + b.w / 2 - 3, b.y + 10, 6, b.h - 20, 3); c.fill(); // raíl
     for (let i = 0; i < 4; i++) {
       const cy = b.y + sh * i + sh / 2, on = R.lane === i, w = 20 + i * 6;
-      c.fillStyle = on ? '#7fe8ff' : 'rgba(150,170,190,.35)'; G.rr(b.x + b.w / 2 - w / 2, cy - 2, w, 4, 2); c.fill();
+      const wn = R.warn; c.fillStyle = wn && i === R.lane && wn.ttc < 3.2 ? '#ff4058' : wn && wn.free === i ? '#6dffa8' : on ? '#7fe8ff' : 'rgba(150,170,190,.35)'; G.rr(b.x + b.w / 2 - w / 2, cy - 2, w, 4, 2); c.fill();
     }
     const ky = b.y + sh * R.laneF + sh / 2; // mando que se desliza
     const g = c.createLinearGradient(0, ky - 12, 0, ky + 12); g.addColorStop(0, '#e6eef6'); g.addColorStop(1, '#7d8a98');
@@ -637,5 +691,5 @@
     }
   }
   G.setLibreView = value => { R = value; if (R) R.parkCache = new Map(); };
-  G.Libre = { start, update, draw, press, release, key, end, get R() { return R; }, input, horn, chase, shift };
+  G.Libre = { start, update, draw, press, release, move, key, end, get R() { return R; }, input, horn, chase, shift };
 })(window);
