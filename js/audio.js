@@ -82,6 +82,7 @@
       // eco de calle para los petardazos: reverberación generada (rebotes en las fachadas + cola)
       this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.4);
       this.verbIn = c.createGain(); this.verbIn.gain.value = 0.5; this.verbIn.connect(this.verb); this.verb.connect(this.master);
+      this.loadSfx();
       if (this.pending) for (const k in this.pending) this.voice(k, ...this.pending[k]);
     },
     setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.05); },
@@ -103,12 +104,32 @@
       src.connect(bp); bp.connect(g); g.connect(this.master); src.start(); src.stop(c.currentTime + dur + 0.05);
     },
     popsOf(prof) { return (PROFILES[prof] || PROFILES.i4).pops; },
-    pssh(vol) { this.burst(3200, 0.8, 0.22 * vol, 0.35); },           // válvula de descarga del turbo
+    pssh(vol) { if (this.sfx && this.sfx.bov) this.play(this.sfx.bov, 0.55 * vol, 0.95 + Math.random() * 0.12, 0.1, 0.15); else this.burst(3200, 0.8, 0.22 * vol, 0.35); },           // válvula de descarga del turbo
     pop(prof) { // petardeo del escape al cambiar
       const P = PROFILES[prof] || PROFILES.i4;
       if (Math.random() > P.pops) return;
       this.burst(380, 1.2, 0.5, 0.09);
       setTimeout(() => this.burst(260, 1.5, 0.35, 0.07), 70);
+    },
+    // Sonidos grabados (generados con ElevenLabs, en js/sfx.js como base64)
+    loadSfx() {
+      const S = root.SFX; if (!S) return; this.sfx = { pops: [] };
+      const dec = (url, cb) => {
+        try {
+          const bin = atob(url.split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          this.ctx.decodeAudioData(u.buffer, cb, () => {});
+        } catch (e) { /* sin ese sonido: se usa el sintetizado */ }
+      };
+      S.pops.forEach(p => dec(p, b => this.sfx.pops.push(b)));
+      dec(S.bov, b => { this.sfx.bov = b; }); dec(S.nos, b => { this.sfx.nos = b; });
+    },
+    play(buf, vol, rate, pan, wet, at) {
+      const c = this.ctx, src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = vol;
+      src.connect(g); let dst = g;
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); dst = p; }
+      dst.connect(this.master);
+      if (wet) { const sd = c.createGain(); sd.gain.value = wet; g.connect(sd); sd.connect(this.verbIn); }
+      src.start(at === undefined ? c.currentTime : at);
     },
     impulse(sec) {
       const c = this.ctx, n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
@@ -124,6 +145,12 @@
     // Petardazo del escape: chasquido + golpe grave del tubo + resonancia + eco. k = fuerza (0..1.5), pan = -1..1
     bang(k, pan, wet, at) {
       if (!this.ctx || k <= 0) return;
+      const P = this.sfx && this.sfx.pops;
+      if (P && P.length) { // grabación real: una al azar, con algo de variación de tono
+        const b = P[Math.random() * P.length | 0];
+        this.play(b, Math.min(1.3, k) * 0.95, 0.88 + Math.random() * 0.24 - (k > 1 ? 0.06 : 0), pan, (wet === undefined ? 0.6 : wet) * 0.35, at);
+        return;
+      }
       const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.005, r = Math.random;
       const out = c.createGain(); out.gain.value = Math.min(1.4, k) * 0.55;
       let dst = out;
@@ -154,7 +181,7 @@
       n2.connect(bp); bp.connect(gr); gr.connect(out); n2.start(t, r() * 0.4); n2.stop(t + drr + 0.02);
       setTimeout(() => { out.disconnect(); send.disconnect(); }, 2500);
     },
-    nos() { this.burst(5200, 0.5, 0.18, 1.2); },
+    nos() { if (this.sfx && this.sfx.nos) this.play(this.sfx.nos, 0.6, 1, 0, 0.1); else this.burst(5200, 0.5, 0.18, 1.2); },
     splash(k) { this.burst(900, 0.6, 0.25 * k + 0.05, 0.4); setTimeout(() => this.burst(2400, 0.7, 0.12 * k, 0.3), 40); }, // charco
     rain(k) { // lluvia de fondo (ruido filtrado en bucle)
       if (!this.ctx) return;

@@ -30,9 +30,11 @@
   const TIERS = ['Barrio', 'Polígono', 'Autopista'];
   const OLD = { oni: 'oni', raijin: 'raijin', tora: 'evo', falke: 'falke30', lince: 'lince', toro: 'toro69', gecko: 'gecko' };
 
+  // Dinero de prueba (pedido por la persona dueña): toda partida empieza con 20.000.000 € y, si tiene menos, se rellena al cargar. Poner 0 para quitarlo.
+  const DINERO_PRUEBA = 20000000;
   const Save = {
     fresh() {
-      return { v: 1, money: 8000, cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
+      return { v: 1, money: DINERO_PRUEBA || 8000, cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
         best: {}, sound: true, units: 'kmh', map: 'centro', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
     },
     load() {
@@ -46,6 +48,7 @@
           if (id) { d.cars[id] = { look: Object.assign(Cars.defaultCfg(id), old, { body: id }), up: {} }; d.cur = id; }
         } catch (e) { /* nada que migrar */ }
       }
+      if (DINERO_PRUEBA && d.money < DINERO_PRUEBA) d.money = DINERO_PRUEBA;
       for (const id in d.cars) if (!Cars.BODIES[id]) delete d.cars[id];
       if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || 'lince';
       if (!d.cars[d.cur]) d.cars.lince = { look: Cars.defaultCfg('lince'), up: {} };
