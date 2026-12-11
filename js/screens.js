@@ -117,8 +117,9 @@
 
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
-  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', escape: 'ESCAPE', mejoras: 'MEJORAS', reloj: 'RELOJ', chapa: 'CHAPA' };
+  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', escape: 'ESCAPE', mejoras: 'MEJORAS', reloj: 'RELOJ', chapa: 'REPARAR' };
   const repairCost = (id, d) => Math.max(100, Math.round((250 + Cars.BODIES[id].price * 0.025) * (d || 0) / 50) * 50); // v0.20
+  const mecCost = (id, m) => Math.max(150, Math.round((400 + Cars.BODIES[id].price * 0.03) * (m || 0) / 50) * 50); // v0.33: motor
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
   function seg(x, y, w, h, opts, key, cols, size) {
@@ -178,6 +179,7 @@
     return Math.ceil(ks.length / n) * (h + 5);
   }
   S.custom = () => { // estética y mejoras rápidas (antes era el garaje)
+    if (G.customTab) { ui.tab = G.customTab; G.customTab = null; } // v0.33: el garaje abre directamente REPARAR
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     showroom(0, 43, 330, 300, null, 'taller');
     G.header('ESTÉTICA Y MEJORAS', () => go('garage'));
@@ -186,8 +188,10 @@
     G.text(Cars.fullName(id), 34, 67, 16, '#ffffff', 'left', 800, true);
     G.text(ids.indexOf(id) + 1 + ' / ' + ids.length, 320, 67, 11, G.COL.MUTED, 'right', 700);
     bigCar(own.look, 165, 236, 270, 0);
+    if (+own.up.mec >= 0.6) { const b = Cars.BODIES[own.look.body], P = Math.min(2.4, 270 / (b.L * K())); Cars.drawSteam(c, own.look, 165 + b.L * K() * P / 2, 236, P, 0, +own.up.mec, 'steam:garaje'); }
     Cars.drawPlate(c, 34, 74, 64, own.look.plate || 'normal', own.look.plateTxt || 'RR·000', G.clock); // v0.20
     if ((own.look.dmg || 0) >= 0.08 && ui.tab !== 'chapa') { G.text('Chapa ' + Math.round(own.look.dmg * 100) + ' % dañada', 104, 86, 9.5, '#ff8a9a', 'left', 800); G.hit(104, 76, 90, 14, () => { ui.tab = 'chapa'; }); }
+    if ((+own.up.mec || 0) >= 0.15 && ui.tab !== 'chapa') { const m = +own.up.mec; G.text((m >= 0.6 ? '⚠ AVERIADO · ' : '🔧 Motor ') + Math.round(m * 100) + ' %', 104, 98, 9.5, m >= 0.6 ? G.COL.RED : '#ffb347', 'left', 800); G.hit(104, 88, 100, 14, () => { ui.tab = 'chapa'; }); }
     if (ui.tab === 'motor') { // dibujo del motor elegido (si ya tenemos su imagen)
       const ek = ui.eng || own.up.engine || 'serie', ic = Scenes.img(ek);
       const nm = ek.startsWith('escape_') ? 'Escape ' + Cars.EXHAUSTS[ek.slice(7)].name.toLowerCase() : Cars.ENGINES[ek].name;
@@ -234,6 +238,17 @@
       seg(RX, y, RW, 26, nums, 'num', 10, 12);
     } else if (T === 'chapa') { // v0.20: reparar daños y matrícula
       const look = own.look, d = look.dmg || 0;
+      { // v0.33: mecánica. Los golpes fuertes, las carreras y el nitro gastan el motor; averiado corre menos, da tirones y cambia peor
+        const m = +own.up.mec || 0, MW = RW - 112;
+        label('Motor · averiado corre menos, da tirones y cambia más lento', y); y += 8;
+        c.fillStyle = '#1c2632'; G.rr(RX, y, MW, 10, 5); c.fill();
+        if (m > 0) { c.fillStyle = m < 0.3 ? G.COL.GOLD : m < 0.6 ? G.COL.ORANGE : G.COL.RED; G.rr(RX, y, Math.max(8, MW * m), 10, 5); c.fill(); }
+        G.text(m < 0.02 ? 'Funciona perfecto' : Math.round(m * 100) + ' % de avería · −' + Math.round(35 * m) + ' % de fuerza', RX, y + 24, 11, m < 0.02 ? G.COL.GREEN : m >= 0.6 ? G.COL.RED : '#ffffff', 'left', 800);
+        if (m >= 0.02) { const cost = mecCost(id, m);
+          G.button(RX + RW - 104, y - 8, 104, 34, 'REPARAR', 'primary', () => { if (Save.spend(cost)) { delete own.up.mec; Save.write(); Snd.cash(); Snd.fx('golpe', 0.25, 2.2); G.toast('¡Motor revisado: va como el primer día!'); G.Metas && G.Metas.ev('reparar'); } else G.toast('Te falta dinero'); }, 13);
+          G.text(G.money(cost), RX + RW - 52, y + 38, 10, G.COL.GOLD, 'center', 800); }
+        y += 52;
+      }
       label('Chapa · los golpes en conducción libre abollan y rayan el coche', y); y += 8;
       c.fillStyle = '#1c2632'; G.rr(RX, y, RW - 112, 10, 5); c.fill();
       if (d > 0) { c.fillStyle = d < 0.35 ? G.COL.GOLD : d < 0.7 ? G.COL.ORANGE : G.COL.RED; G.rr(RX, y, Math.max(8, (RW - 112) * d), 10, 5); c.fill(); }
@@ -553,8 +568,9 @@
     G.button(176, 56, 78, 30, 'SIN MÚSICA', s.sound && s.musica === false ? 'on' : 'ghost', () => snd(true, false), 11);
     G.button(258, 56, 60, 30, 'NADA', !s.sound ? 'on' : 'ghost', () => snd(false, s.musica), 12);
     G.text('Velocidad', 14, 114, 14, '#ffffff', 'left', 800);
-    G.button(110, 94, 90, 30, 'km/h', s.units === 'kmh' ? 'on' : 'ghost', () => { s.units = 'kmh'; Save.write(); });
-    G.button(206, 94, 90, 30, 'mph', s.units === 'mph' ? 'on' : 'ghost', () => { s.units = 'mph'; Save.write(); });
+    G.button(104, 94, 66, 30, 'km/h', s.units === 'kmh' ? 'on' : 'ghost', () => { s.units = 'kmh'; Save.write(); });
+    G.button(174, 94, 62, 30, 'mph', s.units === 'mph' ? 'on' : 'ghost', () => { s.units = 'mph'; Save.write(); });
+    G.button(240, 94, 78, 30, s.vibra === false ? '📳 NO' : '📳 VIBRAR', s.vibra === false ? 'ghost' : 'on', () => { s.vibra = s.vibra === false; Save.write(); if (s.vibra) G.vib([30]); }, 11); // v0.33
     if (G.Vida) G.Vida.pilotPanel(c, 14, 146);
     const app = root.navigator && (navigator.standalone || (root.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches));
     G.text(app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);

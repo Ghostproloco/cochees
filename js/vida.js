@@ -36,13 +36,14 @@
     if (G.save.cars[o.id]) { G.toast('Ya tienes ese coche'); return; }
     if (!Save.spend(o.price)) { G.toast('Te falta dinero'); return; }
     const look = Object.assign({}, o.look, { dmg: o.dmg }), up = {}; for (const k in o.up) if (o.up[k]) up[k] = o.up[k];
+    { const m = Math.min(0.9, (o.dmg || 0) * 0.7 + Math.min(0.15, o.km / 1500000) + (o.trucado ? 0.25 : 0)); if (m >= 0.03) up.mec = Math.round(m * 100) / 100; } // v0.33: motor gastado
     G.save.cars[o.id] = { look, up, km: o.km }; G.save.usados.sold[o.i] = 1; G.save.cur = o.id; Save.write(); Snd.cash();
-    if (o.trucado) { Snd.fx('golpe', 0.5); G.toast('¡Te la han colado! Tenía ' + Math.round(o.km / 1000) + '.000 km y ' + Math.round(o.dmg * 100) + ' % de daños'); }
+    if (o.trucado) { Snd.fx('golpe', 0.5); G.toast('¡Te la han colado! Tenía ' + Math.round(o.km / 1000) + '.000 km y ' + Math.round(o.dmg * 100) + ' % de daños. El motor también está tocado: TALLER › REPARAR'); }
     else G.toast('¡' + Cars.fullName(o.id) + ' ya es tuyo!');
     G.Metas && G.Metas.ev('usado');
   }
   // te lo compran por debajo de lo que lo vende la segunda mano (cuentan los km y los golpes): comprar y revender nunca da dinero
-  const sellPrice = id => { const c = G.save.cars[id], b = Cars.BODIES[id], kmF = Math.max(0.25, 0.85 - (c.km || 0) / 650000); return r50(b.price * kmF * 0.6 * (1 - (c.look.dmg || 0) * 0.4) + upValue(id, c.up) * 0.4); };
+  const sellPrice = id => { const c = G.save.cars[id], b = Cars.BODIES[id], kmF = Math.max(0.25, 0.85 - (c.km || 0) / 650000); return r50(b.price * kmF * 0.6 * (1 - (c.look.dmg || 0) * 0.4) * (1 - (+c.up.mec || 0) * 0.3) + upValue(id, c.up) * 0.4); };
   function sell(id) {
     if (G.save.cars[id] && G.save.cars[id].cliente) { G.toast('Ese coche es de un cliente: entrégalo en CONTRATOS'); return; } // v0.32
     const ids = Object.keys(G.save.cars).filter(k => !G.save.cars[k].cliente); if (ids.length < 2) { G.toast('No puedes vender tu único coche'); return; }

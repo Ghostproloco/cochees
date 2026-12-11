@@ -58,7 +58,7 @@
     if (R.opts.job) { // v0.24: trabajo (js/vida.js): llegar a la meta a tiempo y sin estropear el encargo
       const j = R.opts.job; R.job = { j, fin: me.d + j.dist, left: j.time, pay: j.pay, done: null, warnT: 0 }; R.missions = [];
     }
-    Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
+    Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0, Cars.voiceOf(G.save.cur, own.up));
     Snd.fx('arranque', 0.55);
     for (let i = 0; i < 8; i++) spawn(20 + i * 30 + Math.random() * 20);
     G.mode = 'libre';
@@ -201,8 +201,10 @@
         t.hit = 1; R.shake = 0.6; S.crashes++; S.combo = 0; S.clean = 0; t.bobV -= 40 + dv * 4; R.sus.hv -= 30 + dv * 3;
         if (t.police) { caught(t); continue; }
         if (R.drift.on && R.drift.pts > 0) { say('DRIFT PERDIDO', G.COL.RED); R.drift.pts = 0; R.drift.combo = 1; }
-        Snd.fx('golpe', 0.5);
-        { const L = R.cfg; L.dmg = Math.min(1, (L.dmg || 0) + 0.03 + Math.min(0.12, dv / 110)); R.dmgHit = 1; } // v0.20: la chapa se abolla (se arregla en TALLER › CHAPA)
+        Snd.fx('golpe', 0.5); G.vib && G.vib(dv > 12 ? [70, 40, 50] : [40]);
+        { const L = R.cfg; L.dmg = Math.min(1, (L.dmg || 0) + 0.03 + Math.min(0.12, dv / 110)); R.dmgHit = 1; } // v0.20: la chapa se abolla (se arregla en TALLER › REPARAR)
+        if (dv > 6) { const U = Save.car().up, was = +U.mec || 0; U.mec = Math.round(Math.min(1, was + 0.02 + Math.min(0.1, dv / 120)) * 1000) / 1000; // v0.33: los golpes fuertes tocan el motor
+          if (was < 0.3 && U.mec >= 0.3) setTimeout(() => R && say('MOTOR TOCADO', '#ffb347'), 600); }
         if (!Snd.fx('choque', Math.min(1, 0.45 + dv / 25), 0.9 + Math.random() * 0.2)) Snd.burst(700, 0.8, 0.5, 0.25); Snd.bang(Math.min(1.1, 0.3 + dv / 20), 0, 0.3);
         if (Math.random() < 0.5) setTimeout(() => Snd.fx('claxon', 0.45, 0.92 + Math.random() * 0.16, 0.3), 350);
         for (let i = 0; i < 14; i++) R.parts.push({ x: m.d - ml * 0.1, y: laneY(R.laneF) - 10, vx: (Math.random() - 0.3) * 6, vy: -40 - Math.random() * 60, a: 1, c: Math.random() < 0.5 ? '255,210,120' : '200,210,220', g: 1 });
@@ -300,12 +302,14 @@
       D.pts += m.v * dt * 6 * D.combo * (Math.abs(R.lane - R.laneF) > 0.05 ? 1.8 : 1);
       // humo de las ruedas de atrás y marcas en el suelo
       const ml = lenM(R.cfg), y = laneY(R.laneF);
-      if (Math.random() < dt * 40) R.smk.push({ d: m.d - ml * 0.8, y: y - 3, r: 3 + Math.random() * 3, a: 0.55, vy: -8 - Math.random() * 10, vd: m.v * 0.55 });
+      D.smT = (D.smT || 0) + dt; // v0.33: el humo va a más cuanto más dura el derrape
+      if (Math.random() < dt * (12 + 34 * Math.min(1, D.smT / 1.2))) R.smk.push({ d: m.d - ml * 0.8, y: y - 3, r: 3 + Math.random() * 3, a: 0.4 + 0.25 * Math.min(1, D.smT / 1.2), vy: -6 - Math.random() * 8, vd: m.v * 0.55, t: 0, life: 2 + Math.random() * 1.2 });
       const last = R.skid[R.skid.length - 1];
       if (last && last.open && Math.abs(last.y - y) < 3) last.d1 = m.d - ml * 0.8; else { if (last) last.open = false; R.skid.push({ d0: m.d - ml * 0.8, d1: m.d - ml * 0.8, y, open: true }); }
-    } else if (R.skid.length) R.skid[R.skid.length - 1].open = false;
+    } else { D.smT = 0; if (R.skid.length) R.skid[R.skid.length - 1].open = false; }
     const tgt = D.on ? 0.06 * (R.lane - R.laneF >= 0 ? 1 : -1) : 0; D.angV += ((tgt - D.ang) * 70 - D.angV * 9) * dt; D.ang += D.angV * dt;
-    for (const p of R.smk) { p.d += p.vd * dt; p.y += p.vy * dt; p.r += dt * 14; p.a -= dt * 0.7; } R.smk = R.smk.filter(p => p.a > 0);
+    // v0.33: el humo se queda en el aire: el aire lo frena, sube, se expande cada vez más despacio y se diluye poco a poco
+    for (const p of R.smk) { const dr = Math.exp(-dt / 0.6); p.t += dt; p.vd *= dr; p.vy = p.vy * dr - 4 * dt; p.d += p.vd * dt; p.y += p.vy * dt; p.r += dt * 22 / (1 + p.t * 1.5); } R.smk = R.smk.filter(p => p.t < p.life);
     R.skid = R.skid.filter(k => k.d1 > m.d - 80).slice(-40);
   }
   // ---------- Coleccionables ----------
@@ -543,7 +547,8 @@
         Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
         if (R.haz && (R.clock * 2.5 | 0) % 2) blinkers(c, R.cfg, X0, y, P, 0);
         const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle && m.rpm > 1600 && !R.ended, m.boost);
-        Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle, 'free:me', R.cfg.smokeCol);
+        Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle, 'free:me', R.cfg.smokeCol, PPM * P / CP);
+        if (+Save.car().up.mec >= 0.6) Cars.drawSteam(c, R.cfg, X0, y, P, m.v, +Save.car().up.mec, 'steam:free', PPM * P / CP);
       } else if (e.rv) { // rival de la carrera entre el tráfico
         const o = e.rv, x = sx(o.m.d); if (x < -200 || x > Wz + 200) continue;
         const ty = laneY(o.laneF), tP = CP * laneS(o.laneF);
@@ -559,7 +564,7 @@
       }
     }
     for (const p of R.parts) { c.fillStyle = `rgba(${p.c},${p.a})`; if (p.dust) { const r = 3 + (0.55 - p.a) * 14; c.beginPath(); c.arc(sx(p.x), p.y, r, 0, 7); c.fill(); } else c.fillRect(sx(p.x), p.y, 2.5, 2.5); }
-    for (const p of R.smk) { c.fillStyle = `rgba(225,228,235,${p.a * 0.7})`; c.beginPath(); c.arc(sx(p.d), p.y, p.r, 0, 7); c.fill(); }
+    for (const p of R.smk) { const k = p.t / p.life, f = Math.min(1, p.t / 0.15), al = p.a * 0.7 * f * f * (3 - 2 * f) * Math.pow(1 - k, 1.4); if (al < 0.01) continue; c.fillStyle = `rgba(225,228,235,${al})`; c.beginPath(); c.arc(sx(p.d), p.y, p.r, 0, 7); c.fill(); }
     if (m.nos > 0 || m.v > 50) { c.fillStyle = m.nos > 0 ? 'rgba(160,230,255,.45)' : 'rgba(255,255,255,.14)'; for (let i = 0; i < 12; i++) { const y = 60 + ((i * 71 + R.clock * 900) % 270), x = (Wz - ((R.clock * 2400 + i * 137) % (Wz + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); } }
     Scenes.rain(c, R.map, R.clock, L, m.v);
     if (R.storm.k > 0.05) { // lluvia de la tormenta
@@ -825,7 +830,7 @@
       : F.race ? [['Tiempo', G.fmt(R.race.t, 2) + ' s'], ['Diferencia', G.fmt(F.race.gap, 2) + ' s'], ['Por los pelos', String(R.S.near)], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
       : R.opts.drift ? [['Puntos de drift', Math.round(R.drift.total).toLocaleString('es')], ['Mejor derrape', Math.round(R.drift.best).toLocaleString('es')], ['Distancia', F.km.toFixed(2) + ' km'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
       : [['Distancia', F.km.toFixed(2) + ' km'], ['Velocidad máxima', G.speed(R.S.top) + ' ' + G.unit()], ['Por los pelos', R.S.near + ' (combo máx. x' + R.S.maxCombo + ')'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]];
-    if (R.dmgHit && R.cfg.dmg >= 0.08) G.text('Chapa dañada ' + Math.round(R.cfg.dmg * 100) + ' % · arréglala en TALLER › CHAPA', W / 2, 251, 10, '#ff8a9a', 'center', 700);
+    if (R.dmgHit && R.cfg.dmg >= 0.08) G.text('Chapa dañada ' + Math.round(R.cfg.dmg * 100) + ' % · arréglala en TALLER › REPARAR', W / 2, 251, 10, '#ff8a9a', 'center', 700);
     rows.forEach((r, i) => { G.text(r[0], 172, 130 + i * 21, 13, G.COL.MUTED, 'left', 700); G.text(r[1], 468, 130 + i * 21, 13, i >= 4 ? G.COL.GOLD : '#ffffff', 'right', 800); });
     const quit = () => { Snd.engine('me', 0, false, 0, false); Snd.screech(0); };
     if (R.opts.story && R.goal) G.button(172, 258, 296, 32, 'CONTINUAR LA HISTORIA', 'primary', () => { quit(); R = null; G.Story.after(true); }, 15);

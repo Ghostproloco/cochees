@@ -403,6 +403,13 @@
     const cap = Math.round(capOf(id) * (1 + (s.capK || 0)) / 10) * 10, pw = rawPower(s);
     s.cap = cap; s.capped = pw > cap;
     if (pw > cap) s.peakTorque *= cap / pw;
+    // v0.33: avería mecánica (up.mec, de 0 a 1): golpes en libre, desgaste y coches de segunda mano. Se arregla en el taller.
+    const mec = Math.max(0, Math.min(1, +up.mec || 0));
+    if (mec > 0) {
+      s.mec = mec; s.misfire = mec;
+      s.peakTorque *= 1 - 0.35 * mec; if (s.maxBoost) s.maxBoost *= 1 - 0.5 * mec;
+      s.shiftK *= 1 + 0.4 * mec; s.mu *= 1 - 0.08 * mec;
+    }
     return s;
   }
   // CV máximos (con el turbo a tope) de unas especificaciones
@@ -421,6 +428,30 @@
   function capOf(id) {
     const b = BODIES[id], p = b.price, k = p < 10000 ? 2.1 : p < 40000 ? 1.85 : p < 100000 ? 1.6 : p < 300000 ? 1.35 : 1.2;
     return Math.round(stockPower(id) * k / 10) * 10;
+  }
+  // v0.33: carácter del sonido de cada coche. Sale del motor (par → cilindrada → más grave), del propio coche (cada uno algo distinto)
+  // y de lo que le hayas montado: escape (volumen y graves), levas (ralentí a golpes), admisión (aspira), centralita y motor (más bruto),
+  // turbo (silba más) y averías (falla). Mismo coche y mismas piezas → mismo sonido siempre.
+  function voiceOf(id, up) {
+    up = up || {}; const b = BODIES[id]; if (!b) return null;
+    const st = b.stats, E = st.ev ? null : ENGINES[up.engine], P = up.parts || {};
+    let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    const r1 = (h % 1000) / 500 - 1, r2 = ((h >>> 10) % 1000) / 500 - 1;
+    const tq = E && E.tq ? E.tq : st.peakTorque || 250, ex = EXHAUSTS[up.exhaust] || EXHAUSTS.serie;
+    const cl = (v, a, z) => Math.max(a, Math.min(z, v)), mot = up.motor || 0, ecu = P.ecu | 0, cam = P.levas | 0;
+    const ch = {
+      pitch: cl(1.12 - (tq - 180) * 0.00042 + r1 * 0.05 + (cam === 2 ? 0.02 : 0), 0.8, 1.18),
+      tone: cl((1 + r2 * 0.08) * (1 + (ex.vol - 1) * 0.35) * (1 + 0.025 * mot) * (P.admision ? 1.06 : 1), 0.8, 1.5),
+      vol: 1 + (ex.vol - 1) * 0.9,
+      bass: (ex.vol - 1) * 9 + (P.colector | 0) * 1.2 + (E && E.tq > 400 ? 1.5 : 0),
+      raw: cl(mot * 0.05 + ecu * 0.06 + (ex.pops ? 0.22 : ex.vol > 1.2 ? 0.08 : 0) + (P.culata | 0) * 0.03, 0, 0.8),
+      lope: st.ev ? 0 : [0, 0.3, 0.85][cam] + (mot >= 4 ? 0.15 : 0),
+      intake: st.ev ? 0 : (P.admision ? 1 : 0.2) + (P.turbokit | 0) * 0.2,
+      whistle: 1 + 0.12 * (up.turbo || 0) + 0.35 * (P.turbokit | 0) + (P.downpipe ? 0.15 : 0),
+      miss: st.ev ? 0 : cl(up.mec || 0, 0, 1),
+    };
+    for (const k in ch) ch[k] = Math.round(ch[k] * 100) / 100;
+    return ch;
   }
   const sndOf = (id, up) => { const E = BODIES[id].stats.ev ? null : ENGINES[(up || {}).engine]; return E && E.snd ? E.snd : BODIES[id].snd; };
   // Curva del banco de potencia: [rpm, Nm, CV] con el turbo a tope
@@ -1064,11 +1095,26 @@
     ctx.restore();
     // ruedas encima de los pasos de rueda (negros en la imagen)
     ctx.imageSmoothingEnabled = false;
-    const step = ((Math.round(ang / (Math.PI * 2) * 16) % 16) + 16) % 16;
+    const stepOf = a => ((Math.round(a / (Math.PI * 2) * 16) % 16) + 16) % 16;
     ctx.imageSmoothingEnabled = true;
+    // v0.33: cada rueda con su giro (la de atrás patina en la salida), desenfoque al girar rápido y goma de drag que se
+    // aplasta al arrancar. opt.rearAng / opt.rspd (rad/s) para la trasera, opt.wspd para la delantera, opt.squash 0..1.
     b.wheels.forEach((w, i) => {
+      const rear = i === 0, a = rear && opt.rearAng !== undefined ? opt.rearAng : ang, step = stepOf(a), wsp = Math.abs((rear ? opt.rspd : opt.wspd) || 0);
       const rp = Math.round(b.wr[i] * K * 2) / 2, ws = wheelSprite(cfg, rp, step), N = ws.logical;
-      ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(y - rp * P - N / 2 * P), N * P, N * P);
+      const cx = ox + w * K * P, sq = rear ? Math.max(0, Math.min(1, opt.squash || 0)) : 0;
+      ctx.save();
+      if (sq > 0.01) { ctx.translate(cx, y); ctx.scale(1 + 0.05 * sq, 1 - 0.1 * sq); ctx.translate(-cx, -y); }
+      const dx = Math.round(ox + (w * K - N / 2) * P), dy = Math.round(y - rp * P - N / 2 * P);
+      ctx.drawImage(ws, dx, dy, N * P, N * P);
+      const spf = wsp * 16 / (120 * Math.PI); // fotogramas de giro que avanza en 1/60 s
+      if (spf > 1.1) { // la llanta se ve borrosa: dos posiciones de antes encima, más transparentes
+        const g0 = ctx.globalAlpha;
+        for (const [k, al] of [[1, 0.42], [2, 0.26]]) { ctx.globalAlpha = g0 * al; ctx.drawImage(wheelSprite(cfg, rp, (step - k * Math.min(3, Math.round(spf / 2) || 1) + 32) % 16), dx, dy, N * P, N * P); }
+        ctx.globalAlpha = g0;
+        if (spf > 3.5) { const rimR = (rp - 3) * P; ctx.fillStyle = `rgba(150,156,166,${Math.min(0.28, (spf - 3.5) * 0.05)})`; ctx.beginPath(); ctx.arc(cx, y - rp * P, Math.max(1, rimR), 0, 7); ctx.fill(); }
+      }
+      ctx.restore();
       if (cfg.mud > 0.05) { // barro en la goma y en la llanta
         const cx = ox + w * K * P, cy = y - rp * P, rr = rp * P;
         ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.clip();
@@ -1177,38 +1223,70 @@
     g.drawImage(sp, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.8; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height);
     return (smokeTint[k] = cv);
   }
-  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle, sourceKey, tint) {
-    if (tint && density > 0.01) density = Math.max(density, 1.05);
+  // v0.33: humo con física de partículas. Cada bocanada sale de la boca del escape y se queda en el aire (no va pegada al
+  // coche): el chorro la empuja hacia atrás, el aire la frena, sube porque está caliente, se expande y se diluye poco a poco.
+  // La emisión crece de forma gradual al pisar (no aparece toda la nube de golpe) y al soltar deja de salir, pero lo que ya
+  // está en el aire sigue su vida hasta disiparse. ppm = píxeles por metro de la carretera (para que se quede atrás a la
+  // velocidad del coche); el tamaño va con P (escala del coche).
+  const smoothstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle, sourceKey, tint, ppm) {
+    const steam = angle > 1.9; // v0.33: vapor del motor averiado (sube despacio, blanco y se deshace rápido)
+    if (tint && density > 0.01 && !steam) density = Math.max(density, 1.05);
     const now = performance.now() / 1000, key = sourceKey || 'exhaust';
     let sources = exhaustClouds.get(ctx);
     if (!sources) { sources = new Map(); exhaustClouds.set(ctx, sources); }
-    let state = sources.get(key);
-    if (!state || now - state.at > 0.3) state = { at: now - 1 / 60, density: 0, heavy: density > 1 };
-    const dt = Math.max(0, Math.min(0.05, now - state.at)); state.at = now;
-    state.density += (Math.max(0, density) - state.density) * (1 - Math.exp(-dt * (density > state.density ? 18 : 3.4)));
-    if (density > 0) state.heavy = density > 1;
-    sources.set(key, state);
-    if (state.density < 0.015) return;
-    const heavy = state.heavy, strength = state.density, count = heavy ? 44 : 14, life = heavy ? 1.75 : 0.8;
-    const sprite = tint ? tintedSprite(smokeSprite(heavy), tint) : smokeSprite(heavy), hood = angle > 0.5, alpha = ctx.globalAlpha;
-    const volume = heavy ? Math.min(1.6, 0.75 + Math.sqrt(strength) * 0.2) : 1;
+    let st = sources.get(key);
+    if (!st || now - st.at > 0.5) st = { at: now - 1 / 60, level: 0, heavy: density > 1, parts: [], acc: 0 };
+    const dt = Math.max(0, Math.min(0.05, now - st.at)); st.at = now; sources.set(key, st);
+    const want = Math.max(0, density || 0);
+    st.level += (want - st.level) * (1 - Math.exp(-dt * (want > st.level ? 1.7 : 7))); // sube en ~0,6 s, se corta rápido
+    if (want > 0.01) st.heavy = want > 1;
+    const heavy = st.heavy, v = Math.max(0, speed || 0), hood = angle > 0.5, mpx = ppm || P * 32, spx = P * 32, R = Math.random;
+    if (st.level > 0.02) {
+      st.acc += dt * Math.min(5, st.level) * (steam ? 26 : heavy ? 24 : 13);
+      while (st.acc >= 1) {
+        st.acc -= 1; if (st.parts.length >= (heavy ? 170 : 70)) continue;
+        const push = 0.6 + Math.min(1.5, st.level) * 0.35;
+        if (steam) { st.parts.push({ x: (R() - 0.5) * 0.5 * spx, y: 0, age: 0, seed: R() * 6.28, k: Math.min(1, st.level) * (0.7 + R() * 0.4), g: 0.8 + R() * 0.5, sx: (R() - 0.5) * 0.9,
+          u: v * 0.5, j: 0, w: -(0.5 + R() * 0.7), life: 1.3 + R() * 0.8, r0: 0.07 + R() * 0.05, steam: 1 }); continue; }
+        st.parts.push({ x: (R() - 0.5) * 0.3 * spx, y: (R() - 0.5) * 0.16 * spx, age: 0, seed: R() * 6.28, k: Math.min(1.25, st.level) * (0.75 + R() * 0.4), g: 0.75 + R() * 0.55, sx: (R() - 0.5) * 1.6,
+          u: v * (0.45 + R() * 0.25),                                               // aire arrastrado detrás del coche (m/s, + = hacia delante)
+          j: (hood ? 0.5 : 3 + R() * 9) * push,                                     // chorro del escape hacia atrás: se frena en 1-2 m
+          w: hood ? -(4 + R() * 3) * push : -(0.2 + R() * 0.6),                     // m/s en vertical (− = hacia arriba)
+          life: (heavy ? 3.4 : 1.9) * (0.75 + R() * 0.5), r0: (heavy ? 0.24 : 0.1) * (0.8 + R() * 0.4) });
+      }
+    } else st.acc = 0;
+    const drag = Math.exp(-dt / (heavy ? 1 : 0.7)), jet = Math.exp(-dt / 0.22), lift = heavy ? 1.5 : 0.8;
+    for (const p of st.parts) {
+      p.age += dt; p.u *= drag; p.j *= jet; p.w = p.w * drag - lift * dt;         // el aire frena; el calor la hace subir
+      p.sx *= drag; p.x += (p.u - p.j + p.sx - v) * dt * mpx;                    // el coche sigue y la nube se queda atrás
+      p.y += p.w * dt * mpx + Math.sin(p.seed + p.age * 2.1) * 0.22 * P;          // remolinos
+    }
+    st.parts = st.parts.filter(p => p.age < p.life && p.x > -2400);
+    if (!st.parts.length) return;
+    const sprite = steam ? tintedSprite(smokeSprite(false), '#f4f8fb') : tint ? tintedSprite(smokeSprite(heavy), tint) : smokeSprite(heavy), base = ctx.globalAlpha;
     ctx.save();
-    for (let i = count - 1; i >= 0; i--) {
-      const age = (clock / life + i / count) % 1, wobble = Math.sin(i * 2.399 + age * 10);
-      const grow = (heavy ? 9 + Math.pow(age, 0.65) * 42 : 2 + age * 12) * P * volume;
-      const wind = (heavy ? 80 + Math.min(90, Math.max(0, speed || 0)) * 3.4 : 12 + Math.max(0, speed || 0) * 0.7) * age * P;
-      const dx = -wind + wobble * grow * 0.22;
-      const dy = -(hood ? (18 + age * 38) * Math.sqrt(age) : age * (heavy ? 23 : 11)) * P + Math.cos(i * 1.7 + age * 8) * grow * 0.2;
-      ctx.globalAlpha = alpha * Math.min(0.95, strength * 0.34) * Math.pow(1 - age, heavy ? 0.7 : 1.5);
-      const width = grow * (heavy ? 2.65 : 2), height = grow * (heavy ? 2 : 1.5);
-      ctx.drawImage(sprite, x + dx - width / 2, y + dy - height / 2, width, height);
+    for (const p of st.parts) { // de la más vieja a la más nueva (la recién salida, delante)
+      const k = p.age / p.life, r = p.r0 + (heavy ? 0.85 : 0.3) * p.g * Math.sqrt(p.age);
+      const a = (steam ? 0.8 : heavy ? 0.55 : 0.5) * p.k * smoothstep(0, 0.14, p.age) * Math.pow(1 - k, 1.35) * Math.pow(p.r0 / r, 0.35);
+      if (a < 0.008) continue;
+      const wpx = r * 2.6 * spx, hpx = r * 2 * spx;
+      ctx.globalAlpha = base * Math.min(0.95, a);
+      ctx.drawImage(sprite, x + p.x - wpx / 2, y + p.y - hpx / 2, wpx, hpx);
     }
     ctx.restore();
+  }
+  // v0.33: motor averiado (up.mec ≥ 0,6): vapor saliendo por las juntas del capó
+  function drawSteam(ctx, cfg, x, y, P, speed, mec, key, ppm) {
+    const b = BODIES[cfg.body]; if (!b) return;
+    const ox = Math.round(x - b.L * K * P), hoodY = y - (y - roofAt(cfg, y, P)) * 0.66;
+    const on = (mec || 0) >= 0.6 ? 0.35 + 0.9 * Math.min(1, ((mec || 0) - 0.6) / 0.35) : 0;
+    drawExhaustSmoke(ctx, ox + (b.wheels[1] - 4) * K * P, hoodY, P, 0, speed, on, 2, key || 'steam', null, ppm);
   }
   // v0.17: altura del techo (para la sirena de la policía, etc.)
   function roofAt(cfg, y, P) { const b = BODIES[cfg.body]; sprite(cfg); return b.img ? y - b.img.ground * b.img.s * P * 0.97 : y - (b.R || 3) * K * P * 4; }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
-  root.Cars = { PLATE_STYLES, MAP_PLATE, drawPlate, plateText, dmgLevel, OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, WHEEL_PRICE, wheelSprite, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
-    UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
+  root.Cars = { PLATE_STYLES, MAP_PLATE, drawPlate, plateText, dmgLevel, OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, drawSteam, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, WHEEL_PRICE, wheelSprite, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
+    UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, voiceOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);
