@@ -1,0 +1,176 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, doc, getDocFromServer, runTransaction, serverTimestamp, connectFirestoreEmulator } from 'firebase/firestore';
+import config from '../firebase.web.json';
+const G = window.G, panel = document.getElementById('account'), form = document.getElementById('account-form');
+const profileForm = document.getElementById('profile-form'), message = document.getElementById('account-message');
+const badge = document.getElementById('cloud-status'), button = document.getElementById('account-button');
+const controls = document.getElementById('auth-controls'), reloadButton = document.getElementById('reload-cloud');
+let auth, db, generation = 0, pending = null, lastAttempt = 0;
+let state = { uid: null, profile: null, revision: 0, ready: false, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0 };
+const cacheKey = uid => 'rr.cloud.' + uid;
+let legacy = null;
+try { if (!localStorage.getItem('rr.legacyImported')) legacy = JSON.parse(localStorage.getItem('rr.save')); } catch {}
+if (!legacy?.cars || typeof legacy.cars !== 'object') legacy = null;
+const errors = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/email-already-in-use': 'Ya existe esa cuenta. Pulsa Entrar.',
+  'auth/weak-password': 'Usa al menos 10 caracteres.', 'auth/password-does-not-meet-requirements': 'La contraseña debe tener entre 10 y 128 caracteres.',
+  'auth/invalid-email': 'Introduce un correo válido.', 'auth/popup-closed-by-user': 'Se ha cerrado la ventana de Google.',
+  'auth/popup-blocked': 'Permite la ventana de Google o entra con correo.', 'auth/unauthorized-domain': 'Este dominio aún no está autorizado en Firebase.',
+  'auth/network-request-failed': 'No hay conexión. Vuelve a intentar.', 'auth/too-many-requests': 'Espera un poco antes de volver a intentar.',
+  'resource-exhausted': 'Se ha alcanzado la cuota gratuita. Tu progreso queda guardado en este dispositivo y se reintentará más tarde.',
+  'permission-denied': 'Firebase ha rechazado el guardado. Tu copia local se conserva; reintenta o carga la partida de la nube.',
+};
+const say = text => { message.textContent = text; };
+const status = text => { badge.textContent = text; };
+const report = e => { const text = errors[e.code] || e.message || 'No se pudo conectar. Reintenta.'; say(text); status('☁ ' + text); };
+const number = (v, max, fallback = 0) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : fallback;
+function normalize(raw) {
+  const fresh = Save.fresh(), s = { ...fresh, ...JSON.parse(JSON.stringify(raw || {})) };
+  s.money = number(s.money, 1000000000, fresh.money); s.gems = number(s.gems, 1000000, fresh.gems);
+  s.stats = { ...fresh.stats, ...(s.stats || {}) };
+  s.stats.races = number(s.stats.races, 100000000); s.stats.wins = Math.min(s.stats.races, number(s.stats.wins, 100000000));
+  s.stats.earned = number(s.stats.earned, 1000000000000);
+  s.cars = Object.fromEntries(Object.entries(s.cars || {}).filter(([id,c]) => Object.hasOwn(Cars.BODIES,id) && c && typeof c==='object').slice(0,100)
+    .map(([id,c]) => [id, { ...c, look: { ...Cars.defaultCfg(id), ...(c.look || {}), body:id }, up: c.up && typeof c.up==='object' ? c.up : {} }]));
+  if (!Object.keys(s.cars).length) s.cars = fresh.cars;
+  if (!s.cars[s.cur]) s.cur = Object.keys(s.cars)[0];
+  if (!Scenes.SCENES[s.map]) s.map = 'ciudad';
+  for (const [k,v] of Object.entries(Save.extras())) if (s[k] == null) s[k] = v;
+  return s;
+}
+function cacheRead(uid) { try { const c = JSON.parse(localStorage.getItem(cacheKey(uid))); return c?.uid===uid ? c : null; } catch { return null; } }
+function cacheWrite() {
+  if (!state.uid || !state.profile) return;
+  try { localStorage.setItem(cacheKey(state.uid), JSON.stringify({ uid:state.uid, profile:state.profile, revision:state.revision, save:JSON.parse(state.json), pending:state.dirty })); } catch { status('☁ No se pudo guardar la copia del dispositivo'); }
+}
+function resetInput() {
+  G.Race?.releaseAll?.();
+  if (G.Libre?.input) { G.Libre.input.gas = false; G.Libre.input.brake = false; G.Libre.input.ids = {}; }
+}
+function showAccount(text) {
+  resetInput(); if (!panel.open) panel.showModal(); if (text) say(text);
+  const signed = !!auth?.currentUser;
+  form.hidden = signed; profileForm.hidden = !signed || !!state.profile;
+  document.getElementById('session-actions').hidden = !signed || !state.profile;
+  document.getElementById('signout').hidden = !signed;
+  reloadButton.hidden = !state.conflict;
+  document.getElementById('import-row').hidden = !legacy;
+}
+function adopt(data, cached = false) {
+  G.save = normalize(data.save); G.profile = { name:data.profile.name };
+  Object.assign(state, { profile:data.profile, revision:data.revision ?? data.rev, ready:true, conflict:false, json:JSON.stringify(G.save), dirty:!!data.pending });
+  state.confirmed = state.dirty ? '' : state.json; state.lastSave = Date.now();
+  G.mode = 'home'; if (G.ScreenUI) G.ScreenUI.dailyDone = false;
+  Snd.setOn(G.save.sound); button.textContent = data.profile.name;
+  cacheWrite(); if (panel.open) panel.close();
+  status(cached ? '☁ Sin conexión · copia en este móvil' : state.dirty ? '☁ Pendiente de sincronizar' : '☁ Guardado');
+}
+function noteSave() {
+  if (!state.ready || !state.uid) return;
+  const s = normalize(G.save), json = JSON.stringify(s);
+  if (json===state.json) return;
+  state.json=json; state.dirty=json!==state.confirmed; cacheWrite();
+  status(navigator.onLine ? '☁ Cambios pendientes' : '☁ Sin conexión · copia en este móvil');
+}
+Save.load = () => (G.save = Save.fresh());
+Save.write = noteSave;
+async function loadCloud(force = false) {
+  if (!auth.currentUser) return;
+  const stamp = generation, uid = auth.currentUser.uid, cached = cacheRead(uid);
+  state.ready=false; status('☁ Cargando tu partida…');
+  try {
+    const snapshot = await Promise.race([getDocFromServer(doc(db,'cloudSaves',uid)), new Promise((_,reject)=>setTimeout(()=>reject(Error('Sin respuesta de la nube.')),12000))]);
+    if (stamp!==generation) return;
+    if (!snapshot.exists()) { state.profile=null; showAccount('Elige tu nombre de piloto y tu edad. Puedes usar un apodo.'); return; }
+    const data=snapshot.data();
+    if (!force && cached?.pending) {
+      if (cached.revision===data.rev) { adopt(cached); await flush(); return; }
+      state.profile=data.profile; state.conflict=true; state.ready=false; showAccount('Tu partida cambió en otro dispositivo. Carga la nube para continuar; la copia pendiente de este móvil se conserva.'); return;
+    }
+    if (force && cached?.pending) { try { localStorage.setItem('rr.conflict.'+uid+'.'+Date.now(),JSON.stringify(cached)); } catch {} }
+    adopt(data);
+  } catch(e) {
+    if (stamp!==generation) return;
+    if (cached?.profile && !force) { adopt(cached,true); return; }
+    state.ready=false; report(e); showAccount();
+  }
+}
+async function flush() {
+  if (pending) return pending;
+  if (!state.ready || !state.uid || !state.dirty || state.conflict) return;
+  const uid=state.uid, stamp=generation, revision=state.revision, json=state.json;
+  lastAttempt=Date.now(); status('☁ Guardando…');
+  pending=(async()=>{
+    // Coalesce sliders/multiple rewards, and respect the server's 1 s write interval.
+    const wait=Math.max(0,1500-(Date.now()-state.lastSave)); if (wait) await new Promise(r=>setTimeout(r,wait));
+    if (stamp!==generation || !auth.currentUser || auth.currentUser.uid!==uid) return;
+    const save=JSON.parse(json); if (json.length>260000) throw Error('La partida supera el tamaño permitido. La copia local se conserva.');
+    await runTransaction(db,async tx=>{
+      const ref=doc(db,'cloudSaves',uid), current=await tx.get(ref);
+      if (!current.exists() || current.data().rev!==revision) { const e=Error('La partida cambió en otro dispositivo.'); e.code='cloud/conflict'; throw e; }
+      tx.update(ref,{save,rev:revision+1,updatedAt:serverTimestamp()});
+    });
+    if (stamp!==generation) return;
+    state.revision=revision+1; state.confirmed=json; state.dirty=state.json!==json; state.lastSave=Date.now(); cacheWrite();
+    status(state.dirty ? '☁ Cambios pendientes' : '☁ Guardado');
+  })().catch(e=>{
+    if(stamp!==generation)return;
+    if(e.code==='cloud/conflict'){state.conflict=true;state.ready=false;showAccount('Tu partida ha cambiado en otro dispositivo. Carga la nube para continuar; tu copia local se conserva.');}
+    else report(e);
+  }).finally(()=>{pending=null;});
+  return pending;
+}
+window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;} };
+for(let age=1;age<=120;age++)profileForm.elements.age.add(new Option(age+' años',age));
+button.onclick=()=>showAccount();
+panel.addEventListener('cancel',e=>{if(!state.ready||state.conflict)e.preventDefault();});
+form.addEventListener('submit',async e=>{
+  e.preventDefault(); const b=e.submitter; b.disabled=true;
+  try {say('Conectando…');const email=form.elements.email.value.trim(),password=form.elements.password.value;
+    if(b.value==='register'){if(password.length<10)throw Error('Usa al menos 10 caracteres.');await createUserWithEmailAndPassword(auth,email,password);}
+    else await signInWithEmailAndPassword(auth,email,password);
+    form.elements.password.value='';
+  }catch(e){report(e);}finally{b.disabled=false;}
+});
+document.getElementById('google-login').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){report(e);}};
+document.getElementById('reset-password').onclick=async()=>{try{const email=form.elements.email.value.trim();if(!email)throw Error('Escribe tu correo primero.');await sendPasswordResetEmail(auth,email);say('Si existe esa cuenta, recibirás instrucciones para recuperar el acceso.');}catch(e){report(e);}};
+profileForm.addEventListener('submit',async e=>{
+  e.preventDefault();e.submitter.disabled=true;
+  const stamp=generation;
+  try{
+    const profile={name:profileForm.elements.name.value.trim().normalize('NFC'),age:Number(profileForm.elements.age.value)};
+    if(!/^[\p{L}\p{N} _.-]{2,24}$/u.test(profile.name)||!Number.isInteger(profile.age)||profile.age<1||profile.age>120)throw Error('Revisa el nombre de piloto y la edad.');
+    const importing=!!legacy&&profileForm.elements.importLocal.checked, save=normalize(importing?legacy:Save.fresh());
+    if(importing){save.money=Math.min(20000000,save.money);save.gems=Math.min(100000,save.gems);}
+    const uid=auth.currentUser.uid;
+    await runTransaction(db,async tx=>{const ref=doc(db,'cloudSaves',uid),current=await tx.get(ref);if(!current.exists())tx.set(ref,{v:1,profile,save,rev:1,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});});
+    if(stamp!==generation)return;
+    if(importing){try{localStorage.setItem('rr.legacyImported',uid);}catch{}legacy=null;}
+    await loadCloud();
+  }catch(e){report(e);}finally{e.submitter.disabled=false;}
+});
+document.getElementById('continue-game').onclick=()=>{if(state.ready&&!state.conflict)panel.close();};
+document.getElementById('reconnect').onclick=async()=>{if(state.ready)await flush();else await loadCloud();};
+reloadButton.onclick=()=>loadCloud(true);
+document.getElementById('signout').onclick=async()=>{noteSave();await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))]);try{await signOut(auth);}catch(e){report(e);}};
+window.addEventListener('online',()=>{if(state.ready)flush();else if(auth?.currentUser)loadCloud();});
+window.addEventListener('pagehide',()=>{noteSave();flush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();noteSave();flush();}});
+setInterval(()=>{if(state.dirty&&Date.now()-lastAttempt>12000)flush();},2000);
+async function boot(){
+  showAccount('Crea tu cuenta para guardar tus monedas, coches y progreso.');
+  try{
+    const test=window.REDLINE_FIREBASE_TEST, testing=!!test&&['localhost','127.0.0.1'].includes(location.hostname);
+    const app=initializeApp(testing?{...config,projectId:test.projectId,apiKey:'fake-api-key',authDomain:test.projectId+'.firebaseapp.com'}:config);auth=getAuth(app);db=getFirestore(app);auth.languageCode='es';
+    if(testing){connectAuthEmulator(auth,test.auth,{disableWarnings:true});connectFirestoreEmulator(db,test.host,test.port);}
+    await setPersistence(auth,browserLocalPersistence);
+    controls.disabled=false;
+    onAuthStateChanged(auth,async user=>{
+      generation++;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0};resetInput();G.save=Save.fresh();
+      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount('Entra o crea tu cuenta para guardar la partida.');return;}
+      showAccount('Cargando tu partida…');await loadCloud();
+    });
+  }catch(e){report(e);}
+}
+boot();

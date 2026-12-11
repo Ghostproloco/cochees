@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function own(uid) { return request.auth != null && request.auth.uid == uid; }
+    function validProfile(p) {
+      return p is map && p.keys().hasOnly(['name','age']) && p.name is string && p.name.size() >= 2 && p.name.size() <= 24
+        && p.name.matches('^[^<>/\\\\]+$') && p.age is int && p.age >= 1 && p.age <= 120;
+    }
+    function validSave(s) {
+      return s is map && s.keys().size() <= 100 && s.money is int && s.money >= 0 && s.money <= 1000000000
+        && s.gems is int && s.gems >= 0 && s.gems <= 1000000 && s.cars is map && s.cars.size() > 0 && s.cars.size() <= 100
+        && s.cur is string && s.cur in s.cars && s.stats is map && s.stats.races is int && s.stats.races >= 0 && s.stats.races <= 100000000
+        && s.stats.wins is int && s.stats.wins >= 0 && s.stats.wins <= s.stats.races
+        && s.stats.earned is number && s.stats.earned >= 0 && s.stats.earned <= 1000000000000;
+    }
+    function validDoc(d) {
+      return d.keys().hasOnly(['v','profile','save','rev','createdAt','updatedAt']) && d.v == 1
+        && validProfile(d.profile) && validSave(d.save) && d.rev is int && d.updatedAt == request.time;
+    }
+    match /cloudSaves/{uid} {
+      allow get: if own(uid);
+      allow list, delete: if false;
+      // A one-time import preserves the former local test balance, with ceilings.
+      allow create: if own(uid) && validDoc(request.resource.data) && request.resource.data.rev == 1
+        && request.resource.data.createdAt == request.time && request.resource.data.save.money <= 20000000 && request.resource.data.save.gems <= 100000;
+      allow update: if own(uid) && validDoc(request.resource.data)
+        && request.resource.data.profile == resource.data.profile && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.rev == resource.data.rev + 1 && request.time >= resource.data.updatedAt + duration.value(1,'s')
+        && request.resource.data.save.money - resource.data.save.money <= 1000000
+        && request.resource.data.save.gems - resource.data.save.gems <= 2000;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

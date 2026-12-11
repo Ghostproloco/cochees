@@ -4,6 +4,9 @@
   const G = window.G, cv = document.getElementById('game'), ctx = G.ctx = cv.getContext('2d');
   let scale = 1, rot = false, last = performance.now(), lastMode = G.mode;
   Save.load();
+  const account = window.AccountCloud;
+  if (!account) { const panel = document.getElementById('account'); panel.showModal(); document.getElementById('account-message').textContent = 'No se pudo cargar el inicio de sesión. Recarga para reintentar.'; }
+
   Cars.loadImages(); Scenes.loadImages();
   Snd.on = G.save.sound;
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Cars.clear());
@@ -12,6 +15,7 @@
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     G.clock += dt; G.ui = [];
     try {
+      if (!account || account.blocked) { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
       if (G.mode === 'race') { G.Race.update(dt); G.Race.draw(); }
       else if (G.mode === 'libre') { G.Libre.update(dt); G.Libre.draw(); }
       else {
@@ -31,6 +35,7 @@
     return rot ? [y / scale, G.H - x / scale] : [x / scale, y / scale];
   };
   cv.addEventListener('pointerdown', e => {
+    if (!account || account.blocked) return;
     e.preventDefault(); Snd.init();
     const [x, y] = toLogical(e);
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
@@ -45,7 +50,7 @@
   const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   document.addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { if (e.repeat) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } });
+  addEventListener('keydown', e => { if (e.repeat || !account || account.blocked) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } });
   addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); else if (G.mode === 'libre') G.Libre.key(e.key, false); });
   function resize() {
     const dpr = Math.min(3, window.devicePixelRatio || 1);

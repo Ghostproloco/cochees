@@ -1,0 +1,34 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
+const {chromium}=require('@playwright/test'),portable=require('@sparticuz/chromium').default;
+test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflicto y cerrar sesión',{skip:!process.env.FIRESTORE_EMULATOR_HOST,timeout:120000},async t=>{
+ const server=http.createServer((req,res)=>{const file=path.join(process.cwd(),req.url==='/'?'index.html':decodeURIComponent(req.url.split('?')[0]));if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return;}const ext=path.extname(file);res.setHeader('Content-Type',ext==='.js'?'text/javascript':ext==='.html'?'text/html':ext==='.png'?'image/png':ext==='.jpg'?'image/jpeg':'application/octet-stream');fs.createReadStream(file).pipe(res);});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))});t.after(()=>browser.close());
+ const origin='http://127.0.0.1:'+server.address().port,errors=[];
+ const setup=async()=>{const context=await browser.newContext({viewport:{width:1000,height:600}});await context.addInitScript(()=>{window.REDLINE_FIREBASE_TEST={projectId:'demo-redline-rush',auth:'http://127.0.0.1:9099',host:'127.0.0.1',port:8085};});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!document.getElementById('auth-controls').disabled);return{context,page};};
+ const {page}=await setup(),email='cloud-'+Date.now()+'@example.com',password='correct-horse-22';
+ await page.evaluate(()=>localStorage.removeItem('rr.save'));
+ assert.equal(await page.locator('#account').evaluate(d=>d.open),true);
+ await page.fill('#email',email);await page.fill('#password',password);await page.click('button[value=register]');await page.waitForSelector('#profile-form:visible');await page.fill('#pilot-name','Piloto Gratis');await page.selectOption('#pilot-age','22');await page.click('#profile-form button');await page.waitForFunction(()=>AccountCloud.ready);
+ assert.equal(await page.evaluate(()=>G.save.money),8000);
+ await page.evaluate(async()=>{Save.spend(2500);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
+ assert.equal(await page.evaluate(()=>G.save.money),5500);
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.evaluate(()=>G.save.money),5500);
+ const second=await setup();await second.page.fill('#email',email);await second.page.fill('#password',password);await second.page.click('button[value=login]');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),5500);
+ await page.evaluate(async()=>{Save.spend(500);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
+ await second.page.evaluate(async()=>{Save.spend(100);await AccountCloud.flush();});await second.page.waitForSelector('#reload-cloud:visible');assert.equal(await second.page.locator('#account').evaluate(d=>d.open),true);
+ await second.page.click('#reload-cloud');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),5000);
+ await second.page.click('#account-button');await second.page.click('#signout');await second.page.waitForSelector('#account-form:visible');assert.equal(await second.page.evaluate(()=>AccountCloud.ready),false);
+ // A legacy local garage is offered once, then offline progress stays scoped to its UID.
+ const third=await setup();
+ await third.page.evaluate(()=>localStorage.setItem('rr.save',JSON.stringify({money:12345,gems:75,cars:{lince:{look:{body:'lince'},up:{}}},cur:'lince',stats:{races:3,wins:2,earned:4000}})));
+ await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>!document.getElementById('auth-controls').disabled);
+ await third.page.fill('#email','import-'+Date.now()+'@example.com');await third.page.fill('#password',password);await third.page.click('button[value=register]');await third.page.waitForSelector('#profile-form:visible');await third.page.fill('#pilot-name','Garaje antiguo');await third.page.selectOption('#pilot-age','23');await third.page.click('#profile-form button');await third.page.waitForFunction(()=>AccountCloud.ready);
+ assert.equal(await third.page.evaluate(()=>G.save.money),12345);assert.equal(await third.page.evaluate(()=>G.save.stats.wins),2);
+ await third.context.setOffline(true);await third.page.evaluate(()=>Save.spend(345));
+ // The shell is already open; reload just the account data by going online again after a reload-free offline purchase.
+ assert.equal(await third.page.evaluate(()=>JSON.parse(localStorage.getItem('rr.cloud.'+AccountCloud.uid)).save.money),12000);
+ await third.context.setOffline(false);await third.page.evaluate(()=>AccountCloud.flush());await third.page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
+ await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await third.page.evaluate(()=>G.save.money),12000);
+ assert.deepEqual(errors,[]);
+});
