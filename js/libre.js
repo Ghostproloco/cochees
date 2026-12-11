@@ -80,7 +80,7 @@
     if (R.parkCache.has(k)) return R.parkCache.get(k);
     const r = rnd((((R.parkedSeed + k * 7919) % 2147483646) + 2147483646) % 2147483646 + 1), ids = Object.keys(Cars.BODIES); r(); r();
     let out = null;
-    if (!isEntry(k) && r() < 0.72) {
+    if (!isEntry(k) && !nearStation(k * BAY) && r() < 0.72) {
       const cfg = Cars.defaultCfg(ids[r() * ids.length | 0]); cfg.paint = Cars.PAINTS[r() * Cars.PAINTS.length | 0]; cfg.wheel = Object.keys(Cars.WHEELS)[r() * 14 | 0];
       const len = Math.min(BAY - 0.25, lenM(cfg) * PARK_SC); out = { cfg, d: k * BAY + (BAY - len) / 2 + len + (r() - 0.5) * 0.12 };
     }
@@ -127,7 +127,7 @@
     else if (k === 'm') toggleMode();
     else if (k === 'z') R.haz = !R.haz;
   }
-  function laneTo(l) { if (l < 0 || l > 3 || l === R.lane) return; R.laneV = (l - R.lane); R.lane = l; R.sus.roll = Math.sign(R.laneV) * Math.min(1, Math.abs(R.laneV)) * Math.min(1, R.me.v / 40); Snd.click(); }
+  function laneTo(l) { if (l < 0 || l > 3 || l === R.lane || R.park) return; R.laneV = (l - R.lane); R.lane = l; R.sus.roll = Math.sign(R.laneV) * Math.min(1, Math.abs(R.laneV)) * Math.min(1, R.me.v / 40); Snd.click(); }
   function nos() { if (Phys.nitro(R.me)) { Snd.nos(); G.Metas && G.Metas.ev('nos'); R.shake = 0.4; say('¡NITRO!', '#7fe8ff'); if (R.me.v > 150 / 3.6) R.S.nosFast = true; } }
   function toggleMode() { R.manual = !R.manual; G.save.free.manual = R.manual; Save.write(); Snd.fx('cambio', 0.5); say(R.manual ? 'CAMBIO MANUAL: usa la palanca' : 'CAMBIO AUTOMÁTICO', '#ffd36b'); }
   // palanca secuencial: arriba sube, abajo baja (también en automático, para reducir antes de adelantar)
@@ -158,7 +158,8 @@
     const m = R.me, S = R.S;
     if (R.ended) { Snd.engine('me', m.rpm, false, 0, true, 0.6); return; }
     R.windT = (R.windT || 0) - dt; if (m.v > 52 && R.windT <= 0) { Snd.fx('viento', Math.min(0.45, 0.15 + (m.v - 52) / 80)); R.windT = 2.7; } // v0.20: viento a más de ~190 km/h
-    m.throttle = input.gas && !input.brake; m.brake = input.brake;
+    m.throttle = input.gas && !input.brake && !R.park && !(R.fuelOn && R.fuel <= 0); m.brake = input.brake || !!R.park;
+    if (R.park) parkTick(dt);
     if (R.race && R.race.count > 0) { // cuenta atrás: puedes subir de vueltas pero no sales
       R.race.count -= dt; m.throttle = false; m.v = 0;
       const n = Math.ceil(R.race.count); if (n < R.race.beep && n >= 0) { R.race.beep = n; Snd.beep(n ? 660 : 1320, n ? 0.12 : 0.3); if (!n) { m.launched = true; R.race.rv.m.launched = true; say('¡YA!', G.COL.GREEN); } }
@@ -173,7 +174,7 @@
         else if (m.rpm < (R.manual ? 1300 : 2600) && m.gear > 1) Phys.shiftDown(m); // en manual solo reduce para no calarse
       }
       if (m.v < 0.5 && !m.throttle) { m.gear = 1; }
-      Phys.step(m, DT);
+      Phys.step(m, DT); if (R.park) m.v = 0;
       if (input.hb && m.v > 4) m.v = Math.max(0, m.v - (m.v > 17 ? 2.6 : 9) * DT); // el freno de mano frena poco a mucha velocidad: el coche desliza
       if (R.race && R.race.rv.m.launched) aiStep(R.race.rv, DT);
       for (const t of R.traffic) { t.d += t.v * DT; t.laneF += (t.lane - t.laneF) * Math.min(1, DT * (t.police ? 4 : 3)); }
@@ -185,7 +186,7 @@
     // tráfico: aparece delante y detrás, se va al quedar lejos
     R.traffic = R.traffic.filter(t => t.police || (t.d > m.d - 90 && t.d < m.d + 420));
     while (R.traffic.filter(t => !t.police).length < 12) spawn(Math.random() < 0.85 ? 90 + Math.random() * 300 : -60 - Math.random() * 20);
-    realism(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt); if (R.job) jobTick(dt);
+    realism(dt); fuelTick(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt); if (R.job) jobTick(dt);
     for (const t of R.traffic) {
       // el tráfico frena detrás de otro coche y a veces cambia de carril
       const front = R.traffic.find(o => o !== t && o.lane === t.lane && o.d > t.d && o.d - t.d < 16);
@@ -194,7 +195,7 @@
       t.bobV += (-t.bob * 140 - t.bobV * 8) * dt; t.bob += t.bobV * dt;
       // choque: mismo carril y carrocerías que se tocan
       const ml = lenM(R.cfg), tl = lenM(t.cfg), same = Math.abs(R.laneF - t.laneF) < 0.45;
-      if (same && m.d > t.d - tl && m.d - ml < t.d && !t.hit) {
+      if (same && !R.park && m.d > t.d - tl && m.d - ml < t.d && !t.hit) {
         const dv = Math.abs(m.v - t.v);
         if (m.v > t.v) { m.v = Math.max(0, t.v - 2); t.v += dv * 0.4; } else { t.v = Math.max(0, m.v - 2); }
         t.hit = 1; R.shake = 0.6; S.crashes++; S.combo = 0; S.clean = 0; t.bobV -= 40 + dv * 4; R.sus.hv -= 30 + dv * 3;
@@ -353,6 +354,109 @@
       setTimeout(() => R && end(), 1600);
     }
   }
+  // ---------- Gasolina, gasolineras y aparcar (v0.26) ----------
+  // Una gasolinera cada 1.600 m en la acera de enfrente. Gastas más con el pie a fondo, a altas vueltas, con nitro y con motores
+  // grandes. Sin gasolina el coche se para: grúa (300 €) o andando… Los eléctricos cargan en el mismo sitio. Solo en libre y trabajos.
+  const ST_EVERY = 1600, ST_FIRST = 700, TANK = 50;
+  const stationAt = d => { const n = Math.round((d - ST_FIRST) / ST_EVERY); return n < 0 ? null : ST_FIRST + n * ST_EVERY; };
+  const nearStation = d => { const s = stationAt(d); return s !== null && Math.abs(d - s) < 16; };
+  const isEV = () => !!Cars.BODIES[R.cfg.body].stats.ev;
+  const fuelName = () => isEV() ? 'batería' : R.cfg.diesel ? 'gasóleo' : 'gasolina';
+  const PRICE_L = () => isEV() ? 0.9 : R.cfg.diesel ? 2.3 : 2.5;
+  function fuelInit() {
+    R.fuelOn = !R.race && !R.opts.story && !R.opts.drift;
+    const own = Save.car(); R.fuel = typeof own.fuel === 'number' ? Math.max(0, Math.min(1, own.fuel)) : 1;
+    R.burn = 0.75 + Cars.power(G.save.cur, own.up) / 650; R.fuelWarn = R.fuel < 0.2;
+  }
+  function fuelTick(dt) {
+    if (R.fuel === undefined) fuelInit();
+    if (!R.fuelOn || R.ended) return;
+    const m = R.me, rf = Math.min(1, m.rpm / (m.car.limiter || 7000));
+    R.fuel = Math.max(0, R.fuel - dt * R.burn * (0.0005 + (m.throttle ? 0.001 + 0.0042 * rf : 0) + (m.nos > 0 ? 0.004 : 0)));
+    if (R.fuel < 0.18 && !R.fuelWarn) { R.fuelWarn = true; const st = stationAt(m.d + ST_EVERY / 2); say('⛽ RESERVA · gasolinera a ' + Math.max(0, Math.round((st > m.d ? st : st + ST_EVERY) - m.d)) + ' m', G.COL.GOLD); Snd.beep(520, 0.15); }
+    if (R.fuel <= 0 && !R.fuelOut) { R.fuelOut = true; say(isEV() ? '🔋 ¡SIN BATERÍA!' : '⛽ ¡SIN ' + fuelName().toUpperCase() + '!', G.COL.RED); }
+    if (R.fuel > 0) R.fuelOut = false;
+    if (R.fuel > 0.25) R.fuelWarn = false;
+    R.fuelSave = (R.fuelSave || 0) + dt; if (R.fuelSave > 5) { R.fuelSave = 0; Save.car().fuel = Math.round(R.fuel * 1000) / 1000; }
+  }
+  function refuel(liters) {
+    const want = Math.min(liters, (1 - R.fuel) * TANK), cost = Math.max(1, Math.round(want * PRICE_L()));
+    if (want < 0.5) { G.toast('El depósito ya está lleno'); return; }
+    if (!Save.spend(cost)) { G.toast('Te falta dinero'); return; }
+    R.fuel = Math.min(1, R.fuel + want / TANK); Save.car().fuel = R.fuel; Save.write(); R.fuelOut = false;
+    Snd.fx('monedas', 0.5); say((isEV() ? '🔋 Cargado: ' : '⛽ Repostado: ') + want.toFixed(1).replace('.', ',') + (isEV() ? ' kWh' : ' L') + ' · ' + G.money(cost), G.COL.GREEN);
+  }
+  function stations(c, cam, sx, Wz) {
+    const s0 = stationAt(cam - 40), list = [s0, s0 + ST_EVERY].filter(v => v !== null);
+    for (const d of list) {
+      const x = sx(d); if (x < -200 || x > Wz + 200) continue;
+      // suelo, marquesina y surtidores (en la acera de enfrente, que se ve más pequeña)
+      c.fillStyle = 'rgba(60,66,76,.9)'; c.fillRect(x - 130, 160, 260, 48);
+      c.fillStyle = '#2a2f38'; c.fillRect(x - 92, 146, 4, 48); c.fillRect(x + 88, 146, 4, 48);
+      const rg = c.createLinearGradient(0, 128, 0, 146); rg.addColorStop(0, '#f4f4f4'); rg.addColorStop(1, '#b8c0ca'); c.fillStyle = rg; c.fillRect(x - 110, 130, 220, 14);
+      c.fillStyle = '#ff7a2f'; c.fillRect(x - 110, 142, 220, 4);
+      c.fillStyle = 'rgba(255,240,200,.45)'; c.fillRect(x - 100, 146, 200, 2);
+      G.text('⛽ REDLINE · GASOLINERA', x, 140, 9, '#1b1e23', 'center', 900);
+      for (const px of [-50, 0, 50]) { c.fillStyle = '#d9dde3'; G.rr(x + px - 6, 168, 12, 24, 2); c.fill(); c.fillStyle = '#1f5fd1'; c.fillRect(x + px - 4, 172, 8, 6); c.fillStyle = '#ff7a2f'; c.fillRect(x + px - 6, 186, 12, 3); }
+      // poste de precios
+      c.fillStyle = '#3a4350'; c.fillRect(x + 142, 150, 4, 44); G.rr(x + 124, 124, 40, 28, 4); c.fillStyle = '#0b1219'; c.fill(); c.strokeStyle = '#ff7a2f'; c.lineWidth = 1.5; c.stroke();
+      G.text('G95 2,50', x + 144, 135, 7, '#ffd36b', 'center', 800); G.text('DSL 2,30', x + 144, 146, 7, '#7fe8ff', 'center', 800);
+      // luz de la marquesina por la noche
+      if (R.tod > 0.6 || NIGHT_MAPS[R.map]) { c.fillStyle = 'rgba(255,245,210,.12)'; c.beginPath(); c.moveTo(x - 100, 148); c.lineTo(x + 100, 148); c.lineTo(x + 130, 208); c.lineTo(x - 130, 208); c.fill(); }
+    }
+  }
+  // plaza libre más cercana cuando vas despacio por el carril de arriba
+  function freeBay() {
+    const m = R.me; if (R.lane !== 0 || Math.abs(R.laneF) > 0.15 || m.v > 6 || R.ended || nearStation(m.d)) return null;
+    const len = lenM(R.cfg) * PARK_SC, k0 = Math.floor(m.d / BAY);
+    let best = null;
+    for (let k = k0 - 2; k <= k0 + 2; k++) { if (isEntry(k) || parkedAt(k)) continue; const dT = k * BAY + (BAY - len) / 2 + len; if (!best || Math.abs(dT - m.d) < Math.abs(best.dT - m.d)) best = { k, dT }; }
+    return best && Math.abs(best.dT - m.d) < BAY * 1.6 ? best : null;
+  }
+  function bayHint(c, sx) {
+    if (R.park) return; const b = freeBay(); if (!b) return;
+    const off = Math.abs(b.dT - R.me.d), ok = off < 0.35, x = sx(b.k * BAY), w = BAY * PPM;
+    c.strokeStyle = ok ? '#4dff9a' : '#ffd36b'; c.lineWidth = 2; c.setLineDash([4, 3]); c.strokeRect(x + 2, 190, w - 4, 18); c.setLineDash([]);
+  }
+  function parkTick(dt) {
+    const P = R.park; P.t += dt;
+    if (P.out) { if (P.t > 1.1) { R.park = null; say('¡A rodar!', G.COL.GREEN); } else { const k = 1 - Math.min(1, P.t / 1.1); P.t2 = k; } return; }
+    if (P.t < 1.1) R.me.d = P.d0 + (P.dT - P.d0) * Math.min(1, P.t / 1.1);
+    else if (!P.done) {
+      P.done = true; const q = P.off < 0.35 ? 2 : P.off < 0.9 ? 1 : 0, pay = [60, 160, 320][q];
+      R.S.money += pay; Snd.fx('frenazo', 0.25); if (q === 2) Snd.cash();
+      say(['APARCADO (un poco torcido)', 'BIEN APARCADO', '¡APARCADO PERFECTO!'][q] + ' +' + pay + ' €', [G.COL.GOLD, G.COL.GREEN, '#4dff9a'][q]);
+      G.Metas && G.Metas.ev('aparcar');
+    }
+  }
+  function fuelHud(c) {
+    if (R.fuel === undefined || !R.fuelOn) return;
+    const x = 226, y = 126, w = 188, low = R.fuel < 0.18, blink = low && (R.clock * 3 | 0) % 2;
+    G.rr(x - 4, y - 2, w + 8, 16, 7); c.fillStyle = 'rgba(6,10,16,.78)'; c.fill();
+    G.text(isEV() ? '🔋' : '⛽', x + 6, y + 10, 10, blink ? G.COL.RED : '#ffffff', 'center', 900);
+    c.fillStyle = '#1a2430'; G.rr(x + 16, y + 3, 90, 7, 3); c.fill(); c.fillStyle = low ? '#ff4058' : R.fuel < 0.4 ? '#ffd36b' : '#4dff9a'; G.rr(x + 16, y + 3, 90 * R.fuel, 7, 3); c.fill();
+    const st = stationAt(R.me.d + 20), next = st !== null && st >= R.me.d - 16 ? st : (st || ST_FIRST) + ST_EVERY;
+    G.text('Gasolinera ' + (Math.abs(next - R.me.d) < 16 ? 'AQUÍ' : Math.round(next - R.me.d) + ' m'), x + w, y + 10, 8.5, Math.abs(next - R.me.d) < 120 ? G.COL.GOLD : G.COL.MUTED, 'right', 800);
+  }
+  function parkHud(c) {
+    if (R.ended) return; const m = R.me;
+    if (R.park) {
+      if (R.park.done && !R.park.out) G.button(W / 2 - 90, 250, 180, 30, 'SALIR DEL SITIO', 'primary', () => { R.park.out = true; R.park.t = 0; Snd.fx('arranque', 0.4); }, 13);
+      return;
+    }
+    if (R.fuelOn && nearStation(m.d) && m.v < 2.5 && R.lane === 0) { // repostar
+      G.panel(W / 2 - 150, 232, 300, 84, 0.95);
+      G.text((isEV() ? '🔋 Cargador · ' : '⛽ Surtidor · ') + fuelName() + ' ' + PRICE_L().toFixed(2).replace('.', ',') + (isEV() ? ' €/kWh' : ' €/L'), W / 2, 252, 11, '#ffffff', 'center', 800);
+      const full = Math.max(0, Math.round((1 - R.fuel) * TANK * PRICE_L()));
+      G.button(W / 2 - 140, 266, 132, 38, 'LLENAR · ' + G.money(full), full > 0 ? 'primary' : 'off', () => refuel(TANK), 12);
+      G.button(W / 2 + 8, 266, 132, 38, (isEV() ? '+10 kWh' : '+10 L') + ' · ' + G.money(Math.round(10 * PRICE_L())), 'ghost', () => refuel(10), 12);
+      return;
+    }
+    if (R.fuelOn && R.fuel <= 0 && m.v < 1) { G.button(W / 2 - 110, 250, 220, 34, '🚚 LLAMAR A LA GRÚA · 300 €', G.save.money >= 300 ? 'primary' : 'off', () => { if (Save.spend(300)) { R.fuel = 0.2; R.fuelOut = false; Save.car().fuel = R.fuel; say('La grúa te deja 10 L para llegar a la gasolinera', G.COL.GREEN); } }, 12); return; }
+    const b = freeBay();
+    if (b && m.v < 2) G.button(W / 2 - 80, 250, 160, 30, '🅿 APARCAR AQUÍ', Math.abs(b.dT - m.d) < 0.35 ? 'green' : 'ghost', () => { R.park = { t: 0, d0: m.d, dT: b.dT, off: Math.abs(b.dT - m.d), k: b.k }; m.v = 0; input.gas = false; }, 13);
+    else if (R.lane === 0 && m.v < 8 && !nearStation(m.d)) G.text('🅿 Avanza despacio hasta una plaza libre (se marca en amarillo)', W / 2, 250, 10, '#ffffff', 'center', 700, true);
+  }
   // ---------- Trabajos (v0.24) ----------
   function jobHit() {
     const J = R.job, k = J.j.k;
@@ -378,6 +482,7 @@
   function end() {
     if (!R || R.ended) return;
     R.ended = true; input.gas = input.brake = false; R.police = null;
+    if (R.fuel !== undefined && R.fuelOn) { Save.car().fuel = Math.round(R.fuel * 1000) / 1000; } // v0.26
     const S = R.S, km = S.dist / 1000, money = Math.round(S.money / 10) * 10;
     G.save.free.best = Math.max(G.save.free.best || 0, S.top); G.save.free.km = (G.save.free.km || 0) + km;
     const gems = Math.floor(km / 3); if (gems) { Save.gemsEarn(gems); R.gemsWon += gems; }
@@ -408,6 +513,7 @@
     Scenes.puddles(c, R.map, cam, PPM, sx, { me: LANES[3], rv: LANES[1] }, R.clock);
     // aparcamiento (acera de enfrente): banda, plazas, parquímetros, señales y coches en su plaza
     parking(c, cam, sx, X0, Wz);
+    stations(c, cam, sx, Wz); bayHint(c, sx);
     // radar de velocidad junto a la acera de enfrente
     // anochecer y tormenta: se oscurece el fondo (los coches y sus faros quedan por encima)
     const night = NIGHT_MAPS[R.map] ? 0 : Math.max(0, Math.min(1, (R.tod - 0.5) / 0.45)), dark = night * 0.5 + R.storm.k * 0.28;
@@ -423,7 +529,8 @@
     const S0 = Scenes.get(R.map);
     for (const e of list) {
       if (e.me) {
-        const y = laneY(R.laneF) + R.sus.h * 0.6, P = CP * laneS(R.laneF), pitch = m.pitch + R.sus.h * 0.003 + R.blip * 0.03 + R.drift.ang;
+        const pk = R.park ? (R.park.out ? 1 - Math.min(1, R.park.t / 1.1) : Math.min(1, R.park.t / 1.1)) : 0, ez = pk * pk * (3 - 2 * pk);
+        const y = laneY(R.laneF) + (PARK_Y - laneY(R.laneF)) * ez + R.sus.h * 0.6 * (1 - ez), P = CP * (laneS(R.laneF) + (PARK_SC - laneS(R.laneF)) * ez), pitch = m.pitch + R.sus.h * 0.003 + R.blip * 0.03 + R.drift.ang;
         if (S0.wet) { c.save(); c.beginPath(); c.rect(0, y, Wz, 26); c.clip(); c.globalAlpha = 0.25; c.translate(0, 2 * y + 2); c.scale(1, -1); Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { pitch }); c.restore(); }
         Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
         if (R.haz && (R.clock * 2.5 | 0) % 2) blinkers(c, R.cfg, X0, y, P, 0);
@@ -578,7 +685,7 @@
     // mensajes
     if (!R.ended) R.msgs.forEach((ms, i) => { const age = R.clock - ms.at; if (age > 1.6) return; c.globalAlpha = Math.max(0, Math.min(1, (1.6 - age) * 3)); G.outlined(ms.t, W / 2, 142 + i * 22, 17, ms.c, 'center', 4); c.globalAlpha = 1; });
     if (R.ended) return;
-    cluster(c, m);
+    cluster(c, m); fuelHud(c); parkHud(c);
     if (R.police) { // aviso de la policía por detrás (a la izquierda)
       const gap = Math.max(0, R.me.d - R.police.car.d), k = (R.clock * 4 | 0) % 2;
       G.rr(74, 178, 92, 26, 8); c.fillStyle = k ? 'rgba(120,10,25,.85)' : 'rgba(10,30,100,.85)'; c.fill();
@@ -727,5 +834,5 @@
     }
   }
   G.setLibreView = value => { R = value; if (R) R.parkCache = new Map(); };
-  G.Libre = { start, update, draw, press, release, move, key, end, get R() { return R; }, input, horn, chase, shift };
+  G.Libre = { start, update, draw, press, release, move, key, end, get R() { return R; }, input, horn, chase, shift, freeBay: () => R && freeBay() };
 })(window);

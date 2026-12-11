@@ -95,7 +95,7 @@
     spend(v) { if (G.save.money < v) return false; G.save.money -= v; this.write(); return true; },
     earn(v) { G.save.money += v; G.save.stats.earned += v; this.write(); },
     buy(id) {
-      if (G.save.cars[id] || !this.spend(Cars.BODIES[id].price)) return false;
+      if (G.save.cars[id] || (G.Secretos && G.Secretos.locked(id)) || !this.spend(Cars.BODIES[id].price)) return false; // v0.26: los secretos no se compran
       G.save.cars[id] = { look: Cars.defaultCfg(id), up: {} };
       G.save.cur = id; this.write(); return true;
     },

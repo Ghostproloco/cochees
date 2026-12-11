@@ -15,6 +15,38 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.26 · gasolina y gasolineras, aparcar, coches secretos, llantas y vinilos
+- **Gasolina** (`js/libre.js`, solo en libre y trabajos):
+  - Gastas más con el pie a fondo, a altas vueltas, con nitro y con motores potentes. El depósito dura unos 8–12 km; el nivel se guarda en cada coche (`fuel`).
+  - Barra ⛽ bajo el cuadro con la distancia a la próxima gasolinera. Aviso de reserva por debajo del 18 %. Sin gasolina el coche no acelera: GRÚA por 300 € (te deja un 20 %).
+  - Eléctricos: «batería» y cargador.
+- **Gasolineras**: una cada 1.600 m (desde los 700 m), en la acera de enfrente, con marquesina, surtidores, poste de precios y luz de noche. En esos tramos no hay coches aparcados.
+  - Para repostar: carril de arriba y parado. Sale el surtidor con LLENAR o +10 L (gasolina 2,50 €/L, gasóleo 2,30 €/L, carga 0,90 €/kWh).
+- **Aparcar**: por el carril de arriba y despacio, la plaza libre más cercana se marca (amarilla; verde si estás alineado). 🅿 APARCAR AQUÍ mete el coche en la plaza con animación. Paga 60, 160 o 320 € según lo centrado que quede, cuenta para metas (`aparcar`) y luego tienes SALIR DEL SITIO. Aparcado no te chocan ni puedes cambiar de carril.
+- **Coches secretos** (`js/secretos.js`): 8 coches que no se compran. En el concesionario salen como silueta negra con «?» que brilla, nombre «? ? ?», la pista y una barra de progreso.
+  - Delta: 3 torneos.
+  - Yaris: 15 trabajos.
+  - Cuda: 10 huidas de la policía.
+  - Tauro: 5 usados comprados.
+  - Quattro: 5 victorias online en directo.
+  - Cobra: todas las estrellas de un mapa.
+  - GT40: terminar la historia.
+  - LMP: nivel 30.
+  - Al cumplir el reto llega a tu garaje con aviso. `Save.buy` los rechaza y no salen en segunda mano.
+  - `G.save.cnt` cuenta cada evento de METAS (envoltorio de `G.Metas.ev`).
+- **Llantas**: 14 diseños nuevos dibujados (28 en total). Se compran una vez, con dinero (800–6.500 €) o diamantes (Carbono 30, Malla doble 15), y valen para todos los coches (`unlocks['wheel:x']`). Rejilla nueva con el dibujo de cada llanta, por páginas.
+  - Tamaños 19" y 20". Neumáticos: letras amarillas, raya roja y raya azul.
+- **Vinilos**: 10 nuevos (28), en rejilla de 6 columnas para que quepa todo.
+- La pastilla de la nube se oculta también en ESTÉTICA (tapaba botones).
+- Probado (Playwright):
+  - Repostar y grúa.
+  - Aparcar perfecto (+320 €) y salir.
+  - Secreto: comprar → rechazado; con 3 torneos → desbloqueado.
+  - Comprar llanta (−2.500 €).
+  - Capturas de llantas, vinilos, silueta y gasolinera.
+  - Regresiones de menús, carrera, libre y vida.
+- Sin probar: cuánto dura el depósito jugando a mano, iPhone real.
+
 ## v0.25 · online en directo, música del menú y app instalable
 - **Online en directo** (`js/vivo.js`, botón ONLINE del inicio):
   - Crear sala da un código de 4 letras, con botón COMPARTIR (WhatsApp, etc.). El amigo entra con UNIRME.
