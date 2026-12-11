@@ -11,8 +11,16 @@ let auth, db, generation = 0, pending = null, lastAttempt = 0;
 let state = { uid: null, profile: null, revision: 0, ready: false, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0 };
 const cacheKey = uid => 'rr.cloud.' + uid;
 let legacy = null;
-try { if (!localStorage.getItem('rr.legacyImported')) legacy = JSON.parse(localStorage.getItem('rr.save')); } catch {}
-if (!legacy?.cars || typeof legacy.cars !== 'object') legacy = null;
+function readLegacy() { // partida local (de antes de las cuentas o jugada sin cuenta), para ofrecer importarla
+  legacy = null;
+  try { if (!localStorage.getItem('rr.legacyImported')) legacy = JSON.parse(localStorage.getItem('rr.save')); } catch {}
+  if (!legacy?.cars || typeof legacy.cars !== 'object') legacy = null;
+}
+readLegacy();
+// v0.22: jugar sin cuenta (guardado solo en este dispositivo, como antes)
+const localLoad = Save.load.bind(Save), localWrite = Save.write.bind(Save);
+const guestPref = () => { try { return localStorage.getItem('rr.guest') === '1'; } catch { return false; } };
+const title = document.getElementById('account-title'), guestButton = document.getElementById('guest-play');
 const errors = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/email-already-in-use': 'Ya existe esa cuenta. Pulsa Entrar.',
   'auth/weak-password': 'Usa al menos 10 caracteres.', 'auth/password-does-not-meet-requirements': 'La contraseña debe tener entre 10 y 128 caracteres.',
   'auth/invalid-email': 'Introduce un correo válido.', 'auth/popup-closed-by-user': 'Se ha cerrado la ventana de Google.',
@@ -51,11 +59,23 @@ function resetInput() {
 function showAccount(text) {
   resetInput(); if (!panel.open) panel.showModal(); if (text) say(text);
   const signed = !!auth?.currentUser;
+  title.textContent = signed ? (state.profile ? 'Tu cuenta' : 'Crea tu piloto') : state.guest ? 'Guarda tu partida' : 'Entra a tu garaje';
+  guestButton.hidden = signed;
+  guestButton.firstChild.textContent = state.guest ? 'Seguir sin cuenta ' : 'Jugar sin cuenta ';
   form.hidden = signed; profileForm.hidden = !signed || !!state.profile;
   document.getElementById('session-actions').hidden = !signed || !state.profile;
   document.getElementById('signout').hidden = !signed;
   reloadButton.hidden = !state.conflict;
+  if (signed && !state.profile) readLegacy();
   document.getElementById('import-row').hidden = !legacy;
+}
+function guest() {
+  if (state.guest) { if (panel.open) panel.close(); return; }
+  state = { uid: null, profile: null, revision: 0, ready: true, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0, guest: true };
+  try { localStorage.setItem('rr.guest', '1'); } catch {}
+  Save.write = localWrite; localLoad(); G.mode = G.mode === 'title' ? 'title' : 'home';
+  Snd.setOn(G.save.sound); button.textContent = 'Entrar'; status('👤 Sin cuenta · guardado en este dispositivo');
+  if (panel.open) panel.close();
 }
 function adopt(data, cached = false) {
   G.save = normalize(data.save); G.profile = { name:data.profile.name };
@@ -63,6 +83,7 @@ function adopt(data, cached = false) {
   state.confirmed = state.dirty ? '' : state.json; state.lastSave = Date.now();
   G.mode = 'home'; if (G.ScreenUI) G.ScreenUI.dailyDone = false;
   Snd.setOn(G.save.sound); button.textContent = data.profile.name;
+  document.getElementById('pilot-show').textContent = data.profile.name; document.getElementById('pilot-initial').textContent = (data.profile.name[0] || 'R').toUpperCase();
   cacheWrite(); if (panel.open) panel.close();
   status(cached ? '☁ Sin conexión · copia en este móvil' : state.dirty ? '☁ Pendiente de sincronizar' : '☁ Guardado');
 }
@@ -75,6 +96,7 @@ function noteSave() {
 }
 Save.load = () => (G.save = Save.fresh());
 Save.write = noteSave;
+guestButton.onclick = () => guest();
 async function loadCloud(force = false) {
   if (!auth.currentUser) return;
   const stamp = generation, uid = auth.currentUser.uid, cached = cacheRead(uid);
@@ -123,7 +145,7 @@ async function flush() {
 }
 window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;} };
 for(let age=1;age<=120;age++)profileForm.elements.age.add(new Option(age+' años',age));
-button.onclick=()=>showAccount();
+button.onclick=()=>showAccount(state.guest?'Entra con Google o con tu correo y guarda tu partida en la nube. Al crear la cuenta podrás conservar la de este dispositivo.':undefined);
 panel.addEventListener('cancel',e=>{if(!state.ready||state.conflict)e.preventDefault();});
 form.addEventListener('submit',async e=>{
   e.preventDefault(); const b=e.submitter; b.disabled=true;
@@ -153,13 +175,13 @@ profileForm.addEventListener('submit',async e=>{
 document.getElementById('continue-game').onclick=()=>{if(state.ready&&!state.conflict)panel.close();};
 document.getElementById('reconnect').onclick=async()=>{if(state.ready)await flush();else await loadCloud();};
 reloadButton.onclick=()=>loadCloud(true);
-document.getElementById('signout').onclick=async()=>{noteSave();await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))]);try{await signOut(auth);}catch(e){report(e);}};
+document.getElementById('signout').onclick=async()=>{try{localStorage.removeItem('rr.guest');}catch{}noteSave();await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))]);try{await signOut(auth);}catch(e){report(e);}};
 window.addEventListener('online',()=>{if(state.ready)flush();else if(auth?.currentUser)loadCloud();});
 window.addEventListener('pagehide',()=>{noteSave();flush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();noteSave();flush();}});
 setInterval(()=>{if(state.dirty&&Date.now()-lastAttempt>12000)flush();},2000);
 async function boot(){
-  showAccount('Crea tu cuenta para guardar tus monedas, coches y progreso.');
+  if(guestPref())guest();else showAccount('Entra con Google o con tu correo para guardar tus coches y tu progreso.');
   try{
     const test=window.REDLINE_FIREBASE_TEST, testing=!!test&&['localhost','127.0.0.1'].includes(location.hostname);
     const app=initializeApp(testing?{...config,projectId:test.projectId,apiKey:'fake-api-key',authDomain:test.projectId+'.firebaseapp.com'}:config);auth=getAuth(app);db=getFirestore(app);auth.languageCode='es';
@@ -167,8 +189,10 @@ async function boot(){
     await setPersistence(auth,browserLocalPersistence);
     controls.disabled=false;
     onAuthStateChanged(auth,async user=>{
-      generation++;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0};resetInput();G.save=Save.fresh();
-      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount('Entra o crea tu cuenta para guardar la partida.');return;}
+      if(!user&&(state.guest||guestPref())){generation++;guest();return;}
+      generation++;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0};resetInput();G.save=Save.fresh();Save.write=noteSave;
+      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount('Entra con Google o con tu correo para guardar la partida en la nube.');return;}
+      try{localStorage.removeItem('rr.guest');}catch{}
       showAccount('Cargando tu partida…');await loadCloud();
     });
   }catch(e){report(e);}

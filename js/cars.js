@@ -30,6 +30,8 @@
     ashford:{ name: 'Ashford', from: 'Reino Unido', color: '#1fbf75', logo: 'wing', letter: 'A' },
     tizzo:  { name: 'Tizzo',  from: 'Italia',   color: '#ffc53d', logo: 'shield',  letter: 'T' },
     pinta:  { name: 'Pinta',  from: 'Reino Unido', color: '#e63946', logo: 'circle', letter: 'P' },
+    duca:   { name: 'Duca',   from: 'Italia',   color: '#e8d24a', logo: 'diamond', letter: 'D' },
+    rhein:  { name: 'Rhein',  from: 'Alemania', color: '#d9e2ec', logo: 'bolt',    letter: 'R' },
   };
   const META = root.CARMETA || {}; // generado por tools/sprites.py
   const BASE = { mass: 1300, peakTorque: 420, maxBoost: 1.4, boostGain: 0.45, mu: 1.5, cdA: 0.64 };
@@ -178,6 +180,35 @@
       L: 60, stats: { mass: 2150, rearWeight: 0.9, peakTorque: 2246, maxBoost: 0, mu: 2.2, finalDrive: 2.7, cdA: 0.5, ev: true } },
     lmp919: { brand: 'gecko', name: 'LMP 19', desc: 'Prototipo de Le Mans híbrido: 880 kg y 900 CV', price: 900000, snd: 'v6',
       L: 62, stats: { mass: 880, peakTorque: 658, maxBoost: 1.4, mu: 2.3, finalDrive: 3.0, cdA: 0.45 } },
+    // v0.22: coches de barrio que se ven por España (dibujos de ChatGPT; nombres y marcas inventados)
+    seis: { brand: 'iberia', name: 'Seiscientos', desc: 'El cochecito de los 60 con el motor atrás: el más barato del juego', price: 1500, snd: 'i4hi',
+      L: 38, stats: { mass: 600, peakTorque: 37, maxBoost: 0, mu: 1.2 } },
+    bambino: { brand: 'duca', name: 'Bambino', desc: 'Utilitario italiano diminuto de motor trasero, cabe en cualquier sitio', price: 2000, snd: 'i4hi',
+      L: 38, stats: { mass: 620, peakTorque: 41, maxBoost: 0, mu: 1.2 } },
+    cubo: { brand: 'iberia', name: 'Cubo', desc: 'El cuadradito de los 80: chapa fina, motor pequeño y muchas ganas', price: 2500, snd: 'i4',
+      L: 42, stats: { mass: 720, peakTorque: 54, maxBoost: 0, mu: 1.25 } },
+    monte: { brand: 'duca', name: 'Monte 4x4', desc: 'El cuadradito de pueblo con tracción total y baca', price: 3500, snd: 'i4',
+      L: 42, stats: { mass: 800, rearWeight: 0.9, peakTorque: 58, maxBoost: 0, mu: 1.45 } },
+    inca: { brand: 'iberia', name: 'Furgo', desc: 'La furgoneta del albañil: de reparto, con caja y sin prisas', price: 3000, snd: 'diesel',
+      L: 52, stats: { mass: 1100, peakTorque: 98, maxBoost: 0, mu: 1.25 }, tdi: true },
+    familia: { brand: 'iberia', name: 'Familia', desc: 'Berlina de los 90, el coche del abuelo con más motor del que parece', price: 4000, snd: 'i4',
+      L: 56, stats: { mass: 1150, peakTorque: 120, maxBoost: 0, mu: 1.35 } },
+    brisatd: { brand: 'iberia', name: 'Brisa 1.9 TD', desc: 'El utilitario diésel que tuvo todo el mundo: humo negro de serie', price: 4500, snd: 'diesel',
+      L: 48, stats: { mass: 1050, peakTorque: 106, maxBoost: 0.9, mu: 1.35 }, tdi: true },
+    tornado: { brand: 'lince', name: 'Tornado TDI', desc: 'Compacto diésel de los 2000: con centralita es el rey del barrio', price: 7000, snd: 'diesel',
+      L: 50, stats: { mass: 1250, peakTorque: 138, maxBoost: 1.1, mu: 1.4 }, tdi: true },
+    viva: { brand: 'rhein', name: 'Viva 16V', desc: 'Utilitario alemán de 3 puertas de los 90, ligero y chillón', price: 4000, snd: 'i4hi',
+      L: 46, stats: { mass: 950, peakTorque: 113, maxBoost: 0, mu: 1.35 } },
+    felin: { brand: 'lyon', name: 'Félin XS', desc: 'Utilitario francés de los 2000 con faros de gato', price: 5000, snd: 'i4',
+      L: 47, stats: { mass: 1030, peakTorque: 118, maxBoost: 0, mu: 1.35 } },
+    zephyr: { brand: 'lyon', name: 'Zéphyr VTS', desc: 'Utilitario deportivo francés de los 90: poco peso y mucho vicio', price: 6000, snd: 'i4hi',
+      L: 46, stats: { mass: 950, peakTorque: 129, maxBoost: 0, mu: 1.4 } },
+    corsario: { brand: 'albion', name: 'Corsario XR', desc: 'Compacto británico de los 90 con alerón: el clásico de polígono', price: 6500, snd: 'i4',
+      L: 50, stats: { mass: 1050, peakTorque: 141, maxBoost: 0, mu: 1.4 } },
+    brisagti: { brand: 'iberia', name: 'Brisa GTi', desc: 'La versión deportiva de 3 puertas, con alerón y llantas', price: 7500, snd: 'i4hi',
+      L: 46, stats: { mass: 1000, peakTorque: 141, maxBoost: 0, mu: 1.45 } },
+    xara: { brand: 'lyon', name: 'Xara VTS', desc: 'Coupé compacto de los 2000, el preferido del polígono de noche', price: 8500, snd: 'i4hi',
+      L: 50, stats: { mass: 1180, peakTorque: 170, maxBoost: 0, mu: 1.45 } },
   };
   for (const k in BODIES) BODIES[k].id = k;
   const fullName = id => BRANDS[BODIES[id].brand].name + ' ' + BODIES[id].name;
@@ -257,7 +288,7 @@
     const b = BODIES[body] || BODIES.lince;
     return { body: b.id, paint: (META[b.id] && META[b.id].color) || '#ff7a2f', finish: 'brillo', wheel: 'r5', rim: '#c9ced6', size: 17,
       sticker: 'none', stickerColor: '#f4f4f4', num: 7, height: 0, caliper: '#d6312f', tire: 'normal', lights: 'blanco', neon: 'no',
-      spoiler: 'no', spoilerColor: 'carroceria', tip: 'no', decal: 'no', neonMode: 'fijo', kit: 'serie' };
+      spoiler: 'no', spoilerColor: 'carroceria', tip: 'no', decal: 'no', neonMode: 'fijo', kit: 'serie', diesel: !!b.tdi };
   }
   function randomCfg(body) {
     const keys = Object.keys(BODIES), pick = a => a[Math.random() * a.length | 0];
@@ -348,7 +379,7 @@
       s.launchRpm = T.launch; s.shiftLo = Math.min(s.limiter - 150, T.shiftAt);
       if (s.maxBoost) { s.boostGear = T.boost.slice(); s.antilag = T.antilag; }
     }
-    if (E && E.diesel) {
+    if ((E && E.diesel) || (b.tdi && !E)) { // v0.22: los TDI de serie también son diésel
       s.diesel = true; s.limiter = Math.min(s.limiter, 5400); s.redline = s.limiter - 300; s.shiftLo = s.limiter - 650;
       s.launchRpm = Math.min(s.launchRpm, 2900); s.boostStart = 1400; s.tqLo += 0.18;
     }

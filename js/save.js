@@ -121,7 +121,7 @@
       c.owned = c.owned || {};
       const tag = kind + ':' + key;
       if (key !== 'serie' && !c.owned[tag]) { if (!this.spend(P.price)) return false; c.owned[tag] = 1; }
-      c.up[kind] = key === 'serie' ? undefined : key; if (kind === 'engine') c.look.diesel = key === 'diesel'; this.write(); return true;
+      c.up[kind] = key === 'serie' ? undefined : key; if (kind === 'engine') c.look.diesel = key === 'diesel' || (key === 'serie' && !!(Cars.BODIES[c.look.body] || {}).tdi); this.write(); return true;
     },
     outlet(key) {
       const c = this.car(), item = Cars.OUTLETS[key];
