@@ -10,4 +10,6 @@ Juego de arrancones (drag racing) de 1/4 de milla en pixel art, para el navegado
 
 Teclado: `Espacio`/`↑` acelerar · `→`/`E` subir marcha · `←`/`Q` bajar · `N` nitro. Fuera de la carrera, todo se maneja tocando o con el ratón.
 
-Abre `index.html` en el navegador; no hay que compilar nada.
+La versión con cuentas usa Firebase Authentication, Firestore y un servidor Node 24 que valida las carreras y la economía. Consulta **[FIREBASE.md](FIREBASE.md)** para configurar y desplegar.
+
+En desarrollo: `npm ci`, `npm run build`, configura Firebase y ejecuta `npm start`. No subas esta versión de `index.html` a GitHub Pages antes de activar el servidor.

@@ -49,6 +49,7 @@
   function visitAsk() {
     const s = root.prompt ? root.prompt('Pega el enlace o el código del garaje de tu amigo:') : null;
     if (!s) return;
+    if (root.Cloud) { root.Cloud.send({ type: 'visit', code: s }); return; }
     const v = decode(s); if (!v) { G.toast('Ese código no vale'); return; }
     ui.visit = v; ui.page = 0; go('nave');
   }
@@ -144,8 +145,8 @@
     if (V) { G.text(cars.length + ' coches · ' + V.f.length + ' finales de la historia', W / 2, 352, 11, '#d5e0ea', 'center', 700); return; }
     if (!ui.deco) {
       G.button(150, 6, 96, 30, 'DECORAR', 'primary', () => { ui.deco = true; Snd.click(); }, 13);
-      G.button(252, 6, 104, 30, 'COMPARTIR', 'ghost', share, 13);
-      G.button(362, 6, 96, 30, 'VER OTRO', 'ghost', visitAsk, 13);
+      G.button(252, 6, 104, 30, 'COMPARTIR', 'ghost', share, 13); if (G.ui.length) G.ui[G.ui.length - 1].local = true;
+      G.button(362, 6, 96, 30, 'VER OTRO', 'ghost', visitAsk, 13); if (G.ui.length) G.ui[G.ui.length - 1].local = true;
       if (ui.code) { G.rr(150, 40, 340, 18, 6); c.fillStyle = 'rgba(6,10,16,.85)'; c.fill(); G.text('Enlace listo: mándaselo a quien quieras para que vea tu garaje', 320, 53, 10, '#bff1ff', 'center', 700); }
       return;
     }

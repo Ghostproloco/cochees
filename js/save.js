@@ -33,8 +33,8 @@
   const TIERS = ['Barrio', 'Polígono', 'Autopista'];
   const OLD = { oni: 'oni', raijin: 'raijin', tora: 'evo', falke: 'falke30', lince: 'lince', toro: 'toro69', gecko: 'gecko' };
 
-  // Dinero de prueba (pedido por la persona dueña): toda partida empieza con 20.000.000 € y, si tiene menos, se rellena al cargar. Poner 0 para quitarlo.
-  const DINERO_PRUEBA = 20000000;
+  // La economía de producción empieza con 8.000 €; nunca se rellena al cargar.
+  const DINERO_PRUEBA = 0;
   const DIAMANTES_INICIO = 60; // diamantes al empezar: se ganan en la historia, en retos y cada día
   const Save = {
     fresh() {

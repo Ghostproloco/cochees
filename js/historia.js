@@ -7,7 +7,7 @@
   const ui = { typed: 0, lastKey: '', shake: 0 };
   const go = m => { G.mode = m; Snd.click(); };
 
-  function fresh() { return { esc: HD().INICIO, paso: 0, rel: {}, honor: 0, rep: 0, marcas: {}, hechas: {}, finales: (G.save.story && G.save.story.finales) || {}, apodo: 'Chispa', fin: null, vista: {} }; }
+  function fresh() { return { esc: HD().INICIO, paso: 0, rel: {}, honor: 0, rep: 0, marcas: {}, hechas: {}, finales: (G.save.story && G.save.story.finales) || {}, apodo: (G.profile && G.profile.name) || 'Chispa', fin: null, vista: {} }; }
   const st = () => { if (!G.save.story) G.save.story = fresh(); return G.save.story; };
   const scene = () => HD().E[st().esc];
   const step = () => { const e = scene(); return e && e.pasos[st().paso]; };

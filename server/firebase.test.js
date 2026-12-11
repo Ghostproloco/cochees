@@ -1,0 +1,47 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { WebSocket } = require('ws');
+const { firebaseStore } = require('./firebase');
+const { createServer } = require('./index');
+const { initializeTestEnvironment, assertFails } = require('@firebase/rules-unit-testing');
+const { doc, getDoc, setDoc } = require('firebase/firestore');
+test('Firebase Auth + Firestore: isolation, cloud restore, leases, rules, authenticated controls', { skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 60000 }, async t => {
+  process.env.GCLOUD_PROJECT = 'demo-redline-rush';
+  const store = firebaseStore();
+  const rules = await initializeTestEnvironment({ projectId: process.env.GCLOUD_PROJECT, firestore: { rules: fs.readFileSync(path.join(__dirname,'../firestore.rules'),'utf8') } });
+  t.after(()=>rules.cleanup());
+  const uid = 'player-' + Date.now(), profile = { name:'Piloto',age:22 };
+  await store.create(uid,profile); await store.create(uid,{name:'Overwrite',age:30});
+  assert.deepEqual(await store.profile(uid),profile);
+  const lease = await store.acquire(uid); await assert.rejects(()=>store.acquire(uid));
+  await store.save(uid,lease.owner,{money:7000,gems:50,cars:{lince:{}},story:{esc:'start'}},1,true);
+  const restored = await store.acquire(uid); assert.equal(restored.save.money,7000);
+  await assert.rejects(()=>store.save(uid,lease.owner,{money:999999},2));
+  await store.save(uid,restored.owner,restored.save,2,true);
+  for(const user of [rules.unauthenticatedContext(),rules.authenticatedContext(uid),rules.authenticatedContext('other')]){
+    const ref=doc(user.firestore(),'players',uid); await assertFails(getDoc(ref)); await assertFails(setDoc(ref,{money:999999}));
+  }
+  const authResponse=await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:uid+'@example.com',password:'correct-horse-22',returnSecureToken:true})});
+  const account=await authResponse.json(); assert.ok(account.idToken);
+  const app=createServer({store,allowLocal:true}); await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve)); t.after(()=>app.close());
+  const origin=`http://127.0.0.1:${app.server.address().port}`, headers={Origin:origin,Authorization:'Bearer '+account.idToken,'Content-Type':'application/json'};
+  let r=await fetch(origin+'/api/profile',{headers:{...headers,Authorization:'Bearer forged'}});assert.equal(r.status,401);
+  r=await fetch(origin+'/api/profile',{method:'POST',headers,body:JSON.stringify({name:'Piloto',age:22,money:99999})});assert.equal(r.status,400);
+  r=await fetch(origin+'/api/profile',{method:'POST',headers,body:JSON.stringify(profile)});assert.equal(r.status,200);
+  r=await fetch(origin+'/api/profile',{headers:{...headers,Origin:'https://evil.invalid'}});assert.equal(r.status,403);
+  r=await fetch(origin+'/server/firebase.js');assert.equal(r.status,404);
+  const ticket=await(await fetch(origin+'/api/ticket',{method:'POST',headers})).json();
+  const ws=new WebSocket(origin.replace('http','ws')+'/play',{origin});
+  const packets=[]; ws.on('message',raw=>packets.push(JSON.parse(raw.toString())));
+  await new Promise(resolve=>ws.once('open',resolve));ws.send(JSON.stringify({type:'auth',ticket:ticket.ticket}));
+  const wait=async predicate=>{for(let n=0;n<200;n++){const value=packets.find(predicate);if(value)return value;await new Promise(r=>setTimeout(r,20));}throw Error('No packet');};
+  const initial=await wait(p=>p.type==='state');assert.equal(initial.save.money,8000);assert.ok(initial.saved);
+  ws.send(JSON.stringify({type:'save',money:999999,sequence:1,mode:'home'}));await wait(p=>p.type==='error');
+  assert.equal(app.active.get(account.localId).game.G.save.money,8000);
+  const end=new Promise(resolve=>ws.once('close',resolve));ws.close();await end;
+  while(app.active.size)await new Promise(r=>setTimeout(r,20));
+  const persisted=await store.db.collection('players').doc(account.localId).get();assert.equal(persisted.data().save.money,8000);assert.equal(persisted.data().lease,null);
+});

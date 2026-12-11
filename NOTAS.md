@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## Cuentas Firebase · integración preparada, pendiente de proyecto y despliegue
+- Firebase Authentication (Google o correo/contraseña), alta inicial con nombre de piloto y edad privada, recuperación de acceso.
+- Firestore y reglas que bloquean lecturas/escrituras directas desde el cliente. Backend Node 24 valida ID tokens y ejecuta el juego; el móvil envía únicamente controles, nunca saldos, precios o victorias. Se eliminan los 20 millones de prueba solo en esta versión de nube.
+- Reserva transaccional por UID, tickets WebSocket de un uso, secuencia de controles, guardado confirmado antes de mostrar Guardado, pausa y reintento si falla Firestore. Toda la configuración y las limitaciones están en FIREBASE.md.
+- Probado: 8 pruebas automáticas aprobadas con Auth/Firestore emulados y Chromium, incluido registro real, perfil, compra del capó, humo, recarga y recuperación, reglas contra escrituras ajenas/directas, saldo manipulado, doble reserva y recompensa de carrera sin repetición. Compilación y simulador de coches correctos. Dependencias de producción sin vulnerabilidades detectadas por npm audit.
+- No probado: proyecto Firebase de producción, despliegue Cloud Run, latencia y audio en iPhone real. No se han contratado recursos ni activado facturación. No mezclar esta versión con el juego estático antes de configurar Firebase y el servidor.
+
+
 ## v0.17 · escape por el capó, diésel, humo bajo carga y petardazos azul/naranja
 - Taller → Estética → **ESCAPE**: comprar salida por el capó (4.500 €, una vez por coche), volver al trasero gratis y elegir humo según motor, discreto o competición. No se ofrece escape de combustión a eléctricos.
 - Motor turbodiésel preparado (12.500 €), 510 Nm base, turbo 1,8 bar y corte a 5.400 rpm. Suena más grave y genera humo negro bajo carga, sin petardazos de gasolina. IA adaptada al corte de cada motor.
