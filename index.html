@@ -12,7 +12,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Redline Rush">
-<meta name="claude:search" content="Redline Rush es un juego de arrancones (drag racing) de un cuarto de milla en pixel art, pensado para el móvil en horizontal. Sales con el semáforo en verde, mantienes pisado el acelerador y cambias de marcha cuando parpadean las luces del tacómetro, contra un rival de la máquina en tres niveles. Ambientado en un puerto al atardecer, con sonido de motor sintetizado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&display=swap">
 <style>
@@ -126,19 +125,22 @@
 <script src="js/metas.js"></script>
 <script src="js/pase.js"></script>
 <script src="js/eventos.js"></script>
+<script src="js/net.js"></script>
 <script src="js/online.js"></script>
 <script src="js/vida.js"></script>
 <script src="js/vivo.js"></script>
 <script src="js/secretos.js"></script>
 <script src="js/coleccion.js"></script>
 <script src="js/social.js"></script>
+<script src="js/admin.js"></script>
 <script src="js/taller.js"></script>
 <script src="js/historia_datos.js"></script>
 <script src="js/historia.js"></script>
 <script src="js/nave.js"></script>
+<script src="js/contratos.js"></script>
 <script src="js/firebase-cloud.js"></script>
 <script src="js/main.js"></script>
 <script>/* v0.25: app instalable (Safari › Compartir › Añadir a pantalla de inicio) */
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/i.test(location.hostname)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

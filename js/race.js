@@ -237,9 +237,12 @@
           if (rr.gear !== g && R.tl[l] > 0.3) exhaustPuff(l, 0.3 + 0.3 * R.tl[l], 0.6);
           if (rr.gear !== g && (l === 'rv' || Math.random() < 0.6)) crackle(l, 1 + (Math.random() < 0.5), 0.15, l === 'rv' ? 0.85 : 0.65);
         }
-        Phys.step(R.me, DT);
+        const d0 = R.me.d; Phys.step(R.me, DT);
+        // grabación (fantasma y comprobación del servidor): cada 0,05 s de física, interpolada dentro del paso.
+        // Va aquí dentro para que un tirón del móvil (un fotograma largo) no repita posiciones y luego salte.
+        if (R.phase === 'race' && !R.me.finished) { const t1 = R.clock - R.greenAt - acc, t0 = t1 - DT;
+          while (R.rec.length * 0.05 <= t1 && R.rec.length < 1200) { const f = Math.max(0, Math.min(1, (R.rec.length * 0.05 - t0) / DT)); R.rec.push(Math.round((d0 + (R.me.d - d0) * f) * 100) / 100); } }
       }
-      if (R.phase === 'race' && !R.me.finished) { const t = R.clock - R.greenAt; while (R.rec.length * 0.05 <= t && R.rec.length < 1200) R.rec.push(Math.round(R.me.d * 100) / 100); } // grabación (fantasma)
       if (R.o.live) liveSend();
       tapeRec();
       if (R.phase === 'race' && R.me.finished && rivals().every(l => racer(l).finished || R.me.t > racer(l).t + 4)) {

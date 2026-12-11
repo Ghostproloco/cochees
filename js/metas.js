@@ -21,7 +21,7 @@
     { id: 'trafico1', k: 'trafico', n: 1, t: 'Gana una carrera entre el tráfico' },
     { id: 'amigo1', k: 'amigo', n: 1, t: 'Reta a un amigo o acepta un reto' },
   ];
-  const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10 };
+  const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10, contrato: 40 };
   const PER_LVL = 250, MAX = 30;
   // Premios de la temporada, nivel 1..30
   const REW = [null,

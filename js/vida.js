@@ -44,7 +44,8 @@
   // te lo compran por debajo de lo que lo vende la segunda mano (cuentan los km y los golpes): comprar y revender nunca da dinero
   const sellPrice = id => { const c = G.save.cars[id], b = Cars.BODIES[id], kmF = Math.max(0.25, 0.85 - (c.km || 0) / 650000); return r50(b.price * kmF * 0.6 * (1 - (c.look.dmg || 0) * 0.4) + upValue(id, c.up) * 0.4); };
   function sell(id) {
-    const ids = Object.keys(G.save.cars); if (ids.length < 2) { G.toast('No puedes vender tu único coche'); return; }
+    if (G.save.cars[id] && G.save.cars[id].cliente) { G.toast('Ese coche es de un cliente: entrégalo en CONTRATOS'); return; } // v0.32
+    const ids = Object.keys(G.save.cars).filter(k => !G.save.cars[k].cliente); if (ids.length < 2) { G.toast('No puedes vender tu único coche'); return; }
     const p = sellPrice(id); delete G.save.cars[id];
     if (G.save.cur === id) G.save.cur = Object.keys(G.save.cars)[0];
     Save.earn(p); Save.write(); Snd.cash(); G.toast('Vendido por ' + G.money(p));
@@ -75,7 +76,7 @@
     });
   };
   function vender(c) {
-    const ids = Object.keys(G.save.cars).sort((a, b) => Cars.BODIES[b].price - Cars.BODIES[a].price);
+    const ids = Object.keys(G.save.cars).filter(id => !G.save.cars[id].cliente).sort((a, b) => Cars.BODIES[b].price - Cars.BODIES[a].price);
     G.text('Te pagan la mitad de lo que vale nuevo más parte de lo que le hayas puesto. Los golpes bajan el precio.', 14, 60, 11, G.COL.MUTED, 'left', 700);
     ui.off = Math.max(0, Math.min(ui.off || 0, Math.max(0, ids.length - 6)));
     ids.slice(ui.off, ui.off + 6).forEach((id, i) => {

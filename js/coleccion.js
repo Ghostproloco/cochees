@@ -25,7 +25,7 @@
   addSecrets();
 
   // ---------- ÁLBUM ----------
-  function alb() { const s = G.save; if (!s.album) s.album = { ids: {}, r: {} }; for (const id in s.cars) if (!s.album.ids[id]) s.album.ids[id] = 1; return s.album; }
+  function alb() { const s = G.save; if (!s.album) s.album = { ids: {}, r: {} }; for (const id in s.cars) if (!s.album.ids[id] && !s.cars[id].cliente) s.album.ids[id] = 1; return s.album; }
   const STEP = 5;
   const albRew = n => ({ g: 3 + n / STEP * 2 | 0, m: n * 1500 }); // premio del hito n (5, 10, 15…)
   function claimAlb(n) {

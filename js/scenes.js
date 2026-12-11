@@ -163,11 +163,42 @@
       far: () => layer(800, 100, 113, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#5a5a6a'); }),
       mid: () => layer(900, 70, 114, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
     },
+    // v0.32: seis mapas más (mismo generador 3D)
+    oxido: {
+      name: 'Puerto Óxido (atardecer)', street: true, wet: true, rain: 0, sky: ['#141a40', '#6a4a7a', '#f47a4a', '#ffa866'], band: ['#4a4640', '#3a3632'], asphalt: '#26262c', lane: '#2c2c34', barrier: ['#9ba3ad', '#c9442c'], pole: 'lamp', glow: 'rgba(255,170,110,', midPar: 0.6,
+      far: () => layer(800, 100, 115, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#4a3a4a'); }),
+      mid: () => layer(900, 70, 116, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    neon: {
+      name: 'Bulevar Neón (noche)', street: true, wet: true, rain: 0, reflect: true, sky: ['#06030e', '#1a0a32', '#4c1456', '#8c246a'], band: ['#1a1620', '#141018'], asphalt: '#15141c', lane: '#1c1a24', barrier: ['#3a3a4a', '#ff5ec8'], pole: 'neon', glow: 'rgba(255,94,200,', midPar: 0.65,
+      far: () => layer(800, 100, 117, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#1a1424'); }),
+      mid: () => layer(900, 70, 118, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    coral: {
+      name: 'Costa Coral', sky: ['#1a6ad8', '#66b8f4', '#bceafa', '#f4faf0'], band: ['#f0dcae', '#e2c890'], asphalt: '#34373e', lane: '#6a6c72', barrier: ['#f2efe8', '#1fb5c9'], pole: 'palm', midPar: 0.6,
+      far: () => layer(800, 100, 119, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#3f8a4a'); }),
+      mid: () => layer(900, 70, 120, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    canal: {
+      name: 'Canal Seco', sky: ['#4270bc', '#9ab2d6', '#ecdcbc', '#faeacc'], band: ['#b8b2a4', '#a49e90'], asphalt: '#3a3a3e', lane: '#76746e', barrier: ['#8a8a8a', '#ffc53d'], pole: 'marker', midPar: 0.6,
+      far: () => layer(800, 100, 121, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#9a8466'); }),
+      mid: () => layer(900, 70, 122, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    poligono: {
+      name: 'Polígono 404 (anochecer)', street: true, sky: ['#282e42', '#66667a', '#bc9480', '#e6b28e'], band: ['#5a5a5e', '#4a4a4e'], asphalt: '#2a2a30', lane: '#323238', barrier: ['#7a7a82', '#e0782a'], pole: 'sodium', glow: 'rgba(255,170,90,', midPar: 0.6,
+      far: () => layer(800, 100, 123, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#4a4a54'); }),
+      mid: () => layer(900, 70, 124, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    lluvia: {
+      name: 'Distrito Lluvia (noche)', street: true, wet: true, rain: 1, flash: true, sky: ['#0a0c14', '#141a24', '#242838', '#3c3c4c'], band: ['#1e2026', '#16181e'], asphalt: '#14161b', lane: '#1a1c22', barrier: ['#6f7682', '#3a3f48'], pole: 'street', glow: 'rgba(255,200,140,', midPar: 0.7,
+      far: () => layer(800, 100, 125, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#14161c'); }),
+      mid: () => layer(900, 70, 126, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
-    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'niebla_sky.jpg', 'niebla_far.png', 'niebla_mid.png', 'salinas_sky.jpg', 'salinas_far.png', 'salinas_mid.png', 'cumbre_sky.jpg', 'cumbre_far.png', 'cumbre_mid.png', 'vega_sky.jpg', 'vega_far.png', 'vega_mid.png', 'dunas_sky.jpg', 'dunas_far.png', 'dunas_mid.png', 'faro_sky.jpg', 'faro_far.png', 'faro_mid.png', 'aerodromo_sky.jpg', 'aerodromo_far.png', 'aerodromo_mid.png', 'fundicion_sky.jpg', 'fundicion_far.png', 'fundicion_mid.png', 'autocine_sky.jpg', 'autocine_far.png', 'autocine_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'niebla_sky.jpg', 'niebla_far.png', 'niebla_mid.png', 'salinas_sky.jpg', 'salinas_far.png', 'salinas_mid.png', 'cumbre_sky.jpg', 'cumbre_far.png', 'cumbre_mid.png', 'vega_sky.jpg', 'vega_far.png', 'vega_mid.png', 'dunas_sky.jpg', 'dunas_far.png', 'dunas_mid.png', 'faro_sky.jpg', 'faro_far.png', 'faro_mid.png', 'aerodromo_sky.jpg', 'aerodromo_far.png', 'aerodromo_mid.png', 'fundicion_sky.jpg', 'fundicion_far.png', 'fundicion_mid.png', 'autocine_sky.jpg', 'autocine_far.png', 'autocine_mid.png', 'oxido_sky.jpg', 'oxido_far.png', 'oxido_mid.png', 'neon_sky.jpg', 'neon_far.png', 'neon_mid.png', 'coral_sky.jpg', 'coral_far.png', 'coral_mid.png', 'canal_sky.jpg', 'canal_far.png', 'canal_mid.png', 'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'lluvia_sky.jpg', 'lluvia_far.png', 'lluvia_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',

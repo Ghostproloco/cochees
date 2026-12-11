@@ -4,7 +4,7 @@
 // · CLUB de amigos: crear o unirse, emblema, objetivos semanales entre todos los miembros
 // · GARAJE de amigos: ver los coches de otro jugador
 // · OBRA ENTRE TODOS: los km en libre de todos los jugadores construyen el «Circuito del Puerto» por etapas
-// Club, garajes y obra usan la base de datos compartida de la página de Claude (G.Online.O.db); fuera de ella lo explican.
+// v0.32: club (con chat), garajes y obra van en el servidor del juego (js/net.js) con tu cuenta.
 (function (root) {
   'use strict';
   const G = root.G, S = G.screens, W = 640, H = 360;
@@ -21,6 +21,7 @@
   }
   const wkStats = () => { const o = soc(); return { w: o.w, km: Math.round((cnt('km') - o.km0) * 10) / 10, win: cnt('win') - o.win0 }; };
   const online = () => G.Online && G.Online.O && G.Online.O.st === 'ok' ? G.Online.O : null;
+  const Net = () => G.Net;
   const mapName = m => (Scenes.SCENES[m] || {}).name ? Scenes.SCENES[m].name.split(' (')[0] : m;
 
   // ================= RUMORES =================
@@ -118,19 +119,14 @@
     G.button(W - 70, 326, 60, 28, '›', ud.page < pages - 1 ? 'ghost' : 'off', () => { ud.page++; Snd.click(); }, 16);
   };
 
-  // ================= Datos compartidos: perfil ampliado, clubes =================
-  const CL = { clubs: {}, sub: null };
-  function listenClubs() {
-    const O = online(); if (!O || CL.sub) return;
-    try { CL.sub = O.db.collection('clubs').limit(300).onSnapshot(s => { const o = {}; for (const d of s.docs) { const v = d.data(); if (v && v.name) o[d.id] = v; } CL.clubs = o; }); } catch (e) {}
-  }
-  setInterval(listenClubs, 3000);
+  // ================= Datos del servidor: perfil ampliado, clubes =================
+  const CL = { list: [], club: null, members: [], msgs: [], at: 0, listAt: 0, busy: false, tab: 'obj', err: '' };
   // lo que se añade al perfil público (lo llama G.Online.publish)
   function pub() {
     const ids = Object.keys(G.save.cars).slice(0, 8);
     const keep = ['body', 'paint', 'finish', 'wheel', 'rim', 'size', 'sticker', 'stickerColor', 'num', 'height', 'caliper', 'tire', 'lights', 'neon', 'kit', 'kitColor', 'decal', 'plate', 'plateTxt', 'spoiler', 'smokeCol'];
     const garaje = ids.map(id => { const l = G.save.cars[id].look || {}, o = { body: id }; for (const k of keep) if (l[k] !== undefined) o[k] = l[k]; return o; });
-    return { club: G.save.club || '', wk: wkStats(), kmT: Math.round(cnt('km') * 10) / 10, ncar: Object.keys(G.save.cars).length, garaje };
+    return { wk: wkStats(), kmT: Math.round(cnt('km') * 10) / 10, ncar: Object.keys(G.save.cars).length, garaje };
   }
   const EMO = ['🔥', '⚡', '🐺', '🦅', '💀', '👑', '🏁', '🐍', '🌙', '⭐', '🐉', '🚀'];
   const COLS = ['#e63946', '#ff7a2f', '#ffc53d', '#1fbf75', '#1fb5c9', '#3d8bff', '#9b5bff', '#ff5ec8'];
@@ -138,59 +134,90 @@
     c.fillStyle = cl.col || '#ff7a2f'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.lineWidth = r * 0.14; c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke();
     c.font = Math.round(r * 1.05) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(cl.ico || '🏁', x, y + 1); c.textBaseline = 'alphabetic';
   }
-  async function createClub() {
-    const O = online(); if (!O) return;
-    G.ask('Nombre del club (máx. 18)', '', async t => {
+  // club: mi club (miembros, chat) cada 5 s mientras se mira; la lista de clubes cada 20 s
+  async function loadClub(force) {
+    const n = Net(); if (!n || CL.busy) return;
+    const myClub = (n.N.me && n.N.me.club) || '';
+    if (!force && Date.now() - CL.at < (myClub ? 5000 : 20000)) return;
+    CL.busy = true; CL.at = Date.now();
+    try {
+      const me = await n.refresh(true); const id = me && me.club;
+      if (id) { const r = await n.api('/rr/club?id=' + encodeURIComponent(id)); CL.club = r.club; CL.members = r.members; CL.msgs = r.msgs; }
+      else { CL.club = null; CL.members = []; CL.msgs = []; const r = await n.api('/rr/clubs'); CL.list = r.list; }
+      CL.err = '';
+    } catch (e) { CL.err = e.message; if (e.status === 404) { CL.club = null; if (n.N.me) n.N.me.club = ''; } }
+    CL.busy = false;
+  }
+  async function act(path, body, ok) {
+    try { const r = await Net().api(path, body || {}); if (ok) ok(r); CL.at = 0; await loadClub(true); return r; }
+    catch (e) { G.toast(e.message, G.COL.RED); return null; }
+  }
+  function createClub() {
+    G.ask('Nombre del club (3 a 18 letras)', '', t => {
       t = clean(t); if (!t) return;
-      const id = 'c' + (hash(O.me + Date.now()) % 1e9).toString(36), h = hash(t);
-      try { await O.db.doc('clubs/' + id).set({ name: t, col: COLS[h % COLS.length], ico: EMO[(h >>> 4) % EMO.length], owner: O.me, ts: Date.now() }); G.save.club = id; Save.write(); O.lastPub = ''; G.Online.publish(); Snd.fx('fanfarria', 0.6); G.toast('Club «' + t + '» creado. ¡Invita a tus amigos!', G.COL.GREEN); }
-      catch (e) { G.toast('No se pudo crear el club', G.COL.RED); }
+      act('/rr/club/create', { name: t }, () => { Snd.fx('fanfarria', 0.6); G.toast('Club «' + t + '» creado. ¡Invita a tus amigos!', G.COL.GREEN); });
     });
   }
-  function joinClub(id) { const O = online(); G.save.club = id; Save.write(); if (O) { O.lastPub = ''; G.Online.publish(); } Snd.fx('fanfarria', 0.5); }
-  function leaveClub() { const O = online(); G.save.club = ''; Save.write(); if (O) { O.lastPub = ''; G.Online.publish(); } Snd.click(); }
-  async function restyle(cl, id) { const O = online(); if (!O || cl.owner !== O.me) return; const i = (EMO.indexOf(cl.ico) + 1) % EMO.length, j = (COLS.indexOf(cl.col) + (i === 0 ? 1 : 0)) % COLS.length; try { await O.db.doc('clubs/' + id).update({ ico: EMO[i], col: COLS[j] }); } catch (e) {} }
-  const members = id => { const O = online(); if (!O) return []; const me = O.me, list = Object.keys(O.perf).filter(k => O.perf[k].club === id); if (G.save.club === id && !list.includes(me)) list.push(me); return list; };
-  const mStats = id => { const O = online(), p = O.me === id ? Object.assign({ apodo: (G.save.online || {}).apodo || 'Tú' }, pub()) : O.perf[id]; const w = p.wk && p.wk.w === week() ? p.wk : { km: 0, win: 0 }; return { p, km: +w.km || 0, win: +w.win || 0 }; };
+  const joinClub = id => act('/rr/club/join', { id }, () => Snd.fx('fanfarria', 0.5));
+  const leaveClub = () => G.confirm ? G.confirm('¿Seguro que quieres salir del club?', () => act('/rr/club/leave')) : act('/rr/club/leave');
+  function restyle(cl) { const i = (EMO.indexOf(cl.ico) + 1) % EMO.length, j = (COLS.indexOf(cl.col) + (i === 0 ? 1 : 0)) % COLS.length; act('/rr/club/edit', { ico: EMO[i], col: COLS[j] }); }
+  function sendMsg() { G.ask('Mensaje para tu club (máx. 140)', '', t => { t = String(t || '').trim().slice(0, 140); if (t) act('/rr/club/msg', { txt: t }, () => Snd.click()); }); }
+  const members = () => CL.members.map(m => m.id);
+  const mStats = m => { const w = m.wk && m.wk.w === week() ? m.wk : { km: 0, win: 0 }; return { p: { apodo: m.name }, km: +w.km || 0, win: +w.win || 0 }; };
   const GOALS = [{ k: 'km', n: 30, g: 5 }, { k: 'win', n: 15, g: 5 }, { k: 'km', n: 120, g: 10 }, { k: 'win', n: 50, g: 10 }, { k: 'km', n: 300, g: 20 }];
-  function needOnline(c, what) {
-    G.panel(80, 120, 480, 150, 0.92);
-    G.wrap(what + ' usa la base de datos compartida del juego en Claude. Ábrelo desde el enlace de Claude y pon tu apodo en ONLINE › AMIGOS Y RETOS.', W / 2, 160, 420, 12, G.COL.INK, 17, 'center', 700);
-    G.button(220, 220, 200, 34, 'AMIGOS Y RETOS', 'primary', () => go('amigos'), 12);
-  }
   const uc = { page: 0 };
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'ahora' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
   S.club = () => {
     const c = G.ctx; c.fillStyle = '#0d1219'; c.fillRect(0, 0, W, H);
     G.header('CLUB', () => go('home')); G.moneyBadge(W - 10, 8);
-    const O = online(); if (!O) { if (G.Online && G.Online.O.st === 'off') G.Online.init(); needOnline(c, 'El club'); return; }
-    if (!(G.save.online || {}).apodo) { needOnline(c, 'El club'); return; }
-    const id = G.save.club, cl = id && CL.clubs[id];
+    if (Net().gate(c, W, H)) return;
+    loadClub();
+    const myId = Net().N.me && Net().N.me.club, cl = CL.club;
+    if (myId && !cl) { G.text(CL.err || 'Cargando tu club…', W / 2, 180, 13, G.COL.MUTED, 'center', 700); return; }
     if (!cl) { // lista de clubes
-      G.text('Únete a un club o crea el tuyo. Los objetivos de la semana se completan entre todos.', W / 2, 62, 11, G.COL.INK, 'center', 700);
+      G.text('Únete a un club o crea el tuyo. Los objetivos de la semana se completan entre todos y hay chat.', W / 2, 62, 11, G.COL.INK, 'center', 700);
       G.button(W / 2 - 110, 72, 220, 30, '+ CREAR MI CLUB', 'primary', createClub, 12);
-      const ids = Object.keys(CL.clubs).map(k => ({ k, n: members(k).length })).sort((a, b) => b.n - a.n), per = 5, pages = Math.max(1, Math.ceil(ids.length / per)); uc.page = Math.min(uc.page, pages - 1);
-      if (!ids.length) G.text('Todavía no hay clubes. ¡Crea el primero!', W / 2, 160, 12, G.COL.MUTED, 'center', 700);
-      ids.slice(uc.page * per, uc.page * per + per).forEach((it, i) => {
-        const C = CL.clubs[it.k], y = 112 + i * 42; G.rr(20, y, 600, 38, 9); c.fillStyle = 'rgba(255,255,255,.05)'; c.fill();
-        emblem(c, C, 42, y + 19, 14); G.text(clean(C.name), 66, y + 17, 12.5, '#ffffff', 'left', 900); G.text(it.n + (it.n === 1 ? ' miembro' : ' miembros'), 66, y + 31, 9.5, G.COL.MUTED, 'left', 700);
-        G.button(520, y + 7, 92, 24, 'UNIRME', 'green', () => joinClub(it.k), 11);
+      const ids = CL.list, per = 5, pages = Math.max(1, Math.ceil(ids.length / per)); uc.page = Math.min(uc.page, pages - 1);
+      if (!ids.length) G.text(CL.err || 'Todavía no hay clubes. ¡Crea el primero!', W / 2, 160, 12, G.COL.MUTED, 'center', 700);
+      ids.slice(uc.page * per, uc.page * per + per).forEach((C, i) => {
+        const y = 112 + i * 42; G.rr(20, y, 600, 38, 9); c.fillStyle = 'rgba(255,255,255,.05)'; c.fill();
+        emblem(c, C, 42, y + 19, 14); G.text(clean(C.name), 66, y + 17, 12.5, '#ffffff', 'left', 900); G.text(C.n + (C.n === 1 ? ' miembro' : ' miembros'), 66, y + 31, 9.5, G.COL.MUTED, 'left', 700);
+        G.button(520, y + 7, 92, 24, C.n >= 30 ? 'LLENO' : 'UNIRME', C.n >= 30 ? 'off' : 'green', () => { if (C.n < 30) joinClub(C.id); }, 11);
       });
       if (pages > 1) { G.button(20, 326, 50, 26, '‹', uc.page ? 'ghost' : 'off', () => uc.page--, 16); G.button(570, 326, 50, 26, '›', uc.page < pages - 1 ? 'ghost' : 'off', () => uc.page++, 16); }
       return;
     }
     // mi club
-    const ms = members(id).map(k => Object.assign({ id: k }, mStats(k))).sort((a, b) => b.km + b.win * 5 - a.km - a.win * 5);
+    const meId = Net().N.me.uid;
+    const ms = CL.members.map(m => Object.assign({ id: m.id }, mStats(m))).sort((a, b) => b.km + b.win * 5 - a.km - a.win * 5);
     const tot = { km: ms.reduce((a, m) => a + m.km, 0), win: ms.reduce((a, m) => a + m.win, 0) }, o = soc();
     G.panel(10, 48, 300, 302, 0.9);
     emblem(c, cl, 52, 92, 30); G.outlined(clean(cl.name), 92, 88, 17, '#ffffff', 'left', 4); G.text(ms.length + ' miembros · semana ' + (week() % 52 + 1), 92, 106, 10, G.COL.MUTED, 'left', 700);
-    if (cl.owner === O.me) G.button(240, 116, 62, 20, 'EMBLEMA', 'ghost', () => restyle(cl, id), 8.5);
-    ms.slice(0, 7).forEach((m, i) => { const y = 132 + i * 26; G.text((i + 1) + '. ' + clean(m.p.apodo || '?'), 24, y + 14, 11, m.id === O.me ? G.COL.ORANGE : '#ffffff', 'left', 800); G.text(G.fmt(m.km, 1) + ' km · ' + m.win + ' victorias', 298, y + 14, 10, G.COL.MUTED, 'right', 700); });
+    if (cl.owner === meId) G.button(240, 116, 62, 20, 'EMBLEMA', 'ghost', () => restyle(cl), 8.5);
+    ms.slice(0, 7).forEach((m, i) => {
+      const y = 132 + i * 26; G.text((i + 1) + '. ' + clean(m.p.apodo || '?') + (m.id === cl.owner ? ' 👑' : ''), 24, y + 14, 11, m.id === meId ? G.COL.ORANGE : '#ffffff', 'left', 800);
+      G.text(G.fmt(m.km, 1) + ' km · ' + m.win + ' vict.', 298, y + 14, 10, G.COL.MUTED, 'right', 700);
+      if (m.id !== meId) G.hit(20, y, 200, 24, () => visit(m.id));
+    });
     G.button(24, 318, 120, 24, 'SALIR DEL CLUB', 'ghost', leaveClub, 9.5);
     G.panel(318, 48, 312, 302, 0.9);
-    G.text('OBJETIVOS DE LA SEMANA', 332, 70, 13, G.COL.GOLD, 'left', 900, true);
-    G.text('Entre todos: ' + G.fmt(tot.km, 1) + ' km · ' + tot.win + ' victorias', 332, 86, 10, G.COL.INK, 'left', 700);
+    [['obj', 'OBJETIVOS'], ['chat', '💬 CHAT' + (CL.msgs.length ? ' (' + CL.msgs.length + ')' : '')]].forEach(([k, t], i) => G.button(328 + i * 148, 56, 142, 24, t, CL.tab === k ? 'on' : 'ghost', () => { CL.tab = k; Snd.click(); }, 10.5));
+    if (CL.tab === 'chat') {
+      const L = CL.msgs.slice(-8);
+      if (!L.length) G.wrap('Nadie ha escrito todavía. ¡Saluda al club!', 336, 120, 280, 11, G.COL.MUTED, 16);
+      L.forEach((m, i) => {
+        const y = 88 + i * 28, mine = m.uid === meId;
+        G.rr(328, y, 292, 25, 6); c.fillStyle = mine ? 'rgba(255,122,47,.16)' : 'rgba(255,255,255,.05)'; c.fill();
+        G.text(clean(m.name) + ':', 334, y + 11, 9, mine ? G.COL.ORANGE : G.COL.GOLD, 'left', 900);
+        G.text(ago(m.at), 614, y + 11, 8, G.COL.MUTED, 'right', 700);
+        G.text(String(m.txt).slice(0, 62), 334, y + 21, 9.5, '#ffffff', 'left', 600);
+      });
+      G.button(328, 318, 292, 26, '✏️ ESCRIBIR UN MENSAJE', 'primary', sendMsg, 11);
+      return;
+    }
+    G.text('Entre todos: ' + G.fmt(tot.km, 1) + ' km · ' + tot.win + ' victorias', 332, 96, 10, G.COL.INK, 'left', 700);
     GOALS.forEach((gl, i) => {
-      const y = 96 + i * 48, v = tot[gl.k], ok = v >= gl.n, key = id + ':' + i, got = o.cr && o.cr[key];
+      const y = 104 + i * 48, v = tot[gl.k], ok = v >= gl.n, key = cl.id + ':' + i, got = o.cr && o.cr[key];
       G.rr(328, y, 292, 42, 8); c.fillStyle = got ? 'rgba(31,158,92,.2)' : 'rgba(255,255,255,.04)'; c.fill();
       G.text((gl.k === 'km' ? gl.n + ' km en libre' : gl.n + ' victorias'), 340, y + 17, 11.5, '#ffffff', 'left', 800);
       c.fillStyle = '#1c2632'; G.rr(340, y + 25, 150, 7, 3.5); c.fill(); c.fillStyle = ok ? G.COL.GREEN : G.COL.ORANGE; G.rr(340, y + 25, Math.max(7, 150 * Math.min(1, v / gl.n)), 7, 3.5); c.fill();
@@ -199,18 +226,21 @@
     });
   };
 
-  // ================= GARAJE de un amigo =================
-  const uv = { id: null };
-  function visit(id) { uv.id = id; go('visita'); }
+  // ================= GARAJE de otro piloto =================
+  const uv = { id: null, p: null, err: '', back: 'amigos' };
+  function visit(id) {
+    uv.id = id; uv.p = null; uv.err = ''; uv.back = G.mode === 'club' ? 'club' : 'amigos'; go('visita');
+    Net().api('/rr/player?id=' + encodeURIComponent(id)).then(p => { if (uv.id === id) uv.p = Object.assign({ apodo: p.name, club: p.clubInfo || null, code: p.code, vivo: p.vivo }, p.prof || {}); }, e => { uv.err = e.message; });
+  }
   S.visita = () => {
-    const c = G.ctx, O = online(); const bg = Scenes.img('ui/menu3d') || Scenes.img('ui/taller3d');
+    const c = G.ctx; const bg = Scenes.img('ui/menu3d') || Scenes.img('ui/taller3d');
     c.fillStyle = '#0b0f16'; c.fillRect(0, 0, W, H); if (bg) { c.globalAlpha = 0.55; c.drawImage(bg, 0, 0, W, H); c.globalAlpha = 1; }
-    const p = O && O.perf[uv.id]; G.header(p ? 'GARAJE DE ' + clean(p.apodo).toUpperCase() : 'GARAJE', () => go('amigos'));
-    if (!p) { G.text('No se encuentra este garaje', W / 2, 180, 13, G.COL.MUTED, 'center', 700); return; }
+    const p = uv.p; G.header(p ? 'GARAJE DE ' + clean(p.apodo).toUpperCase() : 'GARAJE', () => go(uv.back));
+    if (!p) { G.text(uv.err || 'Abriendo el garaje…', W / 2, 180, 13, G.COL.MUTED, 'center', 700); return; }
     const cars = (Array.isArray(p.garaje) && p.garaje.length ? p.garaje : [Object.assign({ body: p.body }, p.look || {})]).filter(l => Cars.BODIES[l.body]).slice(0, 8);
-    const cl = p.club && CL.clubs[p.club];
+    const cl = p.club;
     if (cl) { emblem(c, cl, 30, 66, 12); G.text('Club ' + clean(cl.name), 48, 70, 11, '#ffffff', 'left', 800); }
-    G.text((p.ncar || cars.length) + ' coches · Nv ' + (p.lvl | 0) + ' · ' + G.fmt(+p.kmT || 0, 1) + ' km en libre', W - 14, 70, 10.5, G.COL.GOLD, 'right', 800);
+    G.text((p.ncar || cars.length) + ' coches · Nv ' + (p.lvl | 0) + ' · ' + G.fmt(+p.kmT || 0, 1) + ' km · ' + (p.vivo | 0) + ' victorias en directo', W - 14, 70, 10.5, G.COL.GOLD, 'right', 800);
     cars.forEach((l, i) => {
       const x = 14 + (i % 4) * 154, y = 84 + Math.floor(i / 4) * 128, b = Cars.BODIES[l.body], cfg = Object.assign(Cars.defaultCfg(l.body), l, { body: l.body });
       c.fillStyle = 'rgba(8,12,18,.55)'; G.rr(x, y, 146, 120, 10); c.fill();
@@ -218,11 +248,19 @@
       const P = Math.min(0.85, 130 / (b.L * Cars.K)); try { Cars.draw(c, cfg, x + 73 + b.L * Cars.K * P / 2, y + 92, P, 0, {}); } catch (e) {}
       G.text(Cars.fullName(l.body), x + 73, y + 112, 9.5, '#ffffff', 'center', 800);
     });
+    const O = online();
+    if (O && uv.id !== O.me && !O.mine.includes(uv.id)) G.button(W / 2 - 80, 326, 160, 28, '+ AÑADIR DE AMIGO', 'green', () => { G.Online.O.mine.push(uv.id); Net().api('/rr/friend', { id: uv.id, on: true }).then(() => G.toast('Añadido', G.COL.GREEN), e => G.toast(e.message, G.COL.RED)); }, 11);
+    else if (uv.id !== (Net().N.me || {}).uid) G.button(W / 2 - 110, 326, 220, 28, '⚠ DENUNCIAR (trampas, nombre…)', 'ghost', () => G.ask('¿Qué ha hecho? (trampas, nombre feo, insultos…)', '', t => { if (t) Net().api('/rr/report', { target: uv.id, reason: 'otro', detail: t }).then(() => G.toast('Denuncia enviada. Gracias.', G.COL.GREEN), e => G.toast(e.message, G.COL.RED)); }), 9.5);
   };
 
   // ================= OBRA ENTRE TODOS =================
   const OBRA = [{ n: 100, t: 'Vallas y máquinas' }, { n: 400, t: 'Asfalto nuevo' }, { n: 1000, t: 'Gradas' }, { n: 2500, t: 'Luces y pancartas' }, { n: 5000, t: '¡Inauguración!' }];
-  function obraKm() { const O = online(); let s = cnt('km'); if (O) for (const id in O.perf) if (id !== O.me) s += +O.perf[id].kmT || 0; return Math.floor(s); }
+  const OB = { km: 0, n: 0, at: 0 };
+  function obraKm() {
+    const n = Net();
+    if (n && n.N.st === 'ok' && Date.now() - OB.at > 30000) { OB.at = Date.now(); n.api('/rr/obra').then(r => { OB.km = r.km; OB.n = r.n; }, () => {}); }
+    return Math.floor(Math.max(OB.km, cnt('km')));
+  }
   function drawObra(c, st, x, y, w, h) {
     const sky = c.createLinearGradient(0, y, 0, y + h); sky.addColorStop(0, st >= 5 ? '#1a1240' : '#7fb2e6'); sky.addColorStop(1, st >= 5 ? '#ff7a5a' : '#e8d2b0'); c.fillStyle = sky; c.fillRect(x, y, w, h);
     const gy = y + h * 0.72; c.fillStyle = '#7a6a52'; c.fillRect(x, gy, w, h - (gy - y)); // tierra
@@ -238,10 +276,10 @@
   S.obra = () => {
     const c = G.ctx; c.fillStyle = '#0d1219'; c.fillRect(0, 0, W, H);
     G.header('OBRA ENTRE TODOS', () => go('home')); G.moneyBadge(W - 10, 8);
-    const O = online(), km = obraKm(); let st = 0; while (st < OBRA.length && km >= OBRA[st].n) st++;
+    const live = Net() && Net().N.st === 'ok', km = obraKm(); let st = 0; while (st < OBRA.length && km >= OBRA[st].n) st++;
     c.save(); G.rr(10, 48, 400, 230, 12); c.clip(); drawObra(c, st, 10, 48, 400, 230); c.restore();
     G.outlined('CIRCUITO DEL PUERTO', 210, 76, 18, '#ffffff', 'center', 4);
-    G.text(O ? 'Cada km que recorre cualquier jugador en LIBRE suma a la obra.' : 'Sin conexión compartida: solo cuentan tus km. En Claude suman los de todos.', 210, 296, 10, G.COL.INK, 'center', 700);
+    G.text(live ? 'Cada km que recorre cualquier jugador en LIBRE suma a la obra (' + OB.n + ' pilotos).' : 'Sin conexión: solo cuentan tus km. Entra con tu cuenta para sumar los de todos.', 210, 296, 10, G.COL.INK, 'center', 700);
     G.text(km.toLocaleString('es') + ' km entre todos · tú has puesto ' + Math.floor(cnt('km')) + ' km', 210, 314, 12, G.COL.GOLD, 'center', 800);
     G.button(110, 322, 200, 28, 'IR A LIBRE', 'primary', () => go('libreMenu'), 12);
     G.panel(418, 48, 212, 302, 0.9);
@@ -266,5 +304,5 @@
   }
   const home = S.home; S.home = function () { const r = home.apply(this, arguments); if (G.mode === 'home') homeChips(); return r; };
 
-  G.Social = { pub, visit, rumors, rep, boss, week, wkStats, CL, members, homeChips, rumPending, obraKm };
+  G.Social = { pub, visit, rumors, rep, boss, week, wkStats, CL, members, homeChips, rumPending, obraKm, loadClub };
 })(window);
