@@ -162,6 +162,30 @@
       }),
     },
   };
+  // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
+  // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
+  const IMG = {}, FILES = ['centro_sky.jpg', 'centro_far.png', 'centro_mid.png', 'barrio_sky.jpg', 'barrio_far.png', 'barrio_mid.png',
+    'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
+    'ui/taller.jpg', 'ui/concesionario.jpg', 'parts/i6t.png'];
+  function loadImages(base) {
+    base = base || 'assets/'; const pre = root.SCENEIMG || {};
+    for (const f of FILES) {
+      const key = f.replace(/^.*\//, '').replace(/\..*$/, ''), path = f.includes('/') ? f : 'scenes/' + f, im = new Image();
+      im.src = pre[path] || base + path; IMG[key] = im;
+    }
+  }
+  const img = k => { const i = IMG[k]; return i && i.complete && i.naturalWidth ? i : null; };
+  // Repite una imagen en horizontal a escala k (k = 0.5 para las guardadas al doble)
+  function tileImg(ctx, im, offset, y, W, k, h) {
+    const w = im.width * k; h = h || im.height * k;
+    let x = -(((offset % w) + w) % w); for (; x < W; x += w) ctx.drawImage(im, Math.round(x), y, Math.ceil(w) + 0.5, h);
+  }
+  const MIDK = 0.4, FARK = 0.5;
+  function drawMid(ctx, S, off, y0, W) { // y0 = línea de la acera
+    const im = img(S.id + '_mid');
+    if (im) tileImg(ctx, im, off, y0 - im.height * MIDK, W, MIDK); else tile(ctx, S.mid, off, y0 - S.mid.height + 2, W);
+  }
   const built = {};
   function get(id) { const s = SCENES[id] || SCENES.puerto; if (!built[id]) built[id] = { far: s.far(), mid: s.mid() }; return Object.assign({ id }, s, built[id]); }
   function tile(ctx, img, offset, y, W) { let x = -(((offset % img.width) + img.width) % img.width); for (; x < W; x += img.width) ctx.drawImage(img, Math.round(x), y); }
@@ -172,24 +196,29 @@
     const sky = ctx.createLinearGradient(0, L.top, 0, L.horizon);
     S.sky.forEach((c, i) => sky.addColorStop([0, 0.55, 0.85, 1][i], c));
     ctx.fillStyle = sky; ctx.fillRect(0, L.top, W, L.horizon - L.top);
-    if (S.stars) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 40; i++) { const x = (i * 97) % W, y = L.top + (i * 53) % (L.horizon - L.top - 60); if ((i + (clock * 2 | 0)) % 7) ctx.fillRect(x, y, 1, 1); } }
-    if (S.sun) {
+    const skyIm = img(id + '_sky');
+    if (skyIm) { const h = Math.max(W / 3.2, L.roadTop - L.top), w = h * 3.2; ctx.drawImage(skyIm, (W - w) / 2, L.roadTop - h, w, h); }
+    if (S.stars && !skyIm) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 40; i++) { const x = (i * 97) % W, y = L.top + (i * 53) % (L.horizon - L.top - 60); if ((i + (clock * 2 | 0)) % 7) ctx.fillRect(x, y, 1, 1); } }
+    if (S.sun && !skyIm) {
       const [sx0, sy0, r, core, glow] = S.sun, sx = sx0 * (S.street ? 1 : W / 360), sy = L.top + (sy0 - 64) * (L.horizon - L.top) / 166;
       const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, r * 3.5);
       gr.addColorStop(0, core); gr.addColorStop(0.3, glow); gr.addColorStop(1, 'rgba(255,200,150,0)');
       ctx.fillStyle = gr; ctx.fillRect(sx - r * 4, sy - r * 4, r * 8, r * 8);
       ctx.fillStyle = core; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill();
     }
-    if (S.moon) { const [mx0, my0, r] = S.moon, mx = mx0 * W / 360, my = L.top + (my0 - 64) * (L.horizon - L.top) / 166; ctx.fillStyle = '#f1efe2'; ctx.beginPath(); ctx.arc(mx, my, r, 0, 7); ctx.fill(); ctx.fillStyle = S.sky[1]; ctx.beginPath(); ctx.arc(mx + 5, my - 3, r, 0, 7); ctx.fill(); }
+    if (S.moon && !skyIm) { const [mx0, my0, r] = S.moon, mx = mx0 * W / 360, my = L.top + (my0 - 64) * (L.horizon - L.top) / 166; ctx.fillStyle = '#f1efe2'; ctx.beginPath(); ctx.arc(mx, my, r, 0, 7); ctx.fill(); ctx.fillStyle = S.sky[1]; ctx.beginPath(); ctx.arc(mx + 5, my - 3, r, 0, 7); ctx.fill(); }
     ctx.imageSmoothingEnabled = false;
-    tile(ctx, S.far, cam * PPM * 0.04, L.horizon - S.far.height, W);
+    const farIm = img(id + '_far');
+    if (farIm) tileImg(ctx, farIm, cam * PPM * 0.04, L.horizon + 4 - farIm.height * FARK, W, FARK);
+    else tile(ctx, S.far, cam * PPM * 0.04, L.horizon - S.far.height, W);
     const band = ctx.createLinearGradient(0, L.horizon, 0, L.roadTop);
     band.addColorStop(0, S.band[0]); band.addColorStop(1, S.band[1]);
-    ctx.fillStyle = band; ctx.fillRect(0, L.horizon, W, L.roadTop - L.horizon);
+    if (!farIm) { ctx.fillStyle = band; ctx.fillRect(0, L.horizon, W, L.roadTop - L.horizon); }
+    else { ctx.fillStyle = S.band[1]; ctx.fillRect(0, L.horizon + 3, W, L.roadTop - L.horizon - 3); }
     if (S.sparkle) { ctx.fillStyle = S.sparkle; const sx = S.sun ? S.sun[0] * W / 360 : 200; for (let i = 0; i < 6; i++) { const w = 34 - i * 5; ctx.fillRect(sx - w / 2 + Math.sin(clock * 2 + i) * 3, L.horizon + 3 + i * 4, w, 1.5); } }
     const midOff = cam * PPM * (S.midPar || 0.3);
     if (S.fog) { ctx.fillStyle = 'rgba(120,110,95,.18)'; ctx.fillRect(0, L.horizon - 60, W, L.roadTop - L.horizon + 60); }
-    tile(ctx, S.mid, midOff, L.roadTop - S.mid.height + 2, W);
+    drawMid(ctx, S, midOff, L.roadTop + 2, W);
     if (S.flash && flashK(clock) > 0) { ctx.fillStyle = `rgba(210,225,255,${flashK(clock) * 0.35})`; ctx.fillRect(0, L.top, W, L.roadTop - L.top); }
     const laneY = L.laneY || L.roadTop + 56, curbY = L.curbY || L.bottom - 5;
     // pista
@@ -200,10 +229,12 @@
     const ag = ctx.createLinearGradient(0, L.roadTop + 4, 0, L.bottom);
     ag.addColorStop(0, S.lane); ag.addColorStop(1, S.asphalt);
     ctx.fillStyle = ag; ctx.fillRect(0, L.roadTop + 4, W, L.bottom - L.roadTop - 4);
+    const asf = S.street && img('asfalto');
+    if (asf) { const h = curbY - L.roadTop - 4; ctx.globalAlpha = 0.9; tileImg(ctx, asf, cam * PPM, L.roadTop + 4, W, h / asf.height, h); ctx.globalAlpha = 1; }
     if (S.wet) { // asfalto mojado: reflejo de las fachadas
       ctx.save(); ctx.beginPath(); ctx.rect(0, L.roadTop + 4, W, L.bottom - L.roadTop - 4); ctx.clip();
       ctx.globalAlpha = 0.22; ctx.translate(0, 2 * (L.roadTop + 4)); ctx.scale(1, -1);
-      tile(ctx, S.mid, midOff, L.roadTop - S.mid.height + 2, W);
+      drawMid(ctx, S, midOff, L.roadTop + 2, W);
       ctx.restore();
       const sh = ctx.createLinearGradient(0, L.roadTop + 4, 0, L.roadTop + 70);
       sh.addColorStop(0, 'rgba(10,12,18,0)'); sh.addColorStop(1, 'rgba(10,12,18,.55)'); ctx.fillStyle = sh; ctx.fillRect(0, L.roadTop + 30, W, L.bottom - L.roadTop - 30);
@@ -235,6 +266,13 @@
     for (const p of puddleList(id, cam - 15, cam + 25)) {
       const x = sx(p.d), y = lanes[p.lane] + 3, rw = p.w * PPM / 2, rh = 3.5 + p.w * 1.2;
       if (x + rw < 0 || x - rw > ctx.canvas.width) continue;
+      const pim = img('charco' + (p.k % 6));
+      if (pim) {
+        const ph = rw * 0.17;
+        ctx.save(); ctx.drawImage(pim, x - rw, y - ph, rw * 2, ph * 2);
+        if (S.rain) ripples(ctx, p, x, y, rw, ph, clock);
+        ctx.restore(); continue;
+      }
       const g = ctx.createLinearGradient(0, y - rh, 0, y + rh);
       g.addColorStop(0, S.sky[3]); g.addColorStop(0.45, S.sky[2]); g.addColorStop(1, S.sky[0]);
       ctx.save();
@@ -243,12 +281,20 @@
       if (S.glow) { const gl = ctx.createRadialGradient(x - rw * 0.2, y, 1, x - rw * 0.2, y, rw * 0.8); gl.addColorStop(0, S.glow + '.55)'); gl.addColorStop(1, S.glow + '0)'); ctx.fillStyle = gl; ctx.fill(); }
       ctx.globalAlpha = 0.8; ctx.strokeStyle = 'rgba(200,215,235,.35)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(x - rw * 0.5, y - rh * 0.35, rw * 0.6, 1); ctx.fillRect(x - rw * 0.1, y + rh * 0.2, rw * 0.4, 1);
-      if (S.rain) { // ondas de lluvia
-        ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(220,235,255,.7)';
-        for (let i = 0; i < 3; i++) { const t = (clock * 1.3 + hash(p.k + i * 5)) % 1, rx = x + (hash(p.k * 3 + i) - 0.5) * rw; ctx.globalAlpha = 0.5 * (1 - t); ctx.beginPath(); ctx.ellipse(rx, y + (hash(p.k + i) - 0.5) * rh, 1 + t * 7, (1 + t * 7) * 0.35, 0, 0, 7); ctx.stroke(); }
-      }
+      if (S.rain) ripples(ctx, p, x, y, rw, rh, clock);
       ctx.restore();
     }
+  }
+  function ripples(ctx, p, x, y, rw, rh, clock) { // ondas de lluvia
+    ctx.strokeStyle = 'rgba(220,235,255,.7)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) { const t = (clock * 1.3 + hash(p.k + i * 5)) % 1, rx = x + (hash(p.k * 3 + i) - 0.5) * rw; ctx.globalAlpha = 0.5 * (1 - t); ctx.beginPath(); ctx.ellipse(rx, y + (hash(p.k + i) - 0.5) * rh, 1 + t * 7, (1 + t * 7) * 0.35, 0, 0, 7); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  // Salpicadura animada (6 fotogramas). t de 0 a 1; x,y = punto del suelo; s = escala
+  function splash(ctx, x, y, t, s) {
+    const im = img('salpicadura'); if (!im || t >= 1) return false;
+    const n = 6, fw = im.width / n, f = Math.min(n - 1, t * n | 0), w = fw * 0.5 * s, h = im.height * 0.5 * s;
+    ctx.drawImage(im, f * fw, 0, fw, im.height, x - w / 2, y - h * 0.85, w, h); return true;
   }
   // ---------- Lluvia (por encima de todo) ----------
   function rain(ctx, id, clock, L, speed) {
@@ -295,5 +341,5 @@
       }
     }
   }
-  root.Scenes = { SCENES, get, draw, poles, puddles, puddleList, rain, ids: Object.keys(SCENES) };
+  root.Scenes = { SCENES, get, draw, loadImages, img, splash, poles, puddles, puddleList, rain, ids: Object.keys(SCENES) };
 })(typeof window !== 'undefined' ? window : globalThis);

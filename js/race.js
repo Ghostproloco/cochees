@@ -17,7 +17,7 @@
       o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
       me: Phys.makeRacer(spec, 1), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1), ai: Phys.makeAI(o.skill),
-      parts: [], splashed: {}, flame: { me: 0, rv: 0 }, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
+      parts: [], splashed: {}, spl: [], splKey: {}, flame: { me: 0, rv: 0 }, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
     input.gas = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
@@ -115,6 +115,8 @@
           if (p.lane !== lane) continue;
           for (const wd of [rear, front]) if (Math.abs(wd - p.d) < p.w / 2) {
             if (lane === 'me' && !R.splashed[p.k]) { R.splashed[p.k] = 1; Snd.splash && Snd.splash(Math.min(1, r.v / 40)); }
+            const sk = lane + p.k + (wd === rear ? 'r' : 'f');
+            if (!R.splKey[sk]) { R.splKey[sk] = 1; R.spl.push({ d: wd, lane, t: 0, s: Math.min(1.6, 0.8 + r.v / 50) }); }
             for (let i = 0; i < 3; i++) R.parts.push({ d: wd + (Math.random() - 0.3) * 0.6, lane, r: 1.2 + Math.random(), a: 0.95, y: 0, vy: -(70 + Math.random() * 110) * Math.min(1.4, 0.4 + r.v / 30), vx: -1 - Math.random() * 3, g: 380, c: '215,230,250' });
           }
         }
@@ -122,6 +124,7 @@
     }
     for (const p of R.parts) { if (p.g) { p.vy += p.g * dt; p.a -= dt * 1.2; if (p.y > 2) p.a = 0; } else { p.r += dt * 30; p.a -= dt * 0.75; } p.y += p.vy * dt; p.d += p.vx * dt; }
     R.parts = R.parts.filter(p => p.a > 0);
+    for (const p of R.spl) p.t += dt / 0.45; R.spl = R.spl.filter(p => p.t < 1);
     R.flame.me -= dt; R.flame.rv -= dt; R.shake = Math.max(0, R.shake - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
     Snd.engine('me', m.rpm, input.gas && R.phase !== 'done', m.boost, true, R.exh.vol);
@@ -159,9 +162,12 @@
     Scenes.puddles(c, R.map, cam, PPM, sx, LANE, R.clock);
     const smoke = p => { c.fillStyle = `rgba(${p.c || '214,218,226'},${p.a})`; c.beginPath(); c.arc(sx(p.d), LANE[p.lane] - 6 + p.y, p.r, 0, 7); c.fill(); };
     for (const p of R.parts) if (p.lane === 'rv') smoke(p);
+    const spl = lane => { for (const p of R.spl) if (p.lane === lane) Scenes.splash(c, sx(p.d), LANE[lane] + 2, p.t, p.s * (lane === 'rv' ? 0.9 : 1)); };
     drawCar(R.rv, 'rv', R.rcfg, sx(R.rv.d), S.wet);
+    spl('rv');
     for (const p of R.parts) if (p.lane === 'me' && !p.g) smoke(p);
     drawCar(R.me, 'me', R.cfg, FRONT_X, S.wet);
+    spl('me');
     for (const p of R.parts) if (p.lane === 'me' && p.g) smoke(p);
     if (R.me.nos > 0 || R.me.v > 55) { // líneas de velocidad
       c.fillStyle = R.me.nos > 0 ? 'rgba(160,230,255,.5)' : 'rgba(255,255,255,.18)';
