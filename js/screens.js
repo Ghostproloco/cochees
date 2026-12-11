@@ -104,7 +104,7 @@
       ['LIBRE', 'Tráfico y retos', () => go('libreMenu')],
       ['EVENTOS', 'Torneo · cara o cruz', () => go('eventos')],
       ['METAS', G.Metas ? (G.Metas.pending() ? G.Metas.pending() + ' premios' : 'Nivel ' + G.Metas.lvl()) : '', () => go('metas')],
-      ['AMIGOS', G.Online && G.Online.badge() ? G.Online.badge() + ' avisos' : 'Online · retos', () => go('amigos')],
+      ['ONLINE', G.Online && G.Online.badge() ? G.Online.badge() + ' avisos' : 'En directo · amigos', () => go('vivo')],
       ['MI GARAJE', 'Decora y comparte', () => { go('nave'); Snd.fx('persiana', 0.6); }],
       ['TALLER', 'Tuning y piezas', () => { G.backTo = 'home'; go('garage'); }],
       ['COCHES', Object.keys(G.save.cars).length + '/' + Object.keys(Cars.BODIES).length, () => go('dealer')],
@@ -509,13 +509,16 @@
     const c = G.ctx, s = G.save; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('AJUSTES', () => { ui.confirm = 0; go('home'); });
     G.text('Sonido', 14, 76, 14, '#ffffff', 'left', 800);
-    G.button(110, 56, 90, 30, 'SÍ', s.sound ? 'on' : 'ghost', () => { s.sound = true; Snd.setOn(true); Save.write(); });
-    G.button(206, 56, 90, 30, 'NO', !s.sound ? 'on' : 'ghost', () => { s.sound = false; Snd.setOn(false); Save.write(); });
+    const snd = (on, mus) => { s.sound = on; s.musica = mus; Snd.setOn(on); Snd.music && Snd.music(true); Save.write(); }; // v0.25: música aparte
+    G.button(104, 56, 68, 30, 'TODO', s.sound && s.musica !== false ? 'on' : 'ghost', () => snd(true, true), 12);
+    G.button(176, 56, 78, 30, 'SIN MÚSICA', s.sound && s.musica === false ? 'on' : 'ghost', () => snd(true, false), 11);
+    G.button(258, 56, 60, 30, 'NADA', !s.sound ? 'on' : 'ghost', () => snd(false, s.musica), 12);
     G.text('Velocidad', 14, 114, 14, '#ffffff', 'left', 800);
     G.button(110, 94, 90, 30, 'km/h', s.units === 'kmh' ? 'on' : 'ghost', () => { s.units = 'kmh'; Save.write(); });
     G.button(206, 94, 90, 30, 'mph', s.units === 'mph' ? 'on' : 'ghost', () => { s.units = 'mph'; Save.write(); });
     if (G.Vida) G.Vida.pilotPanel(c, 14, 146);
-    G.text('Controles: ACELERAR (o Espacio), SUBIR (→), BAJAR (←), NITRO (N).', 14, 290, 11, G.COL.MUTED, 'left', 600);
+    const app = root.navigator && (navigator.standalone || (root.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches));
+    G.text(app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
     G.text('Si tienes el giro de pantalla bloqueado, el juego se gira solo.', 14, 306, 11, G.COL.MUTED, 'left', 600);
     G.text('Redline Rush · marcas y modelos inventados', 14, 340, 11, '#4f5d6c', 'left', 600);
     G.panel(330, 54, 296, 168, 1);

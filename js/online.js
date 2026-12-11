@@ -94,7 +94,7 @@
   function carMini(c, p, x, y, s) { const body = safeBody(p.body), cfg = Object.assign(Cars.defaultCfg(body), p.look || {}, { body }); Cars.draw(c, cfg, x + Cars.BODIES[body].L * Cars.K * s, y, s, 0, {}); }
   S.amigos = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    G.header('AMIGOS · ONLINE', () => go('home')); G.moneyBadge(W - 10, 8);
+    G.header('AMIGOS · ONLINE', () => go('vivo')); G.moneyBadge(W - 10, 8);
     init();
     if (O.st === 'cargando') { G.text('Conectando…', W / 2, 180, 16, '#ffffff', 'center', 800); return; }
     if (O.st === 'sin') {
