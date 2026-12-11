@@ -167,16 +167,45 @@
   const IMG = {}, FILES = ['centro_sky.jpg', 'centro_far.png', 'centro_mid.png', 'barrio_sky.jpg', 'barrio_far.png', 'barrio_mid.png',
     'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
-    'ui/taller.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
+    'ui/taller.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
+    'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
+    'fx/llama.png', 'fx/nitro.png', 'fx/humo.png', 'fx/humo_negro.png', 'fx/chispas.png', 'fx/arbol.png', 'fx/arbol_off.png'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
     'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso'].map(k => 'parts/' + k + '.png'));
   function loadImages(base) {
     base = base || 'assets/'; const pre = root.SCENEIMG || {};
     for (const f of FILES) {
-      const key = f.replace(/^.*\//, '').replace(/\..*$/, ''), path = f.includes('/') ? f : 'scenes/' + f, im = new Image();
+      const key = (f.startsWith('fx/') ? 'fx_' : '') + f.replace(/^.*\//, '').replace(/\..*$/, ''), path = f.includes('/') ? f : 'scenes/' + f, im = new Image();
       im.src = pre[path] || base + path; IMG[key] = im;
     }
   }
   const img = k => { const i = IMG[k]; return i && i.complete && i.naturalWidth ? i : null; };
+  // Fotograma f de una hoja de efectos (assets/fx), con su punto de anclaje en (x, y). s = escala (px lógicos por px de la imagen).
+  // Devuelve false si la imagen aún no ha cargado, para que quien llama dibuje el efecto antiguo.
+  function fx(ctx, name, f, x, y, s, alpha, flip) {
+    const im = img('fx_' + name), M = (root.FXMETA || {})[name];
+    if (!im || !M) return false;
+    f = Math.max(0, Math.min(M.n - 1, f | 0));
+    ctx.save(); if (alpha !== undefined) ctx.globalAlpha *= alpha;
+    ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, f * M.w, 0, M.w, M.h, -M.ax * s, -M.ay * s, M.w * s, M.h * s);
+    ctx.restore(); return true;
+  }
+  // Árbol de luces de la salida: bottom = pie del poste, h = alto. on = [presalida, ámbar1, ámbar2, ámbar3, verde, rojo]
+  function tree(ctx, x, bottom, h, on) {
+    const a = img('fx_arbol'), b = img('fx_arbol_off'), M = (root.FXMETA || {}).arbol;
+    if (!a || !b || !M) return false;
+    const s = h / M.h, w = M.w * s, y = bottom - h;
+    ctx.drawImage(b, x - w / 2, y, w, h);
+    M.rows.forEach((r, i) => { if (on[i]) ctx.drawImage(a, 0, r[0], M.w, r[1] - r[0], x - w / 2, y + r[0] * s, w, (r[1] - r[0]) * s); });
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    M.rows.forEach((r, i) => {
+      if (!on[i] || !i) return;
+      const cy = y + (r[0] + r[1]) / 2 * s, col = ['', '255,180,40', '255,180,40', '255,180,40', '60,255,120', '255,50,40'][i];
+      const g = ctx.createRadialGradient(x, cy, 2, x, cy, w * 0.9); g.addColorStop(0, `rgba(${col},.35)`); g.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = g; ctx.fillRect(x - w, cy - w, 2 * w, 2 * w);
+    });
+    ctx.restore(); return true;
+  }
   // Repite una imagen en horizontal a escala k (k = 0.5 para las guardadas al doble)
   function tileImg(ctx, im, offset, y, W, k, h) {
     const w = im.width * k; h = h || im.height * k;
@@ -342,5 +371,5 @@
       }
     }
   }
-  root.Scenes = { SCENES, get, draw, loadImages, img, splash, poles, puddles, puddleList, rain, ids: Object.keys(SCENES) };
+  root.Scenes = { SCENES, get, draw, loadImages, img, fx, tree, splash, poles, puddles, puddleList, rain, ids: Object.keys(SCENES) };
 })(typeof window !== 'undefined' ? window : globalThis);

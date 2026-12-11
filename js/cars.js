@@ -15,6 +15,7 @@
     bravo:  { name: 'Bravo',  from: 'EE. UU.',  color: '#ffd23f', logo: 'cross',   letter: 'B' },
     stella: { name: 'Stella', from: 'Italia',   color: '#ff2d55', logo: 'shield',  letter: 'S' },
     nordik: { name: 'Nordik', from: 'Suecia',   color: '#8fb8ff', logo: 'crown',   letter: 'N' },
+    shogun: { name: 'Shogun', from: 'Japón',    color: '#c9ced6', logo: 'circle',  letter: 'S' },
   };
   const META = root.CARMETA || {}; // generado por tools/sprites.py
   const BASE = { mass: 1300, peakTorque: 420, maxBoost: 1.4, boostGain: 0.45, mu: 1.5, cdA: 0.64 };
@@ -58,6 +59,23 @@
       L: 53, stats: { mass: 1450, peakTorque: 635, maxBoost: 1.4, mu: 1.85 } },
     tauro: { brand: 'stella', name: 'Tauro V12', desc: 'Superdeportivo en cuña, V12', price: 140000, snd: 'v12',
       L: 60, stats: { mass: 1400, peakTorque: 925, maxBoost: 0, mu: 1.95 } },
+    // Tanda japonesa (dibujos hechos con ChatGPT a partir de modelos reales; nombres inventados)
+    hana: { brand: 'hikari', name: 'Hana', desc: 'Descapotable ligero de faros escamoteables', price: 5000, snd: 'i4',
+      L: 48, stats: { mass: 960, peakTorque: 200, maxBoost: 0, mu: 1.45 } },
+    ryu: { brand: 'hikari', name: 'Ryu R', desc: 'Compacto de 4 cilindros que estira hasta 8.500 rpm', price: 7000, snd: 'i4hi',
+      L: 47, stats: { mass: 1070, peakTorque: 235, maxBoost: 0, mu: 1.45 } },
+    sora: { brand: 'hikari', name: 'Sora 9', desc: 'Roadster de 9.000 rpm, tracción trasera', price: 12000, snd: 'i4hi',
+      L: 50, stats: { mass: 1250, peakTorque: 300, maxBoost: 0, mu: 1.55 } },
+    tsubasa: { brand: 'shogun', name: 'Tsubasa 35', desc: 'Coupé de V6 atmosférico, tracción trasera', price: 15000, snd: 'v6',
+      L: 52, stats: { mass: 1450, peakTorque: 380, maxBoost: 0, mu: 1.55 } },
+    rally6: { brand: 'tora', name: 'Rally VI', desc: 'Sedán de rally de finales de los 90, turbo y 4x4', price: 27000, snd: 'i4',
+      L: 54, stats: { mass: 1360, peakTorque: 375, maxBoost: 1.3, mu: 1.7 } },
+    seika: { brand: 'kaido', name: 'Seika GT4', desc: 'Coupé de rally homologado, turbo y tracción total', price: 29000, snd: 'i4',
+      L: 54, stats: { mass: 1400, peakTorque: 365, maxBoost: 1.2, mu: 1.75 } },
+    kenzan: { brand: 'shogun', name: 'Kenzan 32', desc: 'Coupé de los 90, 6 en línea biturbo y tracción total', price: 38000, snd: 'i6',
+      L: 56, stats: { mass: 1430, peakTorque: 470, maxBoost: 1.0, mu: 1.8 } },
+    kenzan35: { brand: 'shogun', name: 'Kenzan 35', desc: 'Bestia moderna: V6 biturbo y tracción total', price: 120000, snd: 'v6',
+      L: 58, stats: { mass: 1750, peakTorque: 780, maxBoost: 1.3, mu: 2.0 } },
     furia: { brand: 'stella', name: 'Furia 40', desc: 'Leyenda biturbo de motor central', price: 160000, snd: 'v8',
       L: 58, stats: { mass: 1100, peakTorque: 565, maxBoost: 1.3, mu: 2.0 } },
   };
@@ -440,12 +458,26 @@
     ctx.imageSmoothingEnabled = true;
     for (const w of b.wheels) ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(wy - N / 2 * P), N * P, N * P);
     const ex = ox + 2 * P, ey = y - Rpx * 0.9 * P - lift;
-    if (opt.nos) { // llama azul del nitro
+    const SC = root.Scenes;
+    if (opt.nos && SC && SC.fx(ctx, 'nitro', (performance.now() / 45 | 0) % 4, ex + 3 * P, ey, 0.4 * P)) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; // resplandor azul sobre el asfalto
+      const g = ctx.createRadialGradient(ex - 18 * P, ey, 1, ex - 18 * P, ey, 34 * P); g.addColorStop(0, 'rgba(80,140,255,.35)'); g.addColorStop(1, 'rgba(80,140,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(ex - 54 * P, ey - 34 * P, 72 * P, 68 * P); ctx.restore();
+    } else if (opt.nos) { // llama azul del nitro (dibujada, si la imagen no ha cargado)
       const l = (26 + Math.random() * 14) * P;
       const ng = ctx.createLinearGradient(ex, 0, ex - l, 0); ng.addColorStop(0, '#e8fbff'); ng.addColorStop(0.3, '#4fc8ff'); ng.addColorStop(1, 'rgba(60,120,255,0)');
       ctx.fillStyle = ng; ctx.beginPath(); ctx.moveTo(ex, ey - 3.5 * P); ctx.lineTo(ex - l, ey); ctx.lineTo(ex, ey + 3.5 * P); ctx.fill();
     }
-    if (opt.fire) { // llamarada del petardazo: resplandor, llama en capas y chispas
+    const fF = opt.fireF === undefined ? 0.3 : opt.fireF, fK = Math.min(1.4, opt.fireK || 1);
+    if (opt.fire && SC && SC.img('fx_llama')) { // llamarada del petardazo: 6 fotogramas, de la llama al humo
+      if (fF < 0.5) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const L = 30 * P * fK, gl = ctx.createRadialGradient(ex - L * 0.3, ey, 1, ex - L * 0.3, ey, L * 1.3);
+        gl.addColorStop(0, `rgba(255,150,50,${0.55 * (1 - fF * 2)})`); gl.addColorStop(1, 'rgba(255,60,0,0)');
+        ctx.fillStyle = gl; ctx.fillRect(ex - L * 1.7, ey - L * 1.3, L * 2.7, L * 2.6); ctx.restore();
+      }
+      SC.fx(ctx, 'llama', fF * 6, ex + 2 * P, ey, (0.32 + 0.16 * fK) * P);
+    } else if (opt.fire) { // llamarada del petardazo: resplandor, llama en capas y chispas
       const fk = opt.fireK || 1, r = Math.random, L = (16 + r() * 12) * P * fk, wv = (3 + r() * 1.5) * P * Math.sqrt(fk);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const gl = ctx.createRadialGradient(ex - L * 0.3, ey, 1, ex - L * 0.3, ey, L * 1.3);
@@ -458,8 +490,14 @@
     }
     return b;
   }
+  // Boca del escape (para colocar humo y llamas en la carretera): x = parachoques delantero, y = suelo
+  function exhaustAt(cfg, x, y, P) {
+    const b = BODIES[cfg.body]; sprite(cfg);
+    const lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P);
+    return { x: Math.round(x - b.L * K * P) + 2 * P, y: y - (b.R || 3) * K * 0.9 * P - lift, rear: x - b.L * K * P };
+  }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
   root.Cars = { BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
-    UPGRADES, ENGINES, EXHAUSTS, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
+    UPGRADES, ENGINES, EXHAUSTS, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);
