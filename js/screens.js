@@ -334,6 +334,7 @@
     c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     showroom(0, 43, 370, H, B.color + '30', 'concesionario');
     G.header('CONCESIONARIO', () => go('home'));
+    if (G.Vida) G.button(236, 8, 132, 28, '🔑 SEGUNDA MANO', 'ghost', () => { G.backUsados = 'dealer'; go('usados'); }, 12);
     Cars.logo(c, b.brand, 28, 74, 15);
     G.text(B.name.toUpperCase() + ' · ' + B.from, 50, 68, 11, B.color, 'left', 800);
     G.outlined(b.name, 50, 92, 24, '#ffffff');
@@ -513,6 +514,7 @@
     G.text('Velocidad', 14, 114, 14, '#ffffff', 'left', 800);
     G.button(110, 94, 90, 30, 'km/h', s.units === 'kmh' ? 'on' : 'ghost', () => { s.units = 'kmh'; Save.write(); });
     G.button(206, 94, 90, 30, 'mph', s.units === 'mph' ? 'on' : 'ghost', () => { s.units = 'mph'; Save.write(); });
+    if (G.Vida) G.Vida.pilotPanel(c, 14, 146);
     G.text('Controles: ACELERAR (o Espacio), SUBIR (→), BAJAR (←), NITRO (N).', 14, 290, 11, G.COL.MUTED, 'left', 600);
     G.text('Si tienes el giro de pantalla bloqueado, el juego se gira solo.', 14, 306, 11, G.COL.MUTED, 'left', 600);
     G.text('Redline Rush · marcas y modelos inventados', 14, 340, 11, '#4f5d6c', 'left', 600);

@@ -24,7 +24,7 @@
         if (!G.engineHold) Snd.engine('me', 0, false, 0, false); // el banco de potencia usa el motor fuera de la carrera
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
-      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode === 'race' || G.mode === 'libre'; } // v0.22: no tapa los pedales
+      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode === 'race' || G.mode === 'libre' || G.mode === 'usados'; } // v0.22: no tapa los pedales
       G.transition(); G.drawTap(); G.drawToast();
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
