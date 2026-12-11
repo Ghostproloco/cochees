@@ -102,14 +102,17 @@
       ['LIGA', G.save.career >= CAREER.length ? 'Completa' : (G.save.career + 1) + '/' + CAREER.length, () => { ui.tier = null; go('career'); }],
       ['RÁPIDA', '1v1 o 1v4', () => go('quick')],
       ['LIBRE', 'Tráfico y retos', () => go('libreMenu')],
+      ['EVENTOS', 'Torneo · cara o cruz', () => go('eventos')],
+      ['METAS', G.Metas ? (G.Metas.pending() ? G.Metas.pending() + ' premios' : 'Nivel ' + G.Metas.lvl()) : '', () => go('metas')],
+      ['AMIGOS', G.Online && G.Online.badge() ? G.Online.badge() + ' avisos' : 'Online · retos', () => go('amigos')],
       ['MI GARAJE', 'Decora y comparte', () => { go('nave'); Snd.fx('persiana', 0.6); }],
       ['TALLER', 'Tuning y piezas', () => { G.backTo = 'home'; go('garage'); }],
       ['COCHES', Object.keys(G.save.cars).length + '/' + Object.keys(Cars.BODIES).length, () => go('dealer')],
-      ['TUTORIAL', G.save.tut.race ? 'Repasar' : '¡Empieza aquí!', tutorialRace],
-      ['AJUSTES', 'Sonido y datos', () => go('settings')],
+      G.save.tut.race ? ['AJUSTES', 'Sonido y datos', () => go('settings')] : ['TUTORIAL', '¡Empieza aquí!', tutorialRace],
     ];
     mini.forEach(([t, sub, fn], i) => tile(X + (i % 2) * (sw + 6), 120 + Math.floor(i / 2) * 46, sw, 40, t, sub, fn));
-    if (!G.save.tut.race) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); G.rr(X, 120 + 3 * 46, sw, 40, 10); c.lineWidth = 2; c.strokeStyle = `rgba(109,255,168,${0.4 + 0.6 * p})`; c.stroke(); }
+    if (G.Metas && G.Metas.pending()) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(X + sw - 5, 120 + 2 * 46 + 5, 5, 0, 7); c.fill(); }
+    if (!G.save.tut.race) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); G.rr(X + sw + 6, 120 + 4 * 46, sw, 40, 10); c.lineWidth = 2; c.strokeStyle = `rgba(109,255,168,${0.4 + 0.6 * p})`; c.stroke(); }
   };
 
   // ---------- Garaje ----------
@@ -329,6 +332,7 @@
 
   // ---------- Modo carrera ----------
   function raceVs(o) { ui.vs = o; go('vs'); }
+  G.raceVs = raceVs; // v0.19: eventos y amigos
   S.career = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('CARRERA', () => go('home'));
@@ -432,13 +436,16 @@
     G.text('Radares: pásalos a más de 160 km/h para cobrar la foto… y cuidado, que a 240 sale la policía.', 26, y0 + 52, 10.5, G.COL.INK, 'left', 600);
     G.text('Punta récord: ' + G.speed(F.best || 0) + ' ' + G.unit() + ' · ' + G.fmt((F.km || 0), 1) + ' km · radar ' + G.speed(F.radar || 0), 26, y0 + 72, 11, G.COL.GOLD, 'left', 800);
     // v0.17: bocina y caja de cambios
-    G.text('BOCINA', 26, y0 + 100, 11, '#9fb2c6', 'left', 800);
-    Object.keys(Snd.HORNS).forEach((k, i) => { const on = (G.save.horn || 'claxon3') === k;
-      G.button(86 + i * 74, y0 + 86, 70, 24, Snd.HORNS[k], on ? 'on' : 'ghost', () => { G.save.horn = k; Save.write(); Snd.horn(k); }, 10.5); });
-    G.text('CAMBIO', 26, y0 + 134, 11, '#9fb2c6', 'left', 800);
-    [['AUTOMÁTICO', false], ['MANUAL (palanca)', true]].forEach(([t, v], i) => G.button(86 + i * 148, y0 + 120, 144, 24, t, !!F.manual === v ? 'on' : 'ghost', () => { F.manual = v; Save.write(); Snd.click(); }, 10.5));
-    G.text('Teclado: D gas · S freno · W/↓ carril · E/Q marchas · H bocina · N nitro · Z warnings', 26, y0 + 170, 9.5, G.COL.MUTED, 'left', 600);
+    G.text('BOCINA', 26, y0 + 102, 11, '#9fb2c6', 'left', 800);
+    Object.keys(Snd.HORNS).forEach((k, i) => { const on = (G.save.horn || 'claxon3') === k, ok = !G.Metas || G.Metas.hornOk(k), bx = 86 + (i % 5) * 61, by = y0 + 86 + (i / 5 | 0) * 27;
+      G.button(bx, by, 58, 23, (ok ? '' : '🔒') + Snd.HORNS[k], on ? 'on' : ok ? 'ghost' : 'off', () => { if (!ok) { G.toast(Snd.HORNS[k] + ': ' + Snd.HORN_LOCK[k], '#ffd36b'); Snd.horn(k, 0.4); return; } G.save.horn = k; Save.write(); Snd.horn(k); }, 9); });
+    G.text('CAMBIO', 26, y0 + 160, 11, '#9fb2c6', 'left', 800);
+    [['AUTOMÁTICO', false], ['MANUAL (palanca)', true]].forEach(([t, v], i) => G.button(86 + i * 152, y0 + 146, 148, 22, t, !!F.manual === v ? 'on' : 'ghost', () => { F.manual = v; Save.write(); Snd.click(); }, 10.5));
+    G.text('Teclado: D gas · S freno · W/↓ carril · E/Q marchas · H bocina · N nitro · Z warnings', 26, y0 + 186, 9.5, G.COL.MUTED, 'left', 600);
     G.button(404, y0 + 20, W - 418, 70, '¡A RODAR!', 'primary', () => { Snd.click(); G.Libre.start(ui.lmap); }, 22);
+    { const got = ((G.save.colec || {})[ui.lmap] || 0), n = [...Array(10).keys()].filter(i => got & (1 << i)).length; // v0.19
+      G.text('⭐ Coleccionables en ' + Scenes.SCENES[ui.lmap].name.split(' (')[0] + ': ' + n + '/10', 404 + (W - 418) / 2, y0 + 112, 11, G.COL.GOLD, 'center', 800);
+      G.wrap('Estrellas doradas sobre los carriles. Pasa por encima. Con las 10 de un mapa: +10 diamantes.', 404, y0 + 130, W - 418, 9.5, G.COL.MUTED, 13); }
   };
 
   // ---------- Cara a cara ----------

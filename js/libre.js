@@ -5,7 +5,7 @@
   const G = root.G, W = 640, H = 360, PPM = 40, CP = 1.5, DT = 1 / 240;
   const LANES = [222, 247, 277, 314], LSC = [0.5, 0.6, 0.72, 0.86], PARK_Y = 203, PARK_SC = 0.44;
   // v0.17: salpicadero propio de conducción libre: selector de carril de 4 muescas, palanca secuencial, pedales, bocina y warnings
-  const BTN = { mode: { x: 8, y: 84, w: 58, h: 22 }, lane: { x: 8, y: 112, w: 58, h: 156 }, gear: { x: 8, y: 274, w: 58, h: 80 }, nos: { x: 72, y: 300, w: 54, h: 54 },
+  const BTN = { mode: { x: 8, y: 84, w: 58, h: 22 }, lane: { x: 8, y: 112, w: 58, h: 156 }, gear: { x: 8, y: 274, w: 58, h: 80 }, nos: { x: 72, y: 300, w: 54, h: 54 }, hb: { x: 72, y: 240, w: 54, h: 54 },
     haz: { x: 576, y: 116, w: 56, h: 26 }, horn: { x: 510, y: 196, w: 50, h: 50 }, gas: { x: 572, y: 150, w: 60, h: 204 }, brake: { x: 500, y: 254, w: 66, h: 100 } };
   const inB = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
   const MPU = () => Cars.K * CP / PPM; // metros por unidad de carrocería
@@ -28,6 +28,11 @@
     { id: 'man', t: 'Haz 2 km en cambio MANUAL', ok: S => S.manKm >= 2000, gems: 3 },
   ];
   const RADAR_EVERY = 1400; // metros entre radares
+  const NIGHT_MAPS = { ciudad: 1, pista: 1, autopista: 1 };
+  // v0.19: 10 coleccionables por mapa, siempre en el mismo sitio
+  const hashS = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+  const COLEC = map => Array.from({ length: 10 }, (_, i) => { const h = hashS(map + ':' + i); return { i, d: 650 + i * 1150 + h % 420, lane: (h >> 9) % 4 }; });
+  const colecGot = map => ((G.save.colec || {})[map] || 0);
   let R = null, acc = 0;
   const input = { gas: false, brake: false, ids: {} };
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -39,15 +44,22 @@
     R = { map, me, cfg: own.look, lane: 3, laneF: 3, traffic: [], parkedSeed: (Math.random() * 1e6) | 0, parkCache: new Map(), parts: [], msgs: [], clock: 0, shake: 0, z: 1,
       S: { dist: 0, top: 0, near: 0, combo: 0, maxCombo: 0, comboT: 0, crashes: 0, clean: 0, money: 0, nosFast: false, radar: 0, escapes: 0, honked: 0, manKm: 0, photos: 0 },
       manual: !!G.save.free.manual, haz: false, lever: 0, sus: { h: 0, hv: 0, roll: 0 }, laneV: 0, nextRadar: RADAR_EVERY * 0.6, radarFlash: 0, police: null, siren: null, gasWas: false,
+      drift: { on: false, pts: 0, combo: 1, gapT: 0, ang: 0, angV: 0, total: 0, best: 0, tick: 0 }, smk: [], skid: [], colec: COLEC(map),
+      tod: NIGHT_MAPS[map] ? 1 : 0.15 + Math.random() * 0.35, storm: { k: 0, on: 0, next: 50 + Math.random() * 70, flash: 0, bolt: 0 },
       missions: MISSIONS.filter(m => !done[m.id]).slice(0, 3), gemsWon: 0, ended: false, flame: 0, fireF: 0, pitch: 0, opts: opts || {} };
     if (R.opts.story) R.missions = [{ id: 'historia', t: R.opts.pelos + ' por los pelos (historia)', ok: S => S.near >= R.opts.pelos, gems: 0, story: true }];
     if (!R.missions.length) R.missions = MISSIONS.slice(0, 3).map(m => Object.assign({}, m, { gems: 1 }));
-    input.gas = input.brake = false; input.ids = {}; acc = 0;
+    input.gas = input.brake = input.hb = false; input.ids = {}; acc = 0;
+    if (R.opts.race) { // carrera entre el tráfico: rival con su propio coche, cuenta atrás y meta
+      const o = R.opts.race, rv = Phys.makeRacer(o.spec, o.perf || 1, 1e12);
+      R.race = { o, fin: o.dist, count: 3.6, beep: 4, rv: { m: rv, cfg: o.cfg, lane: 1, laneF: 1, ang: 0, think: 0 }, done: null, t: 0 };
+      R.missions = []; me.launched = false;
+    }
     Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
     Snd.fx('arranque', 0.55);
     for (let i = 0; i < 8; i++) spawn(20 + i * 30 + Math.random() * 20);
     G.mode = 'libre';
-    say('¡A RODAR!', G.COL.GREEN);
+    say(R.race ? 'PREPARADOS…' : R.opts.drift ? 'MODO DRIFT: freno de mano + cambio de carril' : '¡A RODAR!', G.COL.GREEN);
   }
   function say(t, c) { R.msgs.push({ t, c, at: R.clock }); if (R.msgs.length > 3) R.msgs.shift(); }
   function spawn(ahead) {
@@ -58,11 +70,17 @@
     R.traffic.push({ cfg, lane, laneF: lane, d, v, ang: 0, hit: 0, passed: false, blink: 0, bob: 0, bobV: 0 });
   }
   // coches aparcados en la acera de enfrente: siempre los mismos en el mismo sitio (semilla por tramo)
+  // v0.19: aparcamiento en línea con plazas pintadas: bloques de 14 plazas y una entrada con señal P
+  const BAY = 6.8 * PARK_SC, BLOCK = 16; // en metros de pantalla (la acera de enfrente se ve más pequeña)
+  const isEntry = k => ((k % BLOCK) + BLOCK) % BLOCK >= 14;
   function parkedAt(k) {
     if (R.parkCache.has(k)) return R.parkCache.get(k);
     const r = rnd((R.parkedSeed + k * 7919) % 2147483646 + 1), ids = Object.keys(Cars.BODIES); r(); r();
     let out = null;
-    if (r() < 0.55) { const cfg = Cars.defaultCfg(ids[r() * ids.length | 0]); cfg.paint = Cars.PAINTS[r() * Cars.PAINTS.length | 0]; cfg.wheel = Object.keys(Cars.WHEELS)[r() * 14 | 0]; out = { cfg, d: k * 18 + r() * 6 }; }
+    if (!isEntry(k) && r() < 0.72) {
+      const cfg = Cars.defaultCfg(ids[r() * ids.length | 0]); cfg.paint = Cars.PAINTS[r() * Cars.PAINTS.length | 0]; cfg.wheel = Object.keys(Cars.WHEELS)[r() * 14 | 0];
+      const len = Math.min(BAY - 0.25, lenM(cfg) * PARK_SC); out = { cfg, d: k * BAY + (BAY - len) / 2 + len + (r() - 0.5) * 0.12 };
+    }
     R.parkCache.set(k, out); if (R.parkCache.size > 200) R.parkCache.delete(R.parkCache.keys().next().value);
     return out;
   }
@@ -75,6 +93,7 @@
     else if (inB(BTN.gear, x, y)) shift(y < BTN.gear.y + BTN.gear.h / 2 ? 1 : -1);
     else if (inB(BTN.mode, x, y)) toggleMode();
     else if (inB(BTN.nos, x, y)) nos();
+    else if (inB(BTN.hb, x, y)) { input.hb = true; input.ids[id] = 'hb'; }
     else if (inB(BTN.horn, x, y)) horn();
     else if (inB(BTN.haz, x, y)) { R.haz = !R.haz; Snd.click(); }
   }
@@ -84,6 +103,7 @@
     if (!R || R.ended) return;
     if (k === ' ' || k === 'd' || k === 'ArrowRight') { input.gas = down; return; }
     if (k === 'a' || k === 'ArrowLeft' || k === 's') { if (down) brakeOn(); else input.brake = false; return; }
+    if (k === 'b' || k === 'x') { input.hb = down; return; }
     if (!down) return;
     if (k === 'ArrowUp' || k === 'w') laneTo(R.lane - 1);
     else if (k === 'ArrowDown') laneTo(R.lane + 1);
@@ -95,7 +115,7 @@
     else if (k === 'z') R.haz = !R.haz;
   }
   function laneTo(l) { if (l < 0 || l > 3 || l === R.lane) return; R.laneV = (l - R.lane); R.lane = l; R.sus.roll = Math.sign(R.laneV) * Math.min(1, Math.abs(R.laneV)) * Math.min(1, R.me.v / 40); Snd.click(); }
-  function nos() { if (Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.4; say('¡NITRO!', '#7fe8ff'); if (R.me.v > 150 / 3.6) R.S.nosFast = true; } }
+  function nos() { if (Phys.nitro(R.me)) { Snd.nos(); G.Metas && G.Metas.ev('nos'); R.shake = 0.4; say('¡NITRO!', '#7fe8ff'); if (R.me.v > 150 / 3.6) R.S.nosFast = true; } }
   function toggleMode() { R.manual = !R.manual; G.save.free.manual = R.manual; Save.write(); Snd.fx('cambio', 0.5); say(R.manual ? 'CAMBIO MANUAL: usa la palanca' : 'CAMBIO AUTOMÁTICO', '#ffd36b'); }
   // palanca secuencial: arriba sube, abajo baja (también en automático, para reducir antes de adelantar)
   function shift(dir) {
@@ -110,7 +130,7 @@
   }
   // bocina: el coche de delante en tu carril (cerca) se aparta si puede, y a veces te pita
   function horn() {
-    Snd.horn(); R.hornT = 0.35;
+    Snd.horn(); R.hornT = 0.35; G.Metas && G.Metas.ev('horn');
     const m = R.me, t = R.traffic.filter(o => o.lane === R.lane && o.d > m.d && o.d - m.d < 45 && !o.police).sort((a, b) => a.d - b.d)[0];
     if (!t) return;
     const opts = [t.lane - 1, t.lane + 1].filter(l => l >= 0 && l <= 3 && !R.traffic.some(o => o !== t && o.lane === l && Math.abs(o.d - t.d) < 12));
@@ -125,6 +145,11 @@
     const m = R.me, S = R.S;
     if (R.ended) { Snd.engine('me', m.rpm, false, 0, true, 0.6); return; }
     m.throttle = input.gas && !input.brake; m.brake = input.brake;
+    if (R.race && R.race.count > 0) { // cuenta atrás: puedes subir de vueltas pero no sales
+      R.race.count -= dt; m.throttle = false; m.v = 0;
+      const n = Math.ceil(R.race.count); if (n < R.race.beep && n >= 0) { R.race.beep = n; Snd.beep(n ? 660 : 1320, n ? 0.12 : 0.3); if (!n) { m.launched = true; R.race.rv.m.launched = true; say('¡YA!', G.COL.GREEN); } }
+    }
+    if (R.race && R.race.count <= 0 && !R.race.done) R.race.t += dt;
     acc += dt;
     while (acc >= DT) {
       acc -= DT;
@@ -135,15 +160,17 @@
       }
       if (m.v < 0.5 && !m.throttle) { m.gear = 1; }
       Phys.step(m, DT);
+      if (input.hb && m.v > 4) m.v = Math.max(0, m.v - (m.v > 17 ? 2.6 : 9) * DT); // el freno de mano frena poco a mucha velocidad: el coche desliza
+      if (R.race && R.race.rv.m.launched) aiStep(R.race.rv, DT);
       for (const t of R.traffic) { t.d += t.v * DT; t.laneF += (t.lane - t.laneF) * Math.min(1, DT * (t.police ? 4 : 3)); }
     }
-    R.laneF += (R.lane - R.laneF) * Math.min(1, dt * 7);
+    R.laneF += (R.lane - R.laneF) * Math.min(1, dt * (R.drift.on ? 3 : 7)); // derrapando cruza más despacio, de lado
     S.dist = m.d; S.top = Math.max(S.top, m.v); S.clean += m.v * dt;
     R.z += (Math.max(0.6, 1 - m.v / 90 * 0.4) - R.z) * Math.min(1, dt * 1.5); // la cámara se aleja con la velocidad
     // tráfico: aparece delante y detrás, se va al quedar lejos
     R.traffic = R.traffic.filter(t => t.police || (t.d > m.d - 90 && t.d < m.d + 420));
     while (R.traffic.filter(t => !t.police).length < 12) spawn(Math.random() < 0.85 ? 90 + Math.random() * 300 : -60 - Math.random() * 20);
-    realism(dt); radar(dt); police(dt);
+    realism(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt);
     for (const t of R.traffic) {
       // el tráfico frena detrás de otro coche y a veces cambia de carril
       const front = R.traffic.find(o => o !== t && o.lane === t.lane && o.d > t.d && o.d - t.d < 16);
@@ -157,6 +184,8 @@
         if (m.v > t.v) { m.v = Math.max(0, t.v - 2); t.v += dv * 0.4; } else { t.v = Math.max(0, m.v - 2); }
         t.hit = 1; R.shake = 0.6; S.crashes++; S.combo = 0; S.clean = 0; t.bobV -= 40 + dv * 4; R.sus.hv -= 30 + dv * 3;
         if (t.police) { caught(t); continue; }
+        if (R.drift.on && R.drift.pts > 0) { say('DRIFT PERDIDO', G.COL.RED); R.drift.pts = 0; R.drift.combo = 1; }
+        Snd.fx('golpe', 0.5);
         if (!Snd.fx('choque', Math.min(1, 0.45 + dv / 25), 0.9 + Math.random() * 0.2)) Snd.burst(700, 0.8, 0.5, 0.25); Snd.bang(Math.min(1.1, 0.3 + dv / 20), 0, 0.3);
         if (Math.random() < 0.5) setTimeout(() => Snd.fx('claxon', 0.45, 0.92 + Math.random() * 0.16, 0.3), 350);
         for (let i = 0; i < 14; i++) R.parts.push({ x: m.d - ml * 0.1, y: laneY(R.laneF) - 10, vx: (Math.random() - 0.3) * 6, vy: -40 - Math.random() * 60, a: 1, c: Math.random() < 0.5 ? '255,210,120' : '200,210,220', g: 1 });
@@ -167,7 +196,7 @@
         t.passed = true;
         const gap = Math.abs(R.laneF - t.laneF);
         if (gap > 0.55 && gap < 1.45 && m.v - t.v > 7) {
-          S.near++; S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = 3; S.maxCombo = Math.max(S.maxCombo, S.combo);
+          S.near++; G.Metas && G.Metas.ev('near'); S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = 3; S.maxCombo = Math.max(S.maxCombo, S.combo);
           const bonus = 60 * S.combo; S.money += bonus; Snd.fx('roce', 0.55, 0.95 + Math.min(0.3, S.combo * 0.05), 0.2); Snd.beep(900 + S.combo * 120, 0.06);
           say('¡POR LOS PELOS!' + (S.combo > 1 ? ' x' + S.combo : '') + ' +' + bonus + ' €', G.COL.GOLD);
         }
@@ -186,8 +215,8 @@
     R.shake = Math.max(0, R.shake - dt); R.flame = Math.max(0, R.flame - dt);
     R.pitch = m.pitch;
     Snd.engine('me', m.rpm, m.throttle, m.boost, true, 1);
-    Snd.screech(m.spin ? 0.7 : input.brake && m.v > 8 ? 0.5 : 0);
-    Snd.rain(Scenes.get(R.map).rain || 0);
+    Snd.screech(m.spin ? 0.7 : R.drift.on ? 0.85 : input.brake && m.v > 8 ? 0.5 : 0);
+    Snd.rain(Math.max(Scenes.get(R.map).rain || 0, R.storm.k));
   }
   // ---------- Realismo: suspensión, petardeo, cambio manual ----------
   function realism(dt) {
@@ -210,11 +239,11 @@
     if (m.d < R.nextRadar) return;
     const kmh = m.v * 3.6, at = R.nextRadar; R.nextRadar += RADAR_EVERY * (0.8 + Math.random() * 0.5);
     if (kmh < 160) return;
-    R.radarFlash = 0.3; R.lastRadar = at; R.S.photos++; R.S.radar = Math.max(R.S.radar, m.v);
+    R.radarFlash = 0.3; R.lastRadar = at; G.Metas && G.Metas.ev('radar'); R.S.photos++; R.S.radar = Math.max(R.S.radar, m.v);
     const bonus = Math.round((kmh - 150) * 4 / 10) * 10; R.S.money += bonus;
     Snd.fx('flash', 0.7); say('📸 ¡FOTO! ' + G.speed(m.v) + ' ' + G.unit() + ' · +' + bonus + ' €', '#ffffff');
     G.save.free.radar = Math.max(G.save.free.radar || 0, m.v);
-    if (kmh > 240 && !R.police && !R.opts.story && Math.random() < 0.6) setTimeout(() => R && !R.ended && !R.police && chase(), 900);
+    if (kmh > 240 && !R.police && !R.opts.story && !R.race && Math.random() < 0.6) setTimeout(() => R && !R.ended && !R.police && chase(), 900);
   }
   // ---------- Persecución ----------
   function chase() {
@@ -232,11 +261,80 @@
     const want = Math.min(88, m.v + Math.max(-6, Math.min(14, gap * 0.25))); // tope ~317 km/h: los coches muy rápidos se escapan
     c.v += Math.max(-12, Math.min(9, want - c.v)) * dt * 1.4;
     if (P.laneT <= 0) { P.laneT = 0.9; if (c.lane !== R.lane && !R.traffic.some(o => o !== c && o.lane === R.lane && Math.abs(o.d - c.d) < 10)) c.lane = R.lane; }
-    if (gap > 260 || P.t > 35) { R.traffic = R.traffic.filter(o => o !== c); R.police = null; R.S.escapes++; const b = 1500; R.S.money += b; Snd.cash(); say('¡ESCAPASTE! +' + b + ' €', G.COL.GREEN); }
+    if (gap > 260 || P.t > 35) { R.traffic = R.traffic.filter(o => o !== c); R.police = null; R.S.escapes++; G.Metas && G.Metas.ev('escape'); const b = 1500; R.S.money += b; Snd.cash(); say('¡ESCAPASTE! +' + b + ' €', G.COL.GREEN); }
   }
   function caught(c) {
     R.traffic = R.traffic.filter(o => o !== c); if (R.police && R.police.car === c) R.police = null;
     const fine = Math.min(Math.round(R.S.money), 800); R.S.money -= fine; R.me.v *= 0.5; say('🚔 ¡TE PILLARON! Multa −' + fine + ' €', G.COL.RED);
+  }
+  // ---------- Drift ----------
+  function drift(dt) {
+    const m = R.me, D = R.drift, ok = input.hb && m.v > 60 / 3.6 && !R.ended;
+    D.gapT = Math.max(0, D.gapT - dt);
+    if (ok && !D.on) { D.on = true; if (D.gapT <= 0) D.combo = 1; D.tick = 0; Snd.fx('derrape', 0.45, 0.95 + Math.random() * 0.1); }
+    if (D.on && !ok) { // se suelta: se cobran los puntos
+      D.on = false; const p = Math.round(D.pts);
+      if (p > 100) { D.total += p; D.best = Math.max(D.best, p); R.S.money += p * 0.05; G.Metas && G.Metas.ev('drift', p); say('DRIFT +' + p.toLocaleString('es') + (D.combo > 1 ? ' (x' + D.combo + ')' : ''), '#ff9a3c'); }
+      D.pts = 0; D.gapT = 1.6;
+    }
+    if (D.on) {
+      D.tick += dt; if (D.tick > 2 && D.combo < 6) { D.combo++; D.tick = 0; Snd.beep(600 + D.combo * 90, 0.05); }
+      D.pts += m.v * dt * 6 * D.combo * (Math.abs(R.lane - R.laneF) > 0.05 ? 1.8 : 1);
+      // humo de las ruedas de atrás y marcas en el suelo
+      const ml = lenM(R.cfg), y = laneY(R.laneF);
+      if (Math.random() < dt * 40) R.smk.push({ d: m.d - ml * 0.8, y: y - 3, r: 3 + Math.random() * 3, a: 0.55, vy: -8 - Math.random() * 10, vd: m.v * 0.55 });
+      const last = R.skid[R.skid.length - 1];
+      if (last && last.open && Math.abs(last.y - y) < 3) last.d1 = m.d - ml * 0.8; else { if (last) last.open = false; R.skid.push({ d0: m.d - ml * 0.8, d1: m.d - ml * 0.8, y, open: true }); }
+    } else if (R.skid.length) R.skid[R.skid.length - 1].open = false;
+    const tgt = D.on ? 0.06 * (R.lane - R.laneF >= 0 ? 1 : -1) : 0; D.angV += ((tgt - D.ang) * 70 - D.angV * 9) * dt; D.ang += D.angV * dt;
+    for (const p of R.smk) { p.d += p.vd * dt; p.y += p.vy * dt; p.r += dt * 14; p.a -= dt * 0.7; } R.smk = R.smk.filter(p => p.a > 0);
+    R.skid = R.skid.filter(k => k.d1 > m.d - 80).slice(-40);
+  }
+  // ---------- Coleccionables ----------
+  function colec() {
+    const m = R.me, got = colecGot(R.map);
+    for (const t of R.colec) {
+      if (got & (1 << t.i)) continue;
+      if (Math.abs(m.d - lenM(R.cfg) * 0.5 - t.d) < 1.6 && Math.abs(R.laneF - t.lane) < 0.5) {
+        G.save.colec = G.save.colec || {}; G.save.colec[R.map] = got | (1 << t.i);
+        const n = R.colec.filter(x => G.save.colec[R.map] & (1 << x.i)).length;
+        Save.gemsEarn(1); R.gemsWon++; Snd.gem(); G.Metas && G.Metas.ev('colec');
+        say('⭐ COLECCIONABLE ' + n + '/10 · +1 diamante', '#ffd36b');
+        if (n === 10) { Save.gemsEarn(10); R.gemsWon += 10; G.save.unlocks['plate_mapa_' + R.map] = 1; setTimeout(() => R && say('¡MAPA COMPLETO! +10 diamantes', '#ffd36b'), 1200); }
+        Save.write(); return;
+      }
+    }
+  }
+  // ---------- Hora del día y tormentas ----------
+  function weather(dt) {
+    if (!NIGHT_MAPS[R.map]) R.tod = Math.min(1, R.tod + dt / 260); // atardece y se hace de noche poco a poco
+    const W2 = R.storm; W2.next -= dt;
+    if (W2.next <= 0) { W2.on = W2.on ? 0 : 1; W2.next = W2.on ? 40 + Math.random() * 30 : 80 + Math.random() * 90; if (W2.on) say('Se acerca una tormenta…', '#9fc4ff'); }
+    W2.k += ((W2.on ? 1 : 0) - W2.k) * Math.min(1, dt * 0.25);
+    W2.flash = Math.max(0, W2.flash - dt * 3);
+    if (W2.k > 0.6 && Math.random() < dt * 0.08) { W2.flash = 1; W2.bolt = Math.random(); setTimeout(() => Snd.fx('trueno', 0.5 + Math.random() * 0.3, 0.9 + Math.random() * 0.2), 300 + Math.random() * 1500); }
+  }
+  // ---------- Carrera entre el tráfico ----------
+  function aiStep(o, dt) { // el rival cambia solo de marcha y esquiva el tráfico
+    const r = o.m; r.throttle = !o.brake;
+    if (r.shifting <= 0) { if (r.rpm >= r.car.shiftLo + 150 && r.gear < r.car.gears.length) Phys.shiftUp(r); else if (r.rpm < 2600 && r.gear > 1) Phys.shiftDown(r); }
+    Phys.step(r, dt);
+    o.laneF += (o.lane - o.laneF) * Math.min(1, dt * 4); o.ang += r.v * dt / 0.32;
+  }
+  function raceTick(dt) {
+    const Rc = R.race, o = Rc.rv, r = o.m; o.think -= dt; o.brake = false;
+    const ahead = R.traffic.filter(t => t.lane === o.lane && t.d > r.d && t.d - r.d < 38 && t.v < r.v - 1).sort((a, b) => a.d - b.d)[0];
+    if (ahead && o.think <= 0) {
+      o.think = 0.35; const free = [o.lane - 1, o.lane + 1].filter(l => l >= 0 && l <= 3 && !R.traffic.some(t => t.lane === l && t.d > r.d - 10 && t.d < r.d + 30));
+      if (free.length) o.lane = free[Math.random() * free.length | 0];
+    }
+    if (ahead && ahead.lane === o.lane && ahead.d - r.d < 9) { o.brake = true; r.v = Math.min(r.v, ahead.v + 0.5); }
+    if (!Rc.done && (R.me.d >= Rc.fin || r.d >= Rc.fin)) {
+      const win = R.me.d >= Rc.fin && R.me.d - Rc.fin >= r.d - Rc.fin;
+      Rc.done = { win, gap: Math.abs(R.me.d - r.d) / Math.max(5, R.me.v) }; say(win ? '¡GANASTE!' : 'TE HA GANADO ' + Rc.o.name.toUpperCase(), win ? G.COL.GREEN : G.COL.RED);
+      if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.6), 200); }
+      setTimeout(() => R && end(), 1600);
+    }
   }
   function end() {
     if (!R || R.ended) return;
@@ -244,13 +342,17 @@
     const S = R.S, km = S.dist / 1000, money = Math.round(S.money / 10) * 10;
     G.save.free.best = Math.max(G.save.free.best || 0, S.top); G.save.free.km = (G.save.free.km || 0) + km;
     const gems = Math.floor(km / 3); if (gems) { Save.gemsEarn(gems); R.gemsWon += gems; }
-    R.final = { money, km, gems: R.gemsWon };
+    if (R.race && R.race.done) { const w = R.race.done.win; R.final = { money: money + (w ? R.race.o.money : 500), km, gems: R.gemsWon + (w ? R.race.o.gems : 0), race: R.race.done };
+      Save.earn(w ? R.race.o.money : 500); if (w) { Save.gemsEarn(R.race.o.gems); G.Metas && G.Metas.ev('trafico'); } }
+    else R.final = { money, km, gems: R.gemsWon };
+    if (G.Metas) G.Metas.ev('km', km);
     Save.earn(money);
   }
   // ---------- Dibujo ----------
   function draw() {
     if (!R) return;
-    if (!R.sus) Object.assign(R, { sus: { h: 0, hv: 0, roll: 0 }, blip: 0, lever: 0, radarFlash: 0, nextRadar: 1e12 }); // vistas cargadas desde fuera (G.setLibreView)
+    if (!R.sus) Object.assign(R, { sus: { h: 0, hv: 0, roll: 0 }, blip: 0, lever: 0, radarFlash: 0, nextRadar: 1e12 });
+    if (!R.drift) Object.assign(R, { drift: { on: false, pts: 0, combo: 1, ang: 0, total: 0 }, smk: [], skid: [], colec: [], tod: 0, storm: { k: 0, flash: 0 } }); // vistas cargadas desde fuera (G.setLibreView)
     const c = G.ctx, m = R.me, z = R.z, cam = m.d, X0 = 370 / z, Wz = W / z;
     const sx = d => X0 + (d - cam) * PPM;
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
@@ -263,24 +365,34 @@
     for (let i = 0; i < 3; i++) { const y = (LANES[i] + LANES[i + 1]) / 2 + 2; for (let x = -off; x < Wz; x += 60) c.fillRect(x, y, 30 * (0.7 + i * 0.1), 1.5 + i * 0.4); }
     Scenes.poles(c, R.map, cam, PPM, sx, L);
     Scenes.puddles(c, R.map, cam, PPM, sx, { me: LANES[3], rv: LANES[1] }, R.clock);
-    // coches aparcados (acera de enfrente)
-    for (let k = Math.floor((cam - X0 / PPM) / 18) - 1; k < (cam + (Wz - X0) / PPM) / 18 + 2; k++) {
-      const p = parkedAt(k); if (!p) continue;
-      Cars.draw(c, p.cfg, sx(p.d), PARK_Y, CP * PARK_SC, 0, {});
-    }
+    // aparcamiento (acera de enfrente): banda, plazas, parquímetros, señales y coches en su plaza
+    parking(c, cam, sx, X0, Wz);
     // radar de velocidad junto a la acera de enfrente
+    // anochecer y tormenta: se oscurece el fondo (los coches y sus faros quedan por encima)
+    const night = NIGHT_MAPS[R.map] ? 0 : Math.max(0, Math.min(1, (R.tod - 0.5) / 0.45)), dark = night * 0.5 + R.storm.k * 0.28;
+    if (dark > 0.01) { c.fillStyle = `rgba(8,12,34,${dark})`; c.fillRect(0, L.top, Wz, H - L.top); }
+    // marcas de derrape, coleccionables y meta
+    c.strokeStyle = 'rgba(12,12,14,.55)'; c.lineWidth = 2; for (const k of R.skid) { c.beginPath(); c.moveTo(sx(k.d0), k.y); c.lineTo(sx(k.d1), k.y); c.stroke(); }
+    const gotC = colecGot(R.map); for (const t of R.colec) { if (gotC & (1 << t.i)) continue; const x = sx(t.d); if (x > -30 && x < Wz + 30) star(c, x, laneY(t.lane) - 26 * laneS(t.lane) * 2, laneS(t.lane)); }
+    if (R.race) finishLine(c, sx(R.race.fin), Wz);
     for (const rd of [R.lastRadar, R.nextRadar]) { if (rd === undefined) continue; const x = sx(rd); if (x < -40 || x > Wz + 40) continue; radarPole(c, x, rd === R.lastRadar ? R.radarFlash : 0); }
     // de atrás hacia delante: tráfico y tú
-    const list = R.traffic.map(t => ({ t, f: t.laneF })).concat([{ me: true, f: R.laneF }]).sort((a, b) => a.f - b.f);
+    const list = R.traffic.map(t => ({ t, f: t.laneF })).concat([{ me: true, f: R.laneF }], R.race ? [{ rv: R.race.rv, f: R.race.rv.laneF }] : []).sort((a, b) => a.f - b.f);
     const S0 = Scenes.get(R.map);
     for (const e of list) {
       if (e.me) {
-        const y = laneY(R.laneF) + R.sus.h * 0.6, P = CP * laneS(R.laneF), pitch = m.pitch + R.sus.h * 0.003 + R.blip * 0.03;
+        const y = laneY(R.laneF) + R.sus.h * 0.6, P = CP * laneS(R.laneF), pitch = m.pitch + R.sus.h * 0.003 + R.blip * 0.03 + R.drift.ang;
         if (S0.wet) { c.save(); c.beginPath(); c.rect(0, y, Wz, 26); c.clip(); c.globalAlpha = 0.25; c.translate(0, 2 * y + 2); c.scale(1, -1); Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { pitch }); c.restore(); }
         Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
         if (R.haz && (R.clock * 2.5 | 0) % 2) blinkers(c, R.cfg, X0, y, P, 0);
         const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle, m.boost);
         if (m.rpm > 1600 && !R.ended) Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle);
+      } else if (e.rv) { // rival de la carrera entre el tráfico
+        const o = e.rv, x = sx(o.m.d); if (x < -200 || x > Wz + 200) continue;
+        const ty = laneY(o.laneF), tP = CP * laneS(o.laneF);
+        Cars.draw(c, o.cfg, x, ty, tP, o.ang, { beam: true, brake: o.brake, pitch: o.m.pitch });
+        const top = Cars.roofAt(o.cfg, ty, tP) - 8; G.rr(x - Cars.BODIES[o.cfg.body].L * Cars.K * tP / 2 - 26, top - 12, 52, 14, 6); c.fillStyle = 'rgba(255,64,88,.85)'; c.fill();
+        G.text(R.race.o.name, x - Cars.BODIES[o.cfg.body].L * Cars.K * tP / 2, top - 2, 9, '#ffffff', 'center', 900);
       } else {
         const t = e.t, x = sx(t.d); if (x < -200 || x > Wz + 200) continue;
         const ty = laneY(t.laneF) + t.bob, tP = CP * laneS(t.laneF);
@@ -290,13 +402,50 @@
       }
     }
     for (const p of R.parts) { c.fillStyle = `rgba(${p.c},${p.a})`; c.fillRect(sx(p.x), p.y, 2.5, 2.5); }
+    for (const p of R.smk) { c.fillStyle = `rgba(225,228,235,${p.a * 0.7})`; c.beginPath(); c.arc(sx(p.d), p.y, p.r, 0, 7); c.fill(); }
     if (m.nos > 0 || m.v > 50) { c.fillStyle = m.nos > 0 ? 'rgba(160,230,255,.45)' : 'rgba(255,255,255,.14)'; for (let i = 0; i < 12; i++) { const y = 60 + ((i * 71 + R.clock * 900) % 270), x = (Wz - ((R.clock * 2400 + i * 137) % (Wz + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); } }
     Scenes.rain(c, R.map, R.clock, L, m.v);
+    if (R.storm.k > 0.05) { // lluvia de la tormenta
+      const n = Math.round(150 * R.storm.k), sl = 4 + Math.min(14, m.v * 0.35); c.strokeStyle = 'rgba(190,210,235,.38)'; c.lineWidth = 1; c.beginPath();
+      for (let i = 0; i < n; i++) { const y = L.top + ((i * 131 + R.clock * 900) % (H - L.top)), x = ((i * 73 - R.clock * (80 + m.v * 30)) % Wz + Wz) % Wz; c.moveTo(x, y); c.lineTo(x - sl, y + 12); }
+      c.stroke();
+    }
     c.restore();
+    if (R.storm.flash > 0) { c.fillStyle = `rgba(215,228,255,${R.storm.flash * 0.45})`; c.fillRect(0, 0, W, H); if (R.storm.flash > 0.7) { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 2; c.beginPath(); let x = 80 + R.storm.bolt * 480, y = 0; c.moveTo(x, y); while (y < 150) { x += (Math.random() - 0.5) * 30; y += 12 + Math.random() * 14; c.lineTo(x, y); } c.stroke(); } }
     if (R.radarFlash > 0) { c.fillStyle = `rgba(255,255,255,${R.radarFlash * 1.6})`; c.fillRect(0, 0, W, H); }
     if (R.police) { const k = (R.clock * 4 | 0) % 2, g = c.createLinearGradient(k ? 0 : W, 0, k ? 90 : W - 90, 0); g.addColorStop(0, k ? 'rgba(255,40,70,.28)' : 'rgba(40,110,255,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     hud();
     if (R.ended) summary();
+  }
+  function star(c, x, y, s) { // coleccionable: estrella dorada que gira y brilla
+    const k = Math.abs(Math.cos(R.clock * 3)), r = 11 * s * 2, bob = Math.sin(R.clock * 4) * 3;
+    c.save(); c.translate(x, y + bob); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 2.2); g.addColorStop(0, 'rgba(255,220,90,.55)'); g.addColorStop(1, 'rgba(255,180,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2.2, 0, 7); c.fill(); c.restore();
+    c.save(); c.translate(x, y + bob); c.scale(0.25 + 0.75 * k, 1); c.fillStyle = '#ffd36b'; c.strokeStyle = '#8a5a12'; c.lineWidth = 1.5; c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+  function finishLine(c, x, Wz) {
+    if (x < -40 || x > Wz + 40) return;
+    for (let y = 208; y < 344; y += 8) for (let k = 0; k < 2; k++) { c.fillStyle = ((y / 8 | 0) + k) % 2 ? '#111' : '#f5f5f5'; c.fillRect(x + k * 8, y, 8, 8); }
+    c.fillStyle = '#5d6672'; c.fillRect(x - 2, 120, 4, 90); c.fillRect(x + 14, 120, 4, 90); G.rr(x - 30, 104, 76, 20, 4); c.fillStyle = '#e63946'; c.fill(); G.text('META', x + 8, 119, 13, '#ffffff', 'center', 900);
+  }
+  function parking(c, cam, sx, X0, Wz) {
+    const k0 = Math.floor((cam - X0 / PPM) / BAY) - 2, k1 = Math.ceil((cam + (Wz - X0) / PPM) / BAY) + 2, y0 = 190, y1 = 208;
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y0, Wz, y1 - y0); // banda de aparcar, algo más oscura
+    c.fillStyle = 'rgba(235,240,245,.55)'; for (let x = -(((cam * PPM) % 40) + 40) % 40; x < Wz; x += 40) c.fillRect(x, y1, 22, 1.2); // raya discontinua del borde
+    for (let k = k0; k <= k1; k++) {
+      const x = sx(k * BAY);
+      if (isEntry(k)) { // entrada: paso de cebra y señal P
+        if (((k % BLOCK) + BLOCK) % BLOCK === 14) {
+          c.fillStyle = 'rgba(240,240,240,.5)'; for (let i = 0; i < 7; i++) c.fillRect(x + 6 + i * 13, y0 + 2, 7, y1 - y0 - 3);
+          c.fillStyle = '#5d6672'; c.fillRect(x + 4, 150, 2, 40);
+          G.rr(x - 4, 140, 18, 18, 3); c.fillStyle = '#1f5fd1'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.stroke(); G.text('P', x + 5, 154, 13, '#ffffff', 'center', 900);
+        }
+        continue;
+      }
+      c.strokeStyle = 'rgba(245,245,245,.8)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + 3, y0 + 1); c.lineTo(x, y1 - 1); c.stroke(); // línea de plaza (en perspectiva)
+      if (((k % 2) + 2) % 2 === 0) { c.fillStyle = '#3c444e'; c.fillRect(x + 6, 176, 2, 13); c.fillStyle = '#9aa6b4'; G.rr(x + 4, 170, 6, 8, 2); c.fill(); c.fillStyle = (R.clock * 1.3 + k) % 2 < 1 ? '#3dff7a' : '#164d2a'; c.fillRect(x + 6, 172, 2, 1.5); } // parquímetro
+    }
+    for (let k = k0; k <= k1; k++) { const p = parkedAt(k); if (p) Cars.draw(c, p.cfg, sx(p.d), PARK_Y, CP * PARK_SC, 0, {}); }
   }
   function radarPole(c, x, fl) {
     c.fillStyle = '#5d6672'; c.fillRect(x - 1.5, 150, 3, 56);
@@ -330,14 +479,14 @@
     // barra de arriba
     c.fillStyle = 'rgba(6,10,16,.72)'; c.fillRect(0, 0, W, 34);
     G.rr(6, 6, 58, 22, 8); c.fillStyle = '#1a2430'; c.fill(); G.text(R.ended ? 'MENÚ' : 'SALIR', 35, 21, 12, G.COL.INK, 'center', 800);
-    G.hit(4, 2, 62, 30, () => { if (R.ended) { Snd.engine('me', 0, false, 0, false); Snd.screech(0); G.mode = R.opts.story ? 'talk' : 'libreMenu'; R = null; } else end(); });
+    G.hit(4, 2, 62, 30, () => { if (R.ended) { Snd.engine('me', 0, false, 0, false); Snd.screech(0); G.mode = R.opts.story ? 'talk' : R.race || R.opts.drift ? 'eventos' : 'libreMenu'; R = null; } else end(); });
     G.text((S.dist / 1000).toFixed(2) + ' km', 78, 22, 15, '#ffffff', 'left', 800, true);
     G.text('Máx ' + G.speed(S.top) + ' ' + G.unit(), 150, 22, 11, G.COL.MUTED, 'left', 700);
     G.text('+' + G.money(S.money), 250, 22, 14, G.COL.GOLD, 'left', 800, true);
     if (S.combo > 1) G.outlined('COMBO x' + S.combo, 372, 24, 16, G.COL.GOLD, 'left', 4);
     G.text('Golpes ' + S.crashes, W - 10, 22, 11, S.crashes ? G.COL.RED : G.COL.MUTED, 'right', 700);
     // retos
-    R.missions.forEach((ms, i) => {
+    (R.race ? [] : R.missions).forEach((ms, i) => {
       const y = 44 + i * 17; G.rr(470, y - 11, 162, 15, 6); c.fillStyle = ms.done ? 'rgba(31,158,92,.75)' : 'rgba(6,10,16,.62)'; c.fill();
       G.text((ms.done ? '✓ ' : '') + ms.t, 476, y, 9.5, ms.done ? '#eafff3' : '#d5e0ea', 'left', 700); G.gemIcon(620, y - 4, 4.5);
     });
@@ -353,7 +502,12 @@
     }
     laneSel(c); lever(c, m); modePill(c);
     if (m.car.nitroPower) { const b = BTN.nos, left = m.nosLeft / m.car.nitroTime; pad(b, 'NOS', '', m.nos > 0, '#7fe8ff'); c.fillStyle = 'rgba(127,232,255,.3)'; G.rr(b.x + 3, b.y + b.h - 9, (b.w - 6) * left, 6, 3); c.fill(); }
-    hornBtn(c); hazBtn(c);
+    hornBtn(c); hazBtn(c); hbBtn(c);
+    const D = R.drift; if (D.on || D.gapT > 0) { // marcador de drift
+      const p = Math.round(D.pts), a = D.on ? 1 : D.gapT / 1.6; c.globalAlpha = a;
+      G.outlined(p ? p.toLocaleString('es') : 'DRIFT', W / 2, 220, 26, '#ff9a3c', 'center', 5); G.text('x' + D.combo + (D.on ? '' : ' · encadena otro'), W / 2, 236, 12, '#ffffff', 'center', 900, true); c.globalAlpha = 1;
+    }
+    if (R.race) raceHud(c);
     pedal(c, BTN.brake, 'FRENO', input.brake, '#ff6b7c', 0);
     pedal(c, BTN.gas, 'GAS', input.gas, '#4dff9a', 1);
     if (R.clock < 6) G.text('Pisa GAS · toca el carril al que quieres ir · palanca: + / − · 📯 bocina', W / 2, 196, 11, '#ffffff', 'center', 700, true);
@@ -412,6 +566,24 @@
     c.fillStyle = on ? '#2a1a00' : '#d5e0ea'; c.beginPath(); c.moveTo(cx - 11, cy - 3); c.lineTo(cx - 3, cy - 3); c.lineTo(cx + 9, cy - 10); c.lineTo(cx + 9, cy + 10); c.lineTo(cx - 3, cy + 3); c.lineTo(cx - 11, cy + 3); c.closePath(); c.fill();
     if (on) { c.strokeStyle = '#2a1a00'; c.lineWidth = 1.5; for (const k of [1, 2]) { c.beginPath(); c.arc(cx + 9, cy, 4 + k * 4, -0.6, 0.6); c.stroke(); } }
   }
+  function hbBtn(c) { // freno de mano: palanca con el símbolo (P)
+    const b = BTN.hb, on = input.hb, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    c.fillStyle = 'rgba(0,0,0,.4)'; G.rr(b.x + 2, b.y + 3, b.w, b.h, 12); c.fill();
+    const g = c.createLinearGradient(0, b.y, 0, b.y + b.h); g.addColorStop(0, on ? '#7a3a12' : '#3a434f'); g.addColorStop(1, on ? '#2a1205' : '#12171d');
+    c.fillStyle = g; G.rr(b.x, b.y + (on ? 2 : 0), b.w, b.h, 12); c.fill(); c.lineWidth = 2; c.strokeStyle = on ? '#ff9a3c' : 'rgba(150,165,180,.6)'; c.stroke();
+    c.strokeStyle = on ? '#ffcf9a' : '#d5e0ea'; c.lineWidth = 1.8; c.beginPath(); c.arc(cx, cy - 4, 10, 0, 7); c.stroke();
+    for (const sd of [-1, 1]) { c.beginPath(); c.arc(cx, cy - 4, 15, sd > 0 ? -0.7 : Math.PI - 0.7, sd > 0 ? 0.7 : Math.PI + 0.7); c.stroke(); }
+    G.text('P', cx, cy + 1, 12, on ? '#ffcf9a' : '#d5e0ea', 'center', 900); G.text('MANO', cx, b.y + b.h - 5, 8, on ? '#ffcf9a' : '#9fb0c2', 'center', 900);
+  }
+  function raceHud(c) {
+    const Rc = R.race, x = 470, y = 44, w = 160, me = Math.min(1, R.me.d / Rc.fin), rv = Math.min(1, Rc.rv.m.d / Rc.fin);
+    G.rr(x - 6, y - 10, w + 12, 40, 8); c.fillStyle = 'rgba(6,10,16,.75)'; c.fill();
+    G.text('Hasta la meta: ' + Math.max(0, Math.round(Rc.fin - R.me.d)) + ' m', x, y + 2, 10, '#ffffff', 'left', 800);
+    c.fillStyle = '#1a2430'; G.rr(x, y + 10, w, 6, 3); c.fill();
+    c.fillStyle = '#ff4058'; c.beginPath(); c.arc(x + w * rv, y + 13, 5, 0, 7); c.fill(); c.fillStyle = G.COL.ORANGE; c.beginPath(); c.arc(x + w * me, y + 13, 5, 0, 7); c.fill();
+    G.text('Tú vs ' + Rc.o.name + ' · ' + (R.me.d >= Rc.rv.m.d ? 'vas delante' : 'vas detrás'), x, y + 27, 9, R.me.d >= Rc.rv.m.d ? G.COL.GREEN : G.COL.RED, 'left', 800);
+    if (Rc.count > 0) { const n = Math.ceil(Rc.count); G.outlined(n > 3 ? 'PREPARADOS' : String(n), W / 2, 230, n > 3 ? 30 : 64, n > 3 ? '#ffffff' : G.COL.ORANGE, 'center', 6); }
+  }
   function hazBtn(c) {
     const b = BTN.haz, on = R.haz && (R.clock * 2.5 | 0) % 2;
     G.rr(b.x, b.y, b.w, b.h, 8); c.fillStyle = R.haz ? 'rgba(80,40,0,.85)' : 'rgba(8,12,18,.75)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = R.haz ? '#ffb02e' : 'rgba(120,140,160,.5)'; c.stroke();
@@ -447,15 +619,18 @@
     const c = G.ctx, F = R.final; if (!F) return;
     c.fillStyle = 'rgba(3,6,10,.6)'; c.fillRect(0, 0, W, H);
     G.panel(150, 60, 340, 240, 0.95);
-    G.outlined('FIN DEL PASEO', W / 2, 98, 28, G.COL.ORANGE, 'center');
-    const rows = [['Distancia', F.km.toFixed(2) + ' km'], ['Velocidad máxima', G.speed(R.S.top) + ' ' + G.unit()], ['Por los pelos', R.S.near + ' (combo máx. x' + R.S.maxCombo + ')'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]];
+    G.outlined(F.race ? (F.race.win ? '¡GANASTE!' : 'PERDISTE') : R.opts.drift ? 'FIN DEL DRIFT' : 'FIN DEL PASEO', W / 2, 98, 28, F.race ? (F.race.win ? G.COL.GREEN : G.COL.RED) : G.COL.ORANGE, 'center');
+    const rows = F.race ? [['Tiempo', G.fmt(R.race.t, 2) + ' s'], ['Diferencia', G.fmt(F.race.gap, 2) + ' s'], ['Por los pelos', String(R.S.near)], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
+      : R.opts.drift ? [['Puntos de drift', Math.round(R.drift.total).toLocaleString('es')], ['Mejor derrape', Math.round(R.drift.best).toLocaleString('es')], ['Distancia', F.km.toFixed(2) + ' km'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
+      : [['Distancia', F.km.toFixed(2) + ' km'], ['Velocidad máxima', G.speed(R.S.top) + ' ' + G.unit()], ['Por los pelos', R.S.near + ' (combo máx. x' + R.S.maxCombo + ')'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]];
     rows.forEach((r, i) => { G.text(r[0], 172, 130 + i * 21, 13, G.COL.MUTED, 'left', 700); G.text(r[1], 468, 130 + i * 21, 13, i >= 4 ? G.COL.GOLD : '#ffffff', 'right', 800); });
     const quit = () => { Snd.engine('me', 0, false, 0, false); Snd.screech(0); };
     if (R.opts.story && R.goal) G.button(172, 258, 296, 32, 'CONTINUAR LA HISTORIA', 'primary', () => { quit(); R = null; G.Story.after(true); }, 15);
     else if (R.opts.story) { G.button(172, 258, 140, 32, 'OTRA VEZ', 'primary', () => start(R.map, R.opts), 15); G.button(328, 258, 140, 32, 'HISTORIA', 'ghost', () => { quit(); G.mode = 'talk'; R = null; }, 15); }
     else {
-      G.button(172, 258, 140, 32, 'OTRA VEZ', 'primary', () => start(R.map), 15);
-      G.button(328, 258, 140, 32, 'MENÚ', 'ghost', () => { quit(); G.mode = 'libreMenu'; R = null; }, 15);
+      const back = R.race || R.opts.drift ? 'eventos' : 'libreMenu';
+      G.button(172, 258, 140, 32, 'OTRA VEZ', 'primary', () => R.race ? (quit(), G.Eventos.trafico()) : start(R.map, R.opts), 15);
+      G.button(328, 258, 140, 32, R.race || R.opts.drift ? 'EVENTOS' : 'MENÚ', 'ghost', () => { quit(); G.mode = back; R = null; }, 15);
     }
   }
   G.setLibreView = value => { R = value; if (R) R.parkCache = new Map(); };

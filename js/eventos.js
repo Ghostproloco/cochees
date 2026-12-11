@@ -1,0 +1,131 @@
+// v0.19: EVENTOS · torneo eliminatorio (8 pilotos), a cara o cruz (te juegas el coche), carrera entre el tráfico y drift.
+(function (root) {
+  'use strict';
+  const G = root.G, S = G.screens, W = 640, H = 360;
+  const go = m => { G.mode = m; Snd.click(); };
+  const NAMES = [['Dani', 'novato'], ['Valeria', 'rica'], ['DJ Voltio', 'dj'], ['Marta', 'periodista'], ['Tomás', 'desguace'], ['Don Ramón', 'abuelo'], ['Rosa', 'mecanica'],
+    ['Ryo', 'drifter'], ['Pixel', 'hacker'], ['Bulldog', 'maton'], ['Álex Vega', 'piloto'], ['Paco', 'camionero'], ['Chispa', 'chispa'], ['Kenta', 'drifter'], ['Lola', 'gemela']];
+  const ROUNDS = ['CUARTOS', 'SEMIFINAL', 'FINAL'];
+  const ui = { T: null, rosa: null };
+  const mapPick = () => Scenes.ids[Math.random() * Scenes.ids.length | 0];
+  const skill = (rt, sh, perf) => ({ name: 'Torneo', rt, shift: sh, perf });
+
+  function card(x, y, w, h, title, sub, col, fn, icon) {
+    const c = G.ctx, anim = G.enter ? G.enter(c, x, y, w, h) : null;
+    const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, 'rgba(20,28,38,.95)'); g.addColorStop(1, 'rgba(8,12,18,.95)');
+    G.rr(x, y, w, h, 14); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = col; c.stroke();
+    c.fillStyle = col; G.rr(x, y, 6, h, 3); c.fill();
+    G.text(icon, x + w - 22, y + 38, 30, col, 'center', 900);
+    G.text(title, x + 18, y + 30, 17, '#ffffff', 'left', 900, true);
+    G.wrap(sub, x + 18, y + 50, w - 70, 10.5, G.COL.INK, 14);
+    G.shine && G.shine(x, y, w, h, 14, 0.18);
+    if (anim) c.restore();
+    G.hit(x, y, w, h, fn);
+  }
+  S.eventos = () => {
+    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('EVENTOS', () => go('home')); G.moneyBadge(W - 10, 8);
+    const T = G.save.torneo || { wins: 0 };
+    card(14, 52, 300, 140, 'TORNEO', '8 pilotos, eliminatoria a ¼ de milla: cuartos, semifinal y final. Cada ronda es más dura. Campeón: 25.000 € y 15 diamantes. Copas ganadas: ' + (T.wins || 0), '#ffd36b', () => newTorneo(), '🏆');
+    card(326, 52, 300, 140, 'A CARA O CRUZ', 'Te juegas el coche. Si ganas, te quedas el suyo; si pierdes, el tuyo es para él. No se puede apostar el único coche que tengas.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
+    card(14, 204, 300, 140, 'ENTRE EL TRÁFICO', 'Carrera de 2 km por la carretera con tráfico contra un rival. Esquiva, adelanta rozando y llega primero. 6.000 € y 4 diamantes.', '#7fe8ff', () => trafico(), '🚦');
+    card(326, 204, 300, 140, 'DRIFT', 'Conducción libre con puntos de derrape: mantén el FRENO DE MANO a más de 60 km/h y cambia de carril. Encadena derrapes para subir el multiplicador.', '#ff7a2f', () => { Snd.click(); G.Libre.start(Scenes.ids[Math.random() * Scenes.ids.length | 0], { drift: true }); }, '💨');
+  };
+
+  // ---------- Torneo ----------
+  function newTorneo() {
+    const pick = NAMES.slice().sort(() => Math.random() - 0.5).slice(0, 7);
+    ui.T = { round: 0, out: false, champ: false, field: [{ me: true, name: 'TÚ' }].concat(pick.map(([n, f]) => ({ name: n, face: 'cara_' + f, cfg: Cars.randomCfg() }))), lost: {} };
+    G.Metas && G.Metas.ev('torneo'); go('torneo');
+  }
+  // rival de la ronda: en cuartos es el 2º del cuadro, en semis gana uno de su lado y en la final el del otro lado
+  function opponent(T) { const f = T.field; return T.round === 0 ? f[1] : T.round === 1 ? f[2 + (T.seedA || 0)] : f[4 + (T.seedB || 0)]; }
+  function runRound() {
+    const T = ui.T, o = opponent(T), own = Save.car(), mine = Cars.spec(G.save.cur, own.up);
+    const sk = [skill([0.24, 0.36], [6300, 7200], 0.97), skill([0.18, 0.28], [6700, 7450], 1.0), skill([0.13, 0.2], [7000, 7550], 1.03)][T.round];
+    G.raceVs({ rivalName: o.name, rivalFace: o.face, rivalCfg: o.cfg, rivalUp: {}, rivalSpec: Object.assign(Cars.spec(G.save.cur, own.up), { name: Cars.fullName(o.cfg.body) }), skill: sk,
+      reward: [2000, 5000, 0][T.round], map: mapPick(), career: -1, back: 'torneo', dist: 'cuarto', pack: [], afterLabel: 'VER EL CUADRO',
+      after: w => { if (w) { T.round++; if (T.round > 2) { T.champ = true; G.save.torneo = G.save.torneo || { wins: 0 }; G.save.torneo.wins++; Save.earn(25000); Save.gemsEarn(15); G.Metas && G.Metas.xp(150); Snd.fx('publico', 0.8); Save.write(); } } else T.out = true; G.mode = 'torneo'; } });
+    void mine;
+  }
+  S.torneo = () => {
+    const c = G.ctx, T = ui.T; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('TORNEO', () => go('eventos'));
+    if (!T) { go('eventos'); return; }
+    if (T.seedA === undefined) { T.seedA = Math.random() < 0.5 ? 0 : 1; T.seedB = Math.random() * 4 | 0; const other = T.seedB < 2 ? [6, 7] : [4, 5]; T.w2 = other[Math.random() * 2 | 0]; }
+    // quién va cayendo en el cuadro (lo que pasa en los otros cruces se decide al azar al empezar)
+    const f = T.field, out = new Set(), sb = 4 + T.seedB, partner = sb ^ 1, otherL = T.w2 ^ 1;
+    if (T.round >= 1) [1, 2 + (1 - T.seedA), partner, otherL].forEach(i => out.add(i));
+    if (T.round >= 2) [2 + T.seedA, T.w2].forEach(i => out.add(i));
+    if (T.champ) out.add(sb);
+    if (T.out) out.add(0);
+    for (let i = 0; i < 8; i++) {
+      const p = f[i], y = 66 + i * 34, nm = p.me ? 'TÚ' : p.name, gone = out.has(i);
+      G.rr(16, y, 150, 28, 8); c.fillStyle = p.me ? 'rgba(255,122,47,.3)' : 'rgba(255,255,255,.05)'; c.fill();
+      G.text(nm, 28, y + 18, 12, gone ? '#5f6f80' : '#ffffff', 'left', 800);
+      if (gone) { c.fillStyle = '#ff4058'; c.fillRect(26, y + 14, G.ctx.measureText(nm).width + 4, 1.5); }
+      if (i % 2 === 0) { c.strokeStyle = '#33404e'; c.lineWidth = 2; c.beginPath(); c.moveTo(166, y + 14); c.lineTo(186, y + 14); c.lineTo(186, y + 48); c.lineTo(166, y + 48); c.moveTo(186, y + 31); c.lineTo(206, y + 31); c.stroke(); }
+    }
+    const stage = ['Cuartos', 'Semifinal', 'Final'];
+    G.panel(230, 70, 396, 266, 0.92);
+    if (T.champ) {
+      G.outlined('¡CAMPEÓN!', 428, 140, 36, G.COL.GOLD, 'center', 6); G.text('+25.000 € · +15 diamantes · +150 XP', 428, 172, 13, '#ffffff', 'center', 800, true);
+      G.button(330, 270, 196, 40, 'OTRO TORNEO', 'primary', newTorneo, 15);
+    } else if (T.out) {
+      G.outlined('ELIMINADO', 428, 140, 32, G.COL.RED, 'center', 5); G.text('Caíste en ' + stage[T.round].toLowerCase() + '. Prepara el coche y vuelve.', 428, 172, 12, G.COL.INK, 'center', 700);
+      G.button(250, 270, 170, 40, 'OTRO TORNEO', 'primary', newTorneo, 15); G.button(436, 270, 170, 40, 'TALLER', 'ghost', () => { G.backTo = 'eventos'; go('garage'); }, 15);
+    } else {
+      const o = opponent(T);
+      G.text('Siguiente: ' + ROUNDS[T.round], 428, 104, 15, G.COL.GOLD, 'center', 900, true);
+      G.text('Contra ' + o.name + ' · ' + Cars.fullName(o.cfg.body), 428, 128, 12, '#ffffff', 'center', 800);
+      Cars.draw(c, o.cfg, 428 + Cars.BODIES[o.cfg.body].L * Cars.K * 0.55, 220, 1.1, 0, {});
+      G.text(['Rival normal', 'Rival bueno: sale rápido', 'El mejor del torneo: no falla'][T.round], 428, 246, 11, G.COL.MUTED, 'center', 700);
+      G.button(330, 270, 196, 46, 'CORRER ' + ROUNDS[T.round], 'primary', runRound, 17);
+    }
+  };
+
+  // ---------- A cara o cruz ----------
+  function rosaRival() {
+    const mineP = Cars.power(G.save.cur, Save.car().up), own = G.save.cars;
+    const ids = Object.keys(Cars.BODIES).filter(id => !own[id]).map(id => ({ id, d: Math.abs(Cars.power(id, {}) / mineP - 1) })).sort((a, b) => a.d - b.d).slice(0, 6);
+    if (!ids.length) return null;
+    const id = ids[Math.random() * ids.length | 0].id, cfg = Cars.randomCfg(); cfg.body = id; Object.assign(cfg, { kit: 'serie' });
+    const [n, f] = NAMES[Math.random() * NAMES.length | 0];
+    return { id, cfg: Object.assign(Cars.defaultCfg(id), { paint: cfg.paint, wheel: cfg.wheel, rim: cfg.rim }), name: n, face: 'cara_' + f, map: mapPick() };
+  }
+  S.rosa = () => {
+    const c = G.ctx, r = ui.rosa; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('A CARA O CRUZ', () => go('eventos'));
+    if (!r) { G.text('Ya tienes todos los coches: nadie se atreve a apostar contigo.', W / 2, 180, 14, '#ffffff', 'center', 800); return; }
+    const n = Object.keys(G.save.cars).length, mb = Cars.BODIES[G.save.cur], rb = Cars.BODIES[r.id];
+    G.panel(14, 52, 300, 230, 0.9); G.panel(326, 52, 300, 230, 0.9);
+    G.text('TU COCHE', 164, 76, 12, G.COL.ORANGE, 'center', 900); G.text(Cars.fullName(G.save.cur), 164, 94, 13, '#ffffff', 'center', 800, true);
+    Cars.draw(c, Save.car().look, 164 + mb.L * Cars.K * 0.5, 190, 1, 0, {});
+    G.text(Cars.power(G.save.cur, Save.car().up) + ' CV · ¼ ~' + G.fmt(Cars.estimate(G.save.cur, Save.car().up), 2) + ' s', 164, 222, 11, G.COL.INK, 'center', 700);
+    G.text('EL DE ' + r.name.toUpperCase(), 476, 76, 12, '#ff4058', 'center', 900); G.text(Cars.fullName(r.id), 476, 94, 13, '#ffffff', 'center', 800, true);
+    Cars.draw(c, r.cfg, 476 + rb.L * Cars.K * 0.5, 190, 1, 0, {});
+    G.text(Cars.power(r.id, {}) + ' CV · ¼ ~' + G.fmt(Cars.estimate(r.id, {}), 2) + ' s', 476, 222, 11, G.COL.INK, 'center', 700);
+    G.text('Valor ' + G.money(rb.price), 476, 240, 11, G.COL.GOLD, 'center', 800);
+    if (n < 2) { G.wrap('Necesitas al menos 2 coches para apostar uno. Compra otro en COCHES.', 30, 300, 580, 12, G.COL.RED, 18); return; }
+    G.button(14, 294, 150, 52, 'OTRO RIVAL', 'ghost', () => { ui.rosa = rosaRival(); }, 14);
+    G.button(176, 294, 450, 52, '¡ME LA JUEGO! (si pierdo, adiós a mi ' + Cars.BODIES[G.save.cur].name + ')', 'primary', () => {
+      const bet = G.save.cur, own = Save.car();
+      G.raceVs({ rivalName: r.name, rivalFace: r.face, rivalCfg: r.cfg, rivalUp: {}, rivalSpec: Object.assign(Cars.spec(r.id, {}), { name: Cars.fullName(r.id) }), skill: skill([0.18, 0.3], [6600, 7400], 1),
+        reward: 0, map: r.map, career: -1, back: 'rosa', dist: 'cuarto', pack: [], afterLabel: 'VER QUÉ PASA CON LOS COCHES',
+        after: w => {
+          if (w) { G.save.cars[r.id] = { look: r.cfg, up: {} }; G.toast('¡El ' + Cars.fullName(r.id) + ' es tuyo!', G.COL.GREEN); Snd.cash(); }
+          else if (Object.keys(G.save.cars).length > 1) { delete G.save.cars[bet]; G.save.cur = Object.keys(G.save.cars)[0]; G.toast('Has perdido el ' + Cars.fullName(bet) + '…', G.COL.RED); }
+          Save.write(); ui.rosa = rosaRival(); G.mode = 'eventos';
+        } });
+      void own;
+    }, 13);
+  };
+
+  // ---------- Entre el tráfico ----------
+  function trafico() {
+    const [n, f] = NAMES[Math.random() * NAMES.length | 0], cfg = Cars.randomCfg(), own = Save.car();
+    Snd.click();
+    G.Libre.start(mapPick(), { race: { dist: 2000, name: n, face: 'cara_' + f, cfg, spec: Object.assign(Cars.spec(G.save.cur, own.up), { name: Cars.fullName(cfg.body) }), perf: 0.99, money: 6000, gems: 4 } });
+  }
+  G.Eventos = { ui, newTorneo, trafico };
+})(window);

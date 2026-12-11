@@ -25,6 +25,17 @@ FX = {
  'flash': ('Speed camera shutter click with electronic flash charge whine, short, no voices', 0.6),
  'cambio': ('Mechanical gear shifter lever clunk into gear, short metallic, no voices, no music', 0.5),
  'derrape': ('Car tires drifting and squealing on asphalt, sustained, no voices, no music', 2.0),
+ # v0.19
+ 'claxon_tren': ('Loud freight train air horn, two blasts, no voices, no music', 1.6),
+ 'claxon_barco': ('Deep ship foghorn, one long low blast, no voices, no music', 1.8),
+ 'claxon_bici': ('Bicycle bell ring ring, bright, no voices, no music', 0.8),
+ 'claxon_fanfarria': ('Custom musical car horn playing a quick original five note fanfare, brassy, no voices', 1.6),
+ 'claxon_pato': ('Funny rubber duck squeak horn, two squeaks, no voices, no music', 0.8),
+ 'cofre': ('Treasure chest opening in a video game, wooden creak then magical sparkle reward chime, no voices', 1.6),
+ 'nivel': ('Video game level up jingle, short triumphant synth arpeggio, no voices', 1.4),
+ 'trueno': ('Distant rolling thunder over a city at night, no voices, no music', 3.0),
+ 'golpe': ('Light car fender bender, plastic bumper crunch and small dent, no voices, no music', 0.8),
+ 'viento': ('Strong wind rushing past a fast moving car window, loopable, no voices, no music', 3.0),
 }
 for k, (t, d) in FX.items():
     out = os.path.join(W, k + '.mp3')

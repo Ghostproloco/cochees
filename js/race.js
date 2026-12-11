@@ -26,7 +26,7 @@
     // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
     const tl = (id, up) => { try { const p = Cars.power(id, up || {}), p0 = Cars.power(id, {}); return Math.max(0, Math.min(1, Math.max((p / p0 - 1) / 1.1, (p - 450) / 700))); } catch (e) { return 0; } };
     R.tl = { me: tl(G.save.cur, own.up), rv: tl(o.rivalCfg.body, o.rivalUp) }; R.ex.forEach(e => { R.tl[e.lane] = Math.min(0.6, tl(e.cfg.body, {}) + 0.1); });
-    R.chute = {}; R.camX = FRONT_X; R.z = 1; Snd.fx('arranque', 0.4); R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
+    R.chute = {}; R.camX = FRONT_X; R.z = 1; R.rec = []; if (o.ghost) R.ai.rt = o.ghost.rt; Snd.fx('arranque', 0.4); R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
     input.gas = false; input.pre = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
@@ -111,7 +111,7 @@
     if (cf.outlet === 'capo' || cf.diesel) return;
     R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75 + 0.35 * (R.tl[lane] || 0), s, a, ex: true, vx: r.v * 0.8 }); // v0.16: la nube sigue un poco al coche
   }
-  function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
+  function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); G.Metas && G.Metas.ev('nos'); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
   function press(x, y, id) {
     if (inB(BTN.horn, x, y)) horn();
     else if (inB(BTN.gas, x, y)) gasDown(id);
@@ -131,11 +131,21 @@
   // v0.17: bocina. El rival a veces contesta.
   function horn() {
     if (!R || R.phase === 'done') return;
-    Snd.horn(); R.hornT = 0.35;
+    Snd.horn(); R.hornT = 0.35; G.Metas && G.Metas.ev('horn');
     if (Math.random() < 0.55) setTimeout(() => { if (R) Snd.horn(['claxon', 'claxon2', 'claxon4', 'claxon3'][Math.random() * 4 | 0], 0.35, 0.3); }, 500 + Math.random() * 400);
   }
 
   // ---------- Lógica ----------
+  // fantasma: posición grabada cada 0,05 s desde el verde
+  function ghostStep(rr) {
+    const gh = R.o.ghost, t = R.phase === 'race' ? R.clock - R.greenAt : 0, tr = gh.tr, i = Math.min(tr.length - 1, Math.floor(t / 0.05)), f = t / 0.05 - i;
+    const d = i >= tr.length - 1 ? tr[tr.length - 1] + (t - (tr.length - 1) * 0.05) * 60 : tr[i] + (tr[i + 1] - tr[i]) * Math.max(0, f);
+    const v = Math.max(0, (d - rr.d) / DT); rr.v += (v - rr.v) * 0.2; rr.d = d;
+    if (!rr.launched && d > 0.02) { rr.launched = true; rr.throttle = true; }
+    rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0;
+    if (rr.launched) rr.t = Math.max(0, t - gh.rt);
+    if (!rr.finished && d >= R.D.d) { rr.finished = true; rr.finishT = gh.et; rr.finishV = rr.v; rr.throttle = false; }
+  }
   function finish() {
     const m = R.me, o = R.o, four = R.ex.length > 0;
     const mine = m.rt + m.finishT, tot = l => { const r = racer(l); return r.finishT < 90 ? aiOf(l).rt + r.finishT : 999; };
@@ -156,11 +166,12 @@
     // clasificación: tú y los rivales por tiempo total
     const table = [{ lane: 'me', name: 'TÚ', t: mine, et: m.finishT, v: m.finishV, rt: m.rt }]
       .concat(rivals().map(l => ({ lane: l, name: nameOf(l), t: tot(l), et: racer(l).finishT, v: racer(l).finishV, rt: aiOf(l).rt }))).sort((a, b) => a.t - b.t);
-    R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table };
+    R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table, ghost: { rt: Math.round(m.rt * 1000) / 1000, et: Math.round(m.finishT * 1000) / 1000, tr: R.rec.slice() } };
     R.phase = 'done'; R.doneAt = R.clock;
     if (win) for (let i = 0; i < 90; i++) R.conf.push({ x: Math.random() * W, y: -10 - Math.random() * 120, vx: (Math.random() - 0.5) * 60, vy: 40 + Math.random() * 80, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: ['#ff7a2f', '#ffd36b', '#4dff9a', '#2fd6ff', '#ff4fd8', '#ffffff'][i % 6] });
     { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
     if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.7), 250); }
+    if (G.Metas && !o.tutorial) { G.Metas.ev('race'); if (win) G.Metas.ev('win'); if (m.rt < 0.15) G.Metas.ev('pstart'); if (R.shifts.p) G.Metas.ev('pshift', R.shifts.p); }
   }
   // Tutorial (v0.14): la carrera va a cámara lenta mientras te explica qué tocar
   function tutStep() {
@@ -197,6 +208,7 @@
         acc -= DT;
         for (const l of rivals()) {
           const rr = racer(l);
+          if (l === 'rv' && R.o.ghost) { ghostStep(rr); continue; } // reto de un amigo: el rival repite su carrera grabada
           if (R.phase === 'race') Phys.driveAI(aiOf(l), rr, R.clock - R.greenAt);
           const g = rr.gear; Phys.step(rr, DT);
           if (rr.gear !== g && R.tl[l] > 0.3) exhaustPuff(l, 0.3 + 0.3 * R.tl[l], 0.6);
@@ -204,6 +216,7 @@
         }
         Phys.step(R.me, DT);
       }
+      if (R.phase === 'race' && !R.me.finished) { const t = R.clock - R.greenAt; while (R.rec.length * 0.05 <= t && R.rec.length < 1200) R.rec.push(Math.round(R.me.d * 100) / 100); } // grabación (fantasma)
       if (R.phase === 'race' && R.me.finished && rivals().every(l => racer(l).finished || R.me.t > racer(l).t + 4)) {
         for (const l of rivals()) if (!racer(l).finished) racer(l).finishT = 99;
         finish();
@@ -280,10 +293,12 @@
       Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { pitch: r.pitch });
       c.restore();
     }
+    const ghost = lane === 'rv' && R.o.ghost; if (ghost) { c.save(); c.globalAlpha = 0.62; }
     Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
     const up = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {};
     const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, r.throttle || (lane === 'me' && input.pre), r.boost);
     if (r.rpm > 1600 && !r.finished) Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle);
+    if (ghost) c.restore();
   }
   function scene() {
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
@@ -384,7 +399,7 @@
     const c = G.ctx, m = R.me;
     c.fillStyle = 'rgba(6,10,16,.78)'; c.fillRect(0, 0, W, 38); c.fillStyle = 'rgba(44,58,74,.8)'; c.fillRect(0, 38, W, 1);
     G.rr(6, 8, 52, 22, 8); c.fillStyle = '#1a2430'; c.fill(); G.text('SALIR', 32, 23, 12, G.COL.INK, 'center', 800);
-    G.hit(4, 4, 58, 30, () => { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); G.mode = R.o.back || 'home'; R = null; });
+    G.hit(4, 4, 58, 30, () => { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); const f = R.o.after && R.phase !== 'done' ? R.o.after : null; G.mode = R.o.back || 'home'; R = null; if (f) f(false); });
     const et = m.launched ? (m.finished ? m.finishT : m.t) : 0;
     G.text('ET', 68, 25, 10, G.COL.MUTED, 'left', 700); G.text(G.fmt(et), 84, 26, 18, '#ffffff', 'left', 800, true);
     G.text('RT', 146, 25, 10, G.COL.MUTED, 'left', 700); G.text(m.rt !== undefined ? G.fmt(m.rt) : '-.---', 162, 26, 18, G.COL.GOLD, 'left', 800, true);
@@ -509,6 +524,7 @@
     const ST = R.o.story;
     if (ST && (res.win || ST.pierde)) G.button(X + 18, 310, Wd - 36, 30, 'CONTINUAR LA HISTORIA', 'primary', () => { const w = res.win; R = null; G.Story.after(w); }, 15);
     else if (ST) { G.button(X + 18, 310, 166, 30, 'REINTENTAR', 'primary', () => start(R.o), 15); G.button(X + Wd - 184, 310, 166, 30, 'TALLER', 'ghost', () => { G.backTo = 'talk'; G.mode = 'garage'; R = null; }, 15); }
+    else if (R.o.after) G.button(X + 18, 310, Wd - 36, 30, R.o.afterLabel || 'CONTINUAR', 'primary', () => { const w = res.win, f = R.o.after, gh = res.ghost; R = null; f(w, gh, res); }, 15); // torneo, a cara o cruz, retos de amigos
     else {
       G.button(X + 18, 310, 166, 30, 'REVANCHA', 'primary', () => start(R.o), 15);
       G.button(X + Wd - 184, 310, 166, 30, 'SALIR', 'ghost', () => { G.mode = R.o.back || 'home'; R = null; }, 15);
