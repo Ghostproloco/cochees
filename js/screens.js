@@ -425,11 +425,19 @@
       G.text(Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 14, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
       G.hit(x, y, tw, th + 18, () => { ui.lmap = m; Snd.click(); });
     });
-    const y0 = 54 + Math.ceil(maps.length / 5) * (th + 22) + 4, F = G.save.free;
+    const y0 = 54 + th + 26, F = G.save.free;
     G.panel(14, y0, 380, H - y0 - 10, 0.9);
     G.text('Cuatro carriles, tráfico y coches aparcados. Cuanto más corres, más se aleja la cámara.', 26, y0 + 20, 10.5, G.COL.INK, 'left', 600);
     G.text('Pasa rozando a los coches para hacer combos y ganar dinero. Los retos dan diamantes.', 26, y0 + 36, 10.5, G.COL.INK, 'left', 600);
-    G.text('Punta récord: ' + G.speed(F.best || 0) + ' ' + G.unit() + ' · ' + G.fmt((F.km || 0), 1) + ' km recorridos', 26, y0 + 56, 11, G.COL.GOLD, 'left', 800);
+    G.text('Radares: pásalos a más de 160 km/h para cobrar la foto… y cuidado, que a 240 sale la policía.', 26, y0 + 52, 10.5, G.COL.INK, 'left', 600);
+    G.text('Punta récord: ' + G.speed(F.best || 0) + ' ' + G.unit() + ' · ' + G.fmt((F.km || 0), 1) + ' km · radar ' + G.speed(F.radar || 0), 26, y0 + 72, 11, G.COL.GOLD, 'left', 800);
+    // v0.17: bocina y caja de cambios
+    G.text('BOCINA', 26, y0 + 100, 11, '#9fb2c6', 'left', 800);
+    Object.keys(Snd.HORNS).forEach((k, i) => { const on = (G.save.horn || 'claxon3') === k;
+      G.button(86 + i * 74, y0 + 86, 70, 24, Snd.HORNS[k], on ? 'on' : 'ghost', () => { G.save.horn = k; Save.write(); Snd.horn(k); }, 10.5); });
+    G.text('CAMBIO', 26, y0 + 134, 11, '#9fb2c6', 'left', 800);
+    [['AUTOMÁTICO', false], ['MANUAL (palanca)', true]].forEach(([t, v], i) => G.button(86 + i * 148, y0 + 120, 144, 24, t, !!F.manual === v ? 'on' : 'ghost', () => { F.manual = v; Save.write(); Snd.click(); }, 10.5));
+    G.text('Teclado: D gas · S freno · W/↓ carril · E/Q marchas · H bocina · N nitro · Z warnings', 26, y0 + 170, 9.5, G.COL.MUTED, 'left', 600);
     G.button(404, y0 + 20, W - 418, 70, '¡A RODAR!', 'primary', () => { Snd.click(); G.Libre.start(ui.lmap); }, 22);
   };
 

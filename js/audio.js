@@ -254,7 +254,7 @@
     click() { const t = performance.now(); if (t - (this._ck || 0) < 60) return; this._ck = t; this.beep(1400, 0.025); setTimeout(() => this.beep(2100, 0.02), 18); },
     cash() { this.beep(1320, 0.08); setTimeout(() => this.beep(1760, 0.12), 90); },
     // Efectos sueltos grabados (v0.14, ElevenLabs): assets/snd/fx_<nombre>.mp3. Si no cargan, no suena nada (o el sintetizado de quien llama).
-    FX: ['choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia'], fxb: {},
+    FX: ['choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia', 'claxon2', 'claxon3', 'claxon4', 'bov', 'petardeo', 'arranque', 'sirena', 'flash', 'cambio', 'derrape'], fxb: {},
     loadFx() {
       if (!this.ctx || this.fxLoaded || typeof fetch === 'undefined') return; this.fxLoaded = true;
       for (const k of this.FX) fetch('assets/snd/fx_' + k + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
@@ -262,6 +262,13 @@
     },
     fx(k, vol, rate, pan) { const b = this.fxb[k]; if (!this.ctx || !b) return false; this.play(b, vol === undefined ? 0.8 : vol, rate || 1, pan || 0, 0.15); return true; },
     gem() { if (!this.fx('monedas', 0.6)) this.cash(); },
+    // v0.17: bocina elegida en el taller (save.horn)
+    HORNS: { claxon3: 'Deportiva', claxon: 'Normal', claxon4: 'Clásica', claxon2: 'Camión' },
+    horn(kind, vol, pan) {
+      const k = kind || (root.G && root.G.save && root.G.save.horn) || 'claxon3', t = performance.now();
+      if (t - (this._hn || 0) < 250) return; this._hn = t;
+      if (!this.fx(k, vol === undefined ? 0.7 : vol, 1, pan || 0)) { this.beep(440, 0.18); setTimeout(() => this.beep(440, 0.14), 200); }
+    },
   };
   root.Snd = Snd;
 })(typeof window !== 'undefined' ? window : globalThis);

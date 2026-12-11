@@ -4,8 +4,9 @@
   'use strict';
   const G = root.G, W = 640, H = 360, PPM = 40, CP = 1.5, DT = 1 / 240;
   const LANES = [222, 247, 277, 314], LSC = [0.5, 0.6, 0.72, 0.86], PARK_Y = 203, PARK_SC = 0.44;
-  const BTN = { up: { x: 6, y: 120, w: 64, h: 70 }, down: { x: 6, y: 196, w: 64, h: 70 }, nos: { x: 6, y: 272, w: 64, h: 52 },
-    gas: { x: 570, y: 140, w: 64, h: 210 }, brake: { x: 500, y: 266, w: 64, h: 84 } };
+  // v0.17: salpicadero propio de conducción libre: selector de carril de 4 muescas, palanca secuencial, pedales, bocina y warnings
+  const BTN = { mode: { x: 8, y: 84, w: 58, h: 22 }, lane: { x: 8, y: 112, w: 58, h: 156 }, gear: { x: 8, y: 274, w: 58, h: 80 }, nos: { x: 72, y: 300, w: 54, h: 54 },
+    haz: { x: 576, y: 116, w: 56, h: 26 }, horn: { x: 510, y: 196, w: 50, h: 50 }, gas: { x: 572, y: 150, w: 60, h: 204 }, brake: { x: 500, y: 254, w: 66, h: 100 } };
   const inB = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
   const MPU = () => Cars.K * CP / PPM; // metros por unidad de carrocería
   const lenM = cfg => Cars.BODIES[cfg.body].L * MPU();
@@ -21,7 +22,12 @@
     { id: 'km3', t: '3 km sin chocar', ok: S => S.clean >= 3000, gems: 5 },
     { id: 'km10', t: 'Recorre 10 km', ok: S => S.dist >= 10000, gems: 8 },
     { id: 'nos', t: 'Usa el nitro a más de 150 km/h', ok: S => S.nosFast, gems: 2 },
+    { id: 'foto', t: 'Salta un radar a más de 220 km/h', ok: S => S.radar >= 220 / 3.6, gems: 4 },
+    { id: 'poli', t: 'Escapa de la policía', ok: S => S.escapes >= 1, gems: 6 },
+    { id: 'claxon', t: 'Aparta 5 coches con la bocina', ok: S => S.honked >= 5, gems: 2 },
+    { id: 'man', t: 'Haz 2 km en cambio MANUAL', ok: S => S.manKm >= 2000, gems: 3 },
   ];
+  const RADAR_EVERY = 1400; // metros entre radares
   let R = null, acc = 0;
   const input = { gas: false, brake: false, ids: {} };
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -31,12 +37,14 @@
     me.launched = true;
     const done = G.save.free.done || {};
     R = { map, me, cfg: own.look, lane: 3, laneF: 3, traffic: [], parkedSeed: (Math.random() * 1e6) | 0, parkCache: new Map(), parts: [], msgs: [], clock: 0, shake: 0, z: 1,
-      S: { dist: 0, top: 0, near: 0, combo: 0, maxCombo: 0, comboT: 0, crashes: 0, clean: 0, money: 0, nosFast: false },
+      S: { dist: 0, top: 0, near: 0, combo: 0, maxCombo: 0, comboT: 0, crashes: 0, clean: 0, money: 0, nosFast: false, radar: 0, escapes: 0, honked: 0, manKm: 0, photos: 0 },
+      manual: !!G.save.free.manual, haz: false, lever: 0, sus: { h: 0, hv: 0, roll: 0 }, laneV: 0, nextRadar: RADAR_EVERY * 0.6, radarFlash: 0, police: null, siren: null, gasWas: false,
       missions: MISSIONS.filter(m => !done[m.id]).slice(0, 3), gemsWon: 0, ended: false, flame: 0, fireF: 0, pitch: 0, opts: opts || {} };
     if (R.opts.story) R.missions = [{ id: 'historia', t: R.opts.pelos + ' por los pelos (historia)', ok: S => S.near >= R.opts.pelos, gems: 0, story: true }];
     if (!R.missions.length) R.missions = MISSIONS.slice(0, 3).map(m => Object.assign({}, m, { gems: 1 }));
     input.gas = input.brake = false; input.ids = {}; acc = 0;
     Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
+    Snd.fx('arranque', 0.55);
     for (let i = 0; i < 8; i++) spawn(20 + i * 30 + Math.random() * 20);
     G.mode = 'libre';
     say('¡A RODAR!', G.COL.GREEN);
@@ -47,7 +55,7 @@
     if (Math.random() < 0.7) cfg.kit = 'serie';
     const d = R.me.d + ahead;
     if (R.traffic.some(t => t.lane === lane && Math.abs(t.d - d) < 14)) return;
-    R.traffic.push({ cfg, lane, laneF: lane, d, v, ang: 0, hit: 0, passed: false });
+    R.traffic.push({ cfg, lane, laneF: lane, d, v, ang: 0, hit: 0, passed: false, blink: 0, bob: 0, bobV: 0 });
   }
   // coches aparcados en la acera de enfrente: siempre los mismos en el mismo sitio (semilla por tramo)
   function parkedAt(k) {
@@ -62,23 +70,53 @@
   function press(x, y, id) {
     if (!R || R.ended) return;
     if (inB(BTN.gas, x, y)) { input.gas = true; input.ids[id] = 'gas'; }
-    else if (inB(BTN.brake, x, y)) { if (!input.brake && R && R.me.v > 20) Snd.fx('frenazo', 0.5); input.brake = true; input.ids[id] = 'brake'; }
-    else if (inB(BTN.up, x, y)) laneTo(R.lane - 1);
-    else if (inB(BTN.down, x, y)) laneTo(R.lane + 1);
+    else if (inB(BTN.brake, x, y)) { brakeOn(); input.ids[id] = 'brake'; }
+    else if (inB(BTN.lane, x, y)) laneTo(Math.max(0, Math.min(3, (y - BTN.lane.y) / (BTN.lane.h / 4) | 0)));
+    else if (inB(BTN.gear, x, y)) shift(y < BTN.gear.y + BTN.gear.h / 2 ? 1 : -1);
+    else if (inB(BTN.mode, x, y)) toggleMode();
     else if (inB(BTN.nos, x, y)) nos();
+    else if (inB(BTN.horn, x, y)) horn();
+    else if (inB(BTN.haz, x, y)) { R.haz = !R.haz; Snd.click(); }
   }
+  function brakeOn() { if (!input.brake && R && R.me.v > 20) Snd.fx(R.me.v > 40 && Math.random() < 0.5 ? 'derrape' : 'frenazo', 0.45); input.brake = true; }
   function release(id) { const k = input.ids[id]; if (k) input[k] = false; delete input.ids[id]; }
   function key(k, down) {
     if (!R || R.ended) return;
     if (k === ' ' || k === 'd' || k === 'ArrowRight') { input.gas = down; return; }
-    if (k === 'a' || k === 'ArrowLeft' || k === 's') { if (down && !input.brake && R && R.me.v > 20) Snd.fx('frenazo', 0.5); input.brake = down; return; }
+    if (k === 'a' || k === 'ArrowLeft' || k === 's') { if (down) brakeOn(); else input.brake = false; return; }
     if (!down) return;
     if (k === 'ArrowUp' || k === 'w') laneTo(R.lane - 1);
     else if (k === 'ArrowDown') laneTo(R.lane + 1);
     else if (k === 'n' || k === 'Shift') nos();
+    else if (k === 'h') horn();
+    else if (k === 'e') shift(1);
+    else if (k === 'q') shift(-1);
+    else if (k === 'm') toggleMode();
+    else if (k === 'z') R.haz = !R.haz;
   }
-  function laneTo(l) { if (l < 0 || l > 3 || l === R.lane) return; R.lane = l; Snd.click(); }
+  function laneTo(l) { if (l < 0 || l > 3 || l === R.lane) return; R.laneV = (l - R.lane); R.lane = l; R.sus.roll = Math.sign(R.laneV) * Math.min(1, Math.abs(R.laneV)) * Math.min(1, R.me.v / 40); Snd.click(); }
   function nos() { if (Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.4; say('¡NITRO!', '#7fe8ff'); if (R.me.v > 150 / 3.6) R.S.nosFast = true; } }
+  function toggleMode() { R.manual = !R.manual; G.save.free.manual = R.manual; Save.write(); Snd.fx('cambio', 0.5); say(R.manual ? 'CAMBIO MANUAL: usa la palanca' : 'CAMBIO AUTOMÁTICO', '#ffd36b'); }
+  // palanca secuencial: arriba sube, abajo baja (también en automático, para reducir antes de adelantar)
+  function shift(dir) {
+    const m = R.me; R.lever = dir * 1;
+    if (dir > 0 && m.gear < m.car.gears.length && m.shifting <= 0) { Phys.shiftUp(m); upFx(); }
+    else if (dir < 0 && m.gear > 1) { if (Phys.shiftDown(m) !== false) { Snd.fx('cambio', 0.45); if (m.rpm > 4500) R.blip = 0.25; } else { Snd.beep(220, 0.08); say('¡TE PASAS DE VUELTAS!', G.COL.RED); } }
+  }
+  function upFx() {
+    const m = R.me; Snd.fx('cambio', 0.4, 1.1); if (Snd.shift) Snd.shift(0.6);
+    if (m.car.maxBoost && m.boost > m.car.maxBoost * 0.35) Snd.fx('bov', 0.5, 0.95 + Math.random() * 0.1);
+    if (Math.random() < 0.5 && !Cars.BODIES[R.cfg.body].stats.ev && !R.cfg.diesel) { Snd.bang(0.65, -0.05, 0.3); R.flame = 0.18; }
+  }
+  // bocina: el coche de delante en tu carril (cerca) se aparta si puede, y a veces te pita
+  function horn() {
+    Snd.horn(); R.hornT = 0.35;
+    const m = R.me, t = R.traffic.filter(o => o.lane === R.lane && o.d > m.d && o.d - m.d < 45 && !o.police).sort((a, b) => a.d - b.d)[0];
+    if (!t) return;
+    const opts = [t.lane - 1, t.lane + 1].filter(l => l >= 0 && l <= 3 && !R.traffic.some(o => o !== t && o.lane === l && Math.abs(o.d - t.d) < 12));
+    if (opts.length) { setTimeout(() => { if (!R) return; t.lane = opts[Math.random() * opts.length | 0]; t.blink = 1.6; R.S.honked++; say('¡APARTA!', '#ffd36b'); }, 250 + Math.random() * 300); }
+    else if (Math.random() < 0.6) setTimeout(() => Snd.horn(['claxon', 'claxon2', 'claxon4'][Math.random() * 3 | 0], 0.4, 0.2), 450);
+  }
 
   // ---------- Lógica ----------
   function update(dt) {
@@ -92,37 +130,40 @@
       acc -= DT;
       // cambio automático
       if (m.shifting <= 0) {
-        if (m.rpm >= m.car.shiftLo + 200 && m.gear < m.car.gears.length && m.throttle) { Phys.shiftUp(m); if (Math.random() < 0.5 && !Cars.BODIES[R.cfg.body].stats.ev && !R.cfg.diesel) { Snd.bang(0.65, -0.05, 0.3); R.flame = 0.18; } }
-        else if (m.rpm < 2600 && m.gear > 1) Phys.shiftDown(m);
+        if (!R.manual && m.rpm >= m.car.shiftLo + 200 && m.gear < m.car.gears.length && m.throttle) { Phys.shiftUp(m); upFx(); }
+        else if (m.rpm < (R.manual ? 1300 : 2600) && m.gear > 1) Phys.shiftDown(m); // en manual solo reduce para no calarse
       }
       if (m.v < 0.5 && !m.throttle) { m.gear = 1; }
       Phys.step(m, DT);
-      for (const t of R.traffic) { t.d += t.v * DT; t.laneF += (t.lane - t.laneF) * Math.min(1, DT * 3); }
+      for (const t of R.traffic) { t.d += t.v * DT; t.laneF += (t.lane - t.laneF) * Math.min(1, DT * (t.police ? 4 : 3)); }
     }
     R.laneF += (R.lane - R.laneF) * Math.min(1, dt * 7);
     S.dist = m.d; S.top = Math.max(S.top, m.v); S.clean += m.v * dt;
     R.z += (Math.max(0.6, 1 - m.v / 90 * 0.4) - R.z) * Math.min(1, dt * 1.5); // la cámara se aleja con la velocidad
     // tráfico: aparece delante y detrás, se va al quedar lejos
-    R.traffic = R.traffic.filter(t => t.d > m.d - 90 && t.d < m.d + 420);
-    while (R.traffic.length < 12) spawn(Math.random() < 0.85 ? 90 + Math.random() * 300 : -60 - Math.random() * 20);
+    R.traffic = R.traffic.filter(t => t.police || (t.d > m.d - 90 && t.d < m.d + 420));
+    while (R.traffic.filter(t => !t.police).length < 12) spawn(Math.random() < 0.85 ? 90 + Math.random() * 300 : -60 - Math.random() * 20);
+    realism(dt); radar(dt); police(dt);
     for (const t of R.traffic) {
       // el tráfico frena detrás de otro coche y a veces cambia de carril
       const front = R.traffic.find(o => o !== t && o.lane === t.lane && o.d > t.d && o.d - t.d < 16);
-      if (front) { t.v = Math.min(t.v, front.v); if (Math.random() < dt * 0.6) { const nl = t.lane + (Math.random() < 0.5 ? -1 : 1); if (nl >= 0 && nl <= 3 && !R.traffic.some(o => o.lane === nl && Math.abs(o.d - t.d) < 12)) t.lane = nl; } }
-      t.ang += t.v * dt / 0.32; t.hit = Math.max(0, t.hit - dt);
+      if (front && !t.police) { t.v = Math.min(t.v, front.v); if (Math.random() < dt * 0.6) { const nl = t.lane + (Math.random() < 0.5 ? -1 : 1); if (nl >= 0 && nl <= 3 && !R.traffic.some(o => o.lane === nl && Math.abs(o.d - t.d) < 12)) { t.lane = nl; t.blink = 1.6; } } }
+      t.ang += t.v * dt / 0.32; t.hit = Math.max(0, t.hit - dt); t.blink = Math.max(0, t.blink - dt);
+      t.bobV += (-t.bob * 140 - t.bobV * 8) * dt; t.bob += t.bobV * dt;
       // choque: mismo carril y carrocerías que se tocan
       const ml = lenM(R.cfg), tl = lenM(t.cfg), same = Math.abs(R.laneF - t.laneF) < 0.45;
       if (same && m.d > t.d - tl && m.d - ml < t.d && !t.hit) {
         const dv = Math.abs(m.v - t.v);
         if (m.v > t.v) { m.v = Math.max(0, t.v - 2); t.v += dv * 0.4; } else { t.v = Math.max(0, m.v - 2); }
-        t.hit = 1; R.shake = 0.6; S.crashes++; S.combo = 0; S.clean = 0;
+        t.hit = 1; R.shake = 0.6; S.crashes++; S.combo = 0; S.clean = 0; t.bobV -= 40 + dv * 4; R.sus.hv -= 30 + dv * 3;
+        if (t.police) { caught(t); continue; }
         if (!Snd.fx('choque', Math.min(1, 0.45 + dv / 25), 0.9 + Math.random() * 0.2)) Snd.burst(700, 0.8, 0.5, 0.25); Snd.bang(Math.min(1.1, 0.3 + dv / 20), 0, 0.3);
         if (Math.random() < 0.5) setTimeout(() => Snd.fx('claxon', 0.45, 0.92 + Math.random() * 0.16, 0.3), 350);
         for (let i = 0; i < 14; i++) R.parts.push({ x: m.d - ml * 0.1, y: laneY(R.laneF) - 10, vx: (Math.random() - 0.3) * 6, vy: -40 - Math.random() * 60, a: 1, c: Math.random() < 0.5 ? '255,210,120' : '200,210,220', g: 1 });
         say(dv > 12 ? '¡CHOQUE!' : 'TOQUE', G.COL.RED);
       }
       // por los pelos: adelantas en el carril de al lado y a buena velocidad
-      if (!t.passed && m.d - ml > t.d) {
+      if (!t.passed && !t.police && m.d - ml > t.d) {
         t.passed = true;
         const gap = Math.abs(R.laneF - t.laneF);
         if (gap > 0.55 && gap < 1.45 && m.v - t.v > 7) {
@@ -148,9 +189,58 @@
     Snd.screech(m.spin ? 0.7 : input.brake && m.v > 8 ? 0.5 : 0);
     Snd.rain(Scenes.get(R.map).rain || 0);
   }
+  // ---------- Realismo: suspensión, petardeo, cambio manual ----------
+  function realism(dt) {
+    const m = R.me, su = R.sus;
+    // muelle vertical: baches según la velocidad, golpe al cambiar de carril y al meter marcha
+    if (Math.random() < dt * (2 + m.v / 8)) su.hv += (Math.random() - 0.5) * (6 + m.v * 0.35);
+    if (R.gearWas && R.gearWas !== m.gear) su.hv += R.gearWas < m.gear ? 10 : -6;
+    R.gearWas = m.gear;
+    su.hv += (-su.h * 150 - su.hv * 10) * dt; su.h += su.hv * dt; su.h = Math.max(-3, Math.min(3, su.h));
+    su.roll *= Math.max(0, 1 - dt * 3.5);
+    R.lever *= Math.max(0, 1 - dt * 6); R.hornT = Math.max(0, (R.hornT || 0) - dt); R.blip = Math.max(0, (R.blip || 0) - dt);
+    // soltar el gas con el motor alto: petardeo
+    if (R.gasWas && !input.gas && m.rpm > 5200 && !Cars.BODIES[R.cfg.body].stats.ev && !R.cfg.diesel && Math.random() < 0.55) { Snd.fx('petardeo', 0.35, 0.9 + Math.random() * 0.2); R.flame = 0.22; }
+    R.gasWas = input.gas;
+    if (R.manual) R.S.manKm += m.v * dt;
+  }
+  // ---------- Radares de velocidad ----------
+  function radar(dt) {
+    const m = R.me; R.radarFlash = Math.max(0, R.radarFlash - dt);
+    if (m.d < R.nextRadar) return;
+    const kmh = m.v * 3.6, at = R.nextRadar; R.nextRadar += RADAR_EVERY * (0.8 + Math.random() * 0.5);
+    if (kmh < 160) return;
+    R.radarFlash = 0.3; R.lastRadar = at; R.S.photos++; R.S.radar = Math.max(R.S.radar, m.v);
+    const bonus = Math.round((kmh - 150) * 4 / 10) * 10; R.S.money += bonus;
+    Snd.fx('flash', 0.7); say('📸 ¡FOTO! ' + G.speed(m.v) + ' ' + G.unit() + ' · +' + bonus + ' €', '#ffffff');
+    G.save.free.radar = Math.max(G.save.free.radar || 0, m.v);
+    if (kmh > 240 && !R.police && !R.opts.story && Math.random() < 0.6) setTimeout(() => R && !R.ended && !R.police && chase(), 900);
+  }
+  // ---------- Persecución ----------
+  function chase() {
+    if (R.police) return;
+    const cfg = Cars.randomCfg(); cfg.kit = 'serie'; cfg.paint = '#1c2530'; cfg.neon = 'no';
+    const car = { cfg, lane: R.lane, laneF: R.lane, d: R.me.d - 70, v: R.me.v, ang: 0, hit: 0, passed: true, blink: 0, bob: 0, bobV: 0, police: true };
+    R.traffic.push(car); R.police = { car, t: 0, sirT: 0, laneT: 0 };
+    say('🚨 ¡LA POLICÍA TE SIGUE! ¡HUYE!', '#ff4058');
+  }
+  function police(dt) {
+    const P = R.police; if (!P) return;
+    const m = R.me, c = P.car, gap = m.d - c.d;
+    P.t += dt; P.sirT -= dt; P.laneT -= dt;
+    if (P.sirT <= 0) { Snd.fx('sirena', Math.max(0.1, 0.5 - Math.max(0, gap) / 500), 1, -0.5); P.sirT = 3.9; }
+    const want = Math.min(88, m.v + Math.max(-6, Math.min(14, gap * 0.25))); // tope ~317 km/h: los coches muy rápidos se escapan
+    c.v += Math.max(-12, Math.min(9, want - c.v)) * dt * 1.4;
+    if (P.laneT <= 0) { P.laneT = 0.9; if (c.lane !== R.lane && !R.traffic.some(o => o !== c && o.lane === R.lane && Math.abs(o.d - c.d) < 10)) c.lane = R.lane; }
+    if (gap > 260 || P.t > 35) { R.traffic = R.traffic.filter(o => o !== c); R.police = null; R.S.escapes++; const b = 1500; R.S.money += b; Snd.cash(); say('¡ESCAPASTE! +' + b + ' €', G.COL.GREEN); }
+  }
+  function caught(c) {
+    R.traffic = R.traffic.filter(o => o !== c); if (R.police && R.police.car === c) R.police = null;
+    const fine = Math.min(Math.round(R.S.money), 800); R.S.money -= fine; R.me.v *= 0.5; say('🚔 ¡TE PILLARON! Multa −' + fine + ' €', G.COL.RED);
+  }
   function end() {
     if (!R || R.ended) return;
-    R.ended = true; input.gas = input.brake = false;
+    R.ended = true; input.gas = input.brake = false; R.police = null;
     const S = R.S, km = S.dist / 1000, money = Math.round(S.money / 10) * 10;
     G.save.free.best = Math.max(G.save.free.best || 0, S.top); G.save.free.km = (G.save.free.km || 0) + km;
     const gems = Math.floor(km / 3); if (gems) { Save.gemsEarn(gems); R.gemsWon += gems; }
@@ -160,6 +250,7 @@
   // ---------- Dibujo ----------
   function draw() {
     if (!R) return;
+    if (!R.sus) Object.assign(R, { sus: { h: 0, hv: 0, roll: 0 }, blip: 0, lever: 0, radarFlash: 0, nextRadar: 1e12 }); // vistas cargadas desde fuera (G.setLibreView)
     const c = G.ctx, m = R.me, z = R.z, cam = m.d, X0 = 370 / z, Wz = W / z;
     const sx = d => X0 + (d - cam) * PPM;
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
@@ -177,27 +268,56 @@
       const p = parkedAt(k); if (!p) continue;
       Cars.draw(c, p.cfg, sx(p.d), PARK_Y, CP * PARK_SC, 0, {});
     }
+    // radar de velocidad junto a la acera de enfrente
+    for (const rd of [R.lastRadar, R.nextRadar]) { if (rd === undefined) continue; const x = sx(rd); if (x < -40 || x > Wz + 40) continue; radarPole(c, x, rd === R.lastRadar ? R.radarFlash : 0); }
     // de atrás hacia delante: tráfico y tú
     const list = R.traffic.map(t => ({ t, f: t.laneF })).concat([{ me: true, f: R.laneF }]).sort((a, b) => a.f - b.f);
     const S0 = Scenes.get(R.map);
     for (const e of list) {
       if (e.me) {
-        const y = laneY(R.laneF), P = CP * laneS(R.laneF);
-        if (S0.wet) { c.save(); c.beginPath(); c.rect(0, y, Wz, 26); c.clip(); c.globalAlpha = 0.25; c.translate(0, 2 * y + 2); c.scale(1, -1); Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { pitch: m.pitch }); c.restore(); }
-        Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch: m.pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
+        const y = laneY(R.laneF) + R.sus.h * 0.6, P = CP * laneS(R.laneF), pitch = m.pitch + R.sus.h * 0.003 + R.blip * 0.03;
+        if (S0.wet) { c.save(); c.beginPath(); c.rect(0, y, Wz, 26); c.clip(); c.globalAlpha = 0.25; c.translate(0, 2 * y + 2); c.scale(1, -1); Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { pitch }); c.restore(); }
+        Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
+        if (R.haz && (R.clock * 2.5 | 0) % 2) blinkers(c, R.cfg, X0, y, P, 0);
         const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle, m.boost);
         if (m.rpm > 1600 && !R.ended) Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle);
       } else {
         const t = e.t, x = sx(t.d); if (x < -200 || x > Wz + 200) continue;
-        Cars.draw(c, t.cfg, x, laneY(t.laneF), CP * laneS(t.laneF), t.ang, { beam: true, brake: t.hit > 0, shake: t.hit > 0.7 ? 1 : 0 });
+        const ty = laneY(t.laneF) + t.bob, tP = CP * laneS(t.laneF);
+        Cars.draw(c, t.cfg, x, ty, tP, t.ang, { beam: true, brake: t.hit > 0 || (t.police && t.v < R.me.v - 4), shake: t.hit > 0.7 ? 1 : 0, pitch: t.bob * 0.004 });
+        if (t.blink > 0 && (R.clock * 3 | 0) % 2) blinkers(c, t.cfg, x, ty, tP, Math.sign(t.lane - t.laneF));
+        if (t.police) lightbar(c, t.cfg, x, ty, tP);
       }
     }
     for (const p of R.parts) { c.fillStyle = `rgba(${p.c},${p.a})`; c.fillRect(sx(p.x), p.y, 2.5, 2.5); }
     if (m.nos > 0 || m.v > 50) { c.fillStyle = m.nos > 0 ? 'rgba(160,230,255,.45)' : 'rgba(255,255,255,.14)'; for (let i = 0; i < 12; i++) { const y = 60 + ((i * 71 + R.clock * 900) % 270), x = (Wz - ((R.clock * 2400 + i * 137) % (Wz + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); } }
     Scenes.rain(c, R.map, R.clock, L, m.v);
     c.restore();
+    if (R.radarFlash > 0) { c.fillStyle = `rgba(255,255,255,${R.radarFlash * 1.6})`; c.fillRect(0, 0, W, H); }
+    if (R.police) { const k = (R.clock * 4 | 0) % 2, g = c.createLinearGradient(k ? 0 : W, 0, k ? 90 : W - 90, 0); g.addColorStop(0, k ? 'rgba(255,40,70,.28)' : 'rgba(40,110,255,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
     hud();
     if (R.ended) summary();
+  }
+  function radarPole(c, x, fl) {
+    c.fillStyle = '#5d6672'; c.fillRect(x - 1.5, 150, 3, 56);
+    G.rr(x - 9, 136, 18, 16, 3); c.fillStyle = '#e8e2c8'; c.fill(); c.fillStyle = '#20262e'; G.rr(x - 6, 140, 9, 8, 2); c.fill();
+    c.fillStyle = fl > 0 ? '#ffffff' : '#7a2b33'; c.beginPath(); c.arc(x + 5, 144, 2, 0, 7); c.fill();
+    G.rr(x - 13, 120, 26, 12, 3); c.fillStyle = '#ffffff'; c.fill(); G.text('RADAR', x, 129, 7, '#c0262f', 'center', 900);
+    if (fl > 0) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x + 5, 144, 0, x + 5, 144, 60); g.addColorStop(0, `rgba(255,255,255,${fl * 3})`); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - 60, 84, 120, 120); c.restore(); }
+  }
+  function blinkers(c, cfg, x, y, P, side) { // intermitentes / warnings: delante y detrás
+    const L = Cars.BODIES[cfg.body].L * Cars.K * P, hy = y - Cars.BODIES[cfg.body].R * Cars.K * P * 2.1;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const px of [x - 2 * P, x - L + 2 * P]) { const g = c.createRadialGradient(px, hy, 0, px, hy, 9 * P); g.addColorStop(0, 'rgba(255,190,60,.95)'); g.addColorStop(1, 'rgba(255,140,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, hy, 9 * P, 0, 7); c.fill(); }
+    c.restore();
+  }
+  function lightbar(c, cfg, x, y, P) { // sirena de la policía en el techo
+    const L = Cars.BODIES[cfg.body].L * Cars.K * P, ry = Cars.roofAt(cfg, y, P), cx = x - L * 0.5, k = (R.clock * 6 | 0) % 2;
+    c.fillStyle = '#20262e'; c.fillRect(cx - 9 * P, ry - 2.5 * P, 18 * P, 3 * P);
+    c.fillStyle = k ? '#ff3048' : '#5a1820'; c.fillRect(cx - 9 * P, ry - 5 * P, 8 * P, 3 * P);
+    c.fillStyle = k ? '#1a2a5a' : '#3d7bff'; c.fillRect(cx + 1 * P, ry - 5 * P, 8 * P, 3 * P);
+    c.save(); c.globalCompositeOperation = 'lighter'; const gx = k ? cx - 5 * P : cx + 5 * P, g = c.createRadialGradient(gx, ry - 4 * P, 0, gx, ry - 4 * P, 40 * P);
+    g.addColorStop(0, k ? 'rgba(255,50,70,.6)' : 'rgba(60,120,255,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(gx, ry - 4 * P, 40 * P, 0, 7); c.fill(); c.restore();
   }
   function pad(b, label, sub, on, col) {
     const c = G.ctx; G.rr(b.x, b.y, b.w, b.h, 12); c.fillStyle = on ? 'rgba(36,54,74,.8)' : 'rgba(14,20,28,.5)'; c.fill();
@@ -221,18 +341,107 @@
       const y = 44 + i * 17; G.rr(470, y - 11, 162, 15, 6); c.fillStyle = ms.done ? 'rgba(31,158,92,.75)' : 'rgba(6,10,16,.62)'; c.fill();
       G.text((ms.done ? '✓ ' : '') + ms.t, 476, y, 9.5, ms.done ? '#eafff3' : '#d5e0ea', 'left', 700); G.gemIcon(620, y - 4, 4.5);
     });
-    // velocímetro
-    G.outlined(String(G.speed(m.v)), 330, 348, 40, '#ffffff', 'right', 5); G.text(G.unit(), 334, 346, 12, G.COL.INK, 'left', 800);
-    G.text('M' + m.gear, 334, 330, 13, m.shifting > 0 ? G.COL.GOLD : G.COL.ORANGE, 'left', 900, true);
-    c.fillStyle = 'rgba(5,9,14,.7)'; G.rr(240, 352, 150, 5, 2.5); c.fill(); c.fillStyle = m.rpm > m.car.shiftLo ? '#ff4058' : G.COL.ORANGE; G.rr(240, 352, 150 * Math.min(1, m.rpm / m.car.limiter), 5, 2.5); c.fill();
     // mensajes
-    if (!R.ended) R.msgs.forEach((ms, i) => { const age = R.clock - ms.at; if (age > 1.6) return; c.globalAlpha = Math.max(0, Math.min(1, (1.6 - age) * 3)); G.outlined(ms.t, W / 2, 86 + i * 24, 18, ms.c, 'center', 4); c.globalAlpha = 1; });
+    if (!R.ended) R.msgs.forEach((ms, i) => { const age = R.clock - ms.at; if (age > 1.6) return; c.globalAlpha = Math.max(0, Math.min(1, (1.6 - age) * 3)); G.outlined(ms.t, W / 2, 142 + i * 22, 17, ms.c, 'center', 4); c.globalAlpha = 1; });
     if (R.ended) return;
-    pad(BTN.up, '▲', 'CARRIL', R.lane > 0, '#7fe8ff'); pad(BTN.down, '▼', 'CARRIL', R.lane < 3, '#7fe8ff');
-    if (m.car.nitroPower) { const b = BTN.nos, left = m.nosLeft / m.car.nitroTime; pad(b, 'NITRO', '', m.nos > 0, '#7fe8ff'); c.fillStyle = 'rgba(127,232,255,.3)'; G.rr(b.x + 3, b.y + b.h - 9, (b.w - 6) * left, 6, 3); c.fill(); }
-    pad(BTN.brake, 'FRENO', '', input.brake, '#ff6b7c');
-    pad(BTN.gas, 'GAS', '', input.gas, '#4dff9a');
-    if (R.clock < 5) G.text('Mantén GAS · ▲▼ para cambiar de carril · adelanta rozando para ganar más', W / 2, 140, 11, '#ffffff', 'center', 700);
+    cluster(c, m);
+    if (R.police) { // aviso de la policía por detrás (a la izquierda)
+      const gap = Math.max(0, R.me.d - R.police.car.d), k = (R.clock * 4 | 0) % 2;
+      G.rr(74, 178, 92, 26, 8); c.fillStyle = k ? 'rgba(120,10,25,.85)' : 'rgba(10,30,100,.85)'; c.fill();
+      G.text('◀ 🚨 ' + Math.round(gap) + ' m', 120, 196, 13, '#ffffff', 'center', 900, true);
+      G.text('Huye: sácale 260 m', 120, 216, 9, '#ffd0d6', 'center', 800, true);
+    }
+    laneSel(c); lever(c, m); modePill(c);
+    if (m.car.nitroPower) { const b = BTN.nos, left = m.nosLeft / m.car.nitroTime; pad(b, 'NOS', '', m.nos > 0, '#7fe8ff'); c.fillStyle = 'rgba(127,232,255,.3)'; G.rr(b.x + 3, b.y + b.h - 9, (b.w - 6) * left, 6, 3); c.fill(); }
+    hornBtn(c); hazBtn(c);
+    pedal(c, BTN.brake, 'FRENO', input.brake, '#ff6b7c', 0);
+    pedal(c, BTN.gas, 'GAS', input.gas, '#4dff9a', 1);
+    if (R.clock < 6) G.text('Pisa GAS · toca el carril al que quieres ir · palanca: + / − · 📯 bocina', W / 2, 196, 11, '#ffffff', 'center', 700, true);
+  }
+  // Pedales con relieve: se hunden al pisarlos
+  function pedal(c, b, label, on, col, tall) {
+    const sink = on ? 4 : 0, x = b.x + sink * 0.5, y = b.y + sink, w = b.w - sink, h = b.h - sink;
+    c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(b.x + 3, b.y + 6, b.w, b.h, 12); c.fill();
+    const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, on ? '#3b4654' : '#4a5462'); g.addColorStop(1, on ? '#151a20' : '#1c2229');
+    c.fillStyle = g; G.rr(x, y, w, h, 12); c.fill();
+    c.lineWidth = 2; c.strokeStyle = on ? col : 'rgba(150,165,180,.5)'; c.stroke();
+    // goma antideslizante
+    c.fillStyle = on ? 'rgba(0,0,0,.55)' : 'rgba(0,0,0,.4)';
+    const step = tall ? 13 : 12; for (let yy = y + 26; yy < y + h - 8; yy += step) { G.rr(x + 9, yy, w - 18, 5, 2.5); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.08)'; G.rr(x + 3, y + 3, w - 6, 8, 4); c.fill();
+    G.text(label, x + w / 2, y + 18, 12, on ? col : '#d5e0ea', 'center', 900, true);
+  }
+  // Selector de carril: 4 muescas, la iluminada es tu carril
+  function laneSel(c) {
+    const b = BTN.lane, sh = b.h / 4;
+    c.fillStyle = 'rgba(8,12,18,.7)'; G.rr(b.x, b.y, b.w, b.h, 12); c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(120,140,160,.5)'; c.stroke();
+    c.fillStyle = '#0b0f14'; G.rr(b.x + b.w / 2 - 3, b.y + 10, 6, b.h - 20, 3); c.fill(); // raíl
+    for (let i = 0; i < 4; i++) {
+      const cy = b.y + sh * i + sh / 2, on = R.lane === i, w = 20 + i * 6;
+      c.fillStyle = on ? '#7fe8ff' : 'rgba(150,170,190,.35)'; G.rr(b.x + b.w / 2 - w / 2, cy - 2, w, 4, 2); c.fill();
+    }
+    const ky = b.y + sh * R.laneF + sh / 2; // mando que se desliza
+    const g = c.createLinearGradient(0, ky - 12, 0, ky + 12); g.addColorStop(0, '#e6eef6'); g.addColorStop(1, '#7d8a98');
+    c.fillStyle = 'rgba(0,0,0,.4)'; G.rr(b.x + 7, ky - 10, b.w - 12, 24, 8); c.fill();
+    c.fillStyle = g; G.rr(b.x + 6, ky - 12, b.w - 12, 24, 8); c.fill();
+    c.fillStyle = '#2a333d'; for (let k = -1; k <= 1; k++) c.fillRect(b.x + 14, ky + k * 5 - 0.5, b.w - 28, 1.5);
+  }
+  // Palanca secuencial: + arriba, − abajo
+  function lever(c, m) {
+    const b = BTN.gear, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    c.fillStyle = 'rgba(8,12,18,.75)'; G.rr(b.x, b.y, b.w, b.h, 12); c.fill(); c.lineWidth = 1.5; c.strokeStyle = R.manual ? '#ffd36b' : 'rgba(120,140,160,.5)'; c.stroke();
+    c.fillStyle = '#05080c'; G.rr(cx - 4, b.y + 12, 8, b.h - 24, 4); c.fill(); // guía
+    G.text('+', b.x + 9, b.y + 18, 13, '#9fb0c2', 'left', 900); G.text('−', b.x + 9, b.y + b.h - 8, 13, '#9fb0c2', 'left', 900);
+    const ky = cy - R.lever * 16;
+    c.strokeStyle = '#9aa6b4'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx, cy + 6); c.lineTo(cx, ky); c.stroke();
+    const g = c.createRadialGradient(cx - 4, ky - 4, 1, cx, ky, 13); g.addColorStop(0, '#5b6572'); g.addColorStop(1, '#0c0f13');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, ky, 12, 0, 7); c.fill(); c.strokeStyle = R.manual ? '#ffd36b' : '#4a5562'; c.lineWidth = 1.5; c.stroke();
+    G.text(String(m.gear), cx, ky + 5, 13, R.manual ? '#ffd36b' : '#ffffff', 'center', 900);
+  }
+  function modePill(c) {
+    const b = BTN.mode; G.rr(b.x, b.y, b.w, b.h, 11); c.fillStyle = 'rgba(8,12,18,.8)'; c.fill();
+    const half = b.w / 2; c.fillStyle = R.manual ? '#ffd36b' : '#7fe8ff'; G.rr(b.x + (R.manual ? half : 0) + 2, b.y + 2, half - 4, b.h - 4, 9); c.fill();
+    G.text('A', b.x + half / 2, b.y + 15, 11, R.manual ? '#7f8ea0' : '#0b1016', 'center', 900); G.text('M', b.x + half * 1.5, b.y + 15, 11, R.manual ? '#0b1016' : '#7f8ea0', 'center', 900);
+  }
+  function hornBtn(c) {
+    const b = BTN.horn, cx = b.x + b.w / 2, cy = b.y + b.h / 2, on = R.hornT > 0, r = b.w / 2 - (on ? 2 : 0);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(cx + 2, cy + 3, b.w / 2, 0, 7); c.fill();
+    const g = c.createRadialGradient(cx - 6, cy - 8, 2, cx, cy, r); g.addColorStop(0, on ? '#ffe9a0' : '#4b5563'); g.addColorStop(1, on ? '#c78a12' : '#151a20');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = on ? '#ffd36b' : 'rgba(150,165,180,.6)'; c.stroke();
+    // trompeta
+    c.fillStyle = on ? '#2a1a00' : '#d5e0ea'; c.beginPath(); c.moveTo(cx - 11, cy - 3); c.lineTo(cx - 3, cy - 3); c.lineTo(cx + 9, cy - 10); c.lineTo(cx + 9, cy + 10); c.lineTo(cx - 3, cy + 3); c.lineTo(cx - 11, cy + 3); c.closePath(); c.fill();
+    if (on) { c.strokeStyle = '#2a1a00'; c.lineWidth = 1.5; for (const k of [1, 2]) { c.beginPath(); c.arc(cx + 9, cy, 4 + k * 4, -0.6, 0.6); c.stroke(); } }
+  }
+  function hazBtn(c) {
+    const b = BTN.haz, on = R.haz && (R.clock * 2.5 | 0) % 2;
+    G.rr(b.x, b.y, b.w, b.h, 8); c.fillStyle = R.haz ? 'rgba(80,40,0,.85)' : 'rgba(8,12,18,.75)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = R.haz ? '#ffb02e' : 'rgba(120,140,160,.5)'; c.stroke();
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2 + 1; c.strokeStyle = on ? '#ffcf5a' : '#e24b4b'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(cx, cy - 8); c.lineTo(cx + 9, cy + 7); c.lineTo(cx - 9, cy + 7); c.closePath(); c.stroke();
+    c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, cy - 3); c.lineTo(cx + 4.5, cy + 4); c.lineTo(cx - 4.5, cy + 4); c.closePath(); c.stroke();
+  }
+  // Cuadro de instrumentos (arriba, centrado): cuentavueltas con tu esfera, velocímetro de aguja y manómetro del turbo
+  function cluster(c, m) {
+    const x = 210, y = 38, w = 220, h = 84;
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(26,31,38,.92)'); g.addColorStop(1, 'rgba(6,9,13,.92)');
+    c.fillStyle = g; G.rr(x, y, w, h, 30); c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(160,175,190,.35)'; c.stroke();
+    c.setLineDash([3, 3]); c.strokeStyle = 'rgba(255,122,47,.35)'; G.rr(x + 4, y + 4, w - 8, h - 8, 26); c.stroke(); c.setLineDash([]); // costura
+    c.save(); c.translate(x + 54, y + 43); c.scale(0.68, 0.68); G.Gauge.draw(c, 0, 0, 52, m, m.car.redline ? m.car : Phys.CAR); c.restore(); // misma esfera que en carrera, a escala
+    // velocímetro
+    const cx = x + 140, cy = y + 46, Rr = 34, MAX = 400, a0 = Math.PI * 0.8, sw = Math.PI * 1.4, kmh = m.v * 3.6;
+    c.fillStyle = 'rgba(4,6,9,.95)'; c.beginPath(); c.arc(cx, cy, Rr, 0, 7); c.fill(); c.strokeStyle = '#3a4350'; c.lineWidth = 2.5; c.stroke();
+    for (let v = 0; v <= MAX; v += 20) { const a = a0 + sw * v / MAX, big = v % 100 === 0; c.strokeStyle = v >= 300 ? '#ff5a6e' : '#c8d3df'; c.lineWidth = big ? 2 : 1; c.beginPath(); c.moveTo(cx + Math.cos(a) * (Rr - (big ? 9 : 5)), cy + Math.sin(a) * (Rr - (big ? 9 : 5))); c.lineTo(cx + Math.cos(a) * (Rr - 2), cy + Math.sin(a) * (Rr - 2)); c.stroke();
+      if (big) G.text(String(v), cx + Math.cos(a) * (Rr - 16), cy + Math.sin(a) * (Rr - 16) + 3, 7, '#9fb0c2', 'center', 800); }
+    const na = a0 + sw * Math.min(kmh, MAX) / MAX; c.strokeStyle = '#ff7a2f'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(na) * (Rr - 6), cy + Math.sin(na) * (Rr - 6)); c.stroke();
+    c.fillStyle = '#2a333d'; c.beginPath(); c.arc(cx, cy, 5, 0, 7); c.fill();
+    G.text(String(G.speed(m.v)), cx, cy + 22, 12, '#ffffff', 'center', 900, true); G.text(G.unit(), cx, cy + 31, 7, G.COL.MUTED, 'center', 800);
+    // turbo
+    const bx = x + 196, maxB = m.car.maxBoost;
+    c.fillStyle = '#05080c'; G.rr(bx - 5, y + 14, 10, 56, 5); c.fill();
+    if (maxB) { const hh = 52 * Math.min(1, m.boost / maxB); c.fillStyle = m.boost > maxB * 0.8 ? '#ff7a2f' : '#7fe8ff'; G.rr(bx - 3, y + 68 - hh, 6, hh, 3); c.fill(); }
+    G.text(maxB ? 'TURBO' : 'ATMO', bx, y + 80, 6.5, maxB ? '#7fe8ff' : '#5b6b7c', 'center', 900);
+    // testigos
+    const tl = (t, on, col, xx) => G.text(t, xx, y + 12, 7, on ? col : '#2f3a46', 'center', 900);
+    tl('MAN', R.manual, '#ffd36b', x + 100); tl('NOS', m.nos > 0, '#7fe8ff', x + 122); tl('⚠', R.haz && (R.clock * 2.5 | 0) % 2, '#ffb02e', x + 142); tl('POLI', !!R.police, '#ff4058', x + 164);
   }
   function summary() {
     const c = G.ctx, F = R.final; if (!F) return;
@@ -250,5 +459,5 @@
     }
   }
   G.setLibreView = value => { R = value; if (R) R.parkCache = new Map(); };
-  G.Libre = { start, update, draw, press, release, key, end, get R() { return R; }, input };
+  G.Libre = { start, update, draw, press, release, key, end, get R() { return R; }, input, horn, chase, shift };
 })(window);

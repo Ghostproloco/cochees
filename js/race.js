@@ -7,7 +7,7 @@
   // carriles: el tuyo delante; en el 1 contra 4 los otros tres van detrás, más pequeños (perspectiva)
   const LANE = { rv: 246, me: 316, r2: 231, r3: 218, r4: 206 }, LSC = { me: 1, rv: 1, r2: 0.8, r3: 0.68, r4: 0.58 };
   const DOT = { rv: '#4d9fff', r2: '#ff5fa8', r3: '#4dff9a', r4: '#ffe14f' };
-  const BTN = { up: { x: 8, y: 150, w: 92, h: 110 }, down: { x: 8, y: 266, w: 92, h: 50 }, nos: { x: 8, y: 322, w: 92, h: 32 }, gas: { x: 540, y: 150, w: 92, h: 204 } };
+  const BTN = { up: { x: 8, y: 150, w: 92, h: 110 }, down: { x: 8, y: 266, w: 92, h: 50 }, nos: { x: 8, y: 322, w: 92, h: 32 }, gas: { x: 540, y: 150, w: 92, h: 204 }, horn: { x: 586, y: 100, w: 44, h: 44 } };
   const MPU = () => Cars.K * CP / PPM; // metros por unidad de carrocería
   const inB = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
   let R = null, acc = 0;
@@ -26,7 +26,7 @@
     // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
     const tl = (id, up) => { try { const p = Cars.power(id, up || {}), p0 = Cars.power(id, {}); return Math.max(0, Math.min(1, Math.max((p / p0 - 1) / 1.1, (p - 450) / 700))); } catch (e) { return 0; } };
     R.tl = { me: tl(G.save.cur, own.up), rv: tl(o.rivalCfg.body, o.rivalUp) }; R.ex.forEach(e => { R.tl[e.lane] = Math.min(0.6, tl(e.cfg.body, {}) + 0.1); });
-    R.chute = {}; R.camX = FRONT_X; R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
+    R.chute = {}; R.camX = FRONT_X; R.z = 1; Snd.fx('arranque', 0.4); R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
     input.gas = false; input.pre = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
@@ -64,6 +64,8 @@
     const q = Phys.shiftUp(R.me); if (!q) return;
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
     Snd.shift && Snd.shift(q === 'perfect' ? 1 : 0.7);
+    R.me.pitchV -= 0.5; // el morro cabecea al meter marcha
+    if (R.me.car.maxBoost && R.me.boost > R.me.car.maxBoost * 0.35) Snd.fx('bov', 0.45, 0.95 + Math.random() * 0.1);
     R.flame.me = R.flameD.me = 0.2;
     exhaustPuff('me', 0.3 + 0.35 * R.tl.me, 0.45 + 0.35 * R.tl.me);
     if (q === 'perfect') R.fx.push({ k: 'edge', col: '77,255,154', t: 0, life: 0.35 });
@@ -111,7 +113,8 @@
   }
   function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
   function press(x, y, id) {
-    if (inB(BTN.gas, x, y)) gasDown(id);
+    if (inB(BTN.horn, x, y)) horn();
+    else if (inB(BTN.gas, x, y)) gasDown(id);
     else if (inB(BTN.up, x, y)) upShift();
     else if (inB(BTN.down, x, y)) { if (R.phase === 'race') Phys.shiftDown(R.me); }
     else if (inB(BTN.nos, x, y)) nos();
@@ -123,6 +126,13 @@
     else if (k === 'ArrowRight' || k === 'e' || k === 'd') upShift();
     else if ((k === 'ArrowLeft' || k === 'q' || k === 'a') && R.phase === 'race') Phys.shiftDown(R.me);
     else if (k === 'n' || k === 'Shift') nos();
+    else if (k === 'h') horn();
+  }
+  // v0.17: bocina. El rival a veces contesta.
+  function horn() {
+    if (!R || R.phase === 'done') return;
+    Snd.horn(); R.hornT = 0.35;
+    if (Math.random() < 0.55) setTimeout(() => { if (R) Snd.horn(['claxon', 'claxon2', 'claxon4', 'claxon3'][Math.random() * 4 | 0], 0.35, 0.3); }, 500 + Math.random() * 400);
   }
 
   // ---------- Lógica ----------
@@ -238,6 +248,8 @@
     { // cámara: el coche se queda un poco atrás al acelerar fuerte y con el nitro (sensación de empuje)
       const m = R.me, tgt = FRONT_X - Math.max(0, Math.min(14, m.acc || 0)) * 2.6 - (m.nos > 0 ? 18 : 0) + (m.finished ? 150 : 0); // tras la meta la cámara se adelanta para ver la frenada
       R.camX += (tgt - R.camX) * Math.min(1, dt * 2.5);
+      const zt = 1 - Math.min(0.24, Math.max(0, m.v - 15) / 85 * 0.24) - (m.nos > 0 ? 0.03 : 0); // la cámara se aleja con la velocidad
+      R.z += (zt - R.z) * Math.min(1, dt * 1.2);
     }
     for (const p of R.spl) p.t += dt / 0.45; R.spl = R.spl.filter(p => p.t < 1);
     // soltar el acelerador con el motor alto: ráfaga de petardeo; tocar el corte: ¡bang!
@@ -249,7 +261,7 @@
     }
     firePops();
     for (const l in R.flame) R.flame[l] -= dt;
-    R.shake = Math.max(0, R.shake - dt);
+    R.shake = Math.max(0, R.shake - dt); R.hornT = Math.max(0, (R.hornT || 0) - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
     Snd.engine('me', m.rpm, (input.gas || input.pre) && R.phase !== 'done', m.boost, true, R.exh.vol);
     Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
@@ -263,7 +275,7 @@
     r = Object.create(r); r.pitch = (r.pitch || 0) + lift;
     const shake = r.launched && !r.finished && Math.random() < 0.4 ? -1 : 0, c = G.ctx, gy = LANE[lane], P = CP * LSC[lane];
     if (reflect) { // reflejo en el asfalto mojado
-      c.save(); c.beginPath(); c.rect(0, gy, W, lane === 'me' ? 26 : 6); c.clip();
+      c.save(); c.beginPath(); c.rect(-50, gy, W * 2, lane === 'me' ? 26 : 6); c.clip();
       c.globalAlpha = 0.28; c.translate(0, 2 * gy + 2); c.scale(1, -1);
       Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { pitch: r.pitch });
       c.restore();
@@ -277,20 +289,23 @@
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
     if (R.shake > 0 || R.me.v > 40) { const k = R.shake * 6 + (R.me.v > 40 ? 0.6 : 0); c.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
-    Scenes.draw(c, R.map, cam, PPM, R.clock, L);
-    const CX = R.camX || FRONT_X, sx = d => CX + (d - cam) * PPM;
-    Scenes.poles(c, R.map, cam, PPM, sx, L);
+    // v0.17: cuanto más rápido, más se aleja la cámara (se escala desde abajo, como en conducción libre)
+    const z = R.z || 1, Wz = W / z, Lz = Object.assign({}, L, { W: Wz, top: H - H / z });
+    c.translate(0, H); c.scale(z, z); c.translate(0, -H);
+    Scenes.draw(c, R.map, cam, PPM, R.clock, Lz);
+    const CX = (R.camX || FRONT_X) / z, sx = d => CX + (d - cam) * PPM;
+    Scenes.poles(c, R.map, cam, PPM, sx, Lz);
     for (const m of R.D.marks) {
-      const x = sx(m.d); if (x < -40 || x > W + 40) continue;
+      const x = sx(m.d); if (x < -40 || x > Wz + 40) continue;
       c.fillStyle = '#1b2029'; c.fillRect(x - 1, L.roadTop - 30, 2, 26);
       G.rr(x - 20, L.roadTop - 46, 40, 18, 3); c.fill(); G.text(m.l, x, L.roadTop - 32, 13, G.COL.GOLD, 'center');
     }
-    const x0 = sx(0); if (x0 > -10 && x0 < W + 10) { c.fillStyle = '#f2f2f2'; c.fillRect(x0, L.roadTop + 4, 5, L.curbY - L.roadTop - 6); }
+    const x0 = sx(0); if (x0 > -10 && x0 < Wz + 10) { c.fillStyle = '#f2f2f2'; c.fillRect(x0, L.roadTop + 4, 5, L.curbY - L.roadTop - 6); }
     const fx = sx(R.D.d);
-    if (fx > -20 && fx < W + 20) for (let y = L.roadTop + 4; y < L.curbY - 2; y += 7) for (let k = 0; k < 2; k++) { c.fillStyle = ((y / 7 | 0) + k) % 2 ? '#111' : '#f5f5f5'; c.fillRect(fx + k * 7, y, 7, 7); }
+    if (fx > -20 && fx < Wz + 20) for (let y = L.roadTop + 4; y < L.curbY - 2; y += 7) for (let k = 0; k < 2; k++) { c.fillStyle = ((y / 7 | 0) + k) % 2 ? '#111' : '#f5f5f5'; c.fillRect(fx + k * 7, y, 7, 7); }
     // árbol de luces junto a la salida (al otro lado de la calzada)
     const tx = sx(2.6);
-    if (tx > -40 && tx < W + 40) Scenes.tree(c, tx, L.roadTop + 6, 118, [1, R.lights > 0, R.lights > 1, R.lights > 2, R.lights > 3, 0]);
+    if (tx > -40 && tx < Wz + 40) Scenes.tree(c, tx, L.roadTop + 6, 118, [1, R.lights > 0, R.lights > 1, R.lights > 2, R.lights > 3, 0]);
     Scenes.puddles(c, R.map, cam, PPM, sx, LANE, R.clock);
     const smoke = p => { c.fillStyle = `rgba(${p.c || '214,218,226'},${p.a})`; c.beginPath(); c.arc(sx(p.d), LANE[p.lane] - 6 + p.y, p.r, 0, 7); c.fill(); };
     const spl = lane => { for (const p of R.spl) if (p.lane === lane) Scenes.splash(c, sx(p.d), LANE[lane] + 2, p.t, p.s * (lane === 'rv' ? 0.9 : 1)); };
@@ -319,11 +334,11 @@
     for (const p of R.parts) if (p.lane === 'me' && p.g) smoke(p);
     if (R.me.nos > 0 || R.me.v > 55) { // líneas de velocidad
       c.fillStyle = R.me.nos > 0 ? 'rgba(160,230,255,.5)' : 'rgba(255,255,255,.18)';
-      for (let i = 0; i < 12; i++) { const y = 40 + ((i * 71 + R.clock * 900) % 290), x = (W - ((R.clock * 2200 + i * 137) % (W + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); }
+      for (let i = 0; i < 12; i++) { const y = 40 + ((i * 71 + R.clock * 900) % 290), x = (Wz - ((R.clock * 2200 + i * 137) % (Wz + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); }
     }
-    Scenes.rain(c, R.map, R.clock, L, R.me.v);
-    screenFx(c);
+    Scenes.rain(c, R.map, R.clock, Lz, R.me.v);
     c.restore();
+    screenFx(c);
   }
   // Paracaídas de frenada (coches muy preparados, tras la meta)
   function chute(lane, sx) {
@@ -421,6 +436,13 @@
       G.rr(b.x, b.y, b.w, b.h, 10); c.fillStyle = r.nos > 0 ? '#1d5a7a' : 'rgba(20,33,44,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = left > 0 ? '#7fe8ff' : '#33404e'; c.stroke();
       c.fillStyle = 'rgba(127,232,255,.35)'; G.rr(b.x + 3, b.y + 3, (b.w - 6) * left, b.h - 6, 7); c.fill();
       G.text('NITRO', b.x + b.w / 2, b.y + 21, 14, left > 0 ? '#e8fbff' : '#4f5d6c', 'center', 900, true);
+    }
+    { // bocina
+      const hb = BTN.horn, cx = hb.x + hb.w / 2, cy = hb.y + hb.h / 2, hon = (R.hornT || 0) > 0;
+      c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(cx + 2, cy + 3, hb.w / 2, 0, 7); c.fill();
+      const g = c.createRadialGradient(cx - 5, cy - 7, 2, cx, cy, hb.w / 2); g.addColorStop(0, hon ? '#ffe9a0' : '#4b5563'); g.addColorStop(1, hon ? '#c78a12' : '#151a20');
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, hb.w / 2 - (hon ? 2 : 0), 0, 7); c.fill(); c.lineWidth = 2; c.strokeStyle = hon ? '#ffd36b' : 'rgba(150,165,180,.6)'; c.stroke();
+      c.fillStyle = hon ? '#2a1a00' : '#d5e0ea'; c.beginPath(); c.moveTo(cx - 10, cy - 3); c.lineTo(cx - 3, cy - 3); c.lineTo(cx + 8, cy - 9); c.lineTo(cx + 8, cy + 9); c.lineTo(cx - 3, cy + 3); c.lineTo(cx - 10, cy + 3); c.closePath(); c.fill();
     }
     const b = BTN.gas, on = input.gas;
     G.rr(b.x, b.y, b.w, b.h, 12); c.fillStyle = on ? 'rgba(29,74,51,.92)' : 'rgba(20,28,38,.82)'; c.fill();
