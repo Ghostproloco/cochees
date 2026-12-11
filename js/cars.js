@@ -1170,7 +1170,15 @@
     puff(48, 48, 33, heavy ? '8,9,12' : '25,28,33', 1);
     smokeSprites[index] = cv; return cv;
   }
-  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle, sourceKey) {
+  const smokeTint = {};
+  function tintedSprite(sp, col) { // v0.29: humo de color (TIENDA ♦)
+    const k = col + (sp === smokeSprites[1] ? 'h' : 'l'); if (smokeTint[k]) return smokeTint[k];
+    const cv = document.createElement('canvas'); cv.width = sp.width; cv.height = sp.height; const g = cv.getContext('2d');
+    g.drawImage(sp, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.8; g.fillStyle = col; g.fillRect(0, 0, cv.width, cv.height);
+    return (smokeTint[k] = cv);
+  }
+  function drawExhaustSmoke(ctx, x, y, P, clock, speed, density, angle, sourceKey, tint) {
+    if (tint && density > 0.01) density = Math.max(density, 1.05);
     const now = performance.now() / 1000, key = sourceKey || 'exhaust';
     let sources = exhaustClouds.get(ctx);
     if (!sources) { sources = new Map(); exhaustClouds.set(ctx, sources); }
@@ -1182,7 +1190,7 @@
     sources.set(key, state);
     if (state.density < 0.015) return;
     const heavy = state.heavy, strength = state.density, count = heavy ? 44 : 14, life = heavy ? 1.75 : 0.8;
-    const sprite = smokeSprite(heavy), hood = angle > 0.5, alpha = ctx.globalAlpha;
+    const sprite = tint ? tintedSprite(smokeSprite(heavy), tint) : smokeSprite(heavy), hood = angle > 0.5, alpha = ctx.globalAlpha;
     const volume = heavy ? Math.min(1.6, 0.75 + Math.sqrt(strength) * 0.2) : 1;
     ctx.save();
     for (let i = count - 1; i >= 0; i--) {

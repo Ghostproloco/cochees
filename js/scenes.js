@@ -114,11 +114,24 @@
       far: () => layer(800, 100, 61, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#6a4a5a'); } }),
       mid: () => layer(900, 70, 67, (g, w, h) => { for (let x = 10; x < w; x += 18 + rand() * 30) { g.fillStyle = ['#c9581e', '#e0a12a', '#b8441c'][x % 3 | 0]; g.beginPath(); g.arc(x, h - 26, 10 + rand() * 6, 0, 7); g.fill(); } }),
     },
+    // v0.29: ideas de mapas: pinar con niebla al amanecer (tierra) y salar blanco al mediodía (tools/three/niebla.html, salinas.html)
+    niebla: {
+      name: 'Bosque de la Niebla (tierra)', dirt: true, sky: ['#4a5a80', '#9eaac0', '#e0d0c4', '#f4e2c8'],
+      band: ['#3e5a44', '#2e4434'], asphalt: '#5a4a38', lane: '#76624a', barrier: ['#6b4a2e', '#4a3220'], pole: 'pine', midPar: 0.55,
+      far: () => layer(800, 100, 71, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#7a8aa0'); } }),
+      mid: () => layer(900, 70, 73, (g, w, h) => { for (let x = 10; x < w; x += 14 + rand() * 20) { const th = 26 + rand() * 30; tri(g, x, h - 4, 13, th, '#2f5040'); } }),
+    },
+    salinas: {
+      name: 'Salinas Blancas', sky: ['#1a5ac8', '#62a0ea', '#bcd8f2', '#eef4fa'],
+      band: ['#ece8df', '#dcd6ca'], asphalt: '#c9c2b2', lane: '#7a6e5e', barrier: ['#c9442c', '#8a2e1e'], pole: 'marker', midPar: 0.6,
+      far: () => layer(800, 100, 79, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 160 + rand() * 120, mh = 20 + rand() * 30; tri(g, x, h, mw, mh, '#a88a7a'); } }),
+      mid: () => layer(900, 70, 83, (g, w, h) => { for (let x = 30; x < w; x += 120 + rand() * 80) { g.fillStyle = '#6a5038'; g.fillRect(x, h - 60, 3, 56); } }),
+    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
-    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'niebla_sky.jpg', 'niebla_far.png', 'niebla_mid.png', 'salinas_sky.jpg', 'salinas_far.png', 'salinas_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
