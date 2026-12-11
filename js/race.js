@@ -26,7 +26,7 @@
     // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
     const tl = (id, up) => { try { const p = Cars.power(id, up || {}), p0 = Cars.power(id, {}); return Math.max(0, Math.min(1, Math.max((p / p0 - 1) / 1.1, (p - 450) / 700))); } catch (e) { return 0; } };
     R.tl = { me: tl(G.save.cur, own.up), rv: tl(o.rivalCfg.body, o.rivalUp) }; R.ex.forEach(e => { R.tl[e.lane] = Math.min(0.6, tl(e.cfg.body, {}) + 0.1); });
-    R.chute = {}; R.camX = FRONT_X; R.z = 1; R.rec = []; if (o.ghost) R.ai.rt = o.ghost.rt; Snd.fx('arranque', 0.4); R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
+    R.chute = {}; R.camX = FRONT_X; R.z = 1; R.rec = []; R.tape = []; R.skid = []; R.replay = null; R.finClock = 0; if (o.ghost) R.ai.rt = o.ghost.rt; Snd.fx('arranque', 0.4); R.fx = []; R.conf = []; R.slow = 0; R.bulbs = [];
     input.gas = false; input.pre = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
@@ -65,6 +65,7 @@
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
     Snd.shift && Snd.shift(q === 'perfect' ? 1 : 0.7);
     R.me.pitchV -= 0.5; // el morro cabecea al meter marcha
+    R.shake = Math.max(R.shake, q === 'perfect' ? 0.1 : 0.16); // v0.23: golpe de cámara al meter marcha
     if (R.me.car.maxBoost && R.me.boost > R.me.car.maxBoost * 0.35) Snd.fx('bov', 0.45, 0.95 + Math.random() * 0.1);
     R.flame.me = R.flameD.me = 0.2;
     exhaustPuff('me', 0.3 + 0.35 * R.tl.me, 0.45 + 0.35 * R.tl.me);
@@ -186,6 +187,7 @@
   }
   function update(dt) {
     if (!R) return;
+    if (R.replay) { replayUpdate(dt); return; }
     if (R.slow > 0) { R.slow -= dt; dt *= 0.3; } // cámara lenta al cruzar la meta
     if (R.me.finished && !R.slowDone) { R.slowDone = 1; R.slow = 0.35; for (let i = 0; i < 14; i++) R.bulbs.push({ x: Math.random() * W, y: 120 + Math.random() * 60, t: -Math.random() * 0.8 }); }
     const tut = tutStep(); if (tut && R.phase !== 'lights') dt *= tut.slow;
@@ -217,6 +219,7 @@
         Phys.step(R.me, DT);
       }
       if (R.phase === 'race' && !R.me.finished) { const t = R.clock - R.greenAt; while (R.rec.length * 0.05 <= t && R.rec.length < 1200) R.rec.push(Math.round(R.me.d * 100) / 100); } // grabación (fantasma)
+      tapeRec();
       if (R.phase === 'race' && R.me.finished && rivals().every(l => racer(l).finished || R.me.t > racer(l).t + 4)) {
         for (const l of rivals()) if (!racer(l).finished) racer(l).finishT = 99;
         finish();
@@ -225,6 +228,8 @@
       for (const lane of ['me'].concat(rivals())) {
         const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
         const spr = Scenes.img('fx_humo');
+        if (r.spin) { const k = R.skid.find(q => q.lane === lane && q.open); if (k) k.d1 = rear; else if (R.skid.length < 40) R.skid.push({ lane, d0: rear, d1: rear, open: true }); } // v0.23: goma en el asfalto
+        else for (const q of R.skid) if (q.lane === lane) q.open = false;
         if (r.spin && spr && Math.random() < dt * 16) // humo de rueda quemando: nubes que crecen y se quedan atrás
           R.puffs.push({ kind: 'humo', d: rear + 0.4, lane, t: 0, life: 1.1 + Math.random() * 0.5, s: (0.42 + Math.random() * 0.22) * (lane === 'rv' ? 0.85 : 1), a: wet ? 0.55 : 0.85, vx: -0.6 - Math.random() * 1.4 });
         if (!R.seen[lane] && r.launched) { // salida: bocanada negra y, si va bajo, chispas de los bajos
@@ -279,6 +284,7 @@
     Snd.engine('me', m.rpm, (input.gas || input.pre) && R.phase !== 'done', m.boost, true, R.exh.vol);
     Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
     Snd.screech(m.spin ? 1 : 0);
+    R.windT = (R.windT || 0) - dt; if (m.v > 52 && !m.finished && R.windT <= 0) { Snd.fx('viento', Math.min(0.4, 0.12 + (m.v - 52) / 90)); R.windT = 2.7; } // v0.23: viento
     Snd.rain(Scenes.get(R.map).rain || 0);
   }
 
@@ -301,9 +307,9 @@
     if (ghost) c.restore();
   }
   function scene() {
-    const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
+    const c = G.ctx, cam = R.replay ? R.replay.camD : R.me.d, S = Scenes.get(R.map);
     c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-    if (R.shake > 0 || R.me.v > 40) { const k = R.shake * 6 + (R.me.v > 40 ? 0.6 : 0); c.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
+    if (!R.replay && (R.shake > 0 || R.me.v > 40)) { const k = R.shake * 6 + (R.me.v > 40 ? 0.6 : 0); c.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); }
     // v0.17: cuanto más rápido, más se aleja la cámara (se escala desde abajo, como en conducción libre)
     const z = R.z || 1, Wz = W / z, Lz = Object.assign({}, L, { W: Wz, top: H - H / z });
     c.translate(0, H); c.scale(z, z); c.translate(0, -H);
@@ -322,6 +328,7 @@
     const tx = sx(2.6);
     if (tx > -40 && tx < Wz + 40) Scenes.tree(c, tx, L.roadTop + 6, 118, [1, R.lights > 0, R.lights > 1, R.lights > 2, R.lights > 3, 0]);
     Scenes.puddles(c, R.map, cam, PPM, sx, LANE, R.clock);
+    rubber(c, sx);
     const smoke = p => { c.fillStyle = `rgba(${p.c || '214,218,226'},${p.a})`; c.beginPath(); c.arc(sx(p.d), LANE[p.lane] - 6 + p.y, p.r, 0, 7); c.fill(); };
     const spl = lane => { for (const p of R.spl) if (p.lane === lane) Scenes.splash(c, sx(p.d), LANE[lane] + 2, p.t, p.s * (lane === 'rv' ? 0.9 : 1)); };
     // humo (de ruedas y del escape) y chispas de los bajos, pegadas al coche
@@ -341,10 +348,11 @@
     }
     for (const p of R.parts) if (p.lane === 'me' && !p.g) smoke(p);
     chute('rv', sx); for (const l of rivals()) if (l !== 'rv') chute(l, sx);
-    heat('me', CX);
-    drawCar(R.me, 'me', R.cfg, CX, S.wet);
+    const MX = sx(R.me.d);
+    heat('me', MX);
+    drawCar(R.me, 'me', R.cfg, MX, S.wet);
     chute('me', sx);
-    sparks('me', CX); puffs('me');
+    sparks('me', MX); puffs('me');
     spl('me');
     for (const p of R.parts) if (p.lane === 'me' && p.g) smoke(p);
     if (R.me.nos > 0 || R.me.v > 55) { // líneas de velocidad
@@ -487,6 +495,7 @@
       c.drawImage(tro, X + 46 - w / 2, 48 - h * 0.62, w, h); c.drawImage(tro, X + Wd - 46 - w / 2, 48 - h * 0.62, w, h);
     }
     if (R.photo && t > 1.2) G.button(X + Wd - 64, 20, 56, 22, 'FOTO', 'ghost', () => { R.showPhoto = true; }, 11);
+    if (R.tape.length > 20 && t > 1.2) G.button(X + 8, 20, 86, 22, '▶ REPETIR', 'ghost', () => replayStart(), 11);
     let y = 68;
     if (res.unlocked) { G.text(R.o.boss ? '¡Jefe derrotado! Nueva zona abierta' : 'Siguiente rival desbloqueado', W / 2, y, 12, G.COL.GOLD, 'center', 800); y += 14; }
     if (res.record) { G.text('Nuevo récord con este coche', W / 2, y, 11, '#9fc4ff', 'center', 700); }
@@ -559,6 +568,79 @@
     }, 14);
     G.button(x + w - 140, y + h + 12, 140, 30, 'CERRAR', 'ghost', () => { R.showPhoto = false; }, 14);
   }
+  // ---------- v0.23: goma en el asfalto ----------
+  function rubber(c, sx) {
+    for (const lane of ['me'].concat(rivals())) { // marcas viejas de la salida (de otras carreras)
+      const y = LANE[lane] - 1, x0 = sx(-1), x1 = sx(22), s = LSC[lane];
+      if (x1 < -20 || x0 > W * 2) continue;
+      const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, 'rgba(8,8,10,.42)'); g.addColorStop(1, 'rgba(8,8,10,0)');
+      c.fillStyle = g; c.fillRect(x0, y - 2.5 * s, x1 - x0, 2.2 * s); c.fillRect(x0, y + 2 * s, (x1 - x0) * 0.8, 1.6 * s);
+    }
+    c.fillStyle = 'rgba(10,10,12,.55)';
+    for (const k of R.skid) { const x0 = sx(k.d0), x1 = sx(k.d1), s = LSC[k.lane]; if (x1 < -10 || x0 > W * 2) continue; c.fillRect(x0, LANE[k.lane] - 2 * s, Math.max(2, x1 - x0), 2.4 * s); }
+  }
+  // ---------- v0.23: repetición de la llegada ----------
+  const TAPE_KEYS = ['d', 'v', 'rpm', 'gear', 'nos', 'spin', 'pitch', 'throttle', 'boost', 'acc', 't'];
+  function tapeRec() {
+    if (R.phase === 'lights') return;
+    if (R.me.finished && !R.finClock) R.finClock = R.clock;
+    if (R.finClock && R.clock > R.finClock + 1.8) return;
+    const f = { c: R.clock, r: {} };
+    for (const l of ['me'].concat(rivals())) { const r = racer(l); f.r[l] = TAPE_KEYS.map(k => typeof r[k] === 'boolean' ? (r[k] ? 1 : 0) : r[k] || 0); }
+    R.tape.push(f);
+    while (R.tape.length > 2 && R.tape[R.tape.length - 1].c - R.tape[0].c > 9) R.tape.shift();
+  }
+  const CAMS = [{ k: 'sigue', n: 'CÁMARA QUE SIGUE', z: 1.18 }, { k: 'meta', n: 'CÁMARA EN LA META', z: 0.92 }, { k: 'rival', n: 'CÁMARA DEL RIVAL', z: 1.05 }];
+  function replayStart() {
+    const t1 = R.tape[R.tape.length - 1].c, t0 = Math.max(R.tape[0].c, (R.finClock || t1) - 3.6);
+    const save = {}; for (const l of ['me'].concat(rivals())) { const r = racer(l); save[l] = {}; for (const k of TAPE_KEYS.concat(['finished', 'launched'])) save[l][k] = r[k]; }
+    R.replay = { t: t0, t0, t1, cam: R.replay ? R.replay.cam : 0, speed: 0.45, save, camD: R.me.d, z: R.z, camX: R.camX, i: 0 };
+    R.showPhoto = false; R.parts = []; R.puffs = []; Snd.fx('golpe', 0.2, 1.8);
+  }
+  function replayStop() {
+    const rp = R.replay; if (!rp) return;
+    for (const l in rp.save) Object.assign(racer(l), rp.save[l]);
+    R.z = rp.z; R.camX = rp.camX; R.replay = null;
+    Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0);
+  }
+  function replayUpdate(dt) {
+    const rp = R.replay; rp.t += dt * rp.speed;
+    if (rp.t > rp.t1) rp.t = rp.t0; // en bucle
+    let i = rp.i; if (R.tape[i] && R.tape[i].c > rp.t) i = 0; while (i < R.tape.length - 2 && R.tape[i + 1].c <= rp.t) i++; rp.i = i;
+    const A = R.tape[i], B = R.tape[Math.min(i + 1, R.tape.length - 1)], f = B.c > A.c ? Math.max(0, Math.min(1, (rp.t - A.c) / (B.c - A.c))) : 0;
+    for (const l in A.r) {
+      const r = racer(l), a = A.r[l], b = B.r[l] || a, gWas = r.gear;
+      TAPE_KEYS.forEach((k, j) => { const v = a[j] + (b[j] - a[j]) * f; r[k] = (k === 'nos' || k === 'spin' || k === 'throttle') ? a[j] > 0.5 : k === 'gear' ? a[j] : v; });
+      r.launched = r.d > 0.01; r.finished = r.d >= R.D.d;
+      if (r.gear > gWas && gWas) crackle(l, 1, 0.1, 0.6);
+      if (r.spin && Math.random() < dt * rp.speed * 30) R.parts.push({ d: r.d - 3.4 * MPU(), lane: l, r: 5, a: 0.5, y: 0, vy: -12 - Math.random() * 16, vx: -2 - Math.random() * 3 });
+    }
+    R.clock += dt * rp.speed;
+    for (const p of R.parts) { if (p.g) { p.vy += p.g * dt; p.a -= dt * 1.2; } else { p.r += dt * 30 * rp.speed; p.a -= dt * 0.75 * rp.speed; } p.y += p.vy * dt * rp.speed; p.d += p.vx * dt * rp.speed; }
+    R.parts = R.parts.filter(p => p.a > 0);
+    for (const l in R.flame) R.flame[l] -= dt * rp.speed;
+    const C = CAMS[rp.cam], m = R.me, rv = R.rv;
+    if (C.k === 'sigue') { rp.camD = m.d; R.camX += (FRONT_X + 40 - R.camX) * Math.min(1, dt * 3); }
+    else if (C.k === 'meta') { rp.camD = R.D.d; R.camX = W * 0.62 * C.z; }
+    else { rp.camD = rv.d; R.camX += (FRONT_X + 40 - R.camX) * Math.min(1, dt * 3); }
+    R.z += (C.z - R.z) * Math.min(1, dt * 4);
+    Snd.engine('me', m.rpm, m.throttle && !m.finished, m.boost, true, R.exh.vol * 0.8);
+    Snd.engine('rv', rv.rpm, rv.throttle && !rv.finished, rv.boost, true, Math.max(0, 0.45 - Math.abs(rv.d - m.d) / 60));
+    Snd.screech(m.spin ? 0.6 : 0);
+  }
+  function replayHud() {
+    const c = G.ctx, rp = R.replay, C = CAMS[rp.cam], m = R.me;
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, 30); c.fillRect(0, H - 40, W, 40); // bandas de cine
+    const blink = (performance.now() / 500 | 0) % 2;
+    if (blink) { c.fillStyle = '#ff3048'; c.beginPath(); c.arc(18, 15, 5, 0, 7); c.fill(); }
+    G.text('REPETICIÓN', 30, 20, 14, '#ffffff', 'left', 900, true); G.text(C.n, W / 2, 20, 11, G.COL.MUTED, 'center', 800);
+    G.text(G.speed(m.v) + ' ' + G.unit() + ' · ' + G.fmt(m.t, 2) + ' s', W - 12, 20, 12, G.COL.GOLD, 'right', 800);
+    const k = (rp.t - rp.t0) / Math.max(0.01, rp.t1 - rp.t0); c.fillStyle = '#2b3a4a'; c.fillRect(0, 30, W, 2); c.fillStyle = G.COL.ORANGE; c.fillRect(0, 30, W * k, 2);
+    G.button(10, H - 34, 90, 28, '‹ VOLVER', 'ghost', () => replayStop(), 12);
+    G.button(W / 2 - 145, H - 34, 120, 28, 'CÁMARA', 'primary', () => { rp.cam = (rp.cam + 1) % CAMS.length; }, 12);
+    G.button(W / 2 - 18, H - 34, 90, 28, rp.speed < 0.4 ? 'x0,25' : rp.speed < 0.9 ? 'x0,5' : 'x1', 'ghost', () => { rp.speed = rp.speed < 0.4 ? 0.45 : rp.speed < 0.9 ? 1 : 0.25; }, 12);
+    G.button(W - 110, H - 34, 100, 28, '📷 FOTO', 'ghost', () => { R.snapNext = true; }, 12);
+  }
   function tutorial() {
     const t = tutStep(); if (!t) return;
     const c = G.ctx, b = t.b, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 120);
@@ -571,6 +653,7 @@
   }
   function draw() {
     if (!R) return;
+    if (R.replay) { scene(); if (R.snapNext) { R.snapNext = false; const ph = snap(); if (ph) R.photo = ph; replayStop(); R.showPhoto = !!ph; return; } replayHud(); return; }
     scene();
     if (R.me.finished && !R.photo) R.photo = snap(); // v0.20: foto de llegada, justo al cruzar la meta
     top(); dash(); msg(); tutorial();
