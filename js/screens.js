@@ -241,6 +241,7 @@
       if (d >= 0.02) { const cost = repairCost(id, d);
         G.button(RX + RW - 104, y - 8, 104, 34, 'REPARAR', 'primary', () => { if (Save.spend(cost)) { look.dmg = 0; Save.write(); Snd.cash(); Snd.fx('golpe', 0.3, 1.6); G.toast('¡Chapa y pintura como nuevas!'); G.Metas && G.Metas.ev('reparar'); } else G.toast('Te falta dinero'); }, 13);
         G.text(G.money(cost), RX + RW - 52, y + 38, 10, G.COL.GOLD, 'center', 800); }
+      if ((look.mud || 0) > 0.05) { G.text('Barro ' + Math.round(look.mud * 100) + ' %', RX + 120, y + 24, 11, '#c89a6a', 'left', 800); G.button(RX + 178, y + 12, 70, 20, '🧽 LAVAR 40 €', 'green', () => { if (Save.spend(40)) { look.mud = 0; Save.write(); Snd.fx('lluvia', 0.4); G.toast('¡Lavado!'); } else G.toast('Te falta dinero'); }, 8.5); } // v0.27
       y += 48;
       label('Matrícula · más estilos en METAS y con las estrellas de cada mapa', y); y += 6;
       const sty = Object.keys(Cars.PLATE_STYLES).concat(Object.keys(Cars.MAP_PLATE).map(m => 'mapa_' + m)), bw = (RW - 15) / 4;

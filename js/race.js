@@ -247,6 +247,7 @@
         finish();
       }
       const wet = Scenes.get(R.map).wet;
+      if (Scenes.get(R.map).dirt && R.phase === 'race') for (const l of ['me'].concat(rivals())) { const cf = cfgOf(l); if (cf) cf.mud = Math.min(1, (cf.mud || 0) + racer(l).v * dt * 0.0006); } // v0.27: barro
       for (const lane of ['me'].concat(rivals())) {
         const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
         const spr = Scenes.img('fx_humo');

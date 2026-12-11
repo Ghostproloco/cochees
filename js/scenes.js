@@ -99,11 +99,19 @@
       far: () => layer(800, 150, 37, (g, w, h) => skyline(g, w, h, '#0c0a16', 'rgba(160,200,255,.5)', true)),
       mid: () => layer(900, 60, 39, (g, w, h) => { g.fillStyle = '#2a2d34'; g.fillRect(0, h - 22, w, 22); g.fillStyle = '#2fd6ff'; g.fillRect(0, h - 22, w, 2); }),
     },
+    // v0.27: camino de tierra en la sierra. Capas renderizadas en 3D con three.js (tools/three/sierra.html): cordilleras con nieve,
+    // colinas, pinos, valla de madera y balas de paja. En este mapa el barro se pega a las ruedas y a los bajos (Cars: cfg.mud)
+    sierra: {
+      name: 'Sierra (tierra)', dirt: true, sky: ['#2a4a9a', '#8cb0e6', '#ffc890', '#ffe0a8'],
+      band: ['#4a6a34', '#3a5628'], asphalt: '#6a4c30', lane: '#86603c', barrier: ['#7a5634', '#5a3e24'], pole: 'pine', midPar: 0.55,
+      far: () => layer(800, 100, 47, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#5a6a50'); } }),
+      mid: () => layer(900, 70, 53, (g, w, h) => { for (let x = 10; x < w; x += 18 + rand() * 30) { const th = 22 + rand() * 26; tri(g, x, h - 4, 13, th, '#2f5a35'); } }),
+    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
-    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
@@ -210,14 +218,33 @@
       sh.addColorStop(0, 'rgba(10,12,18,0)'); sh.addColorStop(1, 'rgba(10,12,18,.55)'); ctx.fillStyle = sh; ctx.fillRect(0, L.roadTop + 30, W, L.bottom - L.roadTop - 30);
     }
     if (S.reflect) { ctx.fillStyle = 'rgba(255,79,216,.06)'; ctx.fillRect(0, laneY + 4, W, 30); }
+    if (S.dirt) dirtRoad(ctx, cam, PPM, L, W, curbY);
     ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 50; i++) { const x = ((i * 53 - cam * PPM) % W + W) % W; ctx.fillRect(x, L.roadTop + 10 + (i * 37) % (L.bottom - L.roadTop - 16), 2, 1); }
     ctx.fillStyle = S.street ? '#d9c36a' : '#e9e9e9'; const off2 = ((cam * PPM) % 60 + 60) % 60;
-    for (let x = -off2; x < W; x += 60) ctx.fillRect(x, laneY, 30, 3);
+    if (!S.dirt) for (let x = -off2; x < W; x += 60) ctx.fillRect(x, laneY, 30, 3);
     if (S.street) { // bordillo y acera de abajo
       ctx.fillStyle = '#8a8f99'; ctx.fillRect(0, curbY, W, 5); ctx.fillStyle = '#5a5f68'; ctx.fillRect(0, curbY + 5, W, L.bottom - curbY);
       ctx.fillStyle = 'rgba(0,0,0,.3)'; for (let x = -((cam * PPM) % 30 + 30) % 30; x < W; x += 30) ctx.fillRect(x, curbY + 5, 1, L.bottom - curbY);
       if (S.wet) { ctx.fillStyle = 'rgba(180,200,230,.12)'; ctx.fillRect(0, curbY + 6, W, 2); }
-    } else { ctx.fillStyle = '#e9e9e9'; ctx.fillRect(0, curbY, W, 2); }
+    } else if (S.dirt) { ctx.fillStyle = '#4f6a2c'; ctx.fillRect(0, curbY, W, L.bottom - curbY); ctx.fillStyle = '#6d8a3a'; for (let i = 0; i < 40; i++) { const x = ((i * 47 - cam * PPM) % W + W) % W; ctx.fillRect(x, curbY - 2 - (i % 3), 2, 4 + (i % 3)); } }
+    else { ctx.fillStyle = '#e9e9e9'; ctx.fillRect(0, curbY, W, 2); }
+  }
+  // v0.27: camino de tierra: roderas más oscuras, piedras, baches y polvo (se mueve con la cámara)
+  function dirtRoad(ctx, cam, PPM, L, W, curbY) {
+    const top = L.roadTop + 4, h = curbY - top, off = cam * PPM;
+    for (let k = 0; k < 8; k++) { const y = top + h * (0.1 + k * 0.115); ctx.fillStyle = k % 2 ? 'rgba(60,38,20,.22)' : 'rgba(255,220,170,.05)'; ctx.fillRect(0, y, W, h * 0.05); }
+    for (let i = 0; i < 160; i++) {
+      const sx = ((hash(i) * 2000 - off) % 2000 + 2000) % 2000 - 100; if (sx < -6 || sx > W + 6) continue;
+      const y = top + hash(i + 400) * h, r = 0.8 + hash(i + 800) * 2.2 * (0.4 + (y - top) / h);
+      ctx.fillStyle = hash(i + 1200) < 0.5 ? 'rgba(170,140,105,.9)' : 'rgba(70,48,30,.65)';
+      ctx.fillRect(Math.round(sx), Math.round(y), Math.ceil(r * 1.6), Math.ceil(r));
+    }
+    for (let i = 0; i < 10; i++) { // charcos de barro
+      const sx = ((hash(i + 3000) * 3000 - off) % 3000 + 3000) % 3000 - 200; if (sx < -80 || sx > W + 80) continue;
+      const y = top + 10 + hash(i + 3100) * (h - 20), w = 30 + hash(i + 3200) * 50;
+      ctx.fillStyle = 'rgba(58,38,22,.75)'; ctx.beginPath(); ctx.ellipse(sx, y, w, 4 + w * 0.06, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(180,200,220,.12)'; ctx.beginPath(); ctx.ellipse(sx - w * 0.2, y - 1, w * 0.5, 1.5, 0, 0, 7); ctx.fill();
+    }
   }
   // Relámpago: devuelve 0..1 cuando hay destello
   function flashK(clock) { const t = clock % 9; return t < 0.08 ? 1 : t > 0.18 && t < 0.24 ? 0.6 : 0; }
