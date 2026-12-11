@@ -1,5 +1,24 @@
 # Notas del proyecto
 
+## v0.12 · taller en 3D (Blender), piezas del motor, centralita, reglajes, banco de potencia y motores grabados
+- La persona dueña mandó capturas de otro juego de arrancones como **idea**, y pidió expresamente que el diseño fuera **propio y distinto**. Solo se tomaron las mecánicas (piezas internas, reglajes y banco); los dibujos, nombres, colores y la distribución son nuestros.
+- **Blender** como módulo de Python (`bpy` 5.0 de PyPI, Python 3.11, Cycles en la CPU). Los scripts están en `tools/blender/` (ver `LEEME.md`):
+  - `taller.py` → `assets/ui/taller3d.jpg`: nave de ladrillo de noche con puerta enrollable, lámparas colgantes, un rayo de neón naranja y una plataforma con aro naranja.
+  - `dyno.py` → `assets/ui/dyno.jpg`: sala del banco en azul noche, con manguera de gases naranja, ventilador y franjas de peligro.
+  - `piezas.py` → 9 iconos 3D en `assets/parts/`: culata, pistón, levas, colector, downpipe, intercooler, filtro, embrague y tracción.
+  - `pista.py` → mapa nuevo **Pista (de noche)**: gradas con público, torres de luz y marcador (`pista_far.png`) y muro con franjas y valla (`pista_mid.png`). El cielo (`pista_sky.jpg`) se genera con PIL. Junto a la pista hay carteles con los metros.
+  - Las imágenes se reducen a 1/3 (las capas de la pista a 1/2) y se vuelven a ampliar sin suavizado, para que se vean pixeladas como los coches.
+- **Garaje nuevo** (`js/taller.js`): el coche sobre la plataforma del taller 3D, con una ficha (CV, par, peso, turbo, tracción, ¼ de milla) y una barra con PIEZAS · CENTRALITA · REGLAJES · BANCO · ESTÉTICA · ¡A CORRER!. El garaje de antes ahora se llama **ESTÉTICA Y MEJORAS** (`S.custom`); su pestaña PIEZAS se llama EXTRAS.
+- **PIEZAS** (`Cars.PARTS`, se compran una vez por coche con `Save.piece`): admisión, culata, levas, pistones forjados (aguantan más turbo y vueltas), colector, downpipe, intercooler, embrague cerámico, conversión a 4x4 y centralita (fase 1, fase 2 y programable). Cada opción enseña cuántos CV y décimas da con tu coche.
+- **CENTRALITA** (solo con la programable): presión del turbo en cada marcha, antilag en la salida, vueltas de salida (con un medidor de si va a patinar), corte de revoluciones (hasta lo que dejen las piezas) por combustible o por encendido, petardeo (activado o apagado, tamaño de la llama, llamarada al cambiar, con botón para probarlo) y luz de cambio.
+- **REGLAJES** (gratis): grupo final y las 6 marchas (con la velocidad máxima de cada una), altura de la suspensión (también baja el coche en el dibujo) y presión de los neumáticos.
+- **BANCO**: el coche sobre los rodillos; «¡A FONDO!» sube el motor hasta el corte con sonido, dibuja las curvas de CV y Nm y termina con petardazos y llama.
+- Física (`js/physics.js`): forma de la curva de par (`tqLo`/`tqHi`), turbo por marcha (`boostGear`), antilag, curva hasta 9.800 rpm; tracción 4x4 con `rearWeight` 0,95. Los reglajes se guardan en `up.tune` y las piezas en `up.parts`, así que los rivales (sin esos datos) no cambian.
+- **Deslizadores** que se arrastran (`G.slider`, con `pointermove` en `js/main.js`).
+- **Motores grabados**: con ElevenLabs, 2 bucles (vueltas bajas y altas) para cada uno de los 12 tipos de motor (`tools/motores/`), en `assets/snd/motor_<tipo>_lo|hi.mp3` (484 KB en total). Se cargan solo los del coche que corre, se suben y bajan de tono con las rpm y se funden entre sí; el sintetizado sigue debajo, más bajo. Abriendo el juego como archivo (`file://`) no cargan y suena solo el sintetizado. ElevenLabs no siempre hizo caso a «vueltas altas/bajas», así que el tono exacto de cada bucle no está medido.
+- Probado (Playwright, escritorio, servidor local): garaje, PIEZAS (compra de piezas), las 5 pestañas de CENTRALITA, arrastrar deslizadores (vueltas de salida y grupo final), REGLAJES, el banco midiendo y al terminar, los bucles del 4 cilindros cargados, y una carrera completa en la pista con la centralita programable (corte por encendido, llama grande). Sin errores en consola. Rally IX: de serie 432 CV y 10,71 s; con piezas y reglajes 728 CV y 9,03 s.
+- **No probado**: en un iPhone real (arrastrar los deslizadores con el dedo, rendimiento) y **cómo suenan los motores grabados** (no se pueden escuchar en las pruebas).
+
 ## v0.11 · 18 coches europeos y americanos
 - Dos hojas de ChatGPT (11 europeos, 7 americanos), recortadas con relleno desde el borde (los de fondo muy oscuro, con umbral de negro). Recortes en la carpeta de trabajo, no en el repositorio.
 - **Logos y letras borrados**: letras del lateral del Quattro, pájaro y letras del Cuda, insignias del Corvette y del Viper, pájaro del pilar y del capó del Trans Am.

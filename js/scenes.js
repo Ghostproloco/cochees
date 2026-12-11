@@ -100,6 +100,13 @@
         }
       }),
     },
+    // Pista de aceleración de noche: gradas, torres de luz y muro hechos en 3D con Blender (tools/blender/pista.py)
+    pista: {
+      name: 'Pista (de noche)', sky: ['#04070f', '#0c1630', '#1a2a4a', '#26344f'], stars: true,
+      band: ['#141c2c', '#0c111a'], asphalt: '#1b1d22', lane: '#24272e', barrier: ['#6b6e74', '#ff7a2f'], pole: 'marker', midPar: 0.5,
+      far: () => layer(720, 120, 21, (g, w, h) => skyline(g, w, h, '#121a2c', 'rgba(255,230,180,.5)', false)),
+      mid: () => layer(600, 40, 23, (g, w, h) => { g.fillStyle = '#6b6e74'; g.fillRect(0, h - 18, w, 18); g.fillStyle = '#ff7a2f'; for (let x = 0; x < w; x += 40) g.fillRect(x, h - 12, 20, 5); }),
+    },
     nieve: {
       name: 'Montaña nevada', sky: ['#1d3561', '#3f5f93', '#c79bb2', '#ffd1a6'], sun: [290, 214, 16, '#fff0d8', 'rgba(255,200,170,.7)'],
       band: ['#e9f0f8', '#c5d4e6'], asphalt: '#2b2e35', lane: '#32353d', barrier: ['#e6edf5', '#c43b3b'], pole: 'pine',
@@ -165,12 +172,13 @@
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['centro_sky.jpg', 'centro_far.png', 'centro_mid.png', 'barrio_sky.jpg', 'barrio_far.png', 'barrio_mid.png',
-    'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
-    'ui/taller.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
+    'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/dyno.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
     'fx/llama.png', 'fx/nitro.png', 'fx/humo.png', 'fx/humo_negro.png', 'fx/chispas.png', 'fx/arbol.png', 'fx/arbol_off.png'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
-    'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso'].map(k => 'parts/' + k + '.png'));
+    'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso',
+    'culata', 'piston', 'levas', 'colector', 'downpipe', 'intercooler', 'filtro', 'embrague', 'traccion'].map(k => 'parts/' + k + '.png'));
   function loadImages(base) {
     base = base || 'assets/'; const pre = root.SCENEIMG || {};
     for (const f of FILES) {
@@ -211,7 +219,7 @@
     const w = im.width * k; h = h || im.height * k;
     let x = -(((offset % w) + w) % w); for (; x < W; x += w) ctx.drawImage(im, Math.round(x), y, Math.ceil(w) + 0.5, h);
   }
-  const MIDK = 0.4, FARK = 0.5;
+  const MIDK = 0.4, FARK = 0.5; // (la pista usa las mismas escalas)
   function drawMid(ctx, S, off, y0, W) { // y0 = línea de la acera
     const im = img(S.id + '_mid');
     if (im) tileImg(ctx, im, off, y0 - im.height * MIDK, W, MIDK); else tile(ctx, S.mid, off, y0 - S.mid.height + 2, W);
@@ -359,6 +367,11 @@
         const c = S.pole === 'neon' ? 'rgba(80,220,255,' : 'rgba(255,220,150,';
         const gl = ctx.createRadialGradient(x - 10, y0 - 71, 1, x - 10, y0 - 71, 26); gl.addColorStop(0, c + '.9)'); gl.addColorStop(1, c + '0)');
         ctx.fillStyle = gl; ctx.fillRect(x - 40, y0 - 97, 60, 55);
+      } else if (S.pole === 'marker') { // cartel con la distancia recorrida
+        if (d <= 0 || d > 402) continue;
+        ctx.fillStyle = '#2a2e36'; ctx.fillRect(x, y0 - 44, 3, 44);
+        ctx.fillStyle = '#0d1219'; ctx.fillRect(x - 15, y0 - 62, 33, 20); ctx.fillStyle = '#ff7a2f'; ctx.fillRect(x - 15, y0 - 62, 33, 2);
+        ctx.font = '800 11px "Saira Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(d + ' m', x + 1.5, y0 - 47);
       } else if (S.pole === 'palm') {
         ctx.fillStyle = '#7a5a3a'; for (let i = 0; i < 10; i++) ctx.fillRect(x + Math.sin(i * 0.3) * 3, y0 - i * 8, 4, 8);
         ctx.fillStyle = '#2f8f4a'; const tx = x + 4, ty = y0 - 82;

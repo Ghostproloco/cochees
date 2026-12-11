@@ -23,7 +23,7 @@
 
   class Voice {
     constructor(ctx, out, prof, turbo) {
-      this.c = ctx; this.p = PROFILES[prof] || PROFILES.i4; this.turbo = turbo;
+      this.c = ctx; this.out = out; this.p = PROFILES[prof] || PROFILES.i4; this.turbo = turbo;
       const c = ctx, P = this.p;
       this.main = c.createOscillator(); this.main.type = 'sawtooth';
       this.subO = c.createOscillator(); this.subO.type = 'square';
@@ -47,6 +47,13 @@
       const tf = c.createBiquadFilter(); tf.type = 'bandpass'; tf.frequency.value = 3000; tf.Q.value = 1;
       this.tw.connect(tf); tf.connect(this.tg); this.tg.connect(out); this.tf = tf;
       for (const o of [this.main, this.subO, this.hi, this.lfo, this.tw]) o.start();
+      this.prof = prof; this.rec = null; this.synthK = 1;
+    }
+    // Capa grabada (ElevenLabs): dos bucles, vueltas bajas y altas, que se funden según las rpm
+    recStart(E) {
+      const c = this.c, mk = buf => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.recOut); s.start(c.currentTime, Math.random() * buf.duration); return { s, g }; };
+      this.recOut = c.createGain(); this.recOut.gain.value = 0; this.recOut.connect(this.out);
+      this.rec = { lo: mk(E.lo), hi: mk(E.hi) }; this.synthK = 0.35;
     }
     set(rpm, thr, boost, on, gain) {
       const t = this.c.currentTime, P = this.p, f = Math.max(20, rpm / 60 * P.pulses);
@@ -55,15 +62,36 @@
       this.hi.frequency.setTargetAtTime(f * 2.01, t, 0.015);
       this.lfo.frequency.setTargetAtTime(rpm / 60 * 0.5 + 3, t, 0.05);
       this.lp.frequency.setTargetAtTime((260 + rpm * 0.32 + (thr ? 1300 : 0)) * P.cut, t, 0.04);
-      this.vol.gain.setTargetAtTime(on ? (0.07 + (thr ? 0.12 : 0)) * gain : 0, t, 0.05);
+      this.vol.gain.setTargetAtTime(on ? (0.07 + (thr ? 0.12 : 0)) * gain * this.synthK : 0, t, 0.05);
+      const E = Snd.eng[this.prof];
+      if (!this.rec && E && E.lo && E.hi) this.recStart(E);
+      if (this.rec) {
+        const x = Math.max(0, Math.min(1, (rpm - 2600) / 4200)), R = this.rec;
+        R.lo.s.playbackRate.setTargetAtTime(Math.max(0.5, Math.min(2.2, rpm / 2700)), t, 0.02);
+        R.hi.s.playbackRate.setTargetAtTime(Math.max(0.55, Math.min(1.45, rpm / 6600)), t, 0.02);
+        R.lo.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, 0.05);
+        R.hi.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, 0.05);
+        this.recOut.gain.setTargetAtTime(on ? (0.22 + (thr ? 0.38 : 0)) * gain : 0, t, 0.05);
+      }
       if (P.whine) { this.tw.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tf.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tg.gain.setTargetAtTime(on && thr ? 0.014 * gain * rpm / 7000 : 0, t, 0.05); }
       else { this.tw.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tf.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tg.gain.setTargetAtTime(on && this.turbo ? boost * 0.016 * gain : 0, t, 0.08); }
     }
-    stop() { for (const o of [this.main, this.subO, this.hi, this.lfo, this.tw]) try { o.stop(); } catch (e) { /* ya parado */ } this.vol.disconnect(); this.tg.disconnect(); }
+    stop() {
+      for (const o of [this.main, this.subO, this.hi, this.lfo, this.tw]) try { o.stop(); } catch (e) { /* ya parado */ }
+      if (this.rec) { for (const k of ['lo', 'hi']) try { this.rec[k].s.stop(); } catch (e) { /* ya parado */ } this.recOut.disconnect(); }
+      this.vol.disconnect(); this.tg.disconnect();
+    }
   }
 
   const Snd = {
-    ctx: null, on: true, voices: {},
+    ctx: null, on: true, voices: {}, eng: {},
+    // Bucles de motor grabados (assets/snd/motor_<tipo>_lo|hi.mp3). Abriendo el archivo directamente (file://) no cargan y suena solo el sintetizado.
+    loadEngine(prof) {
+      if (!this.ctx || this.eng[prof] || !PROFILES[prof] || typeof fetch === 'undefined') return;
+      const E = this.eng[prof] = {};
+      for (const r of ['lo', 'hi']) fetch('assets/snd/motor_' + prof + '_' + r + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
+        .then(b => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko))).then(buf => { E[r] = buf; }).catch(() => {});
+    },
     init() {
       if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
       const AC = root.AudioContext || root.webkitAudioContext;
@@ -93,7 +121,8 @@
       const v = this.voices[id];
       if (v && v.prof === prof && v.turbo === turbo) return;
       if (v) v.stop();
-      this.voices[id] = new Voice(this.ctx, this.master, prof, turbo); this.voices[id].prof = prof;
+      this.loadEngine(prof);
+      this.voices[id] = new Voice(this.ctx, this.master, prof, turbo);
     },
     engine(id, rpm, thr, boost, on, gain) { const v = this.voices[id]; if (v) v.set(rpm, thr, boost, on, gain === undefined ? 1 : gain); },
     screech(k) { if (this.ctx) this.sqg.gain.setTargetAtTime(Math.min(0.09, k * 0.09), this.ctx.currentTime, 0.04); },

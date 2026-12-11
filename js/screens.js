@@ -83,7 +83,7 @@
 
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
-  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', piezas: 'PIEZAS', motor: 'MOTOR', mejoras: 'MEJORAS' };
+  const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', piezas: 'EXTRAS', motor: 'MOTOR', mejoras: 'MEJORAS' };
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
   function seg(x, y, w, h, opts, key, cols, size) {
@@ -105,10 +105,10 @@
     return Math.ceil(cols.length / per) * (sz + 5);
   }
   const label = (t, y) => G.text(t, RX, y, 11, G.COL.MUTED, 'left', 700);
-  S.garage = () => {
+  S.custom = () => { // estética y mejoras rápidas (antes era el garaje)
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     showroom(0, 43, 330, 300, null, 'taller');
-    G.header('GARAJE', () => go('home'));
+    G.header('ESTÉTICA Y MEJORAS', () => go('garage'));
     const ids = Object.keys(G.save.cars), id = G.save.cur, own = Save.car(), b = Cars.BODIES[id];
     Cars.logo(c, b.brand, 20, 62, 9);
     G.text(Cars.fullName(id), 34, 67, 16, '#ffffff', 'left', 800, true);
@@ -158,7 +158,7 @@
     } else if (T === 'piezas') {
       [['Altura', Cars.HEIGHTS, 'height'], ['Faros', Cars.LIGHTS, 'lights'], ['Neón', Cars.NEONS, 'neon']]
         .forEach(([l, o, k], i) => { const yy = y - 8 + i * 42; G.text(l, RX, yy + 21, 12, '#9fb2c6', 'left', 700); seg(RX + 50, yy, RW - 50, 32, o, k, undefined, 12); });
-      G.text('Más piezas en MOTOR (motores y escapes) y LLANTAS (pinzas y neumáticos).', RX, y + 128, 10.5, G.COL.MUTED, 'left', 600);
+      G.text('Piezas del motor y reglajes: en el GARAJE (PIEZAS, CENTRALITA, REGLAJES).', RX, y + 128, 10.5, G.COL.MUTED, 'left', 600);
     } else if (T === 'motor') {
       label('Cambio de motor (se compra una vez; cambiar entre los tuyos es gratis)', y - 4);
       Object.keys(Cars.ENGINES).forEach((k, i) => {

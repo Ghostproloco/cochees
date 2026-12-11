@@ -71,6 +71,17 @@
       if (lvl >= Cars.UPGRADES[key].max || !this.spend(Cars.upPrice(G.save.cur, key, lvl))) return false;
       c.up[key] = lvl + 1; this.write(); return true;
     },
+    // Piezas del motor (PIEZAS): cada opción se compra una vez por coche; cambiar entre las tuyas es gratis
+    piece(key, lvl) {
+      const c = this.car(), o = Cars.PARTS[key].opts[lvl], tag = 'pieza:' + key + ':' + lvl;
+      c.owned = c.owned || {}; c.up.parts = c.up.parts || {};
+      if (lvl > 0 && !c.owned[tag]) { if (!this.spend(o.p)) return false; c.owned[tag] = 1; }
+      c.up.parts[key] = lvl; this.write(); return true;
+    },
+    ownsPiece(key, lvl) { const c = this.car(); return !lvl || !!(c.owned && c.owned['pieza:' + key + ':' + lvl]); },
+    // Reglajes (AJUSTES y CENTRALITA): gratis
+    tune(k, v) { const c = this.car(); c.up.tune = Object.assign(Cars.tuneOf(c.up), c.up.tune || {}); c.up.tune[k] = v; this.write(); },
+    resetTune(keys) { const c = this.car(), d = Cars.defaultTune(); c.up.tune = Cars.tuneOf(c.up); for (const k of keys) c.up.tune[k] = Array.isArray(d[k]) ? d[k].slice() : d[k]; this.write(); },
     // Motores y escapes: se compran una vez por coche y luego se cambian gratis
     part(kind, key) { // kind: 'engine' | 'exhaust'
       const c = this.car(), list = kind === 'engine' ? Cars.ENGINES : Cars.EXHAUSTS, P = list[key];

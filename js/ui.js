@@ -30,6 +30,28 @@
     if (go && st !== 'off') G.ui.push({ x, y, w, h, go });
   };
   G.hit = (x, y, w, h, go) => G.ui.push({ x, y, w, h, go });
+  // Deslizador: se arrastra o se toca. v entre a y b, con paso st; set(v) al cambiar
+  G.slider = (x, y, w, v, a, b, st, set, col) => {
+    const c = G.ctx, k = Math.max(0, Math.min(1, (v - a) / (b - a))), cl = col || ORANGE;
+    c.fillStyle = '#1c2632'; G.rr(x, y - 3, w, 6, 3); c.fill();
+    c.fillStyle = cl; G.rr(x, y - 3, Math.max(6, w * k), 6, 3); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x + w * k, y, 6.5, 0, 7); c.fill(); c.lineWidth = 2.5; c.strokeStyle = cl; c.stroke();
+    let last = v;
+    const f = px => { let nv = a + Math.max(0, Math.min(1, (px - x) / w)) * (b - a); nv = +(Math.round(nv / st) * st).toFixed(4); if (nv !== last) { last = nv; set(nv); } };
+    G.ui.push({ x: x - 10, y: y - 13, w: w + 20, h: 26, go: () => {}, drag: f });
+  };
+  // Botones de elegir uno: opts = { clave: 'Texto' }
+  G.choice = (x, y, w, h, opts, cur, set, size) => {
+    const ks = Object.keys(opts), bw = (w - (ks.length - 1) * 5) / ks.length;
+    ks.forEach((k, i) => G.button(x + i * (bw + 5), y, bw, h, opts[k], String(cur) === k ? 'on' : 'ghost', () => { set(k); }, size || 11));
+  };
+  // Texto en varias líneas
+  G.wrap = (s, x, y, maxW, size, color, lh, align, weight) => {
+    const c = G.ctx; c.font = `${weight || 600} ${size}px ${FONT}`; let line = '', n = 0;
+    for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { G.text(line, x, y + n * lh, size, color, align, weight || 600); n++; line = w; } else line = t; }
+    if (line) { G.text(line, x, y + n * lh, size, color, align, weight || 600); n++; }
+    return n * lh;
+  };
   G.header = (title, back) => {
     const c = G.ctx; c.fillStyle = '#0b1620'; c.fillRect(0, 0, G.W, 42);
     c.fillStyle = G.COL.LINE; c.fillRect(0, 42, G.W, 1);

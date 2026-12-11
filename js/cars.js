@@ -184,7 +184,31 @@
     nitro:  { name: 'Nitro',      max: 3, desc: 'Botella de nitro: +25 / 35 / 45 % de potencia' },
   };
   const upPrice = (id, key, lvl) => Math.round((BODIES[id].price * 0.07 + 400) * (lvl + 1) * (key === 'nitro' ? 1.4 : 1) / 50) * 50;
-  // Especificaciones físicas de un coche con sus mejoras
+  // ---------- Piezas del motor (taller → PIEZAS) ----------
+  // Cada pieza tiene opciones (la 0 es la de serie). tq: +par · lo / hi: par abajo / arriba · rpm: sube el corte máximo
+  // bar: más turbo seguro · spool: el turbo carga antes · shift: cambios más rápidos · awd: tracción total · prog: centralita programable
+  const PARTS = {
+    admision:   { name: 'Admisión', icon: 'filtro', opts: [{ n: 'De serie' }, { n: 'Filtro de cono', tq: 0.02, p: 600, d: '+2 % de par y suena más' }] },
+    culata:     { name: 'Culata', icon: 'culata', opts: [{ n: 'De serie' }, { n: 'Pulida', tq: 0.04, p: 2000, d: '+4 % de par' }, { n: 'CNC con válvulas grandes', tq: 0.07, hi: 0.04, rpm: 400, p: 6500, d: '+7 % de par, más arriba, +400 rpm' }] },
+    levas:      { name: 'Árboles de levas', icon: 'levas', opts: [{ n: 'De serie' }, { n: 'De calle', hi: 0.05, p: 1800, d: '+5 % de par arriba' }, { n: 'De carreras', hi: 0.12, lo: -0.06, rpm: 600, p: 5200, d: '+12 % arriba, −6 % abajo, +600 rpm' }] },
+    pistones:   { name: 'Pistones y bielas', icon: 'piston', opts: [{ n: 'De serie' }, { n: 'Forjados', bar: 0.6, rpm: 300, p: 8000, d: 'Aguantan +0,6 bar de turbo y +300 rpm' }] },
+    colector:   { name: 'Colector', icon: 'colector', opts: [{ n: 'De serie' }, { n: 'Tubular', tq: 0.03, p: 900, d: '+3 % de par' }, { n: 'De titanio, igual longitud', tq: 0.06, spool: 0.75, p: 3800, d: '+6 % y el turbo carga antes' }] },
+    downpipe:   { name: 'Downpipe', icon: 'downpipe', opts: [{ n: 'De serie' }, { n: 'De 3 pulgadas', tq: 0.03, spool: 0.85, p: 1100, d: '+3 % y el turbo carga antes' }] },
+    intercooler:{ name: 'Intercooler', icon: 'intercooler', opts: [{ n: 'De serie' }, { n: 'Frontal grande', turbo: 0.07, p: 2400, d: '+7 % de par (solo con turbo)' }] },
+    embrague:   { name: 'Embrague', icon: 'embrague', opts: [{ n: 'De serie' }, { n: 'Cerámico', shift: 0.85, p: 2600, d: 'Cambios un 15 % más rápidos' }] },
+    traccion:   { name: 'Tracción', icon: 'traccion', opts: [{ n: 'De serie' }, { n: 'Conversión a 4x4', awd: true, kg: 70, p: 15000, d: 'Tira de las 4 ruedas, +70 kg' }] },
+    ecu:        { name: 'Centralita', icon: 'centralita', opts: [{ n: 'De serie' }, { n: 'Fase 1', tq: 0.05, p: 1500, d: '+5 % de par' }, { n: 'Fase 2', tq: 0.09, p: 3500, d: '+9 % de par' }, { n: 'Programable', tq: 0.12, prog: true, p: 9000, d: '+12 % y desbloquea todos los reglajes' }] },
+  };
+  const partOf = (up, k) => (PARTS[k].opts[((up || {}).parts || {})[k] | 0]) || PARTS[k].opts[0];
+  // Reglajes (taller → AJUSTES y CENTRALITA). Valores de fábrica:
+  function defaultTune() {
+    const C = root.Phys ? root.Phys.CAR : { gears: [3.3, 2.15, 1.58, 1.24, 1.02, 0.85], finalDrive: 3.9 };
+    return { final: C.finalDrive, gears: C.gears.slice(), ride: 0, tyre: 2.2, boost: [1, 1, 1, 1, 1, 1], launch: 4200, limit: 7900, shiftAt: 6900,
+      antilag: 0, cut: 'combustible', bangs: 1, flame: 1, shot: 0 };
+  }
+  const tuneOf = up => Object.assign(defaultTune(), (up || {}).tune || {});
+  function maxRpm(up) { let r = 7900; for (const k in PARTS) r += partOf(up, k).rpm || 0; return r; }
+  // Especificaciones físicas de un coche con sus mejoras, piezas y reglajes
   function spec(id, up) {
     up = up || {};
     const b = BODIES[id];
@@ -201,20 +225,50 @@
     s.mu += 0.07 * (up.gomas || 0);
     s.mass *= 1 - 0.035 * (up.peso || 0);
     s.nitroPower = [0, 0.25, 0.35, 0.45][up.nitro || 0];
+    // piezas
+    let tq = 0; s.tqLo = 0; s.tqHi = 0;
+    for (const k in PARTS) {
+      const o = partOf(up, k);
+      tq += o.tq || 0; s.tqLo += o.lo || 0; s.tqHi += o.hi || 0;
+      if (o.turbo && s.maxBoost) tq += o.turbo;
+      if (o.bar && s.maxBoost) s.maxBoost += o.bar;
+      if (o.spool) s.spool = (s.spool || 0.45) * o.spool;
+      if (o.shift) s.shiftK *= o.shift;
+      if (o.kg) s.mass += o.kg;
+      if (o.awd) { s.rearWeight = 0.95; s.awd = true; }
+      if (o.prog) s.prog = true;
+    }
+    s.peakTorque *= 1 + tq;
+    // reglajes
+    const T = tuneOf(up);
+    s.finalDrive = T.final; s.gears = T.gears.slice();
+    s.cdA *= 1 + T.ride * 0.002; s.mu *= 1 - T.ride * 0.0015; // más bajo: menos aire y algo más de agarre
+    s.mu *= 1 + (2.2 - T.tyre) * 0.1; s.crr *= 1 + (2.2 - T.tyre) * 0.5; // menos presión: más agarre, más rozamiento
+    if (s.prog) {
+      s.limiter = Math.min(maxRpm(up), T.limit); s.redline = s.limiter - 300;
+      s.launchRpm = T.launch; s.shiftLo = Math.min(s.limiter - 150, T.shiftAt);
+      if (s.maxBoost) { s.boostGear = T.boost.slice(); s.antilag = T.antilag; }
+    }
     return s;
   }
   const sndOf = (id, up) => { const E = ENGINES[(up || {}).engine]; return E && E.snd ? E.snd : BODIES[id].snd; };
-  function power(id, up) { // CV aproximados
-    const s = spec(id, up); let best = 0;
-    for (let r = 2000; r <= 7600; r += 100) best = Math.max(best, s.peakTorque * root.Phys.torqueAt(r) * (1 + s.boostGain * s.maxBoost) * r / 7022);
-    return Math.round(best * 0.72);
+  // Curva del banco de potencia: [rpm, Nm, CV] con el turbo a tope
+  function dynoCurve(id, up, step) {
+    const s = spec(id, up), P = root.Phys, out = [];
+    for (let r = 1500; r <= s.limiter; r += step || 250) {
+      const gk = s.boostGear ? Math.max(...s.boostGear) : 1, bst = (s.maxBoost || 0) * gk * Math.max(0, Math.min(1, (r - (s.boostStart || 2500)) / 2800));
+      const nm = s.peakTorque * P.torqueAt(r) * P.shape(s, r) * (1 + s.boostGain * bst);
+      out.push([r, nm, nm * r / 7022 * 0.72]);
+    }
+    return out;
   }
+  function power(id, up) { return Math.round(Math.max(...dynoCurve(id, up, 100).map(p => p[2]))); } // CV aproximados
   const estCache = new Map();
   function estimate(id, up) { // tiempo en el 1/4 de milla con cambios perfectos
     const key = id + JSON.stringify(up || {});
     if (estCache.has(key)) return estCache.get(key);
-    const P = root.Phys, s = P.makeRacer(spec(id, up), 1); s.launched = true; s.throttle = true;
-    while (!s.finished && s.t < 30) { if (s.shifting <= 0 && s.rpm >= 7300 && s.gear < 6) P.shiftUp(s); if (s.gear >= 3) P.nitro(s); P.step(s, 1 / 120); }
+    const P = root.Phys, c = spec(id, up), s = P.makeRacer(c, 1); s.launched = true; s.throttle = true;
+    while (!s.finished && s.t < 30) { if (s.shifting <= 0 && s.rpm >= c.limiter - 200 && s.gear < c.gears.length) P.shiftUp(s); if (s.gear >= 3) P.nitro(s); P.step(s, 1 / 120); }
     estCache.set(key, s.finishT);
     return s.finishT;
   }
@@ -536,6 +590,8 @@
     return b;
   }
   // Boca del escape (para colocar humo y llamas en la carretera): x = parachoques delantero, y = suelo
+  // Posición en pantalla de las ruedas (para los rodillos del banco)
+  function wheelXs(cfg, x, P) { const b = BODIES[cfg.body], ox = Math.round(x - b.L * K * P); return { xs: b.wheels.map(w => ox + w * K * P), r: b.R * K * P }; }
   function exhaustAt(cfg, x, y, P) {
     const b = BODIES[cfg.body]; sprite(cfg);
     const lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P);
@@ -544,5 +600,5 @@
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
   root.Cars = { BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
-    UPGRADES, ENGINES, EXHAUSTS, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
+    UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);

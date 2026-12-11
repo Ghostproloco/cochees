@@ -21,7 +21,7 @@
     shiftK: 1, spool: 0.45, boostStart: 2500, nitroPower: 0, nitroTime: 2.6,
   };
   // Par relativo según rpm (interpolación lineal)
-  const CURVE = [[0, 0.5], [1000, 0.55], [2500, 0.76], [4000, 0.95], [5000, 1], [6000, 0.98], [7000, 0.92], [7600, 0.86], [8200, 0.7]];
+  const CURVE = [[0, 0.5], [1000, 0.55], [2500, 0.76], [4000, 0.95], [5000, 1], [6000, 0.98], [7000, 0.92], [7600, 0.86], [8200, 0.72], [9000, 0.58], [9800, 0.45]];
   function torqueAt(rpm) {
     for (let i = 1; i < CURVE.length; i++) {
       if (rpm <= CURVE[i][0]) {
@@ -32,6 +32,8 @@
     return CURVE[CURVE.length - 1][1];
   }
 
+  // Forma de la curva según las piezas (levas, culata): tqLo empuja abajo, tqHi arriba
+  function shape(c, rpm) { const x = Math.max(0, Math.min(1, (rpm - 2000) / 5500)); return 1 + (c.tqLo || 0) * (1 - x) + (c.tqHi || 0) * x; }
   function makeRacer(car, perf) {
     return {
       car, perf: perf || 1,
@@ -76,6 +78,7 @@
     s.spin = false;
     if (s.cut > 0) s.cut -= dt;
 
+    if (s.launched && !s.wasL) { s.wasL = true; if (c.antilag) s.boost = Math.max(s.boost, c.maxBoost * c.antilag); } // antilag en la salida
     if (!s.launched) {
       s.rpm += ((s.throttle ? 3000 : c.idle) - s.rpm) * Math.min(1, dt * 6);
     } else if (s.shifting > 0) {
@@ -88,7 +91,7 @@
       s.rpm = rpm;
       if (rpm >= c.limiter) s.cut = 0.07;
       if (thr && s.cut <= 0) {
-        let tq = c.peakTorque * torqueAt(rpm) * (1 + c.boostGain * s.boost) * s.perf;
+        let tq = c.peakTorque * torqueAt(rpm) * shape(c, rpm) * (1 + c.boostGain * s.boost) * s.perf;
         if (s.nos > 0) tq *= 1 + c.nitroPower;
         drive = tq * ratio(s, s.gear) * c.eff / c.wheelR;
         const grip = c.mu * c.mass * G * c.rearWeight * (1 + Math.min(0.12, s.v / 300));
@@ -97,7 +100,8 @@
     }
     // Turbo: sube con rpm y acelerador, cae al soltar o al cambiar
     const bs = c.boostStart || 2500;
-    const want = thr && s.shifting <= 0 ? c.maxBoost * Math.max(0, Math.min(1, (s.rpm - bs) / 2800)) : 0;
+    const gk = c.boostGear ? (c.boostGear[s.gear - 1] === undefined ? 1 : c.boostGear[s.gear - 1]) : 1; // turbo por marcha
+    const want = thr && s.shifting <= 0 ? c.maxBoost * gk * Math.max(0, Math.min(1, (s.rpm - bs) / 2800)) : 0;
     s.boost += (want - s.boost) * Math.min(1, dt / (want > s.boost ? (c.spool || 0.45) : 0.12));
     if (s.nos > 0) { s.nos -= dt; s.nosLeft = Math.max(0, s.nosLeft - dt); if (s.nosLeft <= 0) s.nos = 0; }
 
@@ -145,6 +149,6 @@
     if (s.gear >= ai.nosGear && s.shifting <= 0) nitro(s);
   }
 
-  const api = { QUARTER, MARKS, CAR, LEVELS, torqueAt, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
+  const api = { QUARTER, MARKS, CAR, LEVELS, torqueAt, shape, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Phys = api;
 })(typeof window !== "undefined" ? window : globalThis);
