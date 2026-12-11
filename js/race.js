@@ -18,7 +18,7 @@
     R = {
       o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
-      D, me: Phys.makeRacer(spec, 1, D.d), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1, D.d), ai: Phys.makeAI(o.skill),
+      D, me: Phys.makeRacer(spec, o.myPerf || 1, D.d), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1, D.d), ai: Phys.makeAI(o.skill),
       ex: (o.pack || []).map((p, i) => ({ lane: 'r' + (i + 2), name: p.name, cfg: p.cfg, r: Phys.makeRacer(p.spec, (p.skill.perf || 1) * (p.perf || 1), D.d), ai: Phys.makeAI(p.skill) })),
       parts: [], splashed: {}, spl: [], splKey: {}, flame: {}, flameD: {}, fireK: {}, puffs: [], att: [], seen: {}, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
@@ -74,6 +74,7 @@
     return { n: b.n * f, k: b.k };
   }
   function crackle(lane, n, span, k) {
+    if ((Cars.BODIES[cfgOf(lane).body].stats || {}).ev) return; // los eléctricos no petardean
     if (lane === 'me' && R.tune && !R.tune.bangs) return;
     for (let i = 0; i < n; i++) {
       const dt = i === 0 ? 0.015 : Math.pow(Math.random(), 0.8) * span;
@@ -136,10 +137,22 @@
     R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table };
     R.phase = 'done'; R.doneAt = R.clock;
     { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
-    if (win) Snd.cash();
+    if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.7), 250); }
+  }
+  // Tutorial (v0.14): la carrera va a cámara lenta mientras te explica qué tocar
+  function tutStep() {
+    if (!R || !R.o.tutorial || R.phase === 'done') return null;
+    const m = R.me;
+    if (R.phase === 'lights') return { t: 'Mira el semáforo. En VERDE, pulsa ACELERAR', b: BTN.gas, slow: 1 };
+    if (!m.launched) return { t: '¡AHORA! ¡ACELERAR!', b: BTN.gas, slow: 0.15 };
+    if (m.shifting <= 0 && m.rpm >= Phys.CAR.shiftLo && m.gear < 4 && !m.finished) return { t: '¡ZONA AZUL! SUBE DE MARCHA', b: BTN.up, slow: 0.2 };
+    if (m.gear >= 3 && m.car.nitroPower && m.nosLeft > 0 && !m.nos && !m.finished) return { t: 'Pulsa NITRO para el empujón final', b: BTN.nos, slow: 0.35 };
+    if (!input.gas && !m.finished) return { t: 'Mantén pulsado ACELERAR', b: BTN.gas, slow: 0.3 };
+    return null;
   }
   function update(dt) {
     if (!R) return;
+    const tut = tutStep(); if (tut && R.phase !== 'lights') dt *= tut.slow;
     R.clock += dt;
     if (R.phase === 'lights') {
       while (R.lights < 3 && R.clock >= R.seq[R.lights]) { R.lights++; Snd.beep(620, 0.12); }
@@ -407,12 +420,27 @@
     res.bonus.forEach((b, i) => { G.text(b[0], X + 18, 262 + i * 15, 11, '#9fb2c6', 'left', 600); G.text('+' + G.money(b[1]), X + Wd - 18, 262 + i * 15, 12, G.COL.GREEN, 'right', 800); });
     const shown = Math.min(res.total, Math.round(res.total * Math.min(1, (t - 0.8) / 0.8)));
     G.outlined('+' + G.money(shown), W / 2, 302, 26, G.COL.GOLD, 'center');
-    G.button(X + 18, 310, 166, 30, 'REVANCHA', 'primary', () => start(R.o), 15);
-    G.button(X + Wd - 184, 310, 166, 30, 'SALIR', 'ghost', () => { G.mode = R.o.back || 'home'; R = null; }, 15);
+    const ST = R.o.story;
+    if (ST && (res.win || ST.pierde)) G.button(X + 18, 310, Wd - 36, 30, 'CONTINUAR LA HISTORIA', 'primary', () => { const w = res.win; R = null; G.Story.after(w); }, 15);
+    else if (ST) { G.button(X + 18, 310, 166, 30, 'REINTENTAR', 'primary', () => start(R.o), 15); G.button(X + Wd - 184, 310, 166, 30, 'TALLER', 'ghost', () => { G.backTo = 'talk'; G.mode = 'garage'; R = null; }, 15); }
+    else {
+      G.button(X + 18, 310, 166, 30, 'REVANCHA', 'primary', () => start(R.o), 15);
+      G.button(X + Wd - 184, 310, 166, 30, 'SALIR', 'ghost', () => { G.mode = R.o.back || 'home'; R = null; }, 15);
+    }
+  }
+  function tutorial() {
+    const t = tutStep(); if (!t) return;
+    const c = G.ctx, b = t.b, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 120);
+    c.save(); c.lineWidth = 4; c.strokeStyle = `rgba(255,211,107,${0.5 + pulse * 0.5})`; G.rr(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 14); c.stroke(); c.restore();
+    const ax = b.x + b.w / 2 + (b.x > W / 2 ? -b.w / 2 - 26 - pulse * 8 : b.w / 2 + 26 + pulse * 8), ay = b.y + Math.min(b.h / 2, 40);
+    G.outlined(b.x > W / 2 ? '➜' : '⬅', ax, ay + 10, 30, G.COL.GOLD, 'center', 5);
+    c.font = 'italic 900 20px "Saira Condensed", sans-serif'; const w = c.measureText(t.t).width + 34;
+    G.rr(W / 2 - w / 2, 120, w, 34, 12); c.fillStyle = 'rgba(6,10,16,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = G.COL.GOLD; c.stroke();
+    G.text(t.t, W / 2, 144, 20, '#ffffff', 'center', 900, true);
   }
   function draw() {
     if (!R) return;
-    scene(); top(); dash(); msg();
+    scene(); top(); dash(); msg(); tutorial();
     if (R.phase === 'done') results();
   }
   G.Race = { start, update, draw, press, release, key, get R() { return R; }, gasDown, upShift, nos, releaseAll: () => { input.gas = false; } };

@@ -34,10 +34,16 @@
 
   // Dinero de prueba (pedido por la persona dueña): toda partida empieza con 20.000.000 € y, si tiene menos, se rellena al cargar. Poner 0 para quitarlo.
   const DINERO_PRUEBA = 20000000;
+  const DIAMANTES_INICIO = 60; // diamantes al empezar: se ganan en la historia, en retos y cada día
   const Save = {
     fresh() {
       return { v: 1, money: DINERO_PRUEBA || 8000, cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
-        best: {}, sound: true, units: 'kmh', map: 'ciudad', level: 'normal', stats: { races: 0, wins: 0, earned: 0 } };
+        best: {}, sound: true, units: 'kmh', map: 'ciudad', level: 'normal', stats: { races: 0, wins: 0, earned: 0 }, ...this.extras() };
+    },
+    // v0.14: diamantes, historia, garaje decorado, tutorial y conducción libre
+    extras() {
+      return { gems: DIAMANTES_INICIO, unlocks: {}, story: null, tut: { race: 0, garage: 0 }, gar: { deco: {}, owned: {}, slots: [], wall: 'ladrillo', floor: 'hormigon', light: 'blanca' },
+        free: { best: 0, km: 0 }, daily: { day: '', streak: 0 } };
     },
     load() {
       let d = null;
@@ -51,6 +57,8 @@
         } catch (e) { /* nada que migrar */ }
       }
       if (DINERO_PRUEBA && d.money < DINERO_PRUEBA) d.money = DINERO_PRUEBA;
+      const ex = this.extras(); for (const k in ex) if (d[k] === undefined) d[k] = ex[k]; // partidas de antes de la v0.14
+      for (const id in d.cars) { const L = d.cars[id].look; if (L) { L.spoiler = 'no'; if (!L.kit) L.kit = 'serie'; if (!L.neonMode) L.neonMode = 'fijo'; } }
       if (root.Scenes && !root.Scenes.SCENES[d.map]) d.map = 'ciudad'; // v0.13: los mapas antiguos se quitaron
       for (const id in d.cars) if (!Cars.BODIES[id]) delete d.cars[id];
       if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || 'lince';
@@ -60,6 +68,29 @@
     write() { try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { /* sin almacenamiento */ } },
     reset() { G.save = this.fresh(); this.write(); },
     car(id) { return G.save.cars[id || G.save.cur]; },
+    // Diamantes
+    gemsSpend(v) { if (G.save.gems < v) return false; G.save.gems -= v; this.write(); return true; },
+    gemsEarn(v) { G.save.gems += v; this.write(); },
+    unlocked(k) { return !!G.save.unlocks[k]; },
+    unlockGems(k, v) { if (G.save.unlocks[k]) return true; if (!this.gemsSpend(v)) return false; G.save.unlocks[k] = 1; this.write(); return true; },
+    // Premio diario: 5 diamantes (+1 por cada día seguido, hasta 12)
+    daily() {
+      const d = new Date().toISOString().slice(0, 10), D = G.save.daily;
+      if (D.day === d) return 0;
+      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      D.streak = D.day === y ? D.streak + 1 : 1; D.day = d;
+      const n = Math.min(12, 4 + D.streak); this.gemsEarn(n); return n;
+    },
+    // Kit de carrocería: se compra una vez por coche (con dinero o con diamantes)
+    kit(k) {
+      const c = this.car(), K = Cars.KITS[k], tag = 'kit:' + k; c.owned = c.owned || {};
+      if (k !== 'serie' && !c.owned[tag]) {
+        if (K.gems) { if (!this.gemsSpend(K.gems)) return false; } else if (!this.spend(this.kitPrice(k))) return false;
+        c.owned[tag] = 1;
+      }
+      c.look.kit = k; this.write(); return true;
+    },
+    kitPrice(k) { const K = Cars.KITS[k]; return K.gems ? 0 : Math.round(K.price * (0.6 + Cars.BODIES[G.save.cur].price / 60000) / 50) * 50; },
     spend(v) { if (G.save.money < v) return false; G.save.money -= v; this.write(); return true; },
     earn(v) { G.save.money += v; G.save.stats.earned += v; this.write(); },
     buy(id) {

@@ -92,7 +92,7 @@
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
     'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
-    'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
+    'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
     'fx/llama.png', 'fx/nitro.png', 'fx/humo.png', 'fx/humo_negro.png', 'fx/chispas.png', 'fx/arbol.png', 'fx/arbol_off.png'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
     'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso',
