@@ -142,6 +142,20 @@
   };
   // Aviso corto abajo (p. ej. "Te faltan diamantes"); main.js lo pinta encima de todo
   G.toast = (t, col) => { G.toastMsg = { t, col, at: G.clock }; };
+  // v0.33: vibración. Android: navigator.vibrate. iPhone (Safari no la tiene): el interruptor nativo de iOS 18 da un toque
+  // háptico al cambiar, así que se pulsa uno invisible (un toque por cada tramo «on» del patrón). Se quita en AJUSTES.
+  G.vib = pat => {
+    if (G.save && G.save.vibra === false) return;
+    const now = performance.now(); if (now - (G._vibAt || 0) < 70) return; G._vibAt = now;
+    pat = Array.isArray(pat) ? pat : [pat || 20];
+    try { if (navigator.vibrate && navigator.vibrate(pat)) return; } catch (e) { /* sin vibración */ }
+    try {
+      let l = G._hap;
+      if (!l) { l = G._hap = document.createElement('label'); l.style.cssText = 'position:fixed;left:-50px;top:0;width:1px;height:1px;opacity:0;pointer-events:none'; l.setAttribute('aria-hidden', 'true');
+        const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); document.body.appendChild(l); }
+      let t = 0; for (let k = 0; k < pat.length && k < 6; k++) { if (k % 2 === 0) setTimeout(() => l.click(), t); t += pat[k]; }
+    } catch (e) { /* sin háptica */ }
+  };
   G.drawToast = () => {
     const m = G.toastMsg; if (!m) return; const age = G.clock - m.at; if (age > 2.2) { G.toastMsg = null; return; }
     const c = G.ctx; c.globalAlpha = Math.min(1, (2.2 - age) * 3); c.font = `800 14px ${FONT}`; const w = c.measureText(m.t).width + 36;

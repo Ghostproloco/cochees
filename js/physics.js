@@ -98,7 +98,10 @@
       if (slipping) rpm = c.launchRpm;
       s.rpm = rpm;
       if (rpm >= c.limiter) s.cut = 0.07;
-      if (thr && s.cut <= 0) {
+      // v0.33: motor averiado (Cars.spec → misfire): a ratos falla un cilindro y el coche da tirones sin fuerza
+      if (s.miss > 0) s.miss -= dt;
+      else if (thr && c.misfire > 0.2) { s.mfT = (s.mfT || 0) + dt * c.misfire * (2 + rpm / 4000); if (s.mfT >= 1) { s.mfT = -0.35 * ((s.t * 7.31) % 1); s.miss = 0.04 + 0.07 * c.misfire; } }
+      if (thr && s.cut <= 0 && !(s.miss > 0)) {
         let tq = c.peakTorque * tqAt(c, rpm) * (1 + c.boostGain * s.boost) * s.perf;
         if (s.nos > 0) tq *= 1 + c.nitroPower;
         drive = tq * ratio(s, s.gear) * c.eff / c.wheelR;

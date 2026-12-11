@@ -20,7 +20,7 @@
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
       D, me: Phys.makeRacer(spec, o.myPerf || 1, D.d), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1, D.d), ai: Phys.makeAI(o.skill),
       ex: (o.pack || []).map((p, i) => ({ lane: 'r' + (i + 2), name: p.name, cfg: p.cfg, r: Phys.makeRacer(p.spec, (p.skill.perf || 1) * (p.perf || 1), D.d), ai: Phys.makeAI(p.skill) })),
-      parts: [], splashed: {}, spl: [], splKey: {}, flame: {}, flameD: {}, fireK: {}, puffs: [], att: [], seen: {}, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
+      parts: [], splashed: {}, spl: [], splKey: {}, flame: {}, flameD: {}, fireK: {}, puffs: [], att: [], seen: {}, ls: {}, spT: {}, wx: {}, preGreen: false, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
     for (const l of ['me'].concat(rivals())) { R.flame[l] = 0; R.flameD[l] = 0.1; R.fireK[l] = 1; }
     // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
@@ -30,8 +30,8 @@
     input.gas = false; input.pre = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
-    Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
-    Snd.voice('rv', Cars.sndOf(o.rivalCfg.body, o.rivalUp), o.rivalSpec.maxBoost > 0);
+    Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0, Cars.voiceOf(G.save.cur, own.up));
+    Snd.voice('rv', Cars.sndOf(o.rivalCfg.body, o.rivalUp), o.rivalSpec.maxBoost > 0, Cars.voiceOf(o.rivalCfg.body, o.rivalUp));
     say('PREPARADOS', '#ffffff');
     G.mode = 'race';
   }
@@ -63,7 +63,7 @@
     if (!R || R.phase !== 'race') return;
     const q = Phys.shiftUp(R.me); if (!q) return;
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
-    Snd.shift && Snd.shift(q === 'perfect' ? 1 : 0.7);
+    Snd.shift && Snd.shift(q === 'perfect' ? 1 : 0.7); G.vib && G.vib(q === 'perfect' ? [14, 30, 14] : [22]);
     R.me.pitchV -= 0.5; // el morro cabecea al meter marcha
     R.shake = Math.max(R.shake, q === 'perfect' ? 0.1 : 0.16); // v0.23: golpe de cámara al meter marcha
     if (R.me.car.maxBoost && R.me.boost > R.me.car.maxBoost * 0.35) Snd.fx('bov', 0.45, 0.95 + Math.random() * 0.1);
@@ -110,9 +110,9 @@
   function exhaustPuff(lane, s, a) {
     const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body];
     if (cf.outlet === 'capo' || cf.diesel) return;
-    R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 0.75 + 0.35 * (R.tl[lane] || 0), s, a, ex: true, vx: r.v * 0.8 }); // v0.16: la nube sigue un poco al coche
+    R.puffs.push({ kind: 'humo_negro', d: r.d - bd.L * MPU() + 0.1, lane, t: 0, life: 1.3 + 0.5 * (R.tl[lane] || 0), s, a, ex: true, vx: r.v * 0.8 }); // v0.16: la nube sigue un poco al coche
   }
-  function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); G.Metas && G.Metas.ev('nos'); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
+  function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); G.Metas && G.Metas.ev('nos'); R.shake = 0.5; G.vib && G.vib([60, 30, 60]); say('¡NITRO!', '#7fe8ff'); R.fx.push({ k: 'edge', col: '127,232,255', t: 0, life: 0.6 }, { k: 'zoom', t: 0, life: 0.9 }); } }
   function press(x, y, id) {
     if (inB(BTN.horn, x, y)) horn();
     else if (inB(BTN.gas, x, y)) gasDown(id);
@@ -173,6 +173,7 @@
     const mine = m.rt + m.finishT, tot = l => { const r = racer(l); return r.finishT < 90 ? aiOf(l).rt + r.finishT : 999; };
     const theirs = tot('rv'), pos = 1 + rivals().filter(l => tot(l) < mine).length, win = pos === 1;
     const replay = o.career >= 0 && o.career < G.save.career;
+    G.vib && G.vib(win ? [40, 60, 40, 60, 90] : [90]);
     const k = four ? [1, 0.35, 0.15, 0.08, 0.05][pos - 1] : win ? 1 : 0.08;
     let base = Math.round(o.reward * (win && replay ? 0.3 : 1) * k);
     const bonus = [];
@@ -190,10 +191,19 @@
       .concat(rivals().map(l => ({ lane: l, name: nameOf(l), t: tot(l), et: racer(l).finishT, v: racer(l).finishV, rt: aiOf(l).rt }))).sort((a, b) => a.t - b.t);
     R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table, ghost: { rt: Math.round(m.rt * 1000) / 1000, et: Math.round(m.finishT * 1000) / 1000, tr: R.rec.slice() } };
     R.phase = 'done'; R.doneAt = R.clock;
+    wear(m);
     if (win) for (let i = 0; i < 90; i++) R.conf.push({ x: Math.random() * W, y: -10 - Math.random() * 120, vx: (Math.random() - 0.5) * 60, vy: 40 + Math.random() * 80, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: ['#ff7a2f', '#ffd36b', '#4dff9a', '#2fd6ff', '#ff4fd8', '#ffffff'][i % 6] });
     { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
     if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.7), 250); }
     if (G.Metas && !o.tutorial) { G.Metas.ev('race'); if (win) { G.Metas.ev('win'); if (o.map) G.Metas.ev('win_' + o.map); } if (m.rt < 0.15) G.Metas.ev('pstart'); if (R.shifts.p) G.Metas.ev('pshift', R.shifts.p); }
+  }
+  // v0.33: cada carrera gasta un poco el motor (más si va muy preparado o tiras de nitro). Se arregla en TALLER › REPARAR.
+  function wear(m) {
+    if (R.o.tutorial) return;
+    const U = Save.car().up, was = +U.mec || 0;
+    const w = 0.004 + 0.004 * (R.tl.me || 0) + (m.car.nitroPower && m.nosLeft < m.car.nitroTime ? 0.006 : 0);
+    U.mec = Math.round(Math.min(1, was + w) * 1000) / 1000;
+    if (was < 0.3 && U.mec >= 0.3) G.toast('🔧 El motor empieza a fallar: llévalo a TALLER › REPARAR', '#ffb347');
   }
   // Tutorial (v0.14): la carrera va a cámara lenta mientras te explica qué tocar
   function tutStep() {
@@ -215,7 +225,7 @@
     R.clock += dt;
     if (R.phase === 'lights') {
       while (R.lights < 3 && R.clock >= R.seq[R.lights]) { R.lights++; Snd.beep(620, 0.12); }
-      if (R.clock >= R.greenAt) { R.phase = 'race'; R.lights = 4; R.greenWall = performance.now() / 1000; Snd.beep(1040, 0.3); say('¡YA!', G.COL.GREEN); if (input.pre) R.autoAt = R.clock + 0.26 + Math.random() * 0.08; }
+      if (R.clock >= R.greenAt) { R.phase = 'race'; R.lights = 4; R.greenWall = performance.now() / 1000; Snd.beep(1040, 0.3); say('¡YA!', G.COL.GREEN); R.preGreen = !!input.pre; if (input.pre) R.autoAt = R.clock + 0.26 + Math.random() * 0.08; }
       if (input.pre && R.phase === 'lights') { // two-step: el motor rebota en el limitador de salida
         const c = R.me.car, top = (c.launchRpm || 4500) + 400;
         R.me.rpm += (top - (Math.random() < 0.35 ? 700 : 0) - R.me.rpm) * Math.min(1, dt * 14);
@@ -254,20 +264,29 @@
       for (const lane of ['me'].concat(rivals())) {
         const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
         const spr = Scenes.img('fx_humo');
-        if (r.spin) { const k = R.skid.find(q => q.lane === lane && q.open); if (k) k.d1 = rear; else if (R.skid.length < 40) R.skid.push({ lane, d0: rear, d1: rear, open: true }); } // v0.23: goma en el asfalto
+        // v0.33: salida de drag: las ruedas de atrás patinan un momento al ponerse en verde (más con más potencia y si
+        // salías con el motor arriba; menos con mejores gomas). Es solo de imagen y sonido: el tiempo lo decide la física.
+        if (R.ls[lane] > 0) R.ls[lane] -= dt;
+        const vs = r.spin || R.ls[lane] > 0; r.vspin = vs;
+        R.wx[lane] = (R.wx[lane] || 0) + (vs ? (7 + r.v * 0.35) / 0.32 * dt : 0);
+        R.spT[lane] = vs ? (R.spT[lane] || 0) + dt : 0;
+        if (vs) { const k = R.skid.find(q => q.lane === lane && q.open); if (k) k.d1 = rear; else if (R.skid.length < 40) R.skid.push({ lane, d0: rear, d1: rear, open: true }); } // v0.23: goma en el asfalto
         else for (const q of R.skid) if (q.lane === lane) q.open = false;
-        if (r.spin && spr && Math.random() < dt * 16) // humo de rueda quemando: nubes que crecen y se quedan atrás
-          R.puffs.push({ kind: 'humo', d: rear + 0.4, lane, t: 0, life: 1.1 + Math.random() * 0.5, s: (0.42 + Math.random() * 0.22) * (lane === 'rv' ? 0.85 : 1), a: wet ? 0.55 : 0.85, vx: -0.6 - Math.random() * 1.4 });
+        if (vs && spr && Math.random() < dt * (6 + 16 * Math.min(1, R.spT[lane] / 0.45))) // humo de rueda quemando: va a más, crece y se queda atrás
+          R.puffs.push({ kind: 'humo', d: rear + 0.4, lane, t: 0, life: 1.9 + Math.random() * 0.8, s: (0.42 + Math.random() * 0.22) * (lane === 'rv' ? 0.85 : 1), a: wet ? 0.55 : 0.85, vx: -0.6 - Math.random() * 1.4 });
         if (!R.seen[lane] && r.launched) { // salida: bocanada negra y, si va bajo, chispas de los bajos
-          R.seen[lane] = 1; exhaustPuff(lane, 0.5 + 0.4 * R.tl[lane], 0.8);
+          R.seen[lane] = 1;
+          { const upL = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {}, ev = Cars.BODIES[cf.body].stats.ev;
+            R.ls[lane] = Math.max(0.2, Math.min(0.95, 0.3 + (R.tl[lane] || 0) * 0.75 + (lane === 'me' && R.preGreen ? 0.22 : 0) - (upL.gomas || 0) * 0.05)) * (ev ? 0.6 : 1);
+            if (lane === 'me') { R.shake = Math.max(R.shake, 0.35); G.vib && G.vib([28, 40, 18]); } } exhaustPuff(lane, 0.5 + 0.4 * R.tl[lane], 0.8);
           for (let i = 0; i < Math.round(R.tl[lane] * 4); i++) setTimeout(() => R && exhaustPuff(lane, 0.55 + 0.35 * R.tl[lane] + Math.random() * 0.2, 0.85), 90 + i * 110);
           if ((cf.height | 0) >= 1 || r.spin) R.att.push({ lane, t: 0, life: 0.4, s: 0.45 + 0.1 * (cf.height | 0) });
         }
         { const T = R.tl[lane], thr = lane === 'me' ? input.gas : r.throttle; // con mucho tuning: humo negro a todo gas y calor del escape
           if (T > 0.35 && thr && r.launched && !r.finished && r.rpm > 4800 && r.gear <= 3 && Math.random() < dt * (2 + 9 * T)) exhaustPuff(lane, 0.3 + 0.35 * T, 0.45 + 0.3 * T);
         }
-        if (((r.spin && !spr) || r.nos > 0) && Math.random() < 0.8)
-          R.parts.push({ d: rear - 2 * MPU(), lane, r: 5, a: r.spin ? (wet ? 0.35 : 0.6) : 0.25, y: 0, vy: -12 - Math.random() * 16, vx: -2 - Math.random() * 3 });
+        if (((vs && !spr) || r.nos > 0) && Math.random() < 0.8)
+          R.parts.push({ d: rear - 2 * MPU(), lane, r: 5, a: vs ? (wet ? 0.35 : 0.6) : 0.25, y: 0, vy: -12 - Math.random() * 16, vx: -2 - Math.random() * 3 });
         if (wet && r.v > 6 && Math.random() < 0.6) // spray de agua detrás de la rueda
           R.parts.push({ d: rear - 3 * MPU(), lane, r: 3, a: Math.min(0.3, r.v / 120), y: -2, vy: -8 - Math.random() * 10, vx: -1 - r.v * 0.08, c: '200,215,235' });
         if (wet && r.v > 1.5) for (const p of Scenes.puddleList(R.map, r.d - 8, r.d + 1)) {
@@ -307,9 +326,9 @@
     for (const l in R.flame) R.flame[l] -= dt;
     R.shake = Math.max(0, R.shake - dt); R.hornT = Math.max(0, (R.hornT || 0) - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
-    Snd.engine('me', m.rpm, (input.gas || input.pre) && R.phase !== 'done', m.boost, true, R.exh.vol);
+    Snd.engine('me', m.rpm, (input.gas || input.pre) && R.phase !== 'done', m.boost, true, 1);
     Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
-    Snd.screech(m.spin ? 1 : 0);
+    Snd.screech(m.vspin ? (m.spin ? 1 : 0.75) : 0);
     R.windT = (R.windT || 0) - dt; if (m.v > 52 && !m.finished && R.windT <= 0) { Snd.fx('viento', Math.min(0.4, 0.12 + (m.v - 52) / 90)); R.windT = 2.7; } // v0.23: viento
     Snd.rain(Scenes.get(R.map).rain || 0);
   }
@@ -326,10 +345,12 @@
       c.restore();
     }
     const ghost = lane === 'rv' && R.o.ghost && !R.o.ghost.live; if (ghost) { c.save(); c.globalAlpha = 0.62; }
-    Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
+    const W8 = { rearAng: r.d / 0.32 + (R.wx[lane] || 0), wspd: r.v / 0.32, rspd: (r.v + (r.vspin ? 7 + r.v * 0.35 : 0)) / 0.32, squash: r.launched && !r.finished && r.t < 1.4 ? Math.max(0, Math.min(1, (r.acc || 0) / 12)) * (1 - r.t / 1.4) : 0 };
+    Cars.draw(c, cfg, x, gy, P, r.d / 0.32, Object.assign({ beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch }, W8));
     const up = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {};
     const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, (r.throttle || (lane === 'me' && input.pre)) && r.rpm > 1600 && !r.finished, r.boost);
-    Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle, 'race:' + lane, cfg.smokeCol);
+    Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle, 'race:' + lane, cfg.smokeCol, PPM);
+    if (+up.mec >= 0.6) Cars.drawSteam(c, cfg, x, gy, P, r.v, +up.mec, 'steam:' + lane, PPM);
     if (ghost) c.restore();
   }
   function scene() {
@@ -360,7 +381,8 @@
     // humo (de ruedas y del escape) y chispas de los bajos, pegadas al coche
     const puffs = lane => { for (const p of R.puffs) if (p.lane === lane) {
       const k = p.t / p.life, y = LANE[lane] + (p.ex ? -Cars.BODIES[cfgOf(lane).body].R * Cars.K * CP * LSC[lane] * 0.9 : 2);
-      Scenes.fx(c, p.kind, k * ((root.FXMETA || {})[p.kind] || { n: 6 }).n, sx(p.d), y, p.s * CP * LSC[lane], p.a * Math.min(1, (1 - k) * 3));
+      const fi = Math.min(1, p.t / 0.14); // v0.33: aparece poco a poco y se diluye despacio (no de golpe)
+      Scenes.fx(c, p.kind, k * ((root.FXMETA || {})[p.kind] || { n: 6 }).n, sx(p.d), y - k * 6 * LSC[lane], p.s * CP * LSC[lane] * (1 + k * 0.35), p.a * fi * fi * (3 - 2 * fi) * Math.pow(1 - k, 1.3));
     } };
     const sparks = (lane, x) => { for (const p of R.att) if (p.lane === lane) {
       const cf = cfgOf(lane), rear = x - Cars.BODIES[cf.body].L * Cars.K * CP * LSC[lane];
@@ -652,7 +674,7 @@
     else if (C.k === 'meta') { rp.camD = R.D.d; R.camX = W * 0.62 * C.z; }
     else { rp.camD = rv.d; R.camX += (FRONT_X + 40 - R.camX) * Math.min(1, dt * 3); }
     R.z += (C.z - R.z) * Math.min(1, dt * 4);
-    Snd.engine('me', m.rpm, m.throttle && !m.finished, m.boost, true, R.exh.vol * 0.8);
+    Snd.engine('me', m.rpm, m.throttle && !m.finished, m.boost, true, 0.8);
     Snd.engine('rv', rv.rpm, rv.throttle && !rv.finished, rv.boost, true, Math.max(0, 0.45 - Math.abs(rv.d - m.d) / 60));
     Snd.screech(m.spin ? 0.6 : 0);
   }

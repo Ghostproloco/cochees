@@ -70,7 +70,9 @@
   S.garage = () => {
     const c = G.ctx; bg('taller3d');
     const ids = Object.keys(G.save.cars), id = cur(), o = own(), b = Cars.BODIES[id], sp = spec();
-    car(o.look, 297, 266, 330, 0, true);
+    const cr = car(o.look, 297, 266, 330, 0, true);
+    const mec = +o.up.mec || 0;
+    if (mec >= 0.6) Cars.drawSteam(c, o.look, cr.x, 266, cr.P, 0, mec, 'steam:taller');
     G.header('GARAJE', () => { const b = G.backTo || 'home'; G.backTo = null; go(b); });
     // nombre y cambio de coche
     card(10, 50, 250, 46, 0.7);
@@ -88,6 +90,13 @@
     const rows = [['POTENCIA', Cars.power(id, o.up) + ' CV'], ['PAR', Math.round(nm) + ' Nm'], ['PESO', Math.round(sp.mass) + ' kg'], ['TURBO', sp.maxBoost ? G.fmt(sp.maxBoost, 2) + ' bar' : 'No'],
       ['TRACCIÓN', sp.awd ? '4x4' : 'Trasera'], ['¼ DE MILLA', G.fmt(Cars.estimate(id, o.up), 2) + ' s']];
     rows.forEach(([k, v], i) => { G.text(k, 464, 70 + i * 19, 10, G.COL.MUTED, 'left', 700); G.text(v, 622, 70 + i * 19, 13, i === 5 ? NAR : '#ffffff', 'right', 800, true); });
+    if (mec >= 0.15 || (o.look.dmg || 0) >= 0.08) { // v0.33: aviso de avería con acceso directo a REPARAR
+      const bad = mec >= 0.6, p = 0.5 + 0.5 * Math.sin(G.clock * 5);
+      card(10, 102, 250, 36, 0.85); if (bad) { c.lineWidth = 2; c.strokeStyle = `rgba(255,64,88,${0.4 + 0.6 * p})`; G.rr(10, 102, 250, 36, 10); c.stroke(); }
+      G.text(mec >= 0.15 ? (bad ? '⚠ MOTOR AVERIADO ' : '🔧 Motor tocado ') + Math.round(mec * 100) + ' %' : '🔧 Chapa ' + Math.round(o.look.dmg * 100) + ' % dañada', 22, 117, 11, bad ? G.COL.RED : '#ffb347', 'left', 800);
+      G.text('Toca para repararlo ›', 22, 131, 9, G.COL.MUTED, 'left', 700);
+      G.hit(10, 102, 250, 36, () => { G.customTab = 'chapa'; Snd.click(); go('custom'); });
+    }
     // barra de abajo
     const B = [['PIEZAS', 'culata', () => go('parts')], ['CENTRALITA', 'centralita', () => go('tune')], ['REGLAJES', 'amortiguador', () => go('setup')],
       ['BANCO', 'turbo', () => { ui.run = null; go('dyno'); }], ['ESTÉTICA', 'gomas', () => go('custom')]];
@@ -299,7 +308,7 @@
     }
     const r = onDyno(o.look, spin);
     if (R && R.fl !== undefined) { R.fl += 1 / 60; if (R.fl < 0.9 && !o.look.diesel) { const e = Cars.exhaustAt(o.look, r.x, 268, r.P); Cars.drawBackfire(c, e.x, e.y, r.P, (R.fl % 0.18) / 0.18, 1, e.angle); } }
-    if (R && R.t < 4.2) { const e = Cars.exhaustAt(o.look, r.x, 268, r.P); Cars.drawExhaustSmoke(c, e.x, e.y, r.P, G.clock, 0, Cars.smokeStrength(o.look, o.up, true, sp.maxBoost), e.angle); }
+    { const e = Cars.exhaustAt(o.look, r.x, 268, r.P); Cars.drawExhaustSmoke(c, e.x, e.y, r.P, G.clock, 0, R && R.t < 4.2 ? Cars.smokeStrength(o.look, o.up, true, sp.maxBoost) : 0, e.angle, 'dyno'); } // v0.33: al acabar, la nube se disipa sola
     G.header('BANCO DE POTENCIA', () => { ui.run = null; go('garage'); });
     lcd(392, 50, 240, 150);
     const upto = R ? rpm : (ui.done ? 1e9 : 0);
@@ -321,7 +330,7 @@
     const a = Math.PI * (0.75 + 1.5 * k); c.strokeStyle = '#ffffff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34); c.stroke();
     G.text('x1000', cx, cy + 22, 9, G.COL.MUTED, 'center', 700);
     if (sp.maxBoost) { G.text(G.fmt(R && R.t < 4.2 ? sp.maxBoost * Math.min(1, R.t / 2) : 0, 1) + ' bar', cx, cy + 36, 10, CIAN, 'center', 800); }
-    G.button(392, 282, 240, 34, R ? 'MIDIENDO…' : '¡A FONDO!', R ? 'off' : 'primary', () => { Snd.init(); Snd.voice('me', Cars.sndOf(id, o.up), sp.maxBoost > 0); ui.run = { t: 0 }; ui.done = true; }, 16);
+    G.button(392, 282, 240, 34, R ? 'MIDIENDO…' : '¡A FONDO!', R ? 'off' : 'primary', () => { Snd.init(); Snd.voice('me', Cars.sndOf(id, o.up), sp.maxBoost > 0, Cars.voiceOf(id, o.up)); ui.run = { t: 0 }; ui.done = true; }, 16);
     G.text(Cars.fullName(id) + ' · ' + Cars.power(id, o.up) + ' CV a tope', 222, 330, 12, '#ffffff', 'center', 800);
     G.text('El banco mide la potencia con las piezas y la centralita que lleves puestas.', 222, 346, 9.5, G.COL.MUTED, 'center', 600);
   };

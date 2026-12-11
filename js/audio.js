@@ -25,9 +25,13 @@
  c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
 
   class Voice {
-    constructor(ctx, out, prof, turbo) {
-      this.c = ctx; this.out = out; this.p = PROFILES[prof] || PROFILES.i4; this.turbo = turbo;
+    constructor(ctx, out, prof, turbo, ch, noise) {
+      this.c = ctx; this.p = PROFILES[prof] || PROFILES.i4; this.turbo = turbo;
       const c = ctx, P = this.p;
+      // v0.33: carácter propio del coche (Cars.voiceOf): tono, graves, aspereza, levas, admisión, turbo y averías
+      const C = this.ch = Object.assign({ pitch: 1, tone: 1, vol: 1, bass: 0, raw: 0, lope: 0, intake: 0, whistle: 1, miss: 0 }, ch || {});
+      this.bus = c.createGain(); this.bus.gain.value = 1; this.bus.connect(out); this.out = this.bus; this.tOut = out;
+      this.lt = c.currentTime; this.ph = 0; this.phK = 1; this.dip = 0;
       this.main = c.createOscillator(); this.main.type = 'sawtooth';
       this.subO = c.createOscillator(); this.subO.type = 'square';
       this.hi = c.createOscillator(); this.hi.type = 'sawtooth';
@@ -40,50 +44,83 @@
       this.lfo = c.createOscillator(); this.lfo.type = 'square';
       const lg = c.createGain(); lg.gain.value = P.burble * 0.5; this.lfo.connect(lg); lg.connect(this.am.gain);
       for (const g of [gm, gs, gh]) g.connect(this.am);
-      this.sh = c.createWaveShaper(); this.sh.curve = curve(P.dist); this.sh.oversample = '2x';
+      this.sh = c.createWaveShaper(); this.sh.curve = curve(P.dist * (1 + C.raw * 1.5)); this.sh.oversample = '2x';
       this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = P.q;
       this.hp = c.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.frequency.value = 35;
       this.vol = c.createGain(); this.vol.gain.value = 0;
-      this.am.connect(this.sh); this.sh.connect(this.lp); this.lp.connect(this.hp); this.hp.connect(this.vol); this.vol.connect(out);
+      this.am.connect(this.sh); this.sh.connect(this.lp); this.lp.connect(this.hp); this.hp.connect(this.vol); this.vol.connect(this.bus);
       // turbo / compresor
       this.tw = c.createOscillator(); this.tw.type = P.whine ? 'sawtooth' : 'sine';
       this.tg = c.createGain(); this.tg.gain.value = 0;
       const tf = c.createBiquadFilter(); tf.type = 'bandpass'; tf.frequency.value = 3000; tf.Q.value = 1;
       this.tw.connect(tf); tf.connect(this.tg); this.tg.connect(out); this.tf = tf;
+      // admisión: el aire entrando (ruido filtrado que sube con las vueltas y el acelerador)
+      if (noise && C.intake > 0) {
+        this.ins = c.createBufferSource(); this.ins.buffer = noise; this.ins.loop = true;
+        this.ibp = c.createBiquadFilter(); this.ibp.type = 'bandpass'; this.ibp.Q.value = 0.9; this.ibp.frequency.value = 500;
+        this.ig = c.createGain(); this.ig.gain.value = 0; this.ins.connect(this.ibp); this.ibp.connect(this.ig); this.ig.connect(this.bus); this.ins.start();
+      }
       for (const o of [this.main, this.subO, this.hi, this.lfo, this.tw]) o.start();
       this.prof = prof; this.rec = null; this.synthK = 1;
     }
     // Capa grabada (ElevenLabs): dos bucles, vueltas bajas y altas, que se funden según las rpm
     recStart(E) {
       const c = this.c, mk = buf => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(this.recOut); s.start(c.currentTime, Math.random() * buf.duration); return { s, g }; };
-      this.recOut = c.createGain(); this.recOut.gain.value = 0; this.recOut.connect(this.out);
+      this.recOut = c.createGain(); this.recOut.gain.value = 0;
+      // la grabación pasa por la «cadena» del coche: saturación (motor apretado), graves (escape) y brillo
+      const C = this.ch, lo = c.createBiquadFilter(), hi = c.createBiquadFilter();
+      lo.type = 'lowshelf'; lo.frequency.value = 140; lo.gain.value = Math.max(-3, Math.min(9, C.bass));
+      hi.type = 'highshelf'; hi.frequency.value = 2800; hi.gain.value = Math.max(-8, Math.min(6, (C.tone - 1) * 18));
+      let head = this.recOut;
+      if (C.raw > 0.02) { const sh = c.createWaveShaper(); sh.curve = curve(C.raw * 6); sh.oversample = '2x'; head.connect(sh); head = sh; }
+      head.connect(lo); lo.connect(hi); hi.connect(this.bus);
       this.rec = { lo: mk(E.lo), hi: mk(E.hi) }; this.synthK = 0.35;
     }
-    set(rpm, thr, boost, on, gain) {
-      const t = this.c.currentTime, P = this.p, f = Math.max(20, rpm / 60 * P.pulses);
+    set(rpm0, thr, boost, on, gain) {
+      const t = this.c.currentTime, P = this.p, C = this.ch, dt = Math.min(0.1, Math.max(0, t - this.lt)), rpm = rpm0 * C.pitch, f = Math.max(20, rpm / 60 * P.pulses);
+      this.lt = t; gain *= C.vol;
+      // ralentí «a golpes» de las levas bravas y fallos de encendido si está averiado
+      let m = 1;
+      if (on && C.lope > 0) {
+        const a = C.lope * Math.max(0, Math.min(1, (3300 - rpm0) / 1700));
+        this.ph += dt * rpm0 / 60 / 5.5 * this.phK * Math.PI * 2;
+        if (this.ph > Math.PI * 2) { this.ph -= Math.PI * 2; this.phK = 0.75 + Math.random() * 0.5; }
+        m *= 1 - a * 0.55 * Math.pow(0.5 + 0.5 * Math.sin(this.ph), 3);
+      }
+      if (on && C.miss > 0.12) {
+        if (this.dip <= 0 && Math.random() < dt * C.miss * (thr ? 3.2 : 1.4)) {
+          this.dip = 0.05 + Math.random() * 0.09;
+          if (Math.random() < 0.55) Snd.burst(150 + Math.random() * 90, 1.3, 0.12 + 0.25 * C.miss, 0.08); // petardeo sordo del cilindro que falla
+        }
+        m *= 1 - C.miss * 0.18 * Math.random();
+      }
+      if (this.dip > 0) { this.dip -= dt; m *= 0.22; }
+      this.bus.gain.setTargetAtTime(m, t, 0.012);
+      if (this.ig) { this.ibp.frequency.setTargetAtTime(380 + rpm * 0.13, t, 0.04); this.ig.gain.setTargetAtTime(on ? (thr ? 0.045 : 0.006) * C.intake * Math.min(1, 0.25 + rpm / 7000) * gain : 0, t, 0.06); }
       this.main.frequency.setTargetAtTime(f, t, 0.015);
       this.subO.frequency.setTargetAtTime(f / 2, t, 0.015);
       this.hi.frequency.setTargetAtTime(f * 2.01, t, 0.015);
       this.lfo.frequency.setTargetAtTime(rpm / 60 * 0.5 + 3, t, 0.05);
-      this.lp.frequency.setTargetAtTime((260 + rpm * 0.32 + (thr ? 1300 : 0)) * P.cut, t, 0.04);
+      this.lp.frequency.setTargetAtTime((260 + rpm * 0.32 + (thr ? 1300 : 0)) * P.cut * C.tone, t, 0.04);
       this.vol.gain.setTargetAtTime(on ? (0.085 + (thr ? 0.15 : 0)) * gain * this.synthK : 0, t, 0.05);
       const E = Snd.eng[this.prof];
       if (!this.rec && E && E.lo && E.hi) this.recStart(E);
       if (this.rec) {
-        const x = Math.max(0, Math.min(1, (rpm - 2600) / 4200)), R = this.rec;
+        const x = Math.max(0, Math.min(1, (rpm0 - 2600) / 4200)), R = this.rec;
         R.lo.s.playbackRate.setTargetAtTime(Math.max(0.5, Math.min(2.2, rpm / 2700)), t, 0.02);
         R.hi.s.playbackRate.setTargetAtTime(Math.max(0.55, Math.min(1.45, rpm / 6600)), t, 0.02);
         R.lo.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, 0.05);
         R.hi.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, 0.05);
         this.recOut.gain.setTargetAtTime(on ? (0.27 + (thr ? 0.47 : 0)) * gain : 0, t, 0.05); // v0.16: el motor suena más
       }
-      if (P.whine) { this.tw.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tf.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tg.gain.setTargetAtTime(on && thr ? 0.014 * gain * rpm / 7000 : 0, t, 0.05); }
-      else { this.tw.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tf.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tg.gain.setTargetAtTime(on && this.turbo ? boost * 0.028 * gain : 0, t, 0.08); }
+      if (P.whine) { this.tw.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tf.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tg.gain.setTargetAtTime(on && thr ? 0.014 * gain * C.whistle * rpm / 7000 : 0, t, 0.05); }
+      else { this.tw.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tf.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tg.gain.setTargetAtTime(on && this.turbo ? boost * 0.028 * gain * C.whistle : 0, t, 0.08); }
     }
     stop() {
       for (const o of [this.main, this.subO, this.hi, this.lfo, this.tw]) try { o.stop(); } catch (e) { /* ya parado */ }
       if (this.rec) { for (const k of ['lo', 'hi']) try { this.rec[k].s.stop(); } catch (e) { /* ya parado */ } this.recOut.disconnect(); }
-      this.vol.disconnect(); this.tg.disconnect();
+      if (this.ins) try { this.ins.stop(); } catch (e) { /* ya parado */ }
+      this.vol.disconnect(); this.tg.disconnect(); this.bus.disconnect();
     }
   }
 
@@ -140,13 +177,13 @@
       else this.musT = setTimeout(() => { try { a.pause(); } catch (e) {} }, 1200);
     },
     // Prepara la voz de un coche ('me' o 'rival') con su tipo de motor
-    voice(id, prof, turbo) {
-      if (!this.ctx) { (this.pending = this.pending || {})[id] = [prof, turbo]; return; }
-      const v = this.voices[id];
-      if (v && v.prof === prof && v.turbo === turbo) return;
+    voice(id, prof, turbo, ch) {
+      if (!this.ctx) { (this.pending = this.pending || {})[id] = [prof, turbo, ch]; return; }
+      const v = this.voices[id], key = JSON.stringify(ch || null);
+      if (v && v.prof === prof && v.turbo === turbo && v.key === key) return;
       if (v) v.stop();
       this.loadEngine(prof);
-      this.voices[id] = new Voice(this.ctx, this.master, prof, turbo);
+      this.voices[id] = new Voice(this.ctx, this.master, prof, turbo, ch, this.noise); this.voices[id].key = key;
     },
     engine(id, rpm, thr, boost, on, gain) { const v = this.voices[id]; if (v) v.set(rpm, thr, boost, on, gain === undefined ? 1 : gain); },
     screech(k) { if (this.ctx) this.sqg.gain.setTargetAtTime(Math.min(0.09, k * 0.09), this.ctx.currentTime, 0.04); },

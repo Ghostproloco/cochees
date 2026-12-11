@@ -141,7 +141,7 @@
     G.text('HUMO DE COLOR · ' + SMOKE_G + ' ♦ cada uno', 24, 92, 13, '#ffffff', 'left', 900, true);
     G.text('Para el coche actual: ' + Cars.fullName(G.save.cur), 24, 108, 9.5, G.COL.MUTED, 'left', 700);
     const b = Cars.BODIES[look.body], P = Math.min(1.6, 200 / (b.L * Cars.K)), x = 200 + b.L * Cars.K * P / 2, gy = 220;
-    try { Cars.draw(c, look, x, gy, P, 0, {}); const e = Cars.exhaustAt(look, x, gy, P); Cars.drawExhaustSmoke(c, e.x, e.y, P, G.clock, 30, look.smokeCol ? 1.2 : 0, e.angle, 'tienda', look.smokeCol); } catch (e) {}
+    try { Cars.draw(c, look, x, gy, P, 0, {}); const e = Cars.exhaustAt(look, x, gy, P); Cars.drawExhaustSmoke(c, e.x, e.y, P, G.clock, 5, look.smokeCol ? 1.2 : 0, e.angle, 'tienda', look.smokeCol); } catch (e) {}
     const ks = ['', ...Object.keys(SMOKES)];
     ks.forEach((k, i) => {
       const bx = 22 + (i % 4) * 86, by = 248 + Math.floor(i / 4) * 48, has = !k || T.own['humo:' + k], on = (look.smokeCol || '') === (k ? SMOKES[k] : '');
