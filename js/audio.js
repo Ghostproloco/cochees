@@ -17,6 +17,8 @@
     rotary: { pulses: 3, sub: 0.1, rasp: 0.75, burble: 0.2, dist: 35, cut: 1.35, q: 2, pops: 0.9 },
     v10:    { pulses: 5, sub: 0.2, rasp: 0.4, burble: 0.0, dist: 10, cut: 1.3, q: 7, pops: 0.3 },
     v12:    { pulses: 6, sub: 0.15, rasp: 0.45, burble: 0.0, dist: 6, cut: 1.45, q: 8, pops: 0.2 },
+    w16:    { pulses: 8, sub: 0.55, rasp: 0.3, burble: 0.04, dist: 12, cut: 0.95, q: 5, pops: 0.15 },
+    ev:     { pulses: 9, sub: 0, rasp: 0.3, burble: 0, dist: 1, cut: 2.4, q: 2, pops: 0, ev: 1 }, // eléctrico: silbido que sube
   };
   function curve(k) { const n = 513, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; // simétrica: 0 → 0 (sin desplazamiento de continua)
  c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
@@ -28,6 +30,7 @@
       this.main = c.createOscillator(); this.main.type = 'sawtooth';
       this.subO = c.createOscillator(); this.subO.type = 'square';
       this.hi = c.createOscillator(); this.hi.type = 'sawtooth';
+      if (P.ev) { this.main.type = 'sine'; this.hi.type = 'triangle'; }
       const gm = c.createGain(), gs = c.createGain(), gh = c.createGain();
       gm.gain.value = 0.55; gs.gain.value = P.sub * 0.6; gh.gain.value = P.rasp * 0.25;
       this.main.connect(gm); this.subO.connect(gs); this.hi.connect(gh);

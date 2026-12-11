@@ -1,19 +1,22 @@
 # Prepara los sprites de coches: quita logos, saca la capa de pintura en gris y detecta los pasos de rueda.
-# Uso: python3 -I tools/sprites.py <carpeta_recortes> <carpeta_repo>
+# Uso: python3 -I tools/sprites.py <carpeta_recortes> <carpeta_repo> [id ...]
+# Con ids, solo procesa esos coches y los añade a js/carmeta.js (el resto se queda como estaba).
 import sys, json, colorsys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
 SRC, REPO = sys.argv[1], sys.argv[2]
+ONLY = sys.argv[3:]
 OUTW = 400
-WHITE = ['lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika', 'quattro', 'p959']
-COLOR = ['falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6',
+WHITE = ['s180', 'gr86', 't3', 'escortv', 'nevera', 'm720', 'dbs', 'lmp919', 'abarth', 'rs911', 'mini', 'alpine', 's1', 'yaris', 'samurai', 'cayenne', 'express', 'veyron', 'chiron', 'aventa',
+         'lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika', 'quattro', 'p959']
+COLOR = ['civic', 'v850', 'c10', 'falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6',
          'm3', 'delta', 'cosworth', 'p205', 'r5t', 'cupra', 'testa', 'diablo', 'camaro', 'cuda', 'vette', 'cobra', 'viper', 'gt40']
 GREY = ['kenzan']  # gris medio
-BLACK = ['evo190', 'transam']
+BLACK = ['evo190', 'transam', 'chaser']
 SOFT = ['gt40']  # colores claros poco saturados (azul celeste)
-WHEELS_FIX = {'cobra': [[85, 36, 96], [308, 36, 95]], 'evo190': [[94, 30, 104], [325, 30, 102]], 'p205': [[65, 29.5, 109], [318, 29.5, 109]]}  # pasos rellenos de negro: ruedas puestas a mano
+WHEELS_FIX = {'cobra': [[85, 36, 96], [308, 36, 95]], 'evo190': [[94, 30, 104], [325, 30, 102]], 'p205': [[65, 29.5, 109], [318, 29.5, 109]], 'escortv': [[94, 27, 114.4], [326, 27, 114.4]]}  # pasos rellenos de negro: ruedas puestas a mano
 WHEEL_K = {}  # p. ej. {'id': 0.8}: rueda algo más pequeña que el paso, apoyada en el mismo suelo
 DARK = ['demonio']
 
@@ -34,7 +37,11 @@ def inpaint(id, a):
     return a
 
 meta = {}
+if ONLY:
+    import re
+    meta = json.loads(re.search(r'CARMETA = (\{.*\});', open(f'{REPO}/js/carmeta.js').read()).group(1))
 for id in WHITE + COLOR + DARK + GREY + BLACK:
+    if ONLY and id not in ONLY: continue
     im = Image.open(f'{SRC}/{id}.png').convert('RGBA')
     a = np.array(im)
     a = inpaint(id, a)

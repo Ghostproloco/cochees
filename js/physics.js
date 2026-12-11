@@ -40,6 +40,8 @@
 
   // Forma de la curva según las piezas (levas, culata): tqLo empuja abajo, tqHi arriba
   function shape(c, rpm) { const x = Math.max(0, Math.min(1, (rpm - 2000) / 5500)); return 1 + (c.tqLo || 0) * (1 - x) + (c.tqHi || 0) * x; }
+  // Par relativo del coche a estas rpm (eléctrico: par plano hasta 4.800 rpm y luego potencia constante)
+  function tqAt(c, rpm) { return c.ev ? Math.min(1, 4800 / Math.max(rpm, 1)) * 0.95 : torqueAt(rpm) * shape(c, rpm); }
   function makeRacer(car, perf, dist) {
     return {
       car, perf: perf || 1, dist: dist || QUARTER,
@@ -97,7 +99,7 @@
       s.rpm = rpm;
       if (rpm >= c.limiter) s.cut = 0.07;
       if (thr && s.cut <= 0) {
-        let tq = c.peakTorque * torqueAt(rpm) * shape(c, rpm) * (1 + c.boostGain * s.boost) * s.perf;
+        let tq = c.peakTorque * tqAt(c, rpm) * (1 + c.boostGain * s.boost) * s.perf;
         if (s.nos > 0) tq *= 1 + c.nitroPower;
         drive = tq * ratio(s, s.gear) * c.eff / c.wheelR;
         const grip = c.mu * c.mass * G * c.rearWeight * (1 + Math.min(0.12, s.v / 300));
@@ -155,6 +157,6 @@
     if (s.gear >= ai.nosGear && s.shifting <= 0) nitro(s);
   }
 
-  const api = { QUARTER, MARKS, DISTS, CAR, LEVELS, torqueAt, shape, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
+  const api = { QUARTER, MARKS, DISTS, CAR, LEVELS, torqueAt, shape, tqAt, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Phys = api;
 })(typeof window !== "undefined" ? window : globalThis);
