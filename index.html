@@ -95,7 +95,11 @@
   d.classList.add('st');
   function end() { if (done) return; done = true; el.classList.add('out'); d.classList.remove('st'); setTimeout(function () { el.remove(); }, 500); }
   el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); end(); });
-  setTimeout(end, 2400);
+  // se quita cuando han pasado 2,4 s Y el juego ha terminado de cargar (en el móvil con poca cobertura tarda más); 8 s como mucho
+  var t0 = Date.now(), loaded = document.readyState === 'complete';
+  function check() { if (loaded && Date.now() - t0 >= 2400) end(); }
+  window.addEventListener('load', function () { loaded = true; check(); });
+  setTimeout(check, 2400); setTimeout(end, 8000);
 })();</script>
 <canvas id="game" aria-label="Redline Rush: juego de arrancones"></canvas>
 <div id="cloud-tools"><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>

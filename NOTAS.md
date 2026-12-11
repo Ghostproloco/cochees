@@ -1,7 +1,7 @@
 # Notas del proyecto
 
 ## v0.33 · pantalla RICJURAM STUDIOS, humo con física, sonido propio de cada coche, salida derrapando, vibración y averías
-- **Pantalla de carga** (`index.html`, `#studio`): al abrir el juego sale «RICJURAM STUDIOS» con aguja, brillo y barra de carga (2,4 s o un toque para saltarla). Solo una vez por sesión (`sessionStorage`), no al recargar.
+- **Pantalla de carga** (`index.html`, `#studio`): al abrir el juego sale «RICJURAM STUDIOS» con aguja, brillo y barra de carga. Se quita cuando han pasado 2,4 s y el juego ya ha cargado (8 s como mucho), o con un toque. Probado también con un archivo retrasado 5 s: espera a que cargue. Solo una vez por sesión (`sessionStorage`), no al recargar.
 - **Humo con física** (`Cars.drawExhaustSmoke`, ahora partículas): cada bocanada sale de la boca del escape con su chorro, la frena el aire, sube con el calor, crece y se va deshaciendo. Entra poco a poco al acelerar (~0,6 s) y al soltar la nube se queda en el aire y se disipa sola, sin cortes. Igual en carrera, libre (derrapes), banco de potencia y tienda. En carrera, el humo de las ruedas también va creciendo según el tiempo patinando.
 - **Salida de drag**: en verde la rueda trasera patina (más con mucha potencia, menos con buenas gomas; los eléctricos menos), deja goma, humo, chirrido, aplasta el neumático y levanta el morro. **Ruedas** con giro propio de la trasera, desenfoque de movimiento y neumático que se deforma.
 - **Vibración** (`G.vib`): salida, cambios (perfecto/normal), nitro, choques y llegada. AJUSTES › 📳 VIBRAR para quitarla. Android usa `navigator.vibrate`; en iPhone (Safari no lo tiene) se usa el interruptor nativo de iOS 18, que da un toque corto.
