@@ -10,13 +10,15 @@ SRC, REPO = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
 OUTW = 400
 WHITE = ['s180', 'gr86', 't3', 'escortv', 'nevera', 'm720', 'dbs', 'lmp919', 'abarth', 'rs911', 'mini', 'alpine', 's1', 'yaris', 'samurai', 'cayenne', 'express', 'veyron', 'chiron', 'aventa',
+         'seis', 'inca', 'brisatd', 'felin', 'corsario',
          'lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika', 'quattro', 'p959']
-COLOR = ['civic', 'v850', 'c10', 'falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6',
+COLOR = ['brisagti', 'bambino', 'familia', 'zephyr', 'monte', 'cubo', 'viva',
+         'civic', 'v850', 'c10', 'falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6',
          'm3', 'delta', 'cosworth', 'p205', 'r5t', 'cupra', 'testa', 'diablo', 'camaro', 'cuda', 'vette', 'cobra', 'viper', 'gt40']
-GREY = ['kenzan']  # gris medio
-BLACK = ['evo190', 'transam', 'chaser']
-SOFT = ['gt40']  # colores claros poco saturados (azul celeste)
-WHEELS_FIX = {'cobra': [[85, 36, 96], [308, 36, 95]], 'evo190': [[94, 30, 104], [325, 30, 102]], 'p205': [[65, 29.5, 109], [318, 29.5, 109]], 'escortv': [[94, 27, 114.4], [326, 27, 114.4]]}  # pasos rellenos de negro: ruedas puestas a mano
+GREY = ['kenzan', 'tornado']  # gris medio
+BLACK = ['xara', 'evo190', 'transam', 'chaser']
+SOFT = ['gt40', 'cubo', 'familia']  # colores claros poco saturados (azul celeste)
+WHEELS_FIX = {'familia': [[79.5, 28.8, 109.4], [321.5, 28.8, 109.4]], 'xara': [[73.5, 33.8, 125.2], [323, 33.8, 125.2]], 'cobra': [[85, 36, 96], [308, 36, 95]], 'evo190': [[94, 30, 104], [325, 30, 102]], 'p205': [[65, 29.5, 109], [318, 29.5, 109]], 'escortv': [[94, 27, 114.4], [326, 27, 114.4]]}  # pasos rellenos de negro: ruedas puestas a mano
 WHEEL_K = {}  # p. ej. {'id': 0.8}: rueda algo más pequeña que el paso, apoyada en el mismo suelo
 DARK = ['demonio']
 

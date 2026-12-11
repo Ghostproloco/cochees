@@ -12,39 +12,93 @@
   html,body{margin:0;height:100%;background:#05090e;overflow:hidden;overscroll-behavior:none}
   body{display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   canvas{display:block;flex:none;touch-action:none;-webkit-tap-highlight-color:transparent}
-  dialog{box-sizing:border-box;width:min(460px,94vw);max-height:92dvh;overflow:auto;border:1px solid #354050;border-radius:20px;background:#101923;color:#edf3fa;padding:24px;font:16px system-ui;user-select:text}
-  dialog::backdrop{background:#03080eea;backdrop-filter:blur(8px)}
-  dialog h1{margin:0 0 6px;font-size:28px;color:#ff9b59} dialog p{line-height:1.45;color:#b9c9d8}
-  dialog label{display:block;margin:12px 0 6px} dialog input,dialog select{box-sizing:border-box;width:100%;padding:12px;border:1px solid #48596e;border-radius:10px;background:#080e16;color:white;font:inherit}
-  dialog button{padding:12px 16px;margin:12px 6px 0 0;border:0;border-radius:10px;background:#ff8a40;color:#17100a;font:700 15px system-ui;cursor:pointer} dialog button.secondary{background:#27394d;color:white} dialog button:disabled{opacity:.5}
-  dialog fieldset{margin:0;border:0;padding:0} [hidden]{display:none!important}
-  #account-message{min-height:24px;color:#ffdaaa} #cloud-tools{position:fixed;right:8px;bottom:max(4px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;z-index:2;font:11px system-ui;color:#d0dfeb} #cloud-status{max-width:65vw;padding:4px 8px;border-radius:9px;background:#03090ddc} #account-button{border:1px solid #53677c;background:#101923ed;color:white;border-radius:9px;padding:5px 10px} dialog input[type=checkbox]{width:auto;margin-right:8px} dialog small{color:#b9c9d8}
-  @media(max-height:500px){dialog{padding:16px}dialog h1{font-size:23px}dialog input,dialog select{padding:8px}dialog label{margin:8px 0 4px}}
+  /* v0.22: pantalla de cuenta con el estilo del juego */
+  dialog#account{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#05090e;color:#edf3fa;font:15px system-ui,-apple-system,sans-serif;overflow:hidden;user-select:text}
+  dialog#account::backdrop{background:#05090e}
+  .acc-bg{position:absolute;inset:-4%;background:url(assets/ui/inicio.jpg) center/cover;filter:saturate(1.15) brightness(.55);animation:accZoom 24s ease-in-out infinite alternate}
+  .acc-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05090ef0 0%,#05090eb0 42%,#05090e55 70%,#05090ecc 100%),repeating-linear-gradient(0deg,#0000 0 3px,#0003 3px 4px)}
+  .acc-lines{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .acc-lines i{position:absolute;height:2px;width:30vw;left:-30vw;background:linear-gradient(90deg,#0000,#ff7a2f,#ffd36b);opacity:.55;animation:accLine 2.6s linear infinite}
+  .acc-lines i:nth-child(2){top:62%;animation-delay:.9s;background:linear-gradient(90deg,#0000,#2fd6ff)}.acc-lines i:nth-child(3){top:78%;animation-delay:1.7s}.acc-lines i:nth-child(1){top:44%}
+  @keyframes accZoom{from{transform:scale(1)}to{transform:scale(1.08) translateX(-1.5%)}} @keyframes accLine{to{left:110vw}}
+  .acc-wrap{position:relative;z-index:1;box-sizing:border-box;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,64px);padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
+  .acc-brand{flex:0 1 330px;min-width:0}
+  .acc-logo{font:italic 900 clamp(44px,8.5vw,86px)/.86 "Saira Condensed",system-ui,sans-serif;letter-spacing:-1px;text-shadow:0 4px 0 #000,0 0 26px #ff7a2f55}
+  .acc-logo span{display:block;color:#fff}.acc-logo b{display:block;color:#ff7a2f;background:linear-gradient(100deg,#ff7a2f 30%,#ffd36b 50%,#ff7a2f 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:accShine 3.5s linear infinite}
+  @keyframes accShine{to{background-position:-250% 0}}
+  .acc-tag{margin:10px 0 12px;color:#d5e0ea;font:700 14px "Saira Condensed",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+  .acc-perks{list-style:none;margin:0;padding:0;display:grid;gap:7px}.acc-perks li{display:flex;gap:8px;align-items:center;color:#c9d6e2;font-size:13.5px}.acc-perks li b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#ffffff14;font-size:13px}
+  .acc-card{flex:0 1 380px;min-width:0;box-sizing:border-box;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(160deg,#152231f2,#0b131ced);border:1px solid #ffffff1f;box-shadow:0 20px 60px #000a,inset 0 1px 0 #ffffff14;backdrop-filter:blur(10px)}
+  .acc-card h1{margin:0 0 4px;font:italic 900 26px/1 "Saira Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.3px}
+  #account-message{min-height:18px;margin:4px 0 12px;color:#ffdaaa;font-size:13px;line-height:1.35}
+  #account fieldset{margin:0;border:0;padding:0;min-width:0}[hidden]{display:none!important}
+  .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #account input,#account select{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #3c4d61;border-radius:12px;background:#060c13;color:#fff;font:15px system-ui,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+  #account input:focus,#account select:focus{border-color:#ff7a2f;box-shadow:0 0 0 3px #ff7a2f33}
+  #account button{box-sizing:border-box;padding:11px 14px;border:0;border-radius:12px;background:linear-gradient(180deg,#ff9a4f,#ff7a2f);color:#1a0d05;font:italic 900 17px "Saira Condensed",system-ui,sans-serif;letter-spacing:.4px;cursor:pointer;box-shadow:0 3px 0 #a8461a;transition:transform .08s,filter .15s}
+  #account button:active{transform:translateY(2px);box-shadow:0 1px 0 #a8461a}#account button:disabled{opacity:.5}
+  #account button.secondary{background:#22364b;color:#fff;box-shadow:0 3px 0 #0f1a26}
+  #account button.g-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f2329;font:600 15px system-ui,sans-serif;box-shadow:0 3px 0 #9aa3ad}
+  #account button.g-btn svg{width:20px;height:20px;flex:none}
+  #account button.link{padding:6px 0;background:none;box-shadow:none;color:#9fc4ff;font:600 13px system-ui,sans-serif}
+  .acc-or{display:flex;align-items:center;gap:10px;margin:12px 0 10px;color:#7f93a8;font-size:12px}.acc-or::before,.acc-or::after{content:"";flex:1;height:1px;background:#2b3a4b}
+  .acc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acc-row+.acc-row{margin-top:8px}
+  .acc-guest{display:block;width:100%;margin-top:12px;padding:9px;border:1px dashed #3c4d61!important;border-radius:12px;background:#0000!important;color:#d5e0ea!important;box-shadow:none!important;font:700 14px system-ui,sans-serif!important}
+  .acc-guest small{color:#8fa3b8;font-weight:500}
+  #profile-form label{display:block;margin:8px 0 5px;color:#b9c9d8;font-size:13px}#profile-form p{margin:8px 0;color:#8fa3b8;font-size:12px}
+  #profile-form .acc-check{display:flex;align-items:center;gap:8px;color:#d5e0ea}#profile-form input[type=checkbox]{width:18px;height:18px;accent-color:#ff7a2f}
+  #profile-form button[type=submit]{width:100%;margin-top:8px}
+  .acc-session{display:grid;gap:8px}.acc-pilot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0a121b;border:1px solid #22344a}
+  .acc-pilot b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff7a2f,#ffd36b);color:#1a0d05;font:italic 900 20px "Saira Condensed",sans-serif}
+  .acc-pilot span{font:italic 900 20px "Saira Condensed",sans-serif}.acc-pilot small{display:block;color:#8fa3b8;font:500 12px system-ui,sans-serif}
+  #signout{width:100%;margin-top:8px}
+  @media (max-height:520px){.acc-card{padding:14px 16px 10px}.acc-card h1{font-size:22px}#account input,#account select{padding:8px 10px}#account button{padding:8px 12px;font-size:16px}.acc-perks{display:none}.acc-or{margin:8px 0 7px}#account-message{margin:2px 0 8px}.acc-guest{margin-top:8px;padding:6px}}
+  @media (max-height:380px){.acc-tag{display:none}.acc-logo{font-size:44px}}
+  @media (max-width:640px) and (orientation:portrait){.acc-wrap{flex-direction:column;justify-content:flex-start;gap:14px;padding-top:max(28px,env(safe-area-inset-top))}.acc-brand,.acc-card{flex:none;width:100%;max-width:420px}.acc-perks{display:none}.acc-bg::after{background:linear-gradient(180deg,#05090ee0,#05090ec0 50%,#05090ef0)}}
+  #cloud-tools{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;z-index:2;font:600 11px system-ui,sans-serif;color:#d0dfeb}
+  #cloud-status{max-width:52vw;padding:5px 9px;border-radius:20px;background:#05090ecc;border:1px solid #ffffff1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #account-button{border:1px solid #ff7a2f88;background:#101923ee;color:#fff;border-radius:20px;padding:5px 12px;font:italic 800 13px "Saira Condensed",system-ui,sans-serif}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Redline Rush: juego de arrancones"></canvas>
 <div id="cloud-tools"><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>
 <dialog id="account" aria-labelledby="account-title">
-  <h1 id="account-title">REDLINE RUSH</h1>
-  <p>Tu garaje, contigo. Recupera tus coches, dinero y avances al entrar en tu cuenta desde otro dispositivo.</p>
-  <p id="account-message" role="status" aria-live="polite">Conectando con el guardado en la nube…</p>
-  <fieldset id="auth-controls" disabled>
-    <form id="account-form">
-      <label for="email">Correo electrónico</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
-      <label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
-      <button type="submit" value="login">Entrar</button><button type="submit" value="register" class="secondary">Crear cuenta</button>
-      <div><button id="google-login" type="button" class="secondary">Continuar con Google</button><button id="reset-password" type="button" class="secondary">Recuperar acceso</button></div>
-    </form>
-    <form id="profile-form" hidden>
-      <label for="pilot-name">Nombre de piloto</label><input id="pilot-name" name="name" minlength="2" maxlength="24" autocomplete="nickname" required placeholder="Tu apodo, sin nombre real">
-      <label for="pilot-age">¿Cuántos años tienes?</label><select id="pilot-age" name="age" required><option value="">Elige tu edad</option></select>
-      <p>Tu edad es privada. Puedes usar un apodo como nombre de piloto.</p>
-      <label id="import-row" hidden><input type="checkbox" name="importLocal" id="import-local" checked>Conservar la partida que tenía en este dispositivo</label><button type="submit">Guardar perfil y empezar</button>
-    </form>
-    <div id="session-actions" hidden><button id="continue-game" type="button">Volver al juego</button><button id="reconnect" type="button" class="secondary">Guardar ahora</button><button id="reload-cloud" type="button" class="secondary" hidden>Cargar partida de la nube</button></div>
-    <button id="signout" type="button" class="secondary" hidden>Cerrar sesión</button>
-  </fieldset>
+  <div class="acc-bg"></div><div class="acc-lines"><i></i><i></i><i></i></div>
+  <div class="acc-wrap">
+    <div class="acc-brand">
+      <div class="acc-logo"><span>REDLINE</span><b>RUSH</b></div>
+      <p class="acc-tag">Arrancones · Conducción libre · Historia</p>
+      <ul class="acc-perks"><li><b>🏁</b>Tu garaje y tus coches en todos tus dispositivos</li><li><b>☁</b>Dinero, diamantes y avances guardados en la nube</li><li><b>👥</b>Reta a tus amigos y sube en la clasificación</li></ul>
+    </div>
+    <div class="acc-card">
+      <h1 id="account-title">Entra a tu garaje</h1>
+      <p id="account-message" role="status" aria-live="polite">Conectando con el guardado en la nube…</p>
+      <fieldset id="auth-controls" disabled>
+        <form id="account-form">
+          <button id="google-login" type="button" class="g-btn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar con Google</button>
+          <div class="acc-or">o con tu correo</div>
+          <div class="acc-row"><label class="vh" for="email">Correo electrónico</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="Correo"><label class="vh" for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Contraseña (10+)"></div>
+          <div class="acc-row"><button type="submit" value="login">ENTRAR</button><button type="submit" value="register" class="secondary">CREAR CUENTA</button></div>
+          <button id="reset-password" type="button" class="link">¿Olvidaste la contraseña?</button>
+        </form>
+        <form id="profile-form" hidden>
+          <div class="acc-row"><div><label for="pilot-name">Nombre de piloto</label><input id="pilot-name" name="name" minlength="2" maxlength="24" autocomplete="nickname" required placeholder="Tu apodo"></div>
+          <div><label for="pilot-age">Edad</label><select id="pilot-age" name="age" required><option value="">Elige</option></select></div></div>
+          <p>Tu edad es privada. Usa un apodo, no tu nombre real.</p>
+          <label id="import-row" class="acc-check" hidden><input type="checkbox" name="importLocal" id="import-local" checked>Conservar la partida de este dispositivo</label>
+          <button type="submit">¡A CORRER!</button>
+        </form>
+        <div id="session-actions" class="acc-session" hidden>
+          <div class="acc-pilot"><b id="pilot-initial">R</b><div><span id="pilot-show">Piloto</span><small id="pilot-sync">Partida en la nube</small></div></div>
+          <div class="acc-row"><button id="continue-game" type="button">VOLVER AL JUEGO</button><button id="reconnect" type="button" class="secondary">GUARDAR AHORA</button></div>
+          <button id="reload-cloud" type="button" class="secondary" hidden>CARGAR PARTIDA DE LA NUBE</button>
+        </div>
+        <button id="signout" type="button" class="secondary" hidden>CERRAR SESIÓN</button>
+      </fieldset>
+      <button id="guest-play" type="button" class="acc-guest">Jugar sin cuenta <small>· se guarda solo en este dispositivo</small></button>
+    </div>
+  </div>
 </dialog>
 <script src="js/physics.js"></script>
 <script src="js/ui.js"></script>
