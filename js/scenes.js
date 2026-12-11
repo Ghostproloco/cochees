@@ -94,6 +94,7 @@
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
+    'ui/cara_vidal.png', 'ui/cara_sombra.png', 'ui/cara_lupe.png', 'ui/cara_kato.png', 'ui/cara_chispa.png', 'ui/cara_rubio.png', 'ui/cara_hacker.png', 'ui/cara_camionero.png', 'ui/cara_piloto.png', 'ui/cara_gemela.png', 'ui/cara_maton.png', 'ui/cara_novato.png', 'ui/cara_reinajoven.png', 'ui/cara_periodista.png', 'ui/cara_desguace.png', 'ui/cara_dj.png', 'ui/cara_mecanica.png', 'ui/cara_abuelo.png', 'ui/cara_drifter.png', 'ui/cara_rica.png',
     'fx/llama.png', 'fx/nitro.png', 'fx/humo.png', 'fx/humo_negro.png', 'fx/chispas.png', 'fx/arbol.png', 'fx/arbol_off.png'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
     'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso',
     'culata', 'piston', 'levas', 'colector', 'downpipe', 'intercooler', 'filtro', 'embrague', 'traccion'].map(k => 'parts/' + k + '.png'));

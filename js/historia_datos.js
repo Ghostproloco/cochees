@@ -17,10 +17,26 @@
     nova:  { n: 'Nova', cara: 'cara_nova', col: '#ff4fd8', rol: 'Organiza la Noche Neón' },
     toro:  { n: 'El Toro', cara: 'cara_toro', col: '#ffc53d', rol: 'Jefe de Los Cuernos' },
     reina: { n: 'Reina', cara: 'cara_reina', col: '#e63946', rol: 'La Reina del Asfalto' },
-    vidal: { n: 'Inspectora Vidal', col: '#8fb8ff', rol: 'Policía de tráfico', gorra: 1 },
-    kato:  { n: 'Gemelos Kato', col: '#9be15d', rol: 'Reyes del puerto de montaña', dos: 1 },
-    lupe:  { n: 'Lupe', col: '#ffb020', rol: 'Pintora de coches' },
-    sombra:{ n: 'Sombra', col: '#9a7bff', rol: 'Nadie le ha visto la cara' },
+    vidal: { n: 'Inspectora Vidal', cara: 'cara_vidal', col: '#8fb8ff', rol: 'Policía de tráfico', gorra: 1 },
+    kato:  { n: 'Gemelos Kato', cara: 'cara_kato', col: '#9be15d', rol: 'Reyes del puerto de montaña', dos: 1 },
+    lupe:  { n: 'Lupe', cara: 'cara_lupe', col: '#ffb020', rol: 'Pintora de coches' },
+    sombra:{ n: 'Sombra', cara: 'cara_sombra', col: '#9a7bff', rol: 'Nadie le ha visto la cara' },
+    chispa:{ n: 'Chispa', cara: 'cara_chispa', col: '#ff5fa8', rol: 'Corre en la Noche Neón' },
+    rubio: { n: 'El Rubio', cara: 'cara_rubio', col: '#ffc53d', rol: 'Sobrino de El Toro' },
+    dj:    { n: 'DJ Voltio', cara: 'cara_dj', col: '#4fd8ff', rol: 'Pone la música en la azotea' },
+    gemela:{ n: 'Las Neón', cara: 'cara_gemela', col: '#ff4fd8', rol: 'Lo graban todo' },
+    maton: { n: 'Bulldog', cara: 'cara_maton', col: '#c9ced6', rol: 'Seguridad de Los Cuernos' },
+    hacker:{ n: 'Pixel', cara: 'cara_hacker', col: '#9be15d', rol: 'Hacker que ayuda a la policía' },
+    desguace:{ n: 'Tomás', cara: 'cara_desguace', col: '#d4a93a', rol: 'Dueño del desguace' },
+    mecanica:{ n: 'Rosa', cara: 'cara_mecanica', col: '#3d8bff', rol: 'Revisa los coches de la Copa' },
+    abuelo:{ n: 'Don Ramón', cara: 'cara_abuelo', col: '#ff7a2f', rol: 'Viejo amigo de Nils' },
+    drifter:{ n: 'Ryo', cara: 'cara_drifter', col: '#e63946', rol: 'Derrapa en la montaña' },
+    camionero:{ n: 'Paco el del camión', cara: 'cara_camionero', col: '#b8bfc8', rol: 'Treinta años en el desierto' },
+    reinajoven:{ n: 'R.', cara: 'cara_reinajoven', col: '#e63946', rol: 'Foto de hace veinte años' },
+    novato:{ n: 'Dani', cara: 'cara_novato', col: '#7fd4ff', rol: 'Quiere ser como tú' },
+    periodista:{ n: 'Marta Ruiz', cara: 'cara_periodista', col: '#ffd36b', rol: 'Periodista de motor' },
+    piloto:{ n: 'Álex Vega', cara: 'cara_piloto', col: '#eef1f4', rol: 'Piloto de circuito' },
+    rica:  { n: 'Valeria', cara: 'cara_rica', col: '#ffd36b', rol: 'Pone el dinero de las apuestas' },
     tu:    { n: '{apodo}', col: '#ff7a2f', rol: 'Tú' },
     narr:  { n: '', col: '#7f90a3' },
   };
@@ -161,6 +177,8 @@
     // ===================== CAPÍTULO 2 =====================
     c2a: { cap: 2, lugar: 'azotea', titulo: 'Noche Neón', pasos: [
       ['narr', 'Música a todo volumen, móviles grabando, coches con más luces que un árbol de Navidad.'],
+      ['dj', '¡PUERTO ROJO! ¡Arriba esas manos! ¡Esta noche la azotea es vuestra!'],
+      ['gemela', '(con el móvil grabando) Sonríe, que estás en directo. Aquí arriba lo grabamos todo.'],
       ['nova', '¡Por fin! {apodo}, ¿verdad? Me encanta. Mira, aquí la gente no viene a ver carreras. Viene a ver historias.'],
       ['nova', 'Tú eres una historia: el chaval que llega de la nada y gana a Rata en su muelle. A la gente le encanta.'],
       ['nova', 'Esta noche hay una carrera de cinco coches. Si quedas primero, te pongo en la portada de todo.'],
@@ -171,7 +189,7 @@
     ] },
     c2b: { cap: 2, lugar: 'azotea', titulo: 'Uno contra cuatro', pasos: [
       ['nova', 'Cinco coches, media milla, calle mojada. Las cámaras están listas. ¡Que empiece el espectáculo!'],
-      { carrera: { rival: RV('Chispa', 'nova', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2, neon: 'rosa' }, { turbo: 1 }, 'medio', 'ciudad', 'media', 3000, 4,
+      { carrera: { rival: RV('Chispa', 'chispa', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2, neon: 'rosa' }, { turbo: 1 }, 'medio', 'ciudad', 'media', 3000, 4,
         { pack: [['Dani', 'cupra', { paint: '#1fb5c9' }], ['Sol', 'gr86', { paint: '#ffc53d' }], ['Iker', 'civic', { paint: '#3d8bff' }]] }) }, gana: 'c2c', pierde: 'c2d' },
     ] },
     c2c: { cap: 2, lugar: 'azotea', titulo: 'Viral', pasos: [
@@ -211,6 +229,7 @@
     // ===================== CAPÍTULO 3 =====================
     c3a: { cap: 3, lugar: 'poligono', titulo: 'Los Cuernos', pasos: [
       ['narr', 'Naves industriales, perros que ladran y un círculo de coches con los faros apuntándote.'],
+      ['maton', 'Quieto ahí. Las manos donde las vea. El jefe quiere hablar contigo.'],
       ['toro', 'Así que tú eres {apodo}. El de los vídeos, el del muelle... Todo el mundo habla de ti.'],
       ['toro', 'Me llaman El Toro. Aquí, en el polígono, cada carrera tiene apuestas. Y yo siempre gano las apuestas.'],
       ['toro', 'Te propongo un negocio. Mañana corres contra mi sobrino, el Rubio. Pierdes por poco. Muy poco. Que no se note.'],
@@ -224,7 +243,7 @@
     c3b: { cap: 3, lugar: 'poligono', titulo: 'La carrera amañada', pasos: [
       ['toro', 'Sabía que eras listo. Solo tienes que levantar el pie antes de la meta. Fácil.'],
       ['narr', 'Esta carrera tienes que PERDERLA. Si ganas, El Toro no te lo perdonará.'],
-      { carrera: { amanyo: true, rival: RV('El Rubio', 'toro', 'bravo', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 2 }, 'medio', 'puerto', 'cuarto', 0, 0) }, gana: 'c3e', pierde: 'c3f' },
+      { carrera: { amanyo: true, rival: RV('El Rubio', 'rubio', 'bravo', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 2 }, 'medio', 'puerto', 'cuarto', 0, 0) }, gana: 'c3e', pierde: 'c3f' },
     ] },
     c3f: { cap: 3, lugar: 'poligono', titulo: 'Dinero sucio', pasos: [
       ['toro', 'Perfecto. Ni se ha notado. Aquí tienes lo tuyo. Bienvenido a la familia, {apodo}.'],
@@ -333,6 +352,7 @@
     ] },
     i1e: { cap: 7, lugar: 'comisaria', titulo: 'Sombra', pasos: [
       ['vidal', 'Le llaman Sombra. Coche negro, sin matrícula, sin luces. Reta a cualquiera y, si pierdes, te echa de la carretera.'],
+      ['hacker', '(por el altavoz del móvil de Vidal) He rastreado sus vídeos. Siempre sale del Centro, siempre a medianoche.'],
       ['vidal', 'Nuestros coches patrulla no le alcanzan. Tú sí podrías. Si le ganas, tendrá que parar donde yo le espero.'],
       { elige: [
         { t: 'Lo haré. Nadie debería acabar en el hospital por una carrera.', fx: { honor: 2, rel: { vidal: 2 } }, ir: 'i1f' },
@@ -380,6 +400,8 @@
     ] },
     i1i: { cap: 7, lugar: 'muelle', titulo: 'Chatarra contra chatarra', pasos: [
       ['narr', 'Cinco coches viejos, un cuarto de milla y medio puerto haciendo ruido con bocinas y latas.'],
+      ['desguace', 'Bienvenidos a mi desguace, chatarreros. Normas: menos de diez mil euros y nada de llorar si se os cae el parachoques.'],
+      ['mecanica', 'Yo reviso los coches antes de salir. Como encuentre un turbo escondido, te vas a casa andando.'],
       { carrera: { rival: RV('Rata', 'rata', 'hachi', { paint: '#f4f4f4', wheel: 'acero', rim: '#2b2e33', sticker: 'numero', num: 13 }, { motor: 2, turbo: 1 }, 'medio', 'puerto', 'cuarto', 4000, 5,
         { pack: [['Paco', 'express', { paint: '#c9ced6' }], ['Marga', 'abarth', { paint: '#e63946' }], ['Jose', 'mini', { paint: '#1fbf75' }]] }) }, gana: 'i1j', pierde: 'i1j2' },
     ] },
@@ -398,11 +420,16 @@
     i1k: { cap: 7, lugar: 'taller', titulo: 'Antes de la montaña', pasos: [
       ['nils', 'Siéntate. Mañana subes a la montaña. Los Kato son otra cosa: no son Rata, ni el Toro.'],
       ['nils', 'La milla no se gana en la salida. Se gana en las marchas largas. Si tu coche se queda corto arriba, pierdes.'],
+      ['abuelo', '(entra sin llamar) ¡Nils, viejo cascarrabias! Me han dicho que tu chaval sube mañana a la montaña.'],
+      ['abuelo', 'Un consejo de quien corrió allí cuando no había ni quitamiedos: en la niebla, escucha el motor. No mires el cuentavueltas.'],
+      ['nils', 'Don Ramón... Ni caso, {apodo}. Bueno. Un poco de caso.'],
       { si: [[s => s.marcas.boteRojo, 'i1l'], [null, 'c4a']] },
     ] },
     i1l: { cap: 7, lugar: 'taller', titulo: 'El bote rojo', pasos: [
       ['tu', 'Nils... Lupe me ha contado lo del bote de pintura roja.'],
       ['nils', '...Esa Lupe no sabe estarse callada.'],
+      ['narr', 'Nils abre un cajón y te enseña una foto vieja: una chica con el pelo rojo, sentada en el capó de un coche.'],
+      ['reinajoven', '(escrito a boli detrás de la foto) «Para Nils. Algún día te gano. —R.»'],
       ['nils', 'Ese rojo lo mezclé yo. Para su primer coche. Lo guardo porque... porque algunas cosas no se tiran, y ya está.'],
       { elige: [
         { t: 'A lo mejor un día lo abrís juntos.', fx: { rel: { nils: 2 }, marcas: { puente: 1 } }, ir: 'c4a' },
@@ -412,6 +439,7 @@
     // ===================== CAPÍTULO 4 =====================
     c4a: { cap: 4, lugar: 'montana', titulo: 'Los Kato', pasos: [
       ['narr', 'Curvas, niebla y una recta de una milla al final del puerto de montaña. Aquí corren los Kato.'],
+      ['drifter', 'Eh, novato. Aquí arriba las curvas se toman de lado. La recta del final ya es otra historia... a ver si llegas.'],
       ['kato', 'Dos hermanos. Dos coches. Uno siempre gana. ¿Quieres llegar a la Reina? Primero, nosotros.'],
       ['kato', 'Una milla. Tú contra los dos y dos amigos nuestros. Si quedas primero, te damos su número.'],
       { si: [[s => s.marcas.rataAmigo, 'c4b'], [s => s.marcas.rataEnemigo, 'c4c'], [null, 'c4d']] },
@@ -462,6 +490,7 @@
     // ===================== CAPÍTULO 5 =====================
     c5a: { cap: 5, lugar: 'desierto', titulo: 'La Reina del Asfalto', pasos: [
       ['narr', 'Una recta de asfalto que corta el desierto en dos. Un solo coche rojo esperando con el motor en marcha.'],
+      ['camionero', '(asomado a la cabina del camión) Treinta años cruzando este desierto, chaval. Nunca la he visto perder.'],
       ['reina', 'Así que tú eres el famoso {apodo}. El chico de Nils.'],
       ['reina', '¿Sigue con ese taller lleno de goteras? ¿Sigue diciendo que el que corre de noche es un inconsciente?'],
       { elige: [
@@ -542,18 +571,22 @@
       ['narr', 'Pasan los meses. El Taller Nils tiene cola en la puerta: todos quieren que les prepare el coche "el de la Reina".'],
       ['rata', '(con un mono de trabajo) ¡Oye, que yo también trabajo aquí ahora! ¿Dónde dejo esta caja de cambios?'],
       ['nils', 'Mira esto, {apodo}. El taller lleno. Hacía veinte años que no lo veía así.'],
+      ['novato', '¿Tú eres {apodo}? ¿El de verdad? Me he comprado un coche viejo... ¿me enseñas a salir del semáforo?'],
       ['narr', 'No eres rico. No eres famoso en la tele. Pero en Puerto Rojo, cuando alguien pregunta quién es el más rápido, todos dicen tu nombre.'],
       { fin: 'leyenda' },
     ] },
     f_nova: { cap: 6, lugar: 'azotea', titulo: 'FINAL: Estrella de neón', pasos: [
       ['narr', 'Un año después. Circuitos, cámaras, pósteres con tu cara en las paradas de autobús.'],
       ['nova', '¿Ves? Te lo dije. Las historias venden. Y la tuya es la mejor.'],
+      ['periodista', 'Última pregunta: ¿de dónde sale alguien como tú? ¿De qué escuela de pilotos?'],
+      ['piloto', '(riéndose) De ninguna, Marta. Sale de un muelle con charcos. Por eso nos gana a todos.'],
       ['narr', 'A veces, de noche, pones vídeos viejos del muelle. Echas de menos el olor a lluvia y gasolina.'],
       ['nils', '(en un mensaje) Te veo en la tele, {apodo}. Sigues saliendo tarde del semáforo. Ja. Estoy orgulloso.'],
       { fin: 'neon' },
     ] },
     f_corona: { cap: 6, lugar: 'poligono', titulo: 'FINAL: El nuevo Toro', pasos: [
       ['narr', 'Las apuestas, el dinero, las naves del polígono. Todo es tuyo. Todos te tienen miedo.'],
+      ['rica', 'Me encantan los nuevos jefes. Duran poco, pero se gastan mucho. Brindemos por ti, {apodo}.'],
       ['rata', 'Antes corrías por correr. Ahora... ni te reconozco.'],
       ['narr', 'Nils ya no te coge el teléfono. Y cada noche, al cerrar los ojos, oyes una sirena a lo lejos.'],
       ['vidal', 'Disfruta mientras puedas, {apodo}. Yo tengo paciencia. Mucha paciencia.'],

@@ -362,11 +362,11 @@
     G.outlined(G.money(reward), 14, 312, 24, G.COL.GOLD);
     G.button(250, 270, W - 264, 56, 'BUSCAR RIVAL', 'primary', () => {
       const own = Save.car(), map = ui.map === 'aleatorio' ? Scenes.ids[Math.random() * Scenes.ids.length | 0] : ui.map;
-      const names = ['Toni', 'Rocío', 'Iker', 'Nerea', 'Bruno', 'Carla', 'Diego', 'Sara', 'Hugo', 'Alba'];
+      const names = [['Dani', 'novato'], ['Valeria', 'rica'], ['DJ Voltio', 'dj'], ['Marta', 'periodista'], ['Tomás', 'desguace'], ['Don Ramón', 'abuelo'], ['Rosa', 'mecanica'], ['Ryo', 'drifter'], ['Pixel', 'hacker'], ['Bulldog', 'maton'], ['Álex Vega', 'piloto'], ['Paco', 'camionero']];
       const cfg = Cars.randomCfg(), Lv = Phys.LEVELS[G.save.level];
       const pick = names.sort(() => Math.random() - 0.5), mine = Cars.spec(G.save.cur, own.up);
-      const pack = ui.modo === '1v4' ? [0.97, 0.99, 1.015].map((perf, i) => { const pc = Cars.randomCfg(); return { name: pick[i + 1], cfg: pc, spec: Object.assign(Cars.spec(G.save.cur, own.up), { name: Cars.fullName(pc.body) }), skill: Lv, perf }; }) : [];
-      raceVs({ rivalName: pick[0], rivalCfg: cfg, rivalUp: {}, rivalSpec: Object.assign(mine, { name: Cars.fullName(cfg.body) }), skill: Lv, reward, map, career: -1, back: 'quick', dist: ui.dist, pack });
+      const pack = ui.modo === '1v4' ? [0.97, 0.99, 1.015].map((perf, i) => { const pc = Cars.randomCfg(); return { name: pick[i + 1][0], face: 'cara_' + pick[i + 1][1], cfg: pc, spec: Object.assign(Cars.spec(G.save.cur, own.up), { name: Cars.fullName(pc.body) }), skill: Lv, perf }; }) : [];
+      raceVs({ rivalName: pick[0][0], rivalFace: 'cara_' + pick[0][1], rivalCfg: cfg, rivalUp: {}, rivalSpec: Object.assign(mine, { name: Cars.fullName(cfg.body) }), skill: Lv, reward, map, career: -1, back: 'quick', dist: ui.dist, pack });
     }, 22);
     G.text('Consejo: en las calles mojadas hay charcos; patinas menos si sales suave.', W / 2, 348, 10.5, G.COL.MUTED, 'center', 600);
   };

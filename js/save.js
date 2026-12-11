@@ -28,7 +28,8 @@
     R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'ciudad', true),
   ];
   // Retratos de algunos rivales (assets/ui/cara_*.png), por su número en la carrera
-  const FACES = { 0: 'cara_rata', 2: 'cara_nils', 9: 'cara_toro', 11: 'cara_nova', 14: 'cara_reina' };
+  const FACES = { 0: 'cara_rata', 1: 'cara_chispa', 2: 'cara_nils', 3: 'cara_drifter', 4: 'cara_sombra', 5: 'cara_mecanica', 6: 'cara_maton', 7: 'cara_piloto',
+    8: 'cara_gemela', 9: 'cara_toro', 10: 'cara_hacker', 11: 'cara_nova', 12: 'cara_camionero', 13: 'cara_rubio', 14: 'cara_reina' };
   const TIERS = ['Barrio', 'Polígono', 'Autopista'];
   const OLD = { oni: 'oni', raijin: 'raijin', tora: 'evo', falke: 'falke30', lince: 'lince', toro: 'toro69', gecko: 'gecko' };
 
