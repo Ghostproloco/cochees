@@ -340,6 +340,9 @@
     diferencial:{ name: 'Diferencial', emo: '⚙️', opts: [{ n: 'Abierto' }, { n: 'Autoblocante', mu: 0.06, p: 3400, d: 'Patina menos al salir' }, { n: 'Bloqueado de drag', mu: 0.12, p: 7800, d: 'Pega las ruedas al suelo en la salida' }] },
     chasis:     { name: 'Chasis', emo: '🪶', opts: [{ n: 'De serie' }, { n: 'Sin asientos traseros', kg: -45, p: 1500, d: '−45 kg' }, { n: 'Paneles de carbono', kg: -110, p: 14000, d: '−110 kg' }] },
     bloque:     { name: 'Bloque motor', emo: '🧱', opts: [{ n: 'De serie' }, { n: 'Reforzado', capK: 0.12, rpm: 200, p: 12000, d: 'Aguanta +12 % de potencia máxima' }, { n: 'De competición', capK: 0.28, rpm: 500, p: 38000, d: 'Aguanta +28 % de potencia máxima, +500 rpm' }] },
+    // v0.34: cambiar la caja por una de más marchas. Mismo recorrido (1ª y última), marchas más juntas: al cambiar caen menos las vueltas
+    cambio:     { name: 'Caja de cambios', icon: 'caja', opts: [{ n: '6 velocidades (de serie)' }, { n: '7 vel. secuencial', gears: 7, shift: 0.82, flat: true, p: 11000, d: '7 marchas cortas, cambios un 18 % más rápidos y sin soltar gas (el turbo no se descarga)' },
+      { n: '8 vel. doble embrague', gears: 8, shift: 0.62, flat: true, kg: 25, p: 24000, d: '8 marchas muy juntas, cambios casi instantáneos sin soltar gas, +25 kg' }] },
     ecu:        { name: 'Centralita', icon: 'centralita', opts: [{ n: 'De serie' }, { n: 'Fase 1', tq: 0.05, p: 1500, d: '+5 % de par' }, { n: 'Fase 2', tq: 0.09, p: 3500, d: '+9 % de par' }, { n: 'Programable', tq: 0.12, prog: true, p: 9000, d: '+12 % y desbloquea todos los reglajes' }] },
   };
   const partOf = (up, k) => (PARTS[k].opts[((up || {}).parts || {})[k] | 0]) || PARTS[k].opts[0];
@@ -350,7 +353,15 @@
     return { final: (b && b.stats.finalDrive) || C.finalDrive, gears: C.gears.slice(), ride: 0, tyre: 2.2, boost: [1, 1, 1, 1, 1, 1], launch: 4200, limit: 7900, shiftAt: 6900,
       antilag: 0, cut: 'combustible', bangs: 1, flame: 1, shot: 0 };
   }
-  const tuneOf = (up, id) => Object.assign(defaultTune(id), (up || {}).tune || {});
+  function tuneOf(up, id) {
+    const T = Object.assign(defaultTune(id), (up || {}).tune || {}), n = partOf(up, 'cambio').gears || 6;
+    if (T.gears.length !== n) { // v0.34: otra caja: reparte las marchas entre la 1ª y la última (todas igual de juntas)
+      const a = T.gears[0], z = T.gears[T.gears.length - 1];
+      T.gears = Array.from({ length: n }, (_, i) => Math.round(a * Math.pow(z / a, i / (n - 1)) * 100) / 100);
+    }
+    if (T.boost.length !== n) T.boost = Array.from({ length: n }, (_, i) => T.boost[Math.min(i, T.boost.length - 1)]);
+    return T;
+  }
   function maxRpm(up) { if (up && up.engine === 'diesel') return 5400; let r = 7900; for (const k in PARTS) r += partOf(up, k).rpm || 0; return r; }
   // Especificaciones físicas de un coche con sus mejoras, piezas y reglajes
   function spec(id, up) {
@@ -381,6 +392,7 @@
       if (o.kg) s.mass += o.kg;
       if (o.awd) { s.rearWeight = 0.95; s.awd = true; }
       if (o.prog) s.prog = true;
+      if (o.flat) s.flatShift = true; // v0.34: cambio sin soltar gas
       if (o.mu) s.mu *= 1 + o.mu;
       if (o.capK) s.capK = (s.capK || 0) + o.capK;
     }

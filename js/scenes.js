@@ -102,24 +102,31 @@
     // v0.27: camino de tierra en la sierra. Capas renderizadas en 3D con three.js (tools/three/sierra.html): cordilleras con nieve,
     // colinas, pinos, valla de madera y balas de paja. En este mapa el barro se pega a las ruedas y a los bajos (Cars: cfg.mud)
     sierra: {
-      name: 'Sierra (tierra)', dirt: true, sky: ['#2a4a9a', '#8cb0e6', '#ffc890', '#ffe0a8'],
+      name: 'Sierra (tierra)', dirt: true, road: 'tierra', sky: ['#2a4a9a', '#8cb0e6', '#ffc890', '#ffe0a8'],
       band: ['#4a6a34', '#3a5628'], asphalt: '#6a4c30', lane: '#86603c', barrier: ['#7a5634', '#5a3e24'], pole: 'pine', midPar: 0.55,
       far: () => layer(800, 100, 47, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#5a6a50'); } }),
       mid: () => layer(900, 70, 53, (g, w, h) => { for (let x = 10; x < w; x += 18 + rand() * 30) { const th = 22 + rand() * 26; tri(g, x, h - 4, 13, th, '#2f5a35'); } }),
     },
     // v0.28: bosque de otoño al atardecer, también de tierra (tools/three/otono.html): árboles rojos, naranjas y amarillos, hojas por el suelo y troncos
     otono: {
-      name: 'Bosque de otoño (tierra)', dirt: true, sky: ['#3a3a7a', '#a894b8', '#ffa866', '#ffd08a'],
+      name: 'Bosque de otoño (tierra)', dirt: true, road: 'tierra', sky: ['#3a3a7a', '#a894b8', '#ffa866', '#ffd08a'],
       band: ['#8a4a1e', '#6a3414'], asphalt: '#5e4028', lane: '#7a5434', barrier: ['#6b4a2e', '#4a3220'], pole: 'pine', midPar: 0.55,
       far: () => layer(800, 100, 61, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#6a4a5a'); } }),
       mid: () => layer(900, 70, 67, (g, w, h) => { for (let x = 10; x < w; x += 18 + rand() * 30) { g.fillStyle = ['#c9581e', '#e0a12a', '#b8441c'][x % 3 | 0]; g.beginPath(); g.arc(x, h - 26, 10 + rand() * 6, 0, 7); g.fill(); } }),
     },
     // v0.29: ideas de mapas: pinar con niebla al amanecer (tierra) y salar blanco al mediodía (tools/three/niebla.html, salinas.html)
     niebla: {
-      name: 'Bosque de la Niebla (tierra)', dirt: true, sky: ['#4a5a80', '#9eaac0', '#e0d0c4', '#f4e2c8'],
+      name: 'Bosque de la Niebla (tierra)', dirt: true, road: 'tierra', sky: ['#4a5a80', '#9eaac0', '#e0d0c4', '#f4e2c8'],
       band: ['#3e5a44', '#2e4434'], asphalt: '#5a4a38', lane: '#76624a', barrier: ['#6b4a2e', '#4a3220'], pole: 'pine', midPar: 0.55,
       far: () => layer(800, 100, 71, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#7a8aa0'); } }),
       mid: () => layer(900, 70, 73, (g, w, h) => { for (let x = 10; x < w; x += 14 + rand() * 20) { const th = 26 + rand() * 30; tri(g, x, h - 4, 13, th, '#2f5040'); } }),
+    },
+    // v0.34: camino de campo después de la lluvia (Blender: tools/blender/mapas.py barro). Granja, vallas, balas de paja y suelo de barro con charcos
+    barro: {
+      name: 'Camino del Barro (tierra)', dirt: true, road: 'barro', sky: ['#28384f', '#5f7290', '#c8bca8', '#ffd08e'],
+      band: ['#3e5a24', '#2e4418'], asphalt: '#3a2614', lane: '#5a3c22', barrier: ['#6b4a2e', '#4a3220'], pole: 'pine', midPar: 0.55,
+      far: () => layer(800, 100, 79, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 30 + rand() * 30; tri(g, x, h, mw, mh, '#4a6a3a'); } }),
+      mid: () => layer(900, 70, 83, (g, w, h) => { g.fillStyle = '#6b4a2e'; for (let x = 0; x < w; x += 40) g.fillRect(x, h - 30, 4, 26); g.fillRect(0, h - 24, w, 3); g.fillRect(0, h - 14, w, 3); }),
     },
     salinas: {
       name: 'Salinas Blancas', sky: ['#1a5ac8', '#62a0ea', '#bcd8f2', '#eef4fa'],
@@ -199,7 +206,7 @@
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
     'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'niebla_sky.jpg', 'niebla_far.png', 'niebla_mid.png', 'salinas_sky.jpg', 'salinas_far.png', 'salinas_mid.png', 'cumbre_sky.jpg', 'cumbre_far.png', 'cumbre_mid.png', 'vega_sky.jpg', 'vega_far.png', 'vega_mid.png', 'dunas_sky.jpg', 'dunas_far.png', 'dunas_mid.png', 'faro_sky.jpg', 'faro_far.png', 'faro_mid.png', 'aerodromo_sky.jpg', 'aerodromo_far.png', 'aerodromo_mid.png', 'fundicion_sky.jpg', 'fundicion_far.png', 'fundicion_mid.png', 'autocine_sky.jpg', 'autocine_far.png', 'autocine_mid.png', 'oxido_sky.jpg', 'oxido_far.png', 'oxido_mid.png', 'neon_sky.jpg', 'neon_far.png', 'neon_mid.png', 'coral_sky.jpg', 'coral_far.png', 'coral_mid.png', 'canal_sky.jpg', 'canal_far.png', 'canal_mid.png', 'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'lluvia_sky.jpg', 'lluvia_far.png', 'lluvia_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
-    'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
+    'barro_sky.jpg', 'barro_far.png', 'barro_mid.png', 'tierra.jpg', 'barro.jpg', 'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
     'ui/cara_vidal.png', 'ui/cara_sombra.png', 'ui/cara_lupe.png', 'ui/cara_kato.png', 'ui/cara_chispa.png', 'ui/cara_rubio.png', 'ui/cara_hacker.png', 'ui/cara_camionero.png', 'ui/cara_piloto.png', 'ui/cara_gemela.png', 'ui/cara_maton.png', 'ui/cara_novato.png', 'ui/cara_reinajoven.png', 'ui/cara_periodista.png', 'ui/cara_desguace.png', 'ui/cara_dj.png', 'ui/cara_mecanica.png', 'ui/cara_abuelo.png', 'ui/cara_drifter.png', 'ui/cara_rica.png',
@@ -305,7 +312,9 @@
       sh.addColorStop(0, 'rgba(10,12,18,0)'); sh.addColorStop(1, 'rgba(10,12,18,.55)'); ctx.fillStyle = sh; ctx.fillRect(0, L.roadTop + 30, W, L.bottom - L.roadTop - 30);
     }
     if (S.reflect) { ctx.fillStyle = 'rgba(255,79,216,.06)'; ctx.fillRect(0, laneY + 4, W, 30); }
-    if (S.dirt) dirtRoad(ctx, cam, PPM, L, W, curbY);
+    const road = S.road && img(S.road); // v0.34: suelo de tierra o barro hecho en Blender (tools/blender/camino.py)
+    if (road) { const h = curbY - L.roadTop - 4; tileImg(ctx, road, cam * PPM, L.roadTop + 4, W, h / road.height, h); }
+    else if (S.dirt) dirtRoad(ctx, cam, PPM, L, W, curbY);
     ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 50; i++) { const x = ((i * 53 - cam * PPM) % W + W) % W; ctx.fillRect(x, L.roadTop + 10 + (i * 37) % (L.bottom - L.roadTop - 16), 2, 1); }
     ctx.fillStyle = S.street ? '#d9c36a' : '#e9e9e9'; const off2 = ((cam * PPM) % 60 + 60) % 60;
     if (!S.dirt) for (let x = -off2; x < W; x += 60) ctx.fillRect(x, laneY, 30, 3);

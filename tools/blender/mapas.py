@@ -1,5 +1,5 @@
 # Mapas en 3D: cielo, capa lejana y capa media de cada escenario (se repiten en horizontal sin cortes).
-# Uso: ../../blendenv/bin/python mapas.py <ciudad|puerto|desierto|montana|costa|autopista> <cielo|lejos|medio|todo> <carpeta_salida>
+# Uso: ../../blendenv/bin/python mapas.py <ciudad|puerto|desierto|montana|costa|autopista|barro> <cielo|lejos|medio|todo> <carpeta_salida>
 import sys, math, random
 sys.path.insert(0, '.')
 from comun import *
@@ -604,6 +604,93 @@ def autopista_medio():
     box((0, 0.2, 0.05), (MW * 3, 1.2, 0.1), hormigon)
     light_area((0, -8, 3), (math.radians(80), 0, 0), 30, 150, (1, 0.7, 0.4))
     light_area((-6, -4, 6), (math.radians(40), 0, math.radians(-30)), 8, 150, (0.6, 0.4, 1))
+    ortho(MW * 50, MH * 50, 0, MH / 2, MW)
+    render(f'{OUT}/{MAPA}_mid.png')
+
+# ---------------------------------------------------------------- BARRO: camino de campo después de la lluvia, a media tarde (v0.34)
+def barro_cielo():
+    cielo([(0.16, 0.22, 0.36), (0.38, 0.46, 0.6), (0.78, 0.74, 0.66), (1, 0.82, 0.56)], ((0.32, 0.34, 0.4), (0.95, 0.85, 0.72)), 0.85, sol=(0.72, 0.22, 0.035, (1, 0.9, 0.7)), escala=(1.4, 6))
+
+def barro_lejos():
+    reset(); setup(FW * 20, FH * 20, samples=48, film_transparent=True); world((0.6, 0.65, 0.75), 0.8)
+    rnd = random.Random(41)
+    def campo(name, c1, c2, esc):
+        m = bpy.data.materials.new(name); nt, b = nodes(m); b.inputs['Roughness'].default_value = 0.9
+        tc = nt.nodes.new('ShaderNodeTexCoord'); w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'X'
+        w.inputs['Scale'].default_value = esc; w.inputs['Distortion'].default_value = 2; w.inputs['Detail'].default_value = 2
+        nt.links.new(tc.outputs['Object'], w.inputs['Vector'])
+        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (*c1, 1); mx.inputs[7].default_value = (*c2, 1)
+        nt.links.new(w.outputs['Fac'], mx.inputs[0]); nt.links.new(mx.outputs[2], b.inputs['Base Color']); return m
+    def colina(y, base, alto, seed, mt, fondo=18):
+        r = random.Random(seed); ondas = [(k, alto * r.uniform(0.6, 1.2) / k, r.uniform(0, TAU)) for k in range(1, 9)]
+        nx, ny = 420, 16; xs = [-FW * 1.5 + i * FW * 3 / nx for i in range(nx + 1)]; v = []; f = []
+        for j in range(ny + 1):
+            t = j / ny; prof = max(0.0, 1 - abs(t - 0.5) * 2) ** 0.6
+            for x in xs: v.append((x, y + t * fondo, max(0.0, (base + periodico(x, FW, ondas, r)) * prof)))
+        for j in range(ny):
+            for i in range(nx): a = j * (nx + 1) + i; f.append((a, a + 1, a + nx + 2, a + nx + 1))
+        me = bpy.data.meshes.new('c'); me.from_pydata(v, [], f); me.update(); o = bpy.data.objects.new('c', me); bpy.context.collection.objects.link(o)
+        for pp in o.data.polygons: pp.use_smooth = True
+        put(o, mt)
+    colina(40, 4.5, 1.6, 3, mat('lejos', (0.36, 0.45, 0.52), rough=0.9))
+    colina(20, 3.0, 1.4, 5, campo('campo1', (0.22, 0.36, 0.12), (0.4, 0.42, 0.16), 0.35))
+    colina(6, 1.6, 0.9, 7, campo('campo2', (0.18, 0.32, 0.1), (0.3, 0.38, 0.12), 0.6))
+    hoja = ruido_color('hojaL', (0.08, 0.2, 0.06), (0.16, 0.3, 0.08), escala=4, bump=0.3); tronco = mat('troncoL', (0.16, 0.1, 0.06), 0.9)
+    def arbol(x, y, s):
+        cyl((x, y, 1.5 + s * 0.4), 0.12 * s, s * 0.9, tronco, verts=6)
+        for k in range(3): sphere((x + rnd.uniform(-0.3, 0.3) * s, y, 1.9 + s * 0.9 + rnd.uniform(-0.2, 0.3) * s), s * rnd.uniform(0.5, 0.7), hoja)
+    for i in range(16):
+        x = -FW / 2 + i * FW / 16 + rnd.uniform(-1.5, 1.5); rep(FW, arbol, x, rnd.uniform(8, 12), rnd.uniform(0.9, 1.5))
+    # granja: casa blanca de tejado rojo, granero rojo y silo
+    pared = mat('pared', (0.85, 0.82, 0.74), 0.8); teja = mat('teja', (0.5, 0.12, 0.08), 0.7); granero = mat('granero', (0.55, 0.1, 0.07), 0.8)
+    silo = mat('silo', (0.55, 0.57, 0.6), 0.55, metal=0.25); madera = mat('maderaL', (0.3, 0.2, 0.12), 0.9)
+    def granja(x):
+        box((x, 9, 2.6), (3.2, 2.4, 1.8), pared); prisma_xz([(x - 1.8, 3.5), (x + 1.8, 3.5), (x, 4.6)], 7.7, 10.3, teja)
+        box((x + 0.2, 7.79, 2.2), (0.5, 0.02, 0.9), madera); box((x - 0.9, 7.79, 3.0), (0.45, 0.02, 0.45), madera); box((x + 1.0, 7.79, 3.0), (0.45, 0.02, 0.45), madera)
+        box((x + 5, 10, 2.9), (4, 3, 2.4), granero); prisma_xz([(x + 2.8, 4.1), (x + 7.2, 4.1), (x + 5, 5.6)], 8.4, 11.6, mat('tejaG', (0.25, 0.25, 0.27), 0.6))
+        box((x + 5, 8.48, 2.6), (1.6, 0.02, 1.6), mat('puerta', (0.85, 0.82, 0.74), 0.8))
+        cyl((x + 8.2, 10, 3.6), 0.8, 5.2, silo, verts=24); sphere((x + 8.2, 10, 6.2), 0.8, silo, scale=(1, 1, 0.5))
+    rep(FW, granja, -14); rep(FW, granja, 19)
+    # aerogeneradores muy lejos
+    blanco = mat('molino', (0.9, 0.9, 0.92), 0.4)
+    def molino(x):
+        cyl((x, 30, 5.2), 0.07, 5.6, blanco, verts=8)
+        for a in (0.4, 0.4 + TAU / 3, 0.4 + 2 * TAU / 3):
+            box((x + math.sin(a) * 0.9, 29.8, 8 + math.cos(a) * 0.9), (0.1, 0.04, 1.8), blanco, rot=(0, a, 0))
+    for x in (-24, -20): rep(FW, molino, x)
+    light_area((-40, -20, 25), (math.radians(60), 0, math.radians(-60)), 80, 7000, (1, 0.9, 0.75))
+    light_area((30, -40, 10), (math.radians(70), 0, math.radians(30)), 60, 900, (0.55, 0.62, 0.85))
+    ortho(FW * 20, FH * 20, 0, FH / 2, FW)
+    render(f'{OUT}/{MAPA}_far.png')
+
+def barro_medio():
+    reset(); setup(MW * 50, MH * 50, samples=56, film_transparent=True); world((0.6, 0.66, 0.78), 0.8)
+    rnd = random.Random(29)
+    hierba = ruido_color('hierba', (0.12, 0.26, 0.06), (0.26, 0.36, 0.1), escala=5, bump=0.5)
+    barro = mat('barroM', (0.13, 0.08, 0.045), rough=0.25)
+    madera = ruido_color('valla', (0.32, 0.22, 0.13), (0.45, 0.33, 0.2), escala=8, bump=0.4)
+    paja = ruido_color('paja', (0.72, 0.56, 0.24), (0.86, 0.7, 0.36), escala=14, bump=0.6)
+    hoja = ruido_color('hojaM', (0.07, 0.18, 0.05), (0.15, 0.3, 0.07), escala=5, bump=0.4); tronco = mat('troncoM', (0.17, 0.11, 0.07), 0.9)
+    # talud de hierba con el borde embarrado
+    box((0, 2.5, 0.18), (MW * 3, 5, 0.36), hierba); box((0, -0.05, 0.05), (MW * 3, 0.5, 0.1), barro)
+    for i in range(220):
+        x = rnd.uniform(-MW / 2, MW / 2); h = rnd.uniform(0.15, 0.4)
+        rep(MW, lambda xx: cono((xx, rnd.uniform(0.2, 1.0), 0.3), 0.04, h, hierba, verts=4), x)
+    # valla de madera: postes cada 2 m y dos tablas
+    def poste(x):
+        box((x, 0.6, 0.85), (0.14, 0.14, 1.1), madera, rot=(0, rnd.uniform(-0.06, 0.06), 0))
+    for x in range(-12, 12, 2): rep(MW, poste, x)
+    for z in (0.75, 1.2): box((0, 0.52, z), (MW * 3, 0.04, 0.14), madera)
+    # balas de paja (rodillos tumbados y alguna cuadrada) y árboles detrás
+    def rodillo(x, y): cyl((x, y, 0.36 + 0.55), 0.55, 1.1, paja, rot=(math.pi / 2, 0, rnd.uniform(-0.3, 0.3)), verts=28, bevel=0.05)
+    for x, y in ((-9, 1.8), (-7.6, 2.2), (-1, 1.7), (6.5, 2.0), (8, 2.4)): rep(MW, rodillo, x, y)
+    for x in (3, 3.9): rep(MW, lambda xx: box((xx, 1.9, 0.36 + 0.3), (0.85, 0.55, 0.6), paja, bevel=0.04), x)
+    def arbol(x, s):
+        cyl((x, 4, 0.36 + s * 1.2), 0.16 * s, s * 2.4, tronco, verts=8)
+        for k in range(4): sphere((x + rnd.uniform(-0.6, 0.6) * s, 4 + rnd.uniform(-0.3, 0.3), 0.36 + s * (2.6 + rnd.uniform(-0.2, 0.6))), s * rnd.uniform(0.8, 1.1), hoja)
+    for x, s in ((-11, 0.95), (-8.2, 0.7), (-4.5, 1.15), (1.5, 0.8), (5.2, 0.65), (10, 1.0)): rep(MW, arbol, x, s)
+    light_area((-15, -10, 12), (math.radians(55), 0, math.radians(-50)), 25, 3200, (1, 0.9, 0.75))
+    light_area((10, -10, 5), (math.radians(70), 0, math.radians(40)), 20, 400, (0.55, 0.62, 0.9))
     ortho(MW * 50, MH * 50, 0, MH / 2, MW)
     render(f'{OUT}/{MAPA}_mid.png')
 

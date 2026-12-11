@@ -6,7 +6,7 @@ OUT = sys.argv[1]; R = '.'
 def pix(im, k):
     w, h = im.size; return im.resize((max(1, w // k), max(1, h // k)), Image.BOX).resize((w // k * k, h // k * k), Image.NEAREST)
 # mapas: cielo a jpg; capas con transparencia reducidas a la mitad y ampliadas sin suavizado
-for m in ('ciudad', 'puerto', 'desierto', 'montana', 'costa', 'autopista'):
+for m in ('ciudad', 'puerto', 'desierto', 'montana', 'costa', 'autopista', 'barro'):
     d = f'{OUT}/mapas/{m}'
     if not os.path.exists(d + '_sky.png'): continue
     pix(Image.open(d + '_sky.png').convert('RGB'), 2).save(f'{R}/assets/scenes/{m}_sky.jpg', quality=88)

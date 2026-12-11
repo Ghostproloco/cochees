@@ -112,7 +112,7 @@
     // Turbo: sube con rpm y acelerador, cae al soltar o al cambiar
     const bs = c.boostStart || 2500;
     const gk = c.boostGear ? (c.boostGear[s.gear - 1] === undefined ? 1 : c.boostGear[s.gear - 1]) : 1; // turbo por marcha
-    const want = thr && s.shifting <= 0 ? c.maxBoost * gk * Math.max(0, Math.min(1, (s.rpm - bs) / 2800)) : 0;
+    const want = thr && (s.shifting <= 0 || c.flatShift) ? c.maxBoost * gk * Math.max(0, Math.min(1, (s.rpm - bs) / 2800)) : 0;
     s.boost += (want - s.boost) * Math.min(1, dt / (want > s.boost ? (c.spool || 0.45) : 0.12));
     if (s.nos > 0) { s.nos -= dt; s.nosLeft = Math.max(0, s.nosLeft - dt); if (s.nosLeft <= 0) s.nos = 0; }
 
