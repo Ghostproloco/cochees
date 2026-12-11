@@ -36,6 +36,21 @@
     Cars.draw(c, cfg, cx + Lp / 2, gy, P, ang || 0, {});
   }
 
+  // ---------- Portada (al abrir el juego) ----------
+  S.title = () => {
+    const c = G.ctx, im = Scenes.img('inicio');
+    if (!im) { if (G.clock > 3) G.mode = 'home'; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
+    else c.drawImage(im, 0, 0, W, H);
+    Scenes.rain(c, 'centro', G.clock, { W, top: 0, bottom: H }, 4);
+    const vg = c.createLinearGradient(0, 0, 360, 0); vg.addColorStop(0, 'rgba(5,9,14,.65)'); vg.addColorStop(1, 'rgba(5,9,14,0)'); c.fillStyle = vg; c.fillRect(0, 0, 360, 190);
+    G.outlined('REDLINE', 22, 66, 56, '#ffffff', 'left', 7);
+    G.outlined('RUSH', 22, 116, 56, G.COL.ORANGE, 'left', 7);
+    G.text('Arrancones de 1/4 de milla', 24, 138, 13, '#d5e0ea', 'left', 700);
+    const a = 0.55 + 0.45 * Math.sin(G.clock * 4);
+    c.globalAlpha = a; G.outlined('TOCA PARA EMPEZAR', W / 2, 346, 18, '#ffffff', 'center', 4); c.globalAlpha = 1;
+    G.hit(0, 0, W, H, () => go('home'));
+  };
+
   // ---------- Inicio ----------
   S.home = () => {
     const c = G.ctx, cam = G.clock * 16, L = { W, top: 0, horizon: 196, roadTop: 228, laneY: 268, curbY: 344, bottom: H };
