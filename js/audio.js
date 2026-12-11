@@ -5,6 +5,7 @@
   // pulses: explosiones por vuelta · sub: graves · rasp: armónicos agudos · burble: petardeo irregular (V8 / bóxer)
   // dist: saturación · cut: brillo del filtro · q: resonancia
   const PROFILES = {
+    diesel: { pulses: 2, sub: 0.85, rasp: 0.55, burble: 0.55, dist: 24, cut: 0.65, q: 4, pops: 0 },
     i4:     { pulses: 2, sub: 0.25, rasp: 0.45, burble: 0.05, dist: 18, cut: 1.0, q: 3, pops: 0.4 },
     i4hi:   { pulses: 2, sub: 0.15, rasp: 0.6, burble: 0.0, dist: 12, cut: 1.25, q: 5, pops: 0.2 },
     i5:     { pulses: 2.5, sub: 0.3, rasp: 0.4, burble: 0.15, dist: 20, cut: 0.95, q: 4, pops: 0.6 },
@@ -90,6 +91,7 @@
     ctx: null, on: true, voices: {}, eng: {},
     // Bucles de motor grabados (assets/snd/motor_<tipo>_lo|hi.mp3). Abriendo el archivo directamente (file://) no cargan y suena solo el sintetizado.
     loadEngine(prof) {
+      if (prof === 'diesel') return; // motor diésel sintetizado: evita buscar grabaciones de gasolina
       if (!this.ctx || this.eng[prof] || !PROFILES[prof] || typeof fetch === 'undefined') return;
       const E = this.eng[prof] = {};
       for (const r of ['lo', 'hi']) fetch('assets/snd/motor_' + prof + '_' + r + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
@@ -154,7 +156,7 @@
           this.ctx.decodeAudioData(u.buffer, cb, () => {});
         } catch (e) { /* sin ese sonido: se usa el sintetizado */ }
       };
-      S.pops.forEach(p => dec(p, b => this.sfx.pops.push(b)));
+      (root.ANTILAG_SAMPLES || S.pops).forEach(p => dec(p, b => this.sfx.pops.push(b)));
       dec(S.bov, b => { this.sfx.bov = b; }); dec(S.nos, b => { this.sfx.nos = b; });
     },
     play(buf, vol, rate, pan, wet, at) {
@@ -182,13 +184,13 @@
       const P = this.sfx && this.sfx.pops;
       if (P && P.length) { // grabación real: una al azar, con algo de variación de tono
         const b = P[Math.random() * P.length | 0];
-        this.play(b, Math.min(1.5, k) * 1.35, 0.84 + Math.random() * 0.22 - (k > 1 ? 0.06 : 0), pan, (wet === undefined ? 0.6 : wet) * 0.45, at);
+        this.play(b, Math.min(1.4, k) * 0.95, 0.96 + Math.random() * 0.12 - (k > 1 ? 0.03 : 0), pan, (wet === undefined ? 0.6 : wet) * 0.45, at);
         // golpe grave por debajo (se nota en el pecho): seno que cae de tono
         const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.004;
         const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
-        o.frequency.setValueAtTime(110 + Math.random() * 40, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(1.5, k) * 0.7, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.22);
+        o.frequency.setValueAtTime(110 + Math.random() * 40, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(1.5, k) * 0.4, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.16);
         return;
       }
       const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.005, r = Math.random;
