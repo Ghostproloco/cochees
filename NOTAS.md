@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## Firebase creado · se mantiene gratis por decisión de la persona dueña
+- Creado `redline-rush-4e410` con app web, correo/contraseña y Google. Contraseñas obligatorias de 10–128 caracteres.
+- Firestore Standard en Madrid, con región expresamente confirmada y reglas de producción que bloquean lecturas/escrituras directas.
+- La persona dueña ha indicado **mantenerlo gratis, sin activar cargos**. No se ha activado Blaze ni desplegado Cloud Run. La integración con economía verificada queda en borrador, sin sustituir el juego publicado.
+- Configuración web pública guardada en `firebase.web.json` y proyecto por defecto en `.firebaserc`; el administrador usa identidad de servicio, sin claves privadas.
+
+
 ## Cuentas Firebase · integración preparada, pendiente de proyecto y despliegue
 - Firebase Authentication (Google o correo/contraseña), alta inicial con nombre de piloto y edad privada, recuperación de acceso.
 - Firestore y reglas que bloquean lecturas/escrituras directas desde el cliente. Backend Node 24 valida ID tokens y ejecuta el juego; el móvil envía únicamente controles, nunca saldos, precios o victorias. Se eliminan los 20 millones de prueba solo en esta versión de nube.

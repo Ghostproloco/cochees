@@ -5,7 +5,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { randomUUID } = require('node:crypto');
 const LEASE_MS = 90000;
 function firebaseStore() {
-  const projectId = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT;
+  const projectId = process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || require('../firebase.web.json').projectId;
   if (!projectId) throw Error('Configura GCLOUD_PROJECT con tu proyecto Firebase.');
   if (!getApps().length) initializeApp({ projectId, ...(process.env.FIRESTORE_EMULATOR_HOST ? {} : { credential: applicationDefault() }) });
   const db = getFirestore(), auth = getAuth();

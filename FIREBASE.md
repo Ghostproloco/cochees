@@ -1,5 +1,14 @@
 # Cuentas y guardado seguro de Redline Rush
 
+## Estado confirmado del proyecto (11-12-2026)
+
+- Proyecto creado: `redline-rush-4e410`, aplicación web «Redline Rush Web» registrada. Configuración pública en `firebase.web.json`; no contiene credenciales administrativas.
+- Authentication: correo/contraseña y Google habilitados. Nombre público «Redline Rush», política de contraseñas obligatoria de 10 a 128 caracteres.
+- Firestore Standard `(default)` creado en **Madrid (`europe-southwest1`)**, región confirmada por la persona dueña. Iniciado en producción: todas las lecturas/escrituras directas de clientes denegadas.
+- Gemini y Analytics desactivados al crear el proyecto.
+- **La persona dueña eligió mantener Spark gratuito y no activar cargos.** No activar Blaze, Cloud Run, copias de seguridad pagadas ni facturación sin nueva autorización.
+- El juego publicado sigue funcionando con su guardado anterior. Esta rama de economía verificada continúa como borrador: no está desplegada ni conectada al juego. Authentication/Firestore están preparados, pero no sustituyen por sí solos al servidor que valida las carreras.
+
 ## Qué incluye
 
 - Registro con correo/contraseña o Google mediante Firebase Authentication; recuperación por correo.

@@ -178,7 +178,7 @@ function createServer({ store, config = {}, origin, allowLocal = false } = {}) {
   return { server, close, active };
 }
 if (require.main === module) {
-  const config = JSON.parse(process.env.FIREBASE_WEB_CONFIG || '{}');
+  const config = JSON.parse(process.env.FIREBASE_WEB_CONFIG || fs.readFileSync(path.join(ROOT, 'firebase.web.json'), 'utf8'));
   const app = createServer({ store: firebaseStore(), config, origin: process.env.PUBLIC_ORIGIN, allowLocal: process.env.NODE_ENV !== 'production' });
   app.server.listen(process.env.PORT || 8080, '0.0.0.0', () => console.log('Redline Rush listo.'));
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { app.close().then(() => process.exit()); setTimeout(() => process.exit(1), 9000).unref(); });

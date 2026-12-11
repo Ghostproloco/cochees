@@ -185,8 +185,8 @@
         const y = laneY(R.laneF), P = CP * laneS(R.laneF);
         if (S0.wet) { c.save(); c.beginPath(); c.rect(0, y, Wz, 26); c.clip(); c.globalAlpha = 0.25; c.translate(0, 2 * y + 2); c.scale(1, -1); Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { pitch: m.pitch }); c.restore(); }
         Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch: m.pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
-        const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle, m.boost);
-        if (m.rpm > 1600 && !R.ended) Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle);
+        const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle && m.rpm > 1600 && !R.ended, m.boost);
+        Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle, 'free:me');
       } else {
         const t = e.t, x = sx(t.d); if (x < -200 || x > Wz + 200) continue;
         Cars.draw(c, t.cfg, x, laneY(t.laneF), CP * laneS(t.laneF), t.ang, { beam: true, brake: t.hit > 0, shake: t.hit > 0.7 ? 1 : 0 });
