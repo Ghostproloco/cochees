@@ -15,6 +15,13 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.23 · repetición de la carrera y más realismo
+- **Repetición** (`js/race.js`, botón ▶ REPETIR en el resultado): se graban los últimos ~9 s de cada coche (posición, velocidad, rpm, marcha, nitro, patinar, cabeceo…) y se repiten los 3,6 s antes de la meta y la frenada, en bucle, con bandas de cine. Tres cámaras (que sigue, en la meta y la del rival), velocidad x0,25 / x0,5 / x1, petardeo al cambiar de marcha y sonido del motor con las rpm grabadas. 📷 FOTO hace la foto de llegada desde la repetición (sin marcadores). Al volver, todo queda como estaba (`replayStart`/`replayStop`).
+- **Goma en el asfalto**: marcas viejas oscuras en la zona de salida de cada carril y marcas nuevas por donde patina cada rueda trasera.
+- **Golpe de cámara** al meter marcha (más fuerte si el cambio no es perfecto) y **viento** a más de ~190 km/h.
+- Mi coche se dibuja en su posición real (`sx(R.me.d)`), para que la cámara pueda moverse.
+- Probado (Playwright): carrera completa con un diésel, repetición con las tres cámaras, cambio de velocidad, foto desde la repetición, volver al resultado; regresiones de carrera, historia, taller y eventos sin errores. **Sin probar** en iPhone real.
+
 ## v0.22 · pantalla de cuenta nueva, jugar sin cuenta y 14 coches de barrio
 - **Pantalla de cuenta rediseñada** (`index.html` + `src/firebase-cloud.js`, recompilado en `js/firebase-cloud.js`): ocupa toda la pantalla con la portada del juego al fondo (zoom lento y rayas de velocidad), logo REDLINE RUSH con brillo, ventajas de la cuenta y una tarjeta con **Continuar con Google** (botón blanco con su G), correo y contraseña en una fila, ENTRAR / CREAR CUENTA y «¿Olvidaste la contraseña?». Se adapta a móvil en horizontal (sin scroll), en vertical y a ordenador. El perfil pide apodo y edad en una fila y el botón es «¡A CORRER!». Con sesión abierta muestra la ficha del piloto (inicial, nombre) y los botones. Mismos `id` que antes, así que la lógica de Firebase y sus pruebas no cambian.
 - **Jugar sin cuenta** (nuevo): botón en la tarjeta. Guarda como antes, solo en el dispositivo (`rr.save`), y lo recuerda (`rr.guest`) para entrar directo la próxima vez. El botón de abajo a la derecha pasa a decir «Entrar»; al crear una cuenta se ofrece conservar esa partida (la importación que ya existía). Al cerrar sesión se olvida el modo sin cuenta. Así el juego también funciona donde Firebase no está autorizado (la versión publicada en Claude).
