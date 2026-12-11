@@ -193,7 +193,7 @@
     if (win) for (let i = 0; i < 90; i++) R.conf.push({ x: Math.random() * W, y: -10 - Math.random() * 120, vx: (Math.random() - 0.5) * 60, vy: 40 + Math.random() * 80, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: ['#ff7a2f', '#ffd36b', '#4dff9a', '#2fd6ff', '#ff4fd8', '#ffffff'][i % 6] });
     { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
     if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.7), 250); }
-    if (G.Metas && !o.tutorial) { G.Metas.ev('race'); if (win) G.Metas.ev('win'); if (m.rt < 0.15) G.Metas.ev('pstart'); if (R.shifts.p) G.Metas.ev('pshift', R.shifts.p); }
+    if (G.Metas && !o.tutorial) { G.Metas.ev('race'); if (win) { G.Metas.ev('win'); if (o.map) G.Metas.ev('win_' + o.map); } if (m.rt < 0.15) G.Metas.ev('pstart'); if (R.shifts.p) G.Metas.ev('pshift', R.shifts.p); }
   }
   // Tutorial (v0.14): la carrera va a cámara lenta mientras te explica qué tocar
   function tutStep() {

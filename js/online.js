@@ -42,7 +42,8 @@
     if (O.st !== 'ok' || !G.save.online || !G.save.online.apodo || O.canWrite === false) return;
     const own = Save.car(), body = G.save.cur;
     const p = { apodo: G.save.online.apodo, code: O.code, body, look: pickLook(own.look), up: JSON.parse(JSON.stringify(own.up || {})), cv: Cars.power(body, own.up), et: Math.round(Cars.estimate(body, own.up) * 100) / 100, lvl: G.Metas ? G.Metas.lvl() : 0, ts: Date.now() };
-    const key = JSON.stringify([p.apodo, p.body, p.look, p.up, p.lvl]); if (key === O.lastPub) return; O.lastPub = key;
+    if (G.Social) Object.assign(p, G.Social.pub()); // v0.30: club, semana, km totales y garaje
+    const key = JSON.stringify([p.apodo, p.body, p.look, p.up, p.lvl, p.club, p.wk, p.kmT, p.garaje]); if (key === O.lastPub) return; O.lastPub = key;
     try { await O.db.doc('perfiles/' + O.me).set(p); } catch (e) { O.lastPub = ''; if (e && e.code === 'invalid_argument') O.canWrite = false; }
   }
   async function setFriends(list) { try { await O.db.doc('amigos/' + O.me).set({ list: list.slice(0, 200) }); } catch (e) { G.toast('No se pudo guardar (¿tienes permiso para jugar online?)', G.COL.RED); } }
@@ -146,7 +147,7 @@
       carMini(c, p, 330, y + 32, 0.45);
       if (p.look && p.look.plateTxt) Cars.drawPlate(c, 200, y + 5, 56, String(p.look.plate || 'normal'), p.look.plateTxt, G.clock); // v0.20
       if (it.req) { G.text('Te ha añadido', 470, y + 22, 10, G.COL.GOLD, 'right', 800); G.button(480, y + 6, 132, 24, 'AÑADIR TAMBIÉN', 'green', () => add(it.id), 10.5); }
-      else { G.button(480, y + 6, 70, 24, 'RETAR', 'primary', () => challenge(it.id), 11); G.button(556, y + 6, 56, 24, 'QUITAR', 'ghost', () => remove(it.id), 9.5); }
+      else { if (G.Social) { G.hit(56, y, 400, 36, () => G.Social.visit(it.id)); G.text('👁 garaje', 470, y + 31, 8.5, G.COL.MUTED, 'right', 700); } G.button(480, y + 6, 70, 24, 'RETAR', 'primary', () => challenge(it.id), 11); G.button(556, y + 6, 56, 24, 'QUITAR', 'ghost', () => remove(it.id), 9.5); }
     });
   }
   function tabBuscar(c) {

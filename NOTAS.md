@@ -15,6 +15,15 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.30 · rumores, distritos con jefe, club, garajes de amigos y obra entre todos
+- `js/social.js`. Accesos nuevos en el inicio: 📱 RUMORES, 🏙 DISTRITOS, 👥 CLUB, 🏗 OBRA (debajo del título).
+- **Rumores**: 3 mensajes que cambian cada 3 días: quedada (3 km en un mapa → 8 ♦), piezas tiradas (5 km en un mapa → llantas, o 15.000 € si ya las tienes) y pista de un coche secreto. Botón IR abre libre en ese mapa. `save.soc.rum`.
+- **Distritos**: reputación por mapa (1 km en libre = 10, victoria allí = 25; `km_<mapa>`, `win_<mapa>`), 5 niveles. Al nivel 3 se reta al JEFE (coche preparado, IA difícil); ganarle da 15 ♦ y 40.000 € una vez. `save.dist`.
+- **Club** (solo en la página de Claude, base compartida): crear (nombre, emblema y color; el dueño lo cambia) o unirse; miembros con km y victorias de la semana; 5 objetivos semanales sumando a todos, cada uno da diamantes. Colección nueva `clubs` (lectura view, escritura interact). La pertenencia va en el perfil (`club`).
+- **Garaje de amigos**: en AMIGOS toca una fila para ver hasta 8 coches suyos con su aspecto (el perfil público ahora lleva `garaje`, `kmT`, `wk`, `ncar`).
+- **Obra entre todos**: «Circuito del Puerto» en 5 etapas que se dibujan (vallas y máquinas, asfalto, gradas, luces, inauguración con fuegos) según los km en libre de todos; 10 ♦ por etapa. Sin base compartida cuentan solo tus km.
+- Probado (Chromium, base compartida simulada): rumores y premio, distritos y carrera contra el jefe, club (lista, objetivos, recoger), garaje de un amigo, obra. Sin probar con varias personas reales en Claude ni en iPhone.
+
 ## v0.29 · ideas de ChatGPT: álbum, restauración, tienda ♦ estética, 8 secretos más y 2 mapas
 - **ÁLBUM** (`js/coleccion.js`, COCHES › ÁLBUM): todos los coches que has tenido (aunque los vendas), siluetas de los que faltan y «?» en los secretos; premio cada 5 coches (diamantes y dinero). Se guarda en `save.album`.
 - **PROYECTO DE RESTAURACIÓN** (COCHES › RESTAURAR): el «Bruma 77» (brisatd) abandonado en un granero, en 5 fases (grúa, chapa con 3 trabajos, interior con 10 km en libre, motor con 5 victorias, pintura con color a elegir). El coche se ve oxidado, sucio y abollado y mejora en cada fase. `save.resto`.
