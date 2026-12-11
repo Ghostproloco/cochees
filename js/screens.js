@@ -295,7 +295,7 @@
         G.hit(x, y, sz, sz, () => choose('kitColor', col));
       });
       y += 32;
-      label('Salida de escape (en 3D)', y); y += 5; y += seg(RX, y, RW, 22, Cars.TIPS, 'tip', 4, 10) + 4;
+      label('Salida de escape (en 3D)', y); y += 5; y += seg(RX, y, RW, 22, Cars.TIPS, 'tip', 5, 9.5) + 4;
       label('Pegatina', y); y += 5; y += seg(RX, y, RW, 22, Cars.DECALS, 'decal', 4, 10);
     } else if (T === 'piezas') { // neón, faros y altura
       label('Neón de los bajos', y); y += 5; y += segGems(RX, y, RW, 22, Cars.NEONS, 'neon', 5, 10.5, { arcoiris: 25 }) + 4;

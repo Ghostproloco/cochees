@@ -1,5 +1,23 @@
 # Notas del proyecto
 
+## v0.37 · fuera el dinero infinito (aparcar y derrape en recta), 10 llantas 3D, 3 escapes y 3 neumáticos nuevos
+- **Fallo de aparcar** (`parkTick` en `js/libre.js`): cada aparcamiento pagaba hasta 320 €, y se podía salir y volver a aparcar en la misma plaza sin límite. Ahora solo cobras si has recorrido **500 m** desde el último cobro, en una **plaza nueva**, cada vez un 20 % menos y como mucho **6 veces por partida**. Si no toca premio, el mensaje dice cuántos metros faltan.
+- **Fallo del derrape** (`drift`): con freno de mano y gas a fondo en línea recta se ganaban ~50 €/s sin parar (500 € en 10 s). Ahora en recta casi no puntúa (12 %), el multiplicador solo sube si cambias de carril y cada derrape paga como mucho 250 €. Los derrapes de verdad (cambiando de carril) puntúan igual que antes.
+- Revisado sin cambios (no dan dinero sin fin): compraventa de coches y segunda mano (vender siempre da menos que comprar), contratos, álbum, retos online, radares, persecuciones, «por los pelos», cofres y pase.
+- **10 llantas nuevas en 3D** hechas en Blender (`tools/blender/accesorios.py`): Beadlock drag, Turbofan, Cruz, Tornado, Copa honda, Direccional, Artillería, Palas, Escalón y Satélite (1.200–7.500 €; Satélite 20 ♦). En total 38 llantas, en 4 páginas.
+  - `accesorios.py llantas` ya no repite las hechas y guarda la lista entera.
+  - Los discos con agujeros salen con sombreado plano (en suave salían manchas).
+  - `spoke(..., fit=True)` hace que los radios muy girados acaben en el aro.
+- **3 salidas de escape nuevas** (Blender): Cuádruple, Hexagonal (titanio) y Ovalada. ESTÉTICA › KIT las pone en 5 columnas.
+- **3 neumáticos nuevos**: Raya verde, Letras rojas y Doble banda.
+- Probado (Playwright):
+  - aparcar en la misma plaza y en la de al lado no paga; 600 m después sí (260 €);
+  - derrape en recta 10 s: 31 € en total;
+  - tienda de llantas y neumáticos, y las 10 llantas dibujadas en el juego;
+  - recorrido por las 37 pantallas tocando al azar, sin errores;
+  - regresiones (libre, gasolinera, social, colección, pase, mapas, salida, banco), sin errores.
+- **No probado** en móvil real.
+
 ## v0.36 · neones de los bajos más vivos
 - Los neones se ven ahora como en los juegos de arrancones de referencia: una **mancha de luz plana y fuerte en el asfalto de rueda a rueda**, con halo suave alrededor, el hueco bajo el coche iluminado y un poco de color en la parte de abajo de las ruedas (`drawNeon` + `neonTint` en `js/cars.js`).
 - Antes la sombra del coche se pintaba encima del neón y lo apagaba; ahora va después de la sombra.

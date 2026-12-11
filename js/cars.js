@@ -226,13 +226,18 @@
     estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas', y6: 'Y doble', forjada: 'Forjada', panal: 'Panal', aero: 'Aero',
     // v0.26: llantas nuevas (dibujadas aquí; se compran una vez y valen para todos tus coches)
     tres: '3 radios', seis: '6 radios', ocho: '8 finos', doble5: '5 dobles', hojas: 'Hojas', ventilador: 'Ventilador', aspa: 'Aspa', gota: 'Gotas',
-    retro: 'Retro cromo', alambre: 'Alambre', carbono: 'Carbono', bloque: 'Monobloque', tapacubos: 'Tapacubos', malla2: 'Malla doble' };
+    retro: 'Retro cromo', alambre: 'Alambre', carbono: 'Carbono', bloque: 'Monobloque', tapacubos: 'Tapacubos', malla2: 'Malla doble',
+    // v0.37: diez llantas nuevas en 3D (Blender: tools/blender/accesorios.py)
+    beadlock: 'Beadlock drag', turbofan: 'Turbofan', cruz: 'Cruz', tornado: 'Tornado', copa: 'Copa honda', directa: 'Direccional',
+    artilleria: 'Artillería', cuchara: 'Palas', escalon: 'Escalón', satelite: 'Satélite' };
   const WHEEL_PRICE = { tres: { money: 2500 }, seis: { money: 1800 }, ocho: { money: 2200 }, doble5: { money: 3500 }, hojas: { money: 4000 }, ventilador: { money: 3000 }, aspa: { money: 1500 },
-    gota: { money: 2800 }, retro: { money: 5000 }, alambre: { money: 6500 }, carbono: { gems: 30 }, bloque: { money: 4500 }, tapacubos: { money: 800 }, malla2: { gems: 15 } };
+    gota: { money: 2800 }, retro: { money: 5000 }, alambre: { money: 6500 }, carbono: { gems: 30 }, bloque: { money: 4500 }, tapacubos: { money: 800 }, malla2: { gems: 15 },
+    beadlock: { money: 7500 }, turbofan: { money: 5500 }, cruz: { money: 2000 }, tornado: { money: 4200 }, copa: { money: 6000 }, directa: { money: 3800 },
+    artilleria: { money: 1200 }, cuchara: { money: 3200 }, escalon: { money: 5200 }, satelite: { gems: 20 } };
   // Accesorios en 3D (v0.13): renders de Blender en assets/acc, anclajes en js/accmeta.js
   const SPOILERS = { no: 'Sin alerón', labio: 'Labio', pato: 'Cola de pato', gt: 'GT', cisne: 'Cuello de cisne', doble: 'Doble plano', drag: 'Drag' };
   const SPOILER_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d', '#3d8bff', '#1fbf75'];
-  const TIPS = { no: 'De serie', redonda: 'Redonda', doble: 'Doble', cuadrada: 'Cuadrada', titan: 'Titanio', canon: 'Cañón', lateral: 'Doble titanio' };
+  const TIPS = { no: 'De serie', redonda: 'Redonda', doble: 'Doble', cuadrada: 'Cuadrada', titan: 'Titanio', canon: 'Cañón', lateral: 'Doble titanio', cuadruple: 'Cuádruple', hexagonal: 'Hexagonal', ovalada: 'Ovalada' }; // v0.37: tres más (Blender)
   const DECALS = { no: 'Ninguna', marca: 'Redline', calavera: 'Calavera', estrella: 'Estrella', tiras: 'Tres franjas', diana: 'Diana', rayito: 'Rayo' };
   // Kits de carrocería (v0.14): piezas dibujadas sobre cada coche según dónde tiene los pasos de rueda y los bajos
   const KITS = {
@@ -245,7 +250,7 @@
   };
   const KIT_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d'];
   const CALIPERS = ['#d6312f', '#ffc53d', '#3d8bff', '#1fbf75', '#ff5fa8', '#eef1f4', '#2b2e33', '#ff7a2f'];
-  const TIRES = { normal: 'Normal', letras: 'Letras blancas', banda: 'Banda blanca', letrasA: 'Letras amarillas', roja: 'Raya roja', azul: 'Raya azul' }; // v0.26: tres más
+  const TIRES = { normal: 'Normal', letras: 'Letras blancas', banda: 'Banda blanca', letrasA: 'Letras amarillas', roja: 'Raya roja', azul: 'Raya azul', verde: 'Raya verde', letrasR: 'Letras rojas', doble: 'Doble banda' }; // v0.26: tres más; v0.37: otras tres
   // Cambios de motor: sustituyen el motor de serie. tq = par base, boost = bar de serie, kg = peso que añade.
   const ENGINES = {
     serie: { name: 'De serie', price: 0 },
@@ -800,9 +805,10 @@
     tire.addColorStop(0, '#0b0b0d'); tire.addColorStop(0.35, '#33353b'); tire.addColorStop(0.7, '#1c1d21'); tire.addColorStop(1, '#0a0a0c');
     g.fillStyle = tire; g.beginPath(); g.arc(m, m, Rpx, 0, 7); g.fill();
     if (cfg.tire === 'banda') { g.strokeStyle = '#e9ecef'; g.lineWidth = (Rpx - rimR) * 0.35; g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * 0.45, 0, 7); g.stroke(); }
-    if (cfg.tire === 'roja' || cfg.tire === 'azul') { g.strokeStyle = cfg.tire === 'roja' ? '#e63946' : '#3d8bff'; g.lineWidth = Math.max(0.7, (Rpx - rimR) * 0.16); g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * 0.3, 0, 7); g.stroke(); }
-    if (cfg.tire === 'letras' || cfg.tire === 'letrasA') { // letras blancas en el flanco (giran con la rueda)
-      g.save(); g.translate(m, m); g.rotate(step / 16 * Math.PI * 2); g.fillStyle = cfg.tire === 'letrasA' ? '#ffd23f' : '#eef1f4';
+    if (cfg.tire === 'doble') { g.strokeStyle = '#e9ecef'; g.lineWidth = Math.max(0.6, (Rpx - rimR) * 0.13); for (const f of [0.3, 0.62]) { g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * f, 0, 7); g.stroke(); } } // v0.37
+    if (cfg.tire === 'roja' || cfg.tire === 'azul' || cfg.tire === 'verde') { g.strokeStyle = cfg.tire === 'roja' ? '#e63946' : cfg.tire === 'verde' ? '#1fbf75' : '#3d8bff'; g.lineWidth = Math.max(0.7, (Rpx - rimR) * 0.16); g.beginPath(); g.arc(m, m, rimR + (Rpx - rimR) * 0.3, 0, 7); g.stroke(); }
+    if (cfg.tire === 'letras' || cfg.tire === 'letrasA' || cfg.tire === 'letrasR') { // letras blancas en el flanco (giran con la rueda)
+      g.save(); g.translate(m, m); g.rotate(step / 16 * Math.PI * 2); g.fillStyle = cfg.tire === 'letrasA' ? '#ffd23f' : cfg.tire === 'letrasR' ? '#ff4a4a' : '#eef1f4';
       const rr = rimR + (Rpx - rimR) * 0.5;
       for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) { g.save(); g.rotate(k * Math.PI - 0.55 + i * 0.16); g.fillRect(-0.45, -rr - 0.7, 0.9, 1.4); g.restore(); }
       g.restore();
