@@ -15,6 +15,24 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.24 · vida de piloto: segunda mano, trabajos y tu piloto
+- **Segunda mano** (`js/vida.js`, botón 🔑 en el CONCESIONARIO y tarjeta en EVENTOS): 6 coches usados al día, los mismos para todos ese día porque se sacan con una semilla de la fecha. Cada uno trae vendedor y frase, km, golpes y a veces mejoras y llantas. El 20 % son **trucados**: enseñan pocos km y cero golpes, y al comprarlos aparece un aviso con los km y daños reales. La pestaña VENDER pide confirmación y paga según precio, km, golpes y mejoras; siempre por debajo de lo que costaría de segunda mano, así que comprar y revender no da dinero. No deja vender el único coche y guarda en la nube tras cada venta.
+- **Trabajos** (tarjeta en EVENTOS, `opts.job` en `js/libre.js`):
+  - Reparto: 2,2 km en 95 s; cada golpe quita un 15 % del pago.
+  - Taxi: 2,6 km. Ir a más de 140 km/h o chocar baja la propina.
+  - Traslado: 1,8 km; con un solo golpe no se cobra.
+  - Durante el trabajo hay un cuadro con tiempo, metros y pago, y meta a cuadros. Al terminar sale el resumen con OTRA VEZ y TRABAJOS. Mientras dura un trabajo no aparece la policía al azar.
+- **Tu piloto** (AJUSTES): eliges cara (25) y color de casco (8). Se ve en la foto de llegada y en la cabecera de AMIGOS. No se ha añadido al perfil online publicado: cambiaría las reglas de la base de datos del artefacto.
+- EVENTOS ahora en 3×2 tarjetas. Metas: XP por `usado` (25) y `trabajo` (50). La pastilla de la nube se oculta en SEGUNDA MANO, donde tapaba precios.
+- Arreglado un fallo antiguo poco frecuente: con una semilla baja, una plaza de aparcamiento justo detrás de la salida daba un índice negativo y fallaba el dibujo.
+- Probado (Playwright, sin cuenta):
+  - Comprar un usado y venderlo: se cobra menos de lo pagado.
+  - Reparto completo: cobra y suma a `jobs`.
+  - Traslado con golpe: no cobra.
+  - Cambiar cara y casco; foto de llegada con la cara.
+  - Regresiones: menús, libre, carrera, foto y online.
+- Sin probar: iPhone real, el límite de 140 km/h del taxi en una partida real y el trucado visto en pantalla (solo por código).
+
 ## v0.23 · repetición de la carrera y más realismo
 - **Repetición** (`js/race.js`, botón ▶ REPETIR en el resultado): se graban los últimos ~9 s de cada coche (posición, velocidad, rpm, marcha, nitro, patinar, cabeceo…) y se repiten los 3,6 s antes de la meta y la frenada, en bucle, con bandas de cine. Tres cámaras (que sigue, en la meta y la del rival), velocidad x0,25 / x0,5 / x1, petardeo al cambiar de marcha y sonido del motor con las rpm grabadas. 📷 FOTO hace la foto de llegada desde la repetición (sin marcadores). Al volver, todo queda como estaba (`replayStart`/`replayStop`).
 - **Goma en el asfalto**: marcas viejas oscuras en la zona de salida de cada carril y marcas nuevas por donde patina cada rueda trasera.

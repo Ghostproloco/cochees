@@ -26,10 +26,13 @@
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('EVENTOS', () => go('home')); G.moneyBadge(W - 10, 8);
     const T = G.save.torneo || { wins: 0 };
-    card(14, 52, 300, 140, 'TORNEO', '8 pilotos, eliminatoria a ¼ de milla: cuartos, semifinal y final. Cada ronda es más dura. Campeón: 25.000 € y 15 diamantes. Copas ganadas: ' + (T.wins || 0), '#ffd36b', () => newTorneo(), '🏆');
-    card(326, 52, 300, 140, 'A CARA O CRUZ', 'Te juegas el coche. Si ganas, te quedas el suyo; si pierdes, el tuyo es para él. No se puede apostar el único coche que tengas.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
-    card(14, 204, 300, 140, 'ENTRE EL TRÁFICO', 'Carrera de 2 km por la carretera con tráfico contra un rival. Esquiva, adelanta rozando y llega primero. 6.000 € y 4 diamantes.', '#7fe8ff', () => trafico(), '🚦');
-    card(326, 204, 300, 140, 'DRIFT', 'Conducción libre con puntos de derrape: mantén el FRENO DE MANO a más de 60 km/h y cambia de carril. Encadena derrapes para subir el multiplicador.', '#ff7a2f', () => { Snd.click(); G.Libre.start(Scenes.ids[Math.random() * Scenes.ids.length | 0], { drift: true }); }, '💨');
+    const cw = 198, ch = 142, cx = i => 14 + i * (cw + 8);
+    card(cx(0), 52, cw, ch, 'TORNEO', '8 pilotos a ¼ de milla. Campeón: 25.000 € y 15 💎. Copas: ' + (T.wins || 0), '#ffd36b', () => newTorneo(), '🏆');
+    card(cx(1), 52, cw, ch, 'CARA O CRUZ', 'Te juegas el coche: si ganas te quedas el suyo, si pierdes se lleva el tuyo.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
+    card(cx(2), 52, cw, ch, 'TRÁFICO', '2 km contra un rival entre coches. Esquiva y llega primero. 6.000 € y 4 💎.', '#7fe8ff', () => trafico(), '🚦');
+    card(cx(0), 204, cw, ch, 'DRIFT', 'Freno de mano a más de 60 km/h y cambia de carril. Encadena derrapes.', '#ff7a2f', () => { Snd.click(); G.Libre.start(Scenes.ids[Math.random() * Scenes.ids.length | 0], { drift: true }); }, '💨');
+    card(cx(1), 204, cw, ch, 'TRABAJOS', 'Reparto, taxi y traslados. Llega a tiempo y sin golpes para cobrar.', '#6dffa8', () => go('trabajos'), '💼');
+    card(cx(2), 204, cw, ch, 'SEGUNDA MANO', 'Coches usados baratos cada día (ojo a los trucados) y vende los tuyos.', '#c9a2ff', () => { G.backUsados = 'eventos'; go('usados'); }, '🔑');
   };
 
   // ---------- Torneo ----------

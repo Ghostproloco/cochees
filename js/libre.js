@@ -55,11 +55,14 @@
       R.race = { o, fin: o.dist, count: 3.6, beep: 4, rv: { m: rv, cfg: o.cfg, lane: 1, laneF: 1, ang: 0, think: 0 }, done: null, t: 0 };
       R.missions = []; me.launched = false;
     }
+    if (R.opts.job) { // v0.24: trabajo (js/vida.js): llegar a la meta a tiempo y sin estropear el encargo
+      const j = R.opts.job; R.job = { j, fin: me.d + j.dist, left: j.time, pay: j.pay, done: null, warnT: 0 }; R.missions = [];
+    }
     Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0);
     Snd.fx('arranque', 0.55);
     for (let i = 0; i < 8; i++) spawn(20 + i * 30 + Math.random() * 20);
     G.mode = 'libre';
-    say(R.race ? 'PREPARADOS…' : R.opts.drift ? 'MODO DRIFT: freno de mano + cambio de carril' : '¡A RODAR!', G.COL.GREEN);
+    say(R.job ? R.job.j.icon + ' ' + R.job.j.n + ': ' + (R.job.j.dist / 1000).toFixed(1).replace('.', ',') + ' km' : R.race ? 'PREPARADOS…' : R.opts.drift ? 'MODO DRIFT: freno de mano + cambio de carril' : '¡A RODAR!', G.COL.GREEN);
   }
   function say(t, c) { R.msgs.push({ t, c, at: R.clock }); if (R.msgs.length > 3) R.msgs.shift(); }
   function spawn(ahead) {
@@ -75,7 +78,7 @@
   const isEntry = k => ((k % BLOCK) + BLOCK) % BLOCK >= 14;
   function parkedAt(k) {
     if (R.parkCache.has(k)) return R.parkCache.get(k);
-    const r = rnd((R.parkedSeed + k * 7919) % 2147483646 + 1), ids = Object.keys(Cars.BODIES); r(); r();
+    const r = rnd((((R.parkedSeed + k * 7919) % 2147483646) + 2147483646) % 2147483646 + 1), ids = Object.keys(Cars.BODIES); r(); r();
     let out = null;
     if (!isEntry(k) && r() < 0.72) {
       const cfg = Cars.defaultCfg(ids[r() * ids.length | 0]); cfg.paint = Cars.PAINTS[r() * Cars.PAINTS.length | 0]; cfg.wheel = Object.keys(Cars.WHEELS)[r() * 14 | 0];
@@ -182,7 +185,7 @@
     // tráfico: aparece delante y detrás, se va al quedar lejos
     R.traffic = R.traffic.filter(t => t.police || (t.d > m.d - 90 && t.d < m.d + 420));
     while (R.traffic.filter(t => !t.police).length < 12) spawn(Math.random() < 0.85 ? 90 + Math.random() * 300 : -60 - Math.random() * 20);
-    realism(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt);
+    realism(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt); if (R.job) jobTick(dt);
     for (const t of R.traffic) {
       // el tráfico frena detrás de otro coche y a veces cambia de carril
       const front = R.traffic.find(o => o !== t && o.lane === t.lane && o.d > t.d && o.d - t.d < 16);
@@ -203,6 +206,7 @@
         if (Math.random() < 0.5) setTimeout(() => Snd.fx('claxon', 0.45, 0.92 + Math.random() * 0.16, 0.3), 350);
         for (let i = 0; i < 14; i++) R.parts.push({ x: m.d - ml * 0.1, y: laneY(R.laneF) - 10, vx: (Math.random() - 0.3) * 6, vy: -40 - Math.random() * 60, a: 1, c: Math.random() < 0.5 ? '255,210,120' : '200,210,220', g: 1 });
         say(dv > 12 ? '¡CHOQUE!' : 'TOQUE', G.COL.RED);
+        if (R.job && !R.job.done) jobHit();
       }
       // por los pelos: adelantas en el carril de al lado y a buena velocidad
       if (!t.passed && !t.police && m.d - ml > t.d) {
@@ -256,7 +260,7 @@
     const bonus = Math.round((kmh - 150) * 4 / 10) * 10; R.S.money += bonus;
     Snd.fx('flash', 0.7); say('📸 ¡FOTO! ' + G.speed(m.v) + ' ' + G.unit() + ' · +' + bonus + ' €', '#ffffff');
     G.save.free.radar = Math.max(G.save.free.radar || 0, m.v);
-    if (kmh > 240 && !R.police && !R.opts.story && !R.race && Math.random() < 0.6) setTimeout(() => R && !R.ended && !R.police && chase(), 900);
+    if (kmh > 240 && !R.police && !R.opts.story && !R.race && !R.job && Math.random() < 0.6) setTimeout(() => R && !R.ended && !R.police && chase(), 900);
   }
   // ---------- Persecución ----------
   function chase() {
@@ -349,6 +353,28 @@
       setTimeout(() => R && end(), 1600);
     }
   }
+  // ---------- Trabajos (v0.24) ----------
+  function jobHit() {
+    const J = R.job, k = J.j.k;
+    if (k === 'traslado') { J.pay = 0; J.done = { ok: false, why: 'Le has dado un golpe al coche del cliente' }; say('¡EL CLIENTE NO PAGA!', G.COL.RED); setTimeout(() => R && end(), 1400); }
+    else { J.pay = Math.round(J.pay * (k === 'taxi' ? 0.8 : 0.85) / 10) * 10; say((k === 'taxi' ? '😠 PASAJERO ENFADADO' : '📦 PAQUETE ABOLLADO') + ' · ' + G.money(J.pay), G.COL.RED); }
+  }
+  function jobTick(dt) {
+    const J = R.job, m = R.me; if (J.done) return;
+    J.left -= dt; J.warnT -= dt;
+    if (J.j.k === 'taxi' && m.v > 38.9 && J.warnT <= 0) { J.warnT = 2.5; J.pay = Math.max(0, Math.round(J.pay * 0.92 / 10) * 10); say('😨 ¡MÁS DESPACIO! · ' + G.money(J.pay), G.COL.RED); }
+    if (m.d >= J.fin) { J.done = { ok: J.pay > 0, why: '' }; say('✓ ENTREGADO · +' + G.money(J.pay), G.COL.GREEN); Snd.cash(); setTimeout(() => R && end(), 1400); }
+    else if (J.left <= 0) { J.left = 0; J.pay = 0; J.done = { ok: false, why: 'Se acabó el tiempo' }; say('⏱ ¡TIEMPO!', G.COL.RED); setTimeout(() => R && end(), 1400); }
+  }
+  function jobHud(c) {
+    const J = R.job, x = 470, y = 44, w = 160, k = Math.max(0, Math.min(1, 1 - (J.fin - R.me.d) / J.j.dist)), low = J.left < 15;
+    G.rr(x - 6, y - 10, w + 12, 52, 8); c.fillStyle = 'rgba(6,10,16,.78)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = J.j.col; c.stroke();
+    G.text(J.j.icon + ' ' + J.j.n, x, y + 2, 9.5, J.j.col, 'left', 900);
+    G.text('⏱ ' + Math.ceil(J.left) + ' s', x + w, y + 2, 11, low && (R.clock * 3 | 0) % 2 ? G.COL.RED : '#ffffff', 'right', 900);
+    c.fillStyle = '#1a2430'; G.rr(x, y + 10, w, 6, 3); c.fill(); c.fillStyle = J.j.col; G.rr(x, y + 10, w * k, 6, 3); c.fill();
+    G.text('Faltan ' + Math.max(0, Math.round(J.fin - R.me.d)) + ' m', x, y + 30, 9.5, '#ffffff', 'left', 800);
+    G.text('Cobras ' + G.money(J.pay), x + w, y + 30, 9.5, J.pay ? G.COL.GOLD : G.COL.RED, 'right', 900);
+  }
   function end() {
     if (!R || R.ended) return;
     R.ended = true; input.gas = input.brake = false; R.police = null;
@@ -357,6 +383,8 @@
     const gems = Math.floor(km / 3); if (gems) { Save.gemsEarn(gems); R.gemsWon += gems; }
     if (R.race && R.race.done) { const w = R.race.done.win; R.final = { money: money + (w ? R.race.o.money : 500), km, gems: R.gemsWon + (w ? R.race.o.gems : 0), race: R.race.done };
       Save.earn(w ? R.race.o.money : 500); if (w) { Save.gemsEarn(R.race.o.gems); G.Metas && G.Metas.ev('trafico'); } }
+    else if (R.job) { const J = R.job, ok = !!(J.done && J.done.ok); if (!J.done) J.done = { ok: false, why: 'Lo has dejado a medias' };
+      R.final = { money: money + (ok ? J.pay : 0), km, gems: R.gemsWon, job: J.done }; if (ok) { Save.earn(J.pay); G.Vida && G.Vida.jobDone(J.j.k); } }
     else R.final = { money, km, gems: R.gemsWon };
     if (G.Metas) G.Metas.ev('km', km);
     Save.earn(money);
@@ -388,6 +416,7 @@
     c.strokeStyle = 'rgba(12,12,14,.55)'; c.lineWidth = 2; for (const k of R.skid) { c.beginPath(); c.moveTo(sx(k.d0), k.y); c.lineTo(sx(k.d1), k.y); c.stroke(); }
     const gotC = colecGot(R.map); for (const t of R.colec) { if (gotC & (1 << t.i)) continue; const x = sx(t.d); if (x > -30 && x < Wz + 30) star(c, x, laneY(t.lane) - 26 * laneS(t.lane) * 2, laneS(t.lane)); }
     if (R.race) finishLine(c, sx(R.race.fin), Wz);
+    if (R.job) finishLine(c, sx(R.job.fin), Wz);
     for (const rd of [R.lastRadar, R.nextRadar]) { if (rd === undefined) continue; const x = sx(rd); if (x < -40 || x > Wz + 40) continue; radarPole(c, x, rd === R.lastRadar ? R.radarFlash : 0); }
     // de atrás hacia delante: tráfico y tú
     const list = R.traffic.map(t => ({ t, f: t.laneF })).concat([{ me: true, f: R.laneF }], R.race ? [{ rv: R.race.rv, f: R.race.rv.laneF }] : []).sort((a, b) => a.f - b.f);
@@ -535,14 +564,14 @@
     // barra de arriba
     c.fillStyle = 'rgba(6,10,16,.72)'; c.fillRect(0, 0, W, 34);
     G.rr(6, 6, 58, 22, 8); c.fillStyle = '#1a2430'; c.fill(); G.text(R.ended ? 'MENÚ' : 'SALIR', 35, 21, 12, G.COL.INK, 'center', 800);
-    G.hit(4, 2, 62, 30, () => { if (R.ended) { Snd.engine('me', 0, false, 0, false); Snd.screech(0); G.mode = R.opts.story ? 'talk' : R.race || R.opts.drift ? 'eventos' : 'libreMenu'; R = null; } else end(); });
+    G.hit(4, 2, 62, 30, () => { if (R.ended) { Snd.engine('me', 0, false, 0, false); Snd.screech(0); G.mode = R.opts.story ? 'talk' : R.job ? 'trabajos' : R.race || R.opts.drift ? 'eventos' : 'libreMenu'; R = null; } else end(); });
     G.text((S.dist / 1000).toFixed(2) + ' km', 78, 22, 15, '#ffffff', 'left', 800, true);
     G.text('Máx ' + G.speed(S.top) + ' ' + G.unit(), 150, 22, 11, G.COL.MUTED, 'left', 700);
     G.text('+' + G.money(S.money), 250, 22, 14, G.COL.GOLD, 'left', 800, true);
     if (S.combo > 1) G.outlined('COMBO x' + S.combo, 372, 24, 16, G.COL.GOLD, 'left', 4);
     G.text('Golpes ' + S.crashes, W - 10, 22, 11, S.crashes ? G.COL.RED : G.COL.MUTED, 'right', 700);
     // retos
-    (R.race ? [] : R.missions).forEach((ms, i) => {
+    (R.race || R.job ? [] : R.missions).forEach((ms, i) => {
       const y = 44 + i * 17; G.rr(470, y - 11, 162, 15, 6); c.fillStyle = ms.done ? 'rgba(31,158,92,.75)' : 'rgba(6,10,16,.62)'; c.fill();
       G.text((ms.done ? '✓ ' : '') + ms.t, 476, y, 9.5, ms.done ? '#eafff3' : '#d5e0ea', 'left', 700); G.gemIcon(620, y - 4, 4.5);
     });
@@ -564,6 +593,7 @@
       G.outlined(p ? p.toLocaleString('es') : 'DRIFT', W / 2, 220, 26, '#ff9a3c', 'center', 5); G.text('x' + D.combo + (D.on ? '' : ' · encadena otro'), W / 2, 236, 12, '#ffffff', 'center', 900, true); c.globalAlpha = 1;
     }
     if (R.race) raceHud(c);
+    if (R.job) jobHud(c);
     pedal(c, BTN.brake, 'FRENO', input.brake, '#ff6b7c', 0);
     pedal(c, BTN.gas, 'GAS', input.gas, '#4dff9a', 1);
     if (R.clock < 6) G.text('Pisa GAS · desliza el dedo arriba o abajo por la carretera para cambiar de carril · ⚠ te avisa de coches delante', W / 2, 196, 11, '#ffffff', 'center', 700, true);
@@ -675,8 +705,9 @@
     const c = G.ctx, F = R.final; if (!F) return;
     c.fillStyle = 'rgba(3,6,10,.6)'; c.fillRect(0, 0, W, H);
     G.panel(150, 60, 340, 240, 0.95);
-    G.outlined(F.race ? (F.race.win ? '¡GANASTE!' : 'PERDISTE') : R.opts.drift ? 'FIN DEL DRIFT' : 'FIN DEL PASEO', W / 2, 98, 28, F.race ? (F.race.win ? G.COL.GREEN : G.COL.RED) : G.COL.ORANGE, 'center');
-    const rows = F.race ? [['Tiempo', G.fmt(R.race.t, 2) + ' s'], ['Diferencia', G.fmt(F.race.gap, 2) + ' s'], ['Por los pelos', String(R.S.near)], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
+    G.outlined(F.job ? (F.job.ok ? '¡TRABAJO HECHO!' : 'TRABAJO FALLIDO') : F.race ? (F.race.win ? '¡GANASTE!' : 'PERDISTE') : R.opts.drift ? 'FIN DEL DRIFT' : 'FIN DEL PASEO', W / 2, 98, 28, F.job ? (F.job.ok ? G.COL.GREEN : G.COL.RED) : F.race ? (F.race.win ? G.COL.GREEN : G.COL.RED) : G.COL.ORANGE, 'center');
+    const rows = F.job ? [['Trabajo', R.job.j.icon + ' ' + R.job.j.n], [F.job.ok ? 'Tiempo sobrante' : 'Motivo', F.job.ok ? Math.ceil(R.job.left) + ' s' : F.job.why], ['Por los pelos', String(R.S.near)], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
+      : F.race ? [['Tiempo', G.fmt(R.race.t, 2) + ' s'], ['Diferencia', G.fmt(F.race.gap, 2) + ' s'], ['Por los pelos', String(R.S.near)], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
       : R.opts.drift ? [['Puntos de drift', Math.round(R.drift.total).toLocaleString('es')], ['Mejor derrape', Math.round(R.drift.best).toLocaleString('es')], ['Distancia', F.km.toFixed(2) + ' km'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]]
       : [['Distancia', F.km.toFixed(2) + ' km'], ['Velocidad máxima', G.speed(R.S.top) + ' ' + G.unit()], ['Por los pelos', R.S.near + ' (combo máx. x' + R.S.maxCombo + ')'], ['Golpes', String(R.S.crashes)], ['Ganado', G.money(F.money)], ['Diamantes', '+' + F.gems]];
     if (R.dmgHit && R.cfg.dmg >= 0.08) G.text('Chapa dañada ' + Math.round(R.cfg.dmg * 100) + ' % · arréglala en TALLER › CHAPA', W / 2, 251, 10, '#ff8a9a', 'center', 700);
@@ -684,6 +715,11 @@
     const quit = () => { Snd.engine('me', 0, false, 0, false); Snd.screech(0); };
     if (R.opts.story && R.goal) G.button(172, 258, 296, 32, 'CONTINUAR LA HISTORIA', 'primary', () => { quit(); R = null; G.Story.after(true); }, 15);
     else if (R.opts.story) { G.button(172, 258, 140, 32, 'OTRA VEZ', 'primary', () => start(R.map, R.opts), 15); G.button(328, 258, 140, 32, 'HISTORIA', 'ghost', () => { quit(); G.mode = 'talk'; R = null; }, 15); }
+    else if (R.job) {
+      const j = R.job.j, map = R.map;
+      G.button(172, 258, 140, 32, 'OTRA VEZ', 'primary', () => { quit(); start(map, { job: Object.assign({}, j) }); }, 15);
+      G.button(328, 258, 140, 32, 'TRABAJOS', 'ghost', () => { quit(); G.mode = 'trabajos'; R = null; }, 15);
+    }
     else {
       const back = R.race || R.opts.drift ? 'eventos' : 'libreMenu';
       G.button(172, 258, 140, 32, 'OTRA VEZ', 'primary', () => R.race ? (quit(), G.Eventos.trafico()) : start(R.map, R.opts), 15);

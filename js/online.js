@@ -118,6 +118,7 @@
     publish();
     // tu ficha
     G.rr(14, 46, 612, 52, 10); c.fillStyle = 'rgba(255,122,47,.16)'; c.fill();
+    if (G.Vida) G.Vida.drawPilot(c, 172, 72, 30);
     G.text(me.apodo, 26, 68, 16, '#ffffff', 'left', 900, true); G.text('Tu código: ' + O.code, 26, 86, 11, G.COL.GOLD, 'left', 800);
     G.text(Cars.fullName(G.save.cur) + ' · ' + Cars.power(G.save.cur, Save.car().up) + ' CV', 200, 68, 11, G.COL.INK, 'left', 700);
     G.button(200, 74, 90, 20, 'CAMBIAR APODO', 'ghost', () => G.ask('Tu apodo (máx. 16)', me.apodo, t => { t = clean(t); if (t) { me.apodo = t; Save.write(); O.lastPub = ''; publish(); } }), 9);
