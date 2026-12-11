@@ -1,5 +1,16 @@
 # Notas del proyecto
 
+## v0.6 · imágenes de ChatGPT en calles, taller y concesionario
+- La persona dueña mandó 16 imágenes. `tools/fondos.py` las prepara (`python3 -I tools/fondos.py <carpeta_con_01..16.png> .`; los originales no están en el repositorio):
+  - **Calles** `centro`, `barrio`, `poligono`: cielo (`*_sky.jpg`), lejos (`*_far.png`) y fachadas (`*_mid.png`) en `assets/scenes/`. Recorta por debajo de la acera (el reflejo de la calle lo pinta el juego), quita el cielo pintado detrás de las fachadas del centro, funde los bordes para que se repitan sin costura y guarda al doble del tamaño lógico.
+  - **Asfalto mojado** (`asfalto.jpg`): sin la raya blanca (el juego pinta la suya) y repetible; se mueve con la pista.
+  - **Charcos** (`charco0..5.png`, aplastados para vista lateral) y **salpicadura** de 6 fotogramas (`salpicadura.png`): sale en cada rueda que pisa un charco, de los dos coches.
+  - **Taller** y **concesionario** (`assets/ui/`) como fondo de la vitrina. Del concesionario se recortaron los coches del lado derecho (parecían modelos reales).
+  - **Icono de motor** `assets/parts/i6t.png` (6 en línea biturbo): en la pestaña MOTOR, tocar el nombre de un motor lo enseña arriba a la derecha de la vitrina (solo los que ya tienen dibujo).
+- `Scenes.loadImages()` / `Scenes.img(clave)`; si una imagen no carga se usa el dibujo por código de antes. La imagen del polígono "lejos" con grúas sin barco (08) no se usa.
+- Probado con Playwright (640×360): inicio con las 3 calles, garaje (pestaña MOTOR con icono), concesionario, carrera rápida, carrera completa en las 3 calles con salpicaduras. Sin errores en consola. **No probado en iPhone real.**
+- Pendiente: iconos de los otros motores y piezas, pantalla de inicio, más coches.
+
 ## v0.5 · horizontal, calles mojadas, ruedas y motores
 - **Horizontal**: lienzo lógico de 640×360. Si el móvil está en vertical, el lienzo se gira 90° con CSS (`js/main.js`, variable `rot`) y los toques se traducen; así se juega en horizontal aunque el giro de pantalla esté bloqueado.
 - **Ruedas**: `tools/sprites.py` ahora mide el paso de rueda entero (la cuerda de abajo) y supone que es un semicírculo con centro en el eje: radio de rueda = 0,9 × radio del arco, el mismo para las dos ruedas (manda el paso más limpio). La rueda puede sobresalir por debajo de la imagen; `ground` en `js/carmeta.js` es donde va el suelo. Las ruedas se dibujan a ×3 de resolución.

@@ -4,7 +4,7 @@
   const G = window.G, cv = document.getElementById('game'), ctx = G.ctx = cv.getContext('2d');
   let scale = 1, rot = false, last = performance.now();
   Save.load();
-  Cars.loadImages();
+  Cars.loadImages(); Scenes.loadImages();
   Snd.on = G.save.sound;
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Cars.clear());
 

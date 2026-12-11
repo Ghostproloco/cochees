@@ -8,8 +8,18 @@
   const byPrice = () => Object.keys(Cars.BODIES).sort((a, b) => Cars.BODIES[a].price - Cars.BODIES[b].price);
   const motorName = (id, up) => { const E = Cars.ENGINES[(up || {}).engine]; return E && E.tq ? E.name : SND_NAME[Cars.BODIES[id].snd]; };
 
-  function showroom(x0, y0, x1, y1, spot) {
-    const c = G.ctx, g = c.createLinearGradient(0, y0, 0, y1);
+  function showroom(x0, y0, x1, y1, spot, bg) {
+    const c = G.ctx, im = bg && Scenes.img(bg);
+    if (im) { // fondo dibujado (taller / concesionario), recortado para llenar el hueco
+      const k = Math.max((x1 - x0) / im.width, (y1 - y0) / im.height), w = im.width * k, h = im.height * k;
+      c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
+      c.drawImage(im, (x0 + x1 - w) / 2, y1 - h, w, h);
+      const d = c.createLinearGradient(0, y0, 0, y1); d.addColorStop(0, 'rgba(5,9,14,.55)'); d.addColorStop(0.35, 'rgba(5,9,14,.1)'); d.addColorStop(1, 'rgba(5,9,14,.35)');
+      c.fillStyle = d; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+      if (spot) { const cx = (x0 + x1) / 2, l = c.createRadialGradient(cx, y0 + 10, 4, cx, y0 + 10, (x1 - x0) * 0.75); l.addColorStop(0, spot); l.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = l; c.fillRect(x0, y0, x1 - x0, y1 - y0); }
+      c.restore(); return;
+    }
+    const g = c.createLinearGradient(0, y0, 0, y1);
     g.addColorStop(0, '#0e151d'); g.addColorStop(1, '#1d2834'); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
     c.fillStyle = 'rgba(255,255,255,.04)'; for (let y = y0 + 10; y < y1 - 60; y += 10) for (let x = x0 + 6; x < x1; x += 10) c.fillRect(x, y, 2, 2);
     const cx = (x0 + x1) / 2, l = c.createRadialGradient(cx, y0 + 10, 4, cx, y0 + 10, (x1 - x0) * 0.75);
@@ -80,13 +90,17 @@
   const label = (t, y) => G.text(t, RX, y, 11, G.COL.MUTED, 'left', 700);
   S.garage = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    showroom(0, 43, 330, 300);
+    showroom(0, 43, 330, 300, null, 'taller');
     G.header('GARAJE', () => go('home'));
     const ids = Object.keys(G.save.cars), id = G.save.cur, own = Save.car(), b = Cars.BODIES[id];
     Cars.logo(c, b.brand, 20, 62, 9);
     G.text(Cars.fullName(id), 34, 67, 16, '#ffffff', 'left', 800, true);
     G.text(ids.indexOf(id) + 1 + ' / ' + ids.length, 320, 67, 11, G.COL.MUTED, 'right', 700);
     bigCar(own.look, 165, 236, 270, G.clock * 0.6);
+    if (ui.tab === 'motor') { // dibujo del motor elegido (si ya tenemos su imagen)
+      const ek = ui.eng || own.up.engine || 'serie', ic = Scenes.img(ek);
+      if (ic) { const sz = 68, k = sz / Math.max(ic.width, ic.height); c.drawImage(ic, 324 - ic.width * k, 76, ic.width * k, ic.height * k); G.text(Cars.ENGINES[ek].name, 324, 76 + ic.height * k + 11, 9.5, '#ffffff', 'right', 800, true); }
+    }
     if (ids.length > 1) {
       const sw = d => { G.save.cur = ids[(ids.indexOf(id) + d + ids.length) % ids.length]; Save.write(); Snd.click(); };
       G.button(4, 120, 26, 50, '‹', 'ghost', () => sw(-1), 22); G.button(300, 120, 26, 50, '›', 'ghost', () => sw(1), 22);
@@ -133,7 +147,8 @@
         const E = Cars.ENGINES[k], yy = y + 2 + i * 21.5, cur = (own.up.engine || 'serie') === k, has = Save.owns('engine', k);
         if (cur) { G.rr(RX - 3, yy - 1, RW + 6, 20, 6); c.fillStyle = '#1f3040'; c.fill(); }
         const nm = k === 'serie' ? 'De serie · ' + SND_NAME[b.snd] : E.name;
-        G.text(nm, RX + 2, yy + 13, 11.5, cur ? '#ffffff' : G.COL.INK, 'left', 800);
+        G.text(nm, RX + 2, yy + 13, 11.5, cur ? '#ffffff' : ui.eng === k ? G.COL.GOLD : G.COL.INK, 'left', 800);
+        G.hit(RX - 3, yy - 1, 190, 20, () => { ui.eng = k; Snd.click(); });
         G.text('≈' + Cars.power(id, Object.assign({}, own.up, { engine: k === 'serie' ? undefined : k })) + ' CV', RX + 186, yy + 13, 10.5, G.COL.MUTED, 'right', 700);
         const lbl = cur ? 'PUESTO' : has ? 'PONER' : G.money(E.price);
         G.button(RX + 194, yy, RW - 194, 18, lbl, cur ? 'off' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off', () => { if (Save.part('engine', k)) { has ? Snd.click() : Snd.cash(); } }, 10.5);
@@ -162,7 +177,7 @@
     const c = G.ctx, list = byPrice(); ui.dealer = (ui.dealer + list.length) % list.length;
     const id = list[ui.dealer], b = Cars.BODIES[id], B = Cars.BRANDS[b.brand], owned = !!G.save.cars[id];
     c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    showroom(0, 43, 370, H, B.color + '40');
+    showroom(0, 43, 370, H, B.color + '30', 'concesionario');
     G.header('CONCESIONARIO', () => go('home'));
     Cars.logo(c, b.brand, 28, 74, 15);
     G.text(B.name.toUpperCase() + ' · ' + B.from, 50, 68, 11, B.color, 'left', 800);
