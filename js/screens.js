@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const G = root.G, W = 640, H = 360, S = G.screens, K = () => Cars.K;
-  const SND_NAME = { i4: '4 cilindros turbo', i4hi: '4 cilindros de alto régimen', i6: '6 en línea', v6: 'V6', v8: 'V8', v8sc: 'V8 con compresor', flat4: 'Bóxer de 4', flat6: 'Bóxer de 6', rotary: 'Rotativo', v10: 'V10', v12: 'V12' };
+  const SND_NAME = { i4: '4 cilindros turbo', i4hi: '4 cilindros de alto régimen', i5: '5 cilindros turbo', i6: '6 en línea', v6: 'V6', v8: 'V8', v8sc: 'V8 con compresor', flat4: 'Bóxer de 4', flat6: 'Bóxer de 6', rotary: 'Rotativo', v10: 'V10', v12: 'V12' };
   const ui = { tab: 'pintura', dealer: 0, tier: null, map: 'aleatorio', confirm: 0 };
   const go = m => { G.mode = m; Snd.click(); };
   const byPrice = () => Object.keys(Cars.BODIES).sort((a, b) => Cars.BODIES[a].price - Cars.BODIES[b].price);

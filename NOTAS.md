@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v0.11 · 18 coches europeos y americanos
+- Dos hojas de ChatGPT (11 europeos, 7 americanos), recortadas con relleno desde el borde (los de fondo muy oscuro, con umbral de negro). Recortes en la carpeta de trabajo, no en el repositorio.
+- **Logos y letras borrados**: letras del lateral del Quattro, pájaro y letras del Cuda, insignias del Corvette y del Viper, pájaro del pilar y del capó del Trans Am.
+- `tools/sprites.py`: modos nuevos `BLACK` (coches negros, sin pintar el cristal ni dentro de los pasos), `SOFT` (azul celeste del GT40) y `WHEELS_FIX` (ruedas a mano para el 190, el 205 y el Cobra, cuyos pasos vienen rellenos de negro).
+- Marcas nuevas inventadas: Kronen, Aurel, Ardena, Albion, Lyon, Iberia, Pilgrim y Crótalo. Sonido nuevo de 5 cilindros (`i5`) para el Aurel Quadra.
+- Coches (de 6.500 € a 170.000 €): Lyon Petit GTI (205), Kronen 19 Evo II (190E), Bravo Fénix 78 (Trans Am), Lyon Cinq Turbo (R5 Turbo), Iberia Furor R (León Cupra), Falke S46 (M3 E46), Bravo Zeta 28 (Camaro), Pilgrim Picuda 70 (Cuda), Ardena Evoluzione (Delta), Aurel Quadra (Quattro), Albion RS Turbo 4x4 (Escort Cosworth), Bravo Raya 63 (Corvette), Stella Rossa 12 (Testarossa), Crótalo 427 (Cobra), Toro Áspid GTS (Viper), Stella Inferno V12 (Diablo), Gecko 59 Rally (959), Toro Resistencia 40 (GT40, el más caro y rápido).
+- Probado (Playwright, escritorio): los 18 dibujados con ruedas y con otro color de pintura; tiempos de ¼ de milla acordes al precio; salida del Cobra contra el Trans Am. Sin errores.
+- **No probado**: iPhone real; cómo suena el 5 cilindros (no se puede oír en las pruebas).
+
 ## v0.10 · llamas, nitro, humo y chispas de imagen; árbol de luces, trofeos, rivales con cara y 8 coches japoneses
 - **Efectos** (`tools/efectos.py` → `assets/fx/*.png` y `js/fxmeta.js` con fotogramas y punto de anclaje): se quitó el tubo de escape que traían los dibujos y cada fotograma se alinea en la boca del escape.
   - Petardazo: 6 fotogramas (llama → humo) en 0,2-0,35 s, más el resplandor naranja. Nitro: llama azul de 4 fotogramas en bucle con resplandor.
@@ -74,7 +83,7 @@
 - Probado con Playwright (640×360 y 360×640 girado): todas las pantallas, compra de motor V8 y escape directo, carrera rápida en el centro con lluvia, resultados, toque con la pantalla girada. Sin errores. **No probado en iPhone real.**
 
 ## Estado (v0.4 · juego completo con coches de imagen)
-- **28 coches** (desde v0.10) de 12 marcas inventadas (Kaido, Raijin, Hikari, Tora, Falke, Lince, Gecko, Toro, Bravo, Stella, Nordik), con logos propios dibujados en código. Sin nombres ni logos reales: los modelos se llaman p. ej. "Lince GT 16V", "Kaido Oni GT-X", "Stella Furia 40". Datos en `js/cars.js`.
+- **46 coches** (desde v0.11) de 20 marcas inventadas (Kaido, Raijin, Hikari, Tora, Falke, Lince, Gecko, Toro, Bravo, Stella, Nordik), con logos propios dibujados en código. Sin nombres ni logos reales: los modelos se llaman p. ej. "Lince GT 16V", "Kaido Oni GT-X", "Stella Furia 40". Datos en `js/cars.js`.
 - **Sprites de imagen** (desde v0.4): la persona dueña generó los coches en pixel art con ChatGPT (de perfil, mirando a la derecha, sin ruedas, fondo transparente). `tools/sprites.py` los procesa:
   - quita logos que venían pintados (letras de la franja del "73 RS" y el escudo de la puerta del "Furia 40"),
   - reescala a 400 px de largo,

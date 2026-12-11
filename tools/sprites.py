@@ -7,9 +7,14 @@ from scipy import ndimage
 
 SRC, REPO = sys.argv[1], sys.argv[2]
 OUTW = 400
-WHITE = ['lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika']
-COLOR = ['falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6']
+WHITE = ['lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika', 'quattro', 'p959']
+COLOR = ['falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6',
+         'm3', 'delta', 'cosworth', 'p205', 'r5t', 'cupra', 'testa', 'diablo', 'camaro', 'cuda', 'vette', 'cobra', 'viper', 'gt40']
 GREY = ['kenzan']  # gris medio
+BLACK = ['evo190', 'transam']
+SOFT = ['gt40']  # colores claros poco saturados (azul celeste)
+WHEELS_FIX = {'cobra': [[85, 36, 96], [308, 36, 95]], 'evo190': [[94, 30, 104], [325, 30, 102]], 'p205': [[65, 29.5, 109], [318, 29.5, 109]]}  # pasos rellenos de negro: ruedas puestas a mano
+WHEEL_K = {}  # p. ej. {'id': 0.8}: rueda algo más pequeña que el paso, apoyada en el mismo suelo
 DARK = ['demonio']
 
 def inpaint(id, a):
@@ -29,7 +34,7 @@ def inpaint(id, a):
     return a
 
 meta = {}
-for id in WHITE + COLOR + DARK + GREY:
+for id in WHITE + COLOR + DARK + GREY + BLACK:
     im = Image.open(f'{SRC}/{id}.png').convert('RGBA')
     a = np.array(im)
     a = inpaint(id, a)
@@ -76,25 +81,35 @@ for id in WHITE + COLOR + DARK + GREY:
             while a1 < OUTW - 1 and a1 - x1 < lim and run[a1 + 1] > 0.05 * H: a1 += 1
             arcs.append(((a0 + a1) / 2, (a1 - a0 + 1) / 2, apex))
         ra = min(a[1] for a in arcs)  # las dos ruedas iguales; manda el paso más limpio
-        wheels = [[round(cx, 1), round(ra * 0.9, 1), round(apex + ra * 0.98, 1)] for cx, _, apex in arcs]
+        wk = WHEEL_K.get(id, 1)
+        wheels = [[round(cx, 1), round(ra * 0.9 * wk, 1), round(apex + ra * 0.98 + ra * 0.9 * (1 - wk), 1)] for cx, _, apex in arcs]
         return wheels
     wheels = detect(dark)
     if wheels is None or min(w[1] for w in wheels) < 15: wheels = detect(darkA)  # pasos poco oscuros (p. ej. evo)
     assert wheels, id
+    if id in WHEELS_FIX: wheels = WHEELS_FIX[id]
     # ---- pintura
     if id in WHITE:
         paint = al & (S < 0.2) & (V > 0.42)
     elif id in COLOR:
-        sel = al & (S > 0.45) & (V > 0.3)
+        sel = al & (S > (0.2 if id in SOFT else 0.45)) & (V > 0.3)
         hh = Hh[sel]; hist = np.histogram(hh, 36, (0, 360))[0]; h0 = (np.argmax(hist) + 0.5) * 10
         d = np.abs((Hh - h0 + 180) % 360 - 180)
-        paint = al & (d < 40) & (S > 0.45) & (V > 0.1)
+        smin = 0.2 if id in SOFT else 0.45
+        paint = al & (d < 40) & (S > smin) & (V > 0.1)
+    elif id in BLACK:
+        bl = a[..., 2].astype(int) - a[..., 0].astype(int)
+        paint = al & (S < 0.3) & (V > 0.035) & (V < 0.5) & (bl < 22)
     elif id in GREY:
         paint = al & (S < 0.17) & (V > 0.19) & (V < 0.7)
     else:
         paint = al & (S < 0.3) & (V > 0.17) & (V < 0.75)
     # nada de pintura dentro de los pasos de rueda ni en el borde negro
     if id in WHITE or id in GREY: paint &= ~dark
+    if id in BLACK:
+        paint &= ~((~al) | (lum < 0.03))
+        yy, xx = np.mgrid[0:H, 0:OUTW]
+        for wx, wr, wy in wheels: paint &= (xx - wx) ** 2 + (yy - wy) ** 2 > (wr * 1.08) ** 2  # nada de pintura dentro de los pasos
     if id in DARK:  # gris oscuro: rellena huecos de la chapa
         yy = np.arange(H)[:, None] * np.ones((1, OUTW))
         xx = np.ones((H, 1)) * np.arange(OUTW)[None, :]
