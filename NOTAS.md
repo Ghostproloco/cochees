@@ -15,6 +15,15 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.29 · ideas de ChatGPT: álbum, restauración, tienda ♦ estética, 8 secretos más y 2 mapas
+- **ÁLBUM** (`js/coleccion.js`, COCHES › ÁLBUM): todos los coches que has tenido (aunque los vendas), siluetas de los que faltan y «?» en los secretos; premio cada 5 coches (diamantes y dinero). Se guarda en `save.album`.
+- **PROYECTO DE RESTAURACIÓN** (COCHES › RESTAURAR): el «Bruma 77» (brisatd) abandonado en un granero, en 5 fases (grúa, chapa con 3 trabajos, interior con 10 km en libre, motor con 5 victorias, pintura con color a elegir). El coche se ve oxidado, sucio y abollado y mejora en cada fase. `save.resto`.
+- **TIENDA ♦** (tocando los diamantes arriba a la derecha, fuera de carreras): solo estética, como pidió ChatGPT (nada de potencia ni agarre). Humo de color (6 colores, 25 ♦, por coche: `look.smokeCol`, `drawExhaustSmoke(..., tint)`), celebración al ganar (confeti, fuegos, rayos) en los resultados, cambio de 10 ♦ por 25.000 €, acceso al PASE ORO. `save.tienda`.
+- **8 coches secretos más** (se añaden a `G.Secretos.SECRETS`): chaser (30 cambios perfectos), mini (20 salidas perfectas), camaro (50 victorias), samurai (100 km en libre), c10 (15 km en Salinas), alpine (15 km en Niebla), testa (25 coches en el álbum), brisatd (restauración). Los contadores son desde v0.26. Quien ya los tenía los conserva.
+- **Mapas** con three.js: «Bosque de la Niebla (tierra)» (pinar al amanecer, barro) y «Salinas Blancas» (salar al mediodía, postes, letrero, bidones). Libre cuenta km por mapa (`km_<mapa>`).
+- No hecho de la lista: club de amigos, garaje visitable por amigos, rumores, reputación por distritos, construcción comunitaria (necesitan servidor o mucho más trabajo).
+- Probado (Chromium): álbum y premio, restauración completa con color, comprar humo rojo y confeti, cambio de diamantes, secreto chaser, libre en los dos mapas, regresiones. Sin probar en iPhone; el humo de color en carrera solo visto en la tienda.
+
 ## v0.28 · pase de temporada nuevo con PASE ORO, 7 piezas más, mapa Bosque de otoño y 7 sonidos
 - **Pase** (`js/pase.js`, METAS → VER EL PASE): pantalla completa con fila GRATIS y fila ORO, tarjetas con dibujo del premio (llantas, diamantes, dinero, coche), línea de progreso, días que quedan y animación al recoger.
   - PASE ORO: 120 ♦ (se compra una vez). Premios ORO: diamantes, dinero (máx. 150.000 € por premio por el límite de +1M por guardado en la nube), 9 llantas y el coche **gt40** al nivel 30. Se guarda dentro de `save.pase` (`oro`, `got2`): no añade claves nuevas.

@@ -326,7 +326,7 @@
     Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
     const up = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {};
     const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, (r.throttle || (lane === 'me' && input.pre)) && r.rpm > 1600 && !r.finished, r.boost);
-    Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle, 'race:' + lane);
+    Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle, 'race:' + lane, cfg.smokeCol);
     if (ghost) c.restore();
   }
   function scene() {
@@ -562,6 +562,7 @@
       G.button(X + 18, 310, 166, 30, 'REVANCHA', 'primary', () => start(R.o), 15);
       G.button(X + Wd - 184, 310, 166, 30, 'SALIR', 'ghost', () => { G.mode = R.o.back || 'home'; R = null; }, 15);
     }
+    if (res.win && G.Coleccion) G.Coleccion.winCelebration(c, t - 0.8); // v0.29: celebración de la TIENDA ♦
   }
   function snap() { // copia de la pantalla sin el HUD, con marco y datos
     try {

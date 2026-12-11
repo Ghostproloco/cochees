@@ -499,7 +499,7 @@
     else if (R.job) { const J = R.job, ok = !!(J.done && J.done.ok); if (!J.done) J.done = { ok: false, why: 'Lo has dejado a medias' };
       R.final = { money: money + (ok ? J.pay : 0), km, gems: R.gemsWon, job: J.done }; if (ok) { Save.earn(J.pay); G.Vida && G.Vida.jobDone(J.j.k); } }
     else R.final = { money, km, gems: R.gemsWon };
-    if (G.Metas) G.Metas.ev('km', km);
+    if (G.Metas) { G.Metas.ev('km', km); G.Metas.ev('km_' + R.map, km); } // v0.29: km por mapa (coches secretos)
     Save.earn(money);
   }
   // ---------- Dibujo ----------
@@ -543,7 +543,7 @@
         Cars.draw(c, R.cfg, X0, y, P, m.d / 0.32, { beam: true, brake: input.brake, pitch, nos: m.nos > 0, fire: R.flame > 0, fireF: 1 - R.flame / 0.18, fireK: 1 });
         if (R.haz && (R.clock * 2.5 | 0) % 2) blinkers(c, R.cfg, X0, y, P, 0);
         const ex = Cars.exhaustAt(R.cfg, X0, y, P), density = Cars.smokeStrength(R.cfg, Save.car().up, m.throttle && m.rpm > 1600 && !R.ended, m.boost);
-        Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle, 'free:me');
+        Cars.drawExhaustSmoke(c, ex.x, ex.y, P, R.clock, m.v, density, ex.angle, 'free:me', R.cfg.smokeCol);
       } else if (e.rv) { // rival de la carrera entre el tráfico
         const o = e.rv, x = sx(o.m.d); if (x < -200 || x > Wz + 200) continue;
         const ty = laneY(o.laneF), tP = CP * laneS(o.laneF);

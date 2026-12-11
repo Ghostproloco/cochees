@@ -359,6 +359,7 @@
     showroom(0, 43, 370, H, B.color + '30', 'concesionario');
     G.header('CONCESIONARIO', () => go('home'));
     if (G.Vida) G.button(236, 8, 132, 28, '🔑 SEGUNDA MANO', 'ghost', () => { G.backUsados = 'dealer'; go('usados'); }, 12);
+    if (G.Coleccion) { const ap = G.Coleccion.albPending(); G.button(236, 40, 64, 22, (ap ? '● ' : '') + 'ÁLBUM', ap ? 'green' : 'ghost', () => go('album'), 10); G.button(304, 40, 64, 22, '🔧 RESTAURAR', G.save.resto && G.save.resto.done ? 'ghost' : 'primary', () => go('restaurar'), 9); } // v0.29
     const look = owned ? G.save.cars[id].look : Cars.defaultCfg(id), secret = G.Secretos && G.Secretos.locked(id);
     Cars.logo(c, b.brand, 28, 74, 15);
     G.text(B.name.toUpperCase() + ' · ' + B.from, 50, 68, 11, B.color, 'left', 800);
