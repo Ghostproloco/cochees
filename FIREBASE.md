@@ -4,7 +4,7 @@ El juego usa Firebase Authentication (Google o correo/contraseña) y Cloud Fires
 
 ## Qué se guarda
 
-Cada jugador completa un apodo y su edad y tiene un documento privado `cloudSaves/{uid}`: monedas, diamantes, coches, mejoras, estética, historia, récords, metas y demás contenido de `G.save`. La sesión persiste al recargar. Una cuenta nueva comienza con 8.000 € y 60 diamantes; se ha eliminado la reposición de 20 millones de prueba.
+Cada jugador completa un apodo y su edad y tiene un documento privado `cloudSaves/{uid}`: monedas, diamantes, coches, mejoras, estética, historia, récords, metas y demás contenido de `G.save`. La sesión persiste al recargar. Una cuenta nueva comienza con 50.000 € y 100 diamantes (desde v0.32); se ha eliminado la reposición de 20 millones de prueba.
 
 Si existe una partida anterior `rr.save`, se ofrece importarla explícitamente una vez. Por compatibilidad con el antiguo saldo de pruebas, la importación tiene un techo de 20 millones y 100.000 diamantes. No se importa automáticamente a otra cuenta.
 
@@ -24,7 +24,7 @@ Esto **no hace invulnerable la economía**: el juego y las carreras se ejecutan 
 - `firestore.rules`: reglas publicadas en Firestore; `firebase.json` y `.firebaserc` permiten desplegarlas con una sesión autorizada de Firebase CLI.
 - Authentication: Google y correo/contraseña habilitados; contraseña mínima de 10 caracteres. Dominio autorizado: `ghostproloco.github.io`.
 - `src/firebase-cloud.js`: fuente de la integración. `npm ci && npm run build` regenera `js/firebase-cloud.js`, que se versiona para que GitHub Pages funcione sin servidor ni build de Node.
-- Los amigos y retos existentes de `js/online.js` conservan su proveedor de Claude. El guardado de cuenta no depende de él.
+- Amigos, retos, club, directo y administración usan el servidor `api.legendcourt.com` (`js/net.js`), que comprueba el token de Firebase de la cuenta. El guardado de cuenta no depende de él.
 
 ## Verificación
 

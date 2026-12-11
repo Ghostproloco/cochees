@@ -143,7 +143,10 @@ async function flush() {
   }).finally(()=>{pending=null;});
   return pending;
 }
-window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;} };
+window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;},
+  // v0.32: online en el servidor (api.legendcourt.com): token de sesión de Firebase, nombre de piloto y si quedan cambios por subir
+  get guest(){return !!state.guest;}, get dirty(){return !!state.dirty;}, get name(){return state.profile?.name||'';},
+  token:(force=false)=>auth?.currentUser?auth.currentUser.getIdToken(force):Promise.resolve(null), open:()=>showAccount() };
 for(let age=1;age<=120;age++)profileForm.elements.age.add(new Option(age+' años',age));
 button.onclick=()=>showAccount(state.guest?'Entra con Google o con tu correo y guarda tu partida en la nube. Al crear la cuenta podrás conservar la de este dispositivo.':undefined);
 panel.addEventListener('cancel',e=>{if(!state.ready||state.conflict)e.preventDefault();});

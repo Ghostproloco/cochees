@@ -26,13 +26,15 @@
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('EVENTOS', () => go('home')); G.moneyBadge(W - 10, 8);
     const T = G.save.torneo || { wins: 0 };
-    const cw = 198, ch = 142, cx = i => 14 + i * (cw + 8);
+    const cw = 148, ch = 142, cx = i => 12 + i * (cw + 6);
     card(cx(0), 52, cw, ch, 'TORNEO', '8 pilotos a ¼ de milla. Campeón: 25.000 € y 15 💎. Copas: ' + (T.wins || 0), '#ffd36b', () => newTorneo(), '🏆');
-    card(cx(1), 52, cw, ch, 'CARA O CRUZ', 'Te juegas el coche: si ganas te quedas el suyo, si pierdes se lleva el tuyo.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
-    card(cx(2), 52, cw, ch, 'TRÁFICO', '2 km contra un rival entre coches. Esquiva y llega primero. 6.000 € y 4 💎.', '#7fe8ff', () => trafico(), '🚦');
-    card(cx(0), 204, cw, ch, 'DRIFT', 'Freno de mano a más de 60 km/h y cambia de carril. Encadena derrapes.', '#ff7a2f', () => { Snd.click(); G.Libre.start(Scenes.ids[Math.random() * Scenes.ids.length | 0], { drift: true }); }, '💨');
-    card(cx(1), 204, cw, ch, 'TRABAJOS', 'Reparto, taxi y traslados. Llega a tiempo y sin golpes para cobrar.', '#6dffa8', () => go('trabajos'), '💼');
-    card(cx(2), 204, cw, ch, 'SEGUNDA MANO', 'Coches usados baratos cada día (ojo a los trucados) y vende los tuyos.', '#c9a2ff', () => { G.backUsados = 'eventos'; go('usados'); }, '🔑');
+    card(cx(1), 52, cw, ch, 'CARA O CRUZ', 'Te juegas el coche: si ganas te quedas el suyo.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
+    card(cx(2), 52, cw, ch, 'TRÁFICO', '2 km contra un rival entre coches. 6.000 € y 4 💎.', '#7fe8ff', () => trafico(), '🚦');
+    card(cx(3), 52, cw, ch, 'CONTRATOS', 'Prepara el coche de un cliente como lo pide y cobra.' + (G.save.contrato ? ' ¡Tienes uno en marcha!' : ''), '#ffb46b', () => { G.backContratos = 'eventos'; go('contratos'); }, '🔧');
+    card(cx(0), 204, cw, ch, 'DRIFT', 'Freno de mano a más de 60 km/h y cambia de carril.', '#ff7a2f', () => { Snd.click(); G.Libre.start(Scenes.ids[Math.random() * Scenes.ids.length | 0], { drift: true }); }, '💨');
+    card(cx(1), 204, cw, ch, 'TRABAJOS', 'Reparto, taxi y traslados. A tiempo y sin golpes.', '#6dffa8', () => go('trabajos'), '💼');
+    card(cx(2), 204, cw, ch, 'SEGUNDA MANO', 'Usados baratos cada día (ojo a los trucados) y vende los tuyos.', '#c9a2ff', () => { G.backUsados = 'eventos'; go('usados'); }, '🔑');
+    card(cx(3), 204, cw, ch, 'DISTRITOS', 'Gana reputación en cada mapa y reta a sus jefes.', '#9fd0ff', () => go('distritos'), '🏙');
   };
 
   // ---------- Torneo ----------
