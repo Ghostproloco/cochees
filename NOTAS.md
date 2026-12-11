@@ -1,5 +1,10 @@
 # Notas del proyecto
 
+## v0.6.2 · iconos nuevos de escapes, nitro y turbo
+- Iconos nuevos de los 3 escapes, el nitro y el turbo: `python3 -I tools/iconos.py - . clave=imagen.png ...`.
+- La imagen para la pantalla de inicio **no se usó**: es un coche real reconocible y en estilo foto, no pixel art. Se pidió otra con un coche inventado.
+- Probado con Playwright: pestañas MOTOR y MEJORAS, sin errores.
+
 ## v0.6.1 · iconos de motores y piezas
 - `tools/iconos.py` (`python3 -I tools/iconos.py <carpeta_con_01..16.png> .`) recorta y deja a 200 px los iconos en `assets/parts/`:
   - Motores: `i4t`, `rot`, `i6t`, `f6t`, `v8`, `v8sc`, `v12`.
