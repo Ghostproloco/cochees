@@ -299,12 +299,14 @@
     if (ok && !D.on) { D.on = true; if (D.gapT <= 0) D.combo = 1; D.tick = 0; Snd.fx('derrape', 0.45, 0.95 + Math.random() * 0.1); }
     if (D.on && !ok) { // se suelta: se cobran los puntos
       D.on = false; const p = Math.round(D.pts);
-      if (p > 100) { D.total += p; D.best = Math.max(D.best, p); R.S.money += p * 0.05; G.Metas && G.Metas.ev('drift', p); say('DRIFT +' + p.toLocaleString('es') + (D.combo > 1 ? ' (x' + D.combo + ')' : ''), '#ff9a3c'); }
+      if (p > 100) { D.total += p; D.best = Math.max(D.best, p); R.S.money += Math.min(250, p * 0.05); /* v0.37: máx. 250 € por derrape */ G.Metas && G.Metas.ev('drift', p); say('DRIFT +' + p.toLocaleString('es') + (D.combo > 1 ? ' (x' + D.combo + ')' : ''), '#ff9a3c'); }
       D.pts = 0; D.gapT = 1.6;
     }
     if (D.on) {
-      D.tick += dt; if (D.tick > 2 && D.combo < 6) { D.combo++; D.tick = 0; Snd.beep(600 + D.combo * 90, 0.05); }
-      D.pts += m.v * dt * 6 * D.combo * (Math.abs(R.lane - R.laneF) > 0.05 ? 1.8 : 1);
+      // v0.37: en recta con el freno de mano y el gas a fondo se ganaba sin parar. Ahora en recta casi no puntúa y el multiplicador solo sube cambiando de carril
+      const sliding = Math.abs(R.lane - R.laneF) > 0.05; D.slideT = sliding ? 1.2 : Math.max(0, (D.slideT || 0) - dt);
+      D.tick += dt; if (D.tick > 2 && D.combo < 6 && D.slideT > 0) { D.combo++; D.tick = 0; Snd.beep(600 + D.combo * 90, 0.05); }
+      D.pts += m.v * dt * 6 * D.combo * (sliding ? 1.8 : D.slideT > 0 ? 1 : 0.12);
       // humo de las ruedas de atrás y marcas en el suelo
       const ml = lenM(R.cfg), y = laneY(R.laneF);
       D.smT = (D.smT || 0) + dt; // v0.33: el humo va a más cuanto más dura el derrape
@@ -446,10 +448,18 @@
     if (P.out) { if (P.t > 1.1) { R.park = null; say('¡A rodar!', G.COL.GREEN); } else { const k = 1 - Math.min(1, P.t / 1.1); P.t2 = k; } return; }
     if (P.t < 1.1) R.me.d = P.d0 + (P.dT - P.d0) * Math.min(1, P.t / 1.1);
     else if (!P.done) {
-      P.done = true; const q = P.off < 0.35 ? 2 : P.off < 0.9 ? 1 : 0, pay = [60, 160, 320][q];
-      R.S.money += pay; Snd.fx('frenazo', 0.25); if (q === 2) Snd.cash();
-      say(['APARCADO (un poco torcido)', 'BIEN APARCADO', '¡APARCADO PERFECTO!'][q] + ' +' + pay + ' €', [G.COL.GOLD, G.COL.GREEN, '#4dff9a'][q]);
-      G.Metas && G.Metas.ev('aparcar');
+      P.done = true; const q = P.off < 0.35 ? 2 : P.off < 0.9 ? 1 : 0, txt = ['APARCADO (un poco torcido)', 'BIEN APARCADO', '¡APARCADO PERFECTO!'][q];
+      // v0.37: antes se cobraba cada vez (salir y volver a aparcar en la misma plaza = dinero infinito). Ahora solo cobras si has
+      // recorrido 500 m desde la última vez que cobraste, en una plaza nueva, y cada vez algo menos (máx. 6 por partida)
+      const A = R.parkPay || (R.parkPay = { n: 0, d: -1e9, bays: {} }), far = R.me.d - A.d;
+      if (A.bays[P.k] || A.n >= 6 || far < 500) {
+        say(txt + (A.n >= 6 ? ' · ya no pagan más hoy' : ' · sin premio: cobra otra vez en ' + Math.max(0, Math.ceil((500 - far) / 10) * 10) + ' m'), G.COL.MUTED);
+      } else {
+        const pay = Math.round([60, 160, 320][q] * Math.pow(0.8, A.n) / 10) * 10; A.n++; A.d = R.me.d; A.bays[P.k] = 1;
+        R.S.money += pay; Snd.fx('frenazo', 0.25); if (q === 2) Snd.cash();
+        say(txt + ' +' + pay + ' €', [G.COL.GOLD, G.COL.GREEN, '#4dff9a'][q]);
+        G.Metas && G.Metas.ev('aparcar');
+      }
     }
   }
   function fuelHud(c) {

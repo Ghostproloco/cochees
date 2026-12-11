@@ -1,6 +1,6 @@
 # Accesorios 3D del coche: llantas (de frente, 4 fotogramas de giro), alerones y salidas de escape (de lado).
 # Uso: ../../blendenv/bin/python accesorios.py <llantas|alerones|escapes> <carpeta_salida> [solo_id]
-import sys, math, json
+import sys, math, json, os
 sys.path.insert(0, '.')
 from comun import *
 import bmesh
@@ -26,9 +26,11 @@ def rot(p, a):
 
 # ---------------------------------------------------------------- llantas
 # Plano de la llanta: X-Z, la cámara mira desde -Y. Radio de la llanta = 1.
-def spoke(a, r0, r1, w0, w1, m, skew=0.0, y0=-0.16, y1=0.05, concave=0.14):
+def spoke(a, r0, r1, w0, w1, m, skew=0.0, y0=-0.16, y1=0.05, concave=0.14, fit=False):
     # radio trapezoidal; skew desplaza la punta exterior (radios curvos/girados)
     pts = [(-w0 / 2, r0), (w0 / 2, r0), (w1 / 2 + skew, r1), (-w1 / 2 + skew, r1)]
+    if fit:  # v0.37: la punta exterior acaba justo en el aro (con mucho giro se salía)
+        pts = pts[:2] + [(x * r1 / math.hypot(x, z), z * r1 / math.hypot(x, z)) for x, z in pts[2:]]
     pts = [rot((x, z), a) for x, z in pts]
     # cóncavo: el extremo interior va más hacia la cámara
     n = 4; v = []
@@ -64,6 +66,7 @@ def disc(r, y0, y1, m, holes=(), seg=96):
     bpy.context.view_layer.objects.active = o
     for md in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
     for c in cutters: bpy.data.objects.remove(c)
+    for p in o.data.polygons: p.use_smooth = False  # v0.37: liso tras los agujeros (en suave salían manchas)
     return o
 
 def hub(m, nuts=5, cap=None, r=0.2):
@@ -163,8 +166,75 @@ def panal(m):
 def aero(m):
     lip(m, 0.05); hub(m, nuts=4)
     for i in range(3): spoke(i / 3 * TAU, 0.16, 0.95, 0.42, 0.62, m, skew=0.25, concave=0.06)
+# v0.37: diez llantas nuevas
+def cromo_m(): return mat('cromo', (0.95, 0.95, 0.97), rough=0.06, metal=1)
+def barril_m(): return mat('barril', (0.08, 0.08, 0.09), rough=0.6, metal=0.6)
+@llanta
+def beadlock(m):  # de drag: aro atornillado que sujeta la goma y 5 radios finos
+    lip(m, 0.05)
+    ring(0.78, 0.95, -0.13, -0.04, mat('bead', (0.13, 0.13, 0.14), rough=0.3, metal=0.9))
+    tu = mat('tuerca', (0.6, 0.62, 0.65), rough=0.25, metal=1)
+    for i in range(25):
+        a = i / 25 * TAU; cyl((math.cos(a) * 0.865, -0.15, math.sin(a) * 0.865), 0.024, 0.05, tu, rot=(math.pi / 2, 0, 0), verts=6)
+    hub(m)
+    for i in range(5): spoke(i / 5 * TAU, 0.16, 0.8, 0.1, 0.07, m, concave=0.05)
+@llanta
+def turbofan(m):  # tapa de carreras con aspas de ventilador
+    lip(m, 0.05)
+    disc(0.95, -0.04, 0.02, mat('fondo', (0.05, 0.05, 0.06), rough=0.5, metal=0.4))
+    for i in range(16): spoke(i / 16 * TAU, 0.3, 0.93, 0.13, 0.22, m, skew=0.2, y0=-0.12, y1=-0.05, concave=0.03, fit=True)
+    cyl((0, -0.14, 0), 0.33, 0.06, m, rot=(math.pi / 2, 0, 0), verts=48, bevel=0.02)
+    hub(m, nuts=4, r=0.2)
+@llanta
+def cruz(m):  # 4 radios anchos
+    lip(m); hub(m, nuts=4, r=0.24)
+    for i in range(4): spoke(i / 4 * TAU + TAU / 8, 0.18, 0.94, 0.34, 0.5, m, concave=0.1)
+@llanta
+def tornado(m):  # 15 radios finos muy girados
+    lip(m); hub(m)
+    for i in range(15): spoke(i / 15 * TAU, 0.18, 0.94, 0.07, 0.11, m, skew=0.55, concave=0.12, fit=True)
+@llanta
+def copa(m):  # muy cóncava, 6 radios dobles y labio pulido ancho
+    cr = cromo_m()
+    ring(0.84, 0.97, -0.1, -0.02, cr); torus((0, -0.1, 0), 0.97, 0.03, cr, rot=(math.pi / 2, 0, 0), seg=96)
+    ring(0.8, 0.85, -0.1, 0.3, barril_m())
+    hub(m, nuts=6)
+    for i in range(6):
+        a = i / 6 * TAU
+        spoke(a, 0.16, 0.85, 0.1, 0.1, m, skew=0.11, concave=0.35); spoke(a, 0.16, 0.85, 0.1, 0.1, m, skew=-0.11, concave=0.35)
+@llanta
+def directa(m):  # 9 radios inclinados, en dirección de la marcha
+    lip(m); hub(m, nuts=3, r=0.18)
+    for i in range(9): spoke(i / 9 * TAU, 0.17, 0.94, 0.17, 0.07, m, skew=0.7, concave=0.1, fit=True)
+@llanta
+def artilleria(m):  # de acero, con agujeros redondos y remaches
+    lip(m, 0.05)
+    hs = [(math.cos(a) * 0.66, math.sin(a) * 0.66, 0.09, 20, 0) for a in [i / 10 * TAU for i in range(10)]]
+    disc(0.95, -0.1, -0.02, m, hs)
+    rm = mat('remache', (0.5, 0.5, 0.52), rough=0.3, metal=1)
+    for i in range(10):
+        a = (i + 0.5) / 10 * TAU; sphere((math.cos(a) * 0.44, -0.11, math.sin(a) * 0.44), 0.03, rm, scale=(1, 0.5, 1))
+    hub(m, nuts=5, cap=cromo_m())
+@llanta
+def cuchara(m):  # 5 radios anchos como palas
+    lip(m, 0.05); hub(m)
+    for i in range(5): spoke(i / 5 * TAU, 0.17, 0.95, 0.4, 0.95, m, skew=0.12, concave=0.2, fit=True)
+@llanta
+def escalon(m):  # 10 radios finos y labio escalonado pulido
+    cr = cromo_m()
+    ring(0.76, 0.97, -0.09, -0.01, cr); torus((0, -0.09, 0), 0.97, 0.03, cr, rot=(math.pi / 2, 0, 0), seg=96)
+    ring(0.73, 0.77, -0.12, -0.03, cr); ring(0.71, 0.75, -0.1, 0.3, barril_m())
+    hub(m)
+    for i in range(10): spoke(i / 10 * TAU, 0.16, 0.75, 0.07, 0.09, m, concave=0.08)
+@llanta
+def satelite(m):  # aro interior con agujeros y 5 radios hasta el labio
+    lip(m); hub(m)
+    hs = [(math.cos(a) * 0.4, math.sin(a) * 0.4, 0.05, 16, 0) for a in [(i + 0.5) / 10 * TAU for i in range(10)]]
+    disc(0.56, -0.11, -0.05, m, hs)
+    for i in range(5): spoke(i / 5 * TAU, 0.5, 0.94, 0.2, 0.26, m, concave=0.04)
 SYM = dict(r5=5, malla=12, disco=12, dish=8, turbina=10, acero=6, estrella=5, multi=20, rally=8, cuchillas=7,
-           y6=6, forjada=10, panal=6, aero=3)
+           y6=6, forjada=10, panal=6, aero=3,
+           beadlock=5, turbofan=16, cruz=4, tornado=15, copa=6, directa=9, artilleria=10, cuchara=5, escalon=10, satelite=5)
 FRAMES = 4
 
 def escena_llanta(N):
@@ -176,7 +246,9 @@ def escena_llanta(N):
 def hacer_llantas():
     N = 120; meta = {}
     for k, (fn, _) in LLANTAS.items():
+        meta[k] = SYM[k]
         if SOLO and k != SOLO: continue
+        if not SOLO and all(os.path.exists(f'{OUT}/llanta_{k}_{f}.png') for f in range(FRAMES)): continue  # ya hecha
         for f in range(FRAMES):
             escena_llanta(N)
             m = mat('llanta', (0.78, 0.79, 0.81), rough=0.22, metal=1.0)
@@ -188,7 +260,6 @@ def hacer_llantas():
                 if o.type in ('MESH', 'CURVE') and o.parent is None: o.parent = emp
             emp.rotation_euler = (0, ang, 0)
             render(f'{OUT}/llanta_{k}_{f}.png')
-        meta[k] = SYM[k]
     json.dump(meta, open(f'{OUT}/llantas.json', 'w'))
 
 # ---------------------------------------------------------------- alerones (de lado; el coche mira a la derecha)
@@ -331,11 +402,25 @@ def canon(m):
 def lateral(m):  # salida doble de carreras, hacia abajo-atrás
     c = titanio(); pipe(0, 0.0, 0.04, 0.26, c); pipe(0.1, 0.0, 0.04, 0.26, c)
 
-BOCA = dict(redonda=-0.22, doble=-0.22, titan=-0.28, cuadrada=-0.22, canon=-0.27, lateral=-0.26)
+# v0.37: tres salidas nuevas
+@escape
+def cuadruple(m):  # cuatro tubos finos, dos arriba y dos abajo
+    c = cromo()
+    for y, z in ((0.0, 0.035), (0.08, 0.035), (0.0, -0.035), (0.08, -0.035)): pipe(y, z, 0.03, 0.22, c)
+@escape
+def hexagonal(m):  # de seis lados, en titanio quemado
+    pipe(0, 0, 0.058, 0.26, titanio(), sides=6)
+@escape
+def ovalada(m):  # ovalada y ancha
+    o = pipe(0, 0, 0.05, 0.24, cromo()); o.scale = (1, 1.6, 0.75)
+BOCA = dict(redonda=-0.22, doble=-0.22, titan=-0.28, cuadrada=-0.22, canon=-0.27, lateral=-0.26, cuadruple=-0.22, hexagonal=-0.26, ovalada=-0.24)
 def hacer_escapes():
     meta = {}
+    old = json.load(open(f'{OUT}/escapes.json')) if os.path.exists(f'{OUT}/escapes.json') else {}
     for k, fn in ESCAPES.items():
-        if SOLO and k != SOLO: continue
+        if SOLO and k != SOLO:
+            if k in old: meta[k] = old[k]
+            continue
         reset(); setup(16, 16); world((0.5, 0.52, 0.58), 0.9)
         fn(None)
         light_area((-1, -3, 3), (math.radians(40), 0, math.radians(-20)), 2, 300, (1, 0.97, 0.92))
