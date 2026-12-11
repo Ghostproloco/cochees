@@ -367,6 +367,7 @@
   function dirtTick(dt) {
     if (!Scenes.get(R.map).dirt) return; const m = R.me;
     R.cfg.mud = Math.min(1, (R.cfg.mud || 0) + m.v * dt * 0.00035);
+    R.gravT = (R.gravT || 0) - dt; if (m.v > 4 && R.gravT <= 0) { Snd.fx('grava', Math.min(0.55, 0.15 + m.v * 0.012), 0.85 + Math.min(0.4, m.v * 0.006)); R.gravT = 3.6; } // v0.28: ruido de grava
     if (m.v > 6 && Math.random() < dt * (6 + m.v * 0.4)) R.parts.push({ x: m.d - lenM(R.cfg) * 0.85, y: laneY(R.laneF) - 4, vx: -2 - Math.random() * 3, vy: -14 - Math.random() * 18, a: 0.55, c: Math.random() < 0.5 ? '176,140,98' : '140,108,72', g: 0.15, dust: 1 });
   }
   function fuelInit() {
@@ -389,7 +390,7 @@
     const want = Math.min(liters, (1 - R.fuel) * TANK), cost = Math.max(1, Math.round(want * PRICE_L()));
     if (want < 0.5) { G.toast('El depósito ya está lleno'); return; }
     if (!Save.spend(cost)) { G.toast('Te falta dinero'); return; }
-    R.fuel = Math.min(1, R.fuel + want / TANK); Save.car().fuel = R.fuel; Save.write(); R.fuelOut = false;
+    R.fuel = Math.min(1, R.fuel + want / TANK); Save.car().fuel = R.fuel; Save.write(); R.fuelOut = false; Snd.fx('surtidor', 0.7);
     Snd.fx('monedas', 0.5); say((isEV() ? '🔋 Cargado: ' : '⛽ Repostado: ') + want.toFixed(1).replace('.', ',') + (isEV() ? ' kWh' : ' L') + ' · ' + G.money(cost), G.COL.GREEN);
   }
   function stations(c, cam, sx, Wz) {
@@ -456,12 +457,12 @@
       const full = Math.max(0, Math.round((1 - R.fuel) * TANK * PRICE_L()));
       G.button(W / 2 - 150, 266, 100, 38, 'LLENAR · ' + G.money(full), full > 0 ? 'primary' : 'off', () => refuel(TANK), 11);
       G.button(W / 2 - 46, 266, 92, 38, (isEV() ? '+10 kWh' : '+10 L') + ' · ' + G.money(Math.round(10 * PRICE_L())), 'ghost', () => refuel(10), 11);
-      G.button(W / 2 + 50, 266, 100, 38, '🧽 LAVAR · 40 €', (R.cfg.mud || 0) > 0.05 ? 'green' : 'off', () => { if ((R.cfg.mud || 0) <= 0.05) return; if (Save.spend(40)) { R.cfg.mud = 0; Save.write(); Snd.fx('lluvia', 0.4); say('🧽 ¡Como nuevo!', G.COL.GREEN); } else G.toast('Te falta dinero'); }, 11);
+      G.button(W / 2 + 50, 266, 100, 38, '🧽 LAVAR · 40 €', (R.cfg.mud || 0) > 0.05 ? 'green' : 'off', () => { if ((R.cfg.mud || 0) <= 0.05) return; if (Save.spend(40)) { R.cfg.mud = 0; Save.write(); Snd.fx('lavado', 0.7) || Snd.fx('lluvia', 0.4); say('🧽 ¡Como nuevo!', G.COL.GREEN); } else G.toast('Te falta dinero'); }, 11);
       return;
     }
     if (R.fuelOn && R.fuel <= 0 && m.v < 1) { G.button(W / 2 - 110, 250, 220, 34, '🚚 LLAMAR A LA GRÚA · 300 €', G.save.money >= 300 ? 'primary' : 'off', () => { if (Save.spend(300)) { R.fuel = 0.2; R.fuelOut = false; Save.car().fuel = R.fuel; say('La grúa te deja 10 L para llegar a la gasolinera', G.COL.GREEN); } }, 12); return; }
     const b = freeBay();
-    if (b && m.v < 2) G.button(W / 2 - 80, 250, 160, 30, '🅿 APARCAR AQUÍ', Math.abs(b.dT - m.d) < 0.35 ? 'green' : 'ghost', () => { R.park = { t: 0, d0: m.d, dT: b.dT, off: Math.abs(b.dT - m.d), k: b.k }; m.v = 0; input.gas = false; }, 13);
+    if (b && m.v < 2) G.button(W / 2 - 80, 250, 160, 30, '🅿 APARCAR AQUÍ', Math.abs(b.dT - m.d) < 0.35 ? 'green' : 'ghost', () => { Snd.fx('aparcar', 0.5); R.park = { t: 0, d0: m.d, dT: b.dT, off: Math.abs(b.dT - m.d), k: b.k }; m.v = 0; input.gas = false; }, 13);
     else if (R.lane === 0 && m.v < 8 && !nearStation(m.d)) G.text('🅿 Avanza despacio hasta una plaza libre (se marca en amarillo)', W / 2, 250, 10, '#ffffff', 'center', 700, true);
   }
   // ---------- Trabajos (v0.24) ----------

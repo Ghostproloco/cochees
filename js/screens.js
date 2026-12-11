@@ -198,10 +198,10 @@
       G.button(4, 120, 26, 50, '‹', 'ghost', () => sw(-1), 22); G.button(300, 120, 26, 50, '›', 'ghost', () => sw(1), 22);
     }
     const sp = Cars.spec(id, own.up);
-    { const pw = Cars.power(id, own.up), cap = Cars.capOf(id), top = pw >= cap * 0.98;
+    { const pw = Cars.power(id, own.up), cap = sp.cap || Cars.capOf(id), top = pw >= cap * 0.98;
       G.text(`${pw} CV · ${Math.round(sp.mass)} kg · ¼ milla ${G.fmt(Cars.estimate(id, own.up), 2)} s`, 165, 262, 12, '#ffffff', 'center', 800);
       c.fillStyle = '#1c2632'; G.rr(60, 268, 210, 5, 2.5); c.fill(); c.fillStyle = top ? G.COL.RED : G.COL.ORANGE; G.rr(60, 268, Math.max(5, 210 * Math.min(1, pw / cap)), 5, 2.5); c.fill();
-      G.text(top ? 'AL TOPE' : 'Tope ' + cap + ' CV', 274, 273, 8.5, top ? G.COL.RED : G.COL.MUTED, 'left', 800); }
+      G.text(top ? 'AL TOPE · BLOQUE' : 'Tope ' + cap + ' CV', 274, 273, 8.5, top ? G.COL.RED : G.COL.MUTED, 'left', 800); }
     G.text(motorName(id, own.up) + (b.stats.ev ? ' · 4 motores · sin escape' : (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : ' · atmosférico') + ' · escape ' + (Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie).name.toLowerCase()), 165, 286, 11, G.COL.INK, 'center', 700);
     G.button(10, 310, 310, 42, 'CARRERA RÁPIDA', 'primary', () => go('quick'), 17);
     // pestañas

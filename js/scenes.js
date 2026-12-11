@@ -107,11 +107,18 @@
       far: () => layer(800, 100, 47, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#5a6a50'); } }),
       mid: () => layer(900, 70, 53, (g, w, h) => { for (let x = 10; x < w; x += 18 + rand() * 30) { const th = 22 + rand() * 26; tri(g, x, h - 4, 13, th, '#2f5a35'); } }),
     },
+    // v0.28: bosque de otoño al atardecer, también de tierra (tools/three/otono.html): árboles rojos, naranjas y amarillos, hojas por el suelo y troncos
+    otono: {
+      name: 'Bosque de otoño (tierra)', dirt: true, sky: ['#3a3a7a', '#a894b8', '#ffa866', '#ffd08a'],
+      band: ['#8a4a1e', '#6a3414'], asphalt: '#5e4028', lane: '#7a5434', barrier: ['#6b4a2e', '#4a3220'], pole: 'pine', midPar: 0.55,
+      far: () => layer(800, 100, 61, (g, w, h) => { for (let x = -60; x < w; x += 70 + rand() * 60) { const mw = 140 + rand() * 120, mh = 40 + rand() * 50; tri(g, x, h, mw, mh, '#6a4a5a'); } }),
+      mid: () => layer(900, 70, 67, (g, w, h) => { for (let x = 10; x < w; x += 18 + rand() * 30) { g.fillStyle = ['#c9581e', '#e0a12a', '#b8441c'][x % 3 | 0]; g.beginPath(); g.arc(x, h - 26, 10 + rand() * 6, 0, 7); g.fill(); } }),
+    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
-    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',
