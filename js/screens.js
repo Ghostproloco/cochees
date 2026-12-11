@@ -434,17 +434,8 @@
     G.text('Dificultad', 14, 62, 11, G.COL.MUTED, 'left', 700);
     Object.keys(Phys.LEVELS).forEach((k, i) => G.button(84 + i * 112, 48, 106, 26, Phys.LEVELS[k].name, G.save.level === k ? 'on' : 'ghost', () => { G.save.level = k; Save.write(); Snd.click(); }, 13));
     G.text('Rival con un coche igual de rápido que el tuyo.', W - 14, 66, 11, G.COL.INK, 'right', 600);
-    const maps = Scenes.ids.concat('aleatorio'), tw = Math.min(116, (W - 28 - (maps.length - 1) * 6) / maps.length), th = 58; // v0.16: todos los mapas en una fila
-    maps.forEach((m, i) => {
-      const x = 14 + i * (tw + 6), y = 86, on = ui.map === m;
-      c.save(); G.rr(x, y, tw, th, 9); c.clip();
-      if (m === 'aleatorio') { c.fillStyle = '#1a2430'; c.fillRect(x, y, tw, th); G.outlined('?', x + tw / 2, y + 46, 36, G.COL.ORANGE, 'center'); }
-      else { c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0); }
-      c.restore();
-      G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
-      G.text(m === 'aleatorio' ? 'Aleatorio' : Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 13, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
-      G.hit(x, y, tw, th + 18, () => { ui.map = m; Snd.click(); });
-    });
+    if (!ui.map) ui.map = 'aleatorio';
+    mapRow(Scenes.ids.concat('aleatorio'), 86, 58, 'map');
     // modo y distancia (v0.13)
     const MX = 14 + 123, MY = 172;
     G.text('Modo', MX + 8, MY + 12, 11, G.COL.MUTED, 'left', 700);
@@ -477,21 +468,32 @@
   G.tutorialRace = tutorialRace;
 
   // ---------- Conducción libre: elegir mapa ----------
+  // v0.31: fila de mapas por páginas (ya hay demasiados para una sola fila)
+  function mapRow(maps, y, th, key) {
+    const c = G.ctx, per = 5, pages = Math.ceil(maps.length / per), pk = key + 'P';
+    if (ui[pk] === undefined) ui[pk] = Math.max(0, Math.floor(maps.indexOf(ui[key]) / per));
+    ui[pk] = Math.max(0, Math.min(pages - 1, ui[pk]));
+    const tw = (W - 80 - (per - 1) * 6) / per;
+    G.button(10, y + th / 2 - 16, 24, 32, '‹', ui[pk] ? 'ghost' : 'off', () => { ui[pk]--; Snd.click(); }, 16);
+    G.button(W - 34, y + th / 2 - 16, 24, 32, '›', ui[pk] < pages - 1 ? 'ghost' : 'off', () => { ui[pk]++; Snd.click(); }, 16);
+    maps.slice(ui[pk] * per, ui[pk] * per + per).forEach((m, i) => {
+      const x = 40 + i * (tw + 6), on = ui[key] === m;
+      c.save(); G.rr(x, y, tw, th, 9); c.clip();
+      if (m === 'aleatorio') { c.fillStyle = '#1a2430'; c.fillRect(x, y, tw, th); G.outlined('?', x + tw / 2, y + th * 0.75, 36, G.COL.ORANGE, 'center'); }
+      else { c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0); }
+      c.restore();
+      G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
+      G.text(m === 'aleatorio' ? 'Aleatorio' : Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 13, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
+      G.hit(x, y, tw, th + 18, () => { ui[key] = m; Snd.click(); });
+    });
+    G.text((ui[pk] + 1) + '/' + pages, W - 22, y + th + 13, 9, G.COL.MUTED, 'center', 700);
+  }
   S.libreMenu = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('CONDUCCIÓN LIBRE', () => go('home'));
     G.moneyBadge(W - 10, 8);
-    const maps = Scenes.ids, tw = Math.min(116, (W - 28 - (maps.length - 1) * 6) / maps.length), th = 64;
-    if (!ui.lmap) ui.lmap = maps[0];
-    maps.forEach((m, i) => {
-      const x = 14 + i * (tw + 6), y = 54, on = ui.lmap === m;
-      c.save(); G.rr(x, y, tw, th, 9); c.clip();
-      c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0);
-      c.restore();
-      G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
-      G.text(Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 14, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
-      G.hit(x, y, tw, th + 18, () => { ui.lmap = m; Snd.click(); });
-    });
+    const th = 64; if (!ui.lmap) ui.lmap = Scenes.ids[0];
+    mapRow(Scenes.ids, 54, th, 'lmap');
     const y0 = 54 + th + 26, F = G.save.free;
     G.panel(14, y0, 380, H - y0 - 10, 0.9);
     G.text('Cuatro carriles, tráfico y coches aparcados. Cuanto más corres, más se aleja la cámara.', 26, y0 + 20, 10.5, G.COL.INK, 'left', 600);
