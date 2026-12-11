@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## v0.9 · petardazos grabados (ElevenLabs) y dinero de prueba
+- A la persona dueña no le gustaron los petardazos sintetizados. Ahora se usan sonidos generados con **ElevenLabs** (`POST https://api.elevenlabs.io/v1/sound-generation`). La clave **no** está en el repositorio: está guardada como secreto de red del entorno, en la cabecera `xi-api-key`.
+- `tools/cortar_sonidos.py` encuentra cada golpe en las grabaciones, lo recorta, lo normaliza y se queda con los 14 más contundentes. Además se recortaron el soplido del turbo (`bov`) y el nitro (`nos`). Todo va en base64 en `js/sfx.js` (118 KB), para que funcione también abriendo el archivo directamente.
+- `Snd.bang` reproduce un golpe al azar con algo de variación de tono, más un poco de eco de calle. Si las grabaciones no cargan, usa la síntesis de antes. `Snd.pssh` y `Snd.nos` también usan las grabaciones.
+- **Dinero de prueba**: `DINERO_PRUEBA = 20000000` en `js/save.js`. Las partidas nuevas empiezan con 20.000.000 € y las que tienen menos se rellenan al cargar. **Poner 0 para quitarlo** cuando ya no haga falta.
+- Probado con Playwright: se cargan los 14 golpes, el turbo y el nitro; en una carrera sonaron 30 grabaciones; el dinero sale a 20.000.000 €. Sin errores. **No escuchado por una persona ni probado en iPhone.**
+
 ## v0.8 · petardazos
 - `Snd.bang(k, pan, wet, at)` en `js/audio.js` junta tres capas: un chasquido de ruido muy corto y saturado, un golpe grave (un seno que baja de tono) y la resonancia del tubo (ruido en banda). Todo pasa por un eco de calle: reverberación generada con rebotes a 38, 71, 118 y 190 ms. Sale en estéreo según dónde esté el coche.
 - Arreglado `curve()`, la curva de saturación: no era simétrica y metía continua. Cada petardazo dejaba un desplazamiento que, sumado, llegaba a −0,38.
