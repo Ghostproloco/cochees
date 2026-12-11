@@ -7,6 +7,7 @@
   const PROFILES = {
     i4:     { pulses: 2, sub: 0.25, rasp: 0.45, burble: 0.05, dist: 18, cut: 1.0, q: 3, pops: 0.4 },
     i4hi:   { pulses: 2, sub: 0.15, rasp: 0.6, burble: 0.0, dist: 12, cut: 1.25, q: 5, pops: 0.2 },
+    i5:     { pulses: 2.5, sub: 0.3, rasp: 0.4, burble: 0.15, dist: 20, cut: 0.95, q: 4, pops: 0.6 },
     i6:     { pulses: 3, sub: 0.2, rasp: 0.35, burble: 0.0, dist: 8, cut: 1.1, q: 6, pops: 0.3 },
     v6:     { pulses: 3, sub: 0.35, rasp: 0.3, burble: 0.12, dist: 14, cut: 0.95, q: 4, pops: 0.3 },
     v8:     { pulses: 4, sub: 0.75, rasp: 0.18, burble: 0.5, dist: 30, cut: 0.62, q: 3, pops: 0.8 },
