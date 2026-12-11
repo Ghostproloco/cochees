@@ -1,5 +1,16 @@
 # Notas del proyecto
 
+## v0.6.1 · iconos de motores y piezas
+- `tools/iconos.py` (`python3 -I tools/iconos.py <carpeta_con_01..16.png> .`) recorta y deja a 200 px los iconos en `assets/parts/`:
+  - Motores: `i4t`, `rot`, `i6t`, `f6t`, `v8`, `v8sc`, `v12`.
+  - Escapes: `escape_serie`, `escape_deportivo`, `escape_directo`.
+  - Piezas: `nitro`, `caja`, `turbo`.
+  - De la hoja con fondo gris: `gomas`, `centralita`, `freno`, `amortiguador`. El fondo se quita creciendo desde el borde. No se usó el icono de nitro de la hoja porque lleva escritas las letras de una marca real.
+- Pestaña MOTOR: tocar un motor o un escape enseña su dibujo arriba a la derecha de la vitrina.
+- Pestaña MEJORAS: icono en cada fila (centralita, turbo, caja, neumático y nitro).
+- Faltan iconos de **V10**, **V12 biturbo** y **peso**. La imagen 3 (motor ancho) se usó como V12. Las imágenes 7, 8 y 9 eran repetidas (4 cilindros, 6 en línea y rotativo) y no se usan.
+- Probado con Playwright: pestañas MOTOR (todos los motores y un escape) y MEJORAS, sin errores en consola. **No probado en iPhone real.**
+
 ## v0.6 · imágenes de ChatGPT en calles, taller y concesionario
 - La persona dueña mandó 16 imágenes. `tools/fondos.py` las prepara (`python3 -I tools/fondos.py <carpeta_con_01..16.png> .`; los originales no están en el repositorio):
   - **Calles** `centro`, `barrio`, `poligono`: cielo (`*_sky.jpg`), lejos (`*_far.png`) y fachadas (`*_mid.png`) en `assets/scenes/`. Recorta por debajo de la acera (el reflejo de la calle lo pinta el juego), quita el cielo pintado detrás de las fachadas del centro, funde los bordes para que se repitan sin costura y guarda al doble del tamaño lógico.

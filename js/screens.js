@@ -66,6 +66,7 @@
   };
 
   // ---------- Garaje ----------
+  const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
   const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', piezas: 'PIEZAS', motor: 'MOTOR', mejoras: 'MEJORAS' };
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
@@ -99,7 +100,8 @@
     bigCar(own.look, 165, 236, 270, G.clock * 0.6);
     if (ui.tab === 'motor') { // dibujo del motor elegido (si ya tenemos su imagen)
       const ek = ui.eng || own.up.engine || 'serie', ic = Scenes.img(ek);
-      if (ic) { const sz = 68, k = sz / Math.max(ic.width, ic.height); c.drawImage(ic, 324 - ic.width * k, 76, ic.width * k, ic.height * k); G.text(Cars.ENGINES[ek].name, 324, 76 + ic.height * k + 11, 9.5, '#ffffff', 'right', 800, true); }
+      const nm = ek.startsWith('escape_') ? 'Escape ' + Cars.EXHAUSTS[ek.slice(7)].name.toLowerCase() : Cars.ENGINES[ek].name;
+      if (ic) { const sz = 68, k = sz / Math.max(ic.width, ic.height); c.drawImage(ic, 324 - ic.width * k, 76, ic.width * k, ic.height * k); G.text(nm, 324, 76 + ic.height * k + 11, 9.5, '#ffffff', 'right', 800, true); }
     }
     if (ids.length > 1) {
       const sw = d => { G.save.cur = ids[(ids.indexOf(id) + d + ids.length) % ids.length]; Save.write(); Snd.click(); };
@@ -158,14 +160,16 @@
       Object.keys(Cars.EXHAUSTS).forEach((k, i) => {
         const E = Cars.EXHAUSTS[k], cur = (own.up.exhaust || 'serie') === k, has = Save.owns('exhaust', k), bw = (RW - 52) / 3;
         G.button(RX + 52 + i * bw, ey, bw - 4, 22, E.name + (has || cur ? '' : ' ' + G.money(E.price)), cur ? 'on' : has ? 'ghost' : G.save.money >= E.price ? 'green' : 'off',
-          () => { if (Save.part('exhaust', k)) has ? Snd.click() : Snd.cash(); }, 10);
+          () => { ui.eng = 'escape_' + k; if (Save.part('exhaust', k)) has ? Snd.click() : Snd.cash(); }, 10);
       });
     } else if (T === 'mejoras') {
       Object.keys(Cars.UPGRADES).forEach((k, i) => {
         const U = Cars.UPGRADES[k], lvl = own.up[k] || 0, yy = y - 8 + i * 42, max = lvl >= U.max, price = Cars.upPrice(id, k, lvl);
-        G.text(U.name, RX, yy + 15, 13, '#ffffff', 'left', 800, true);
-        G.text(U.desc, RX, yy + 30, 9.5, G.COL.MUTED, 'left', 600);
-        for (let p = 0; p < U.max; p++) { c.fillStyle = p < lvl ? G.COL.ORANGE : '#24303d'; G.rr(RX + 92 + p * 12, yy + 6, 9, 9, 3); c.fill(); }
+        const ic = Scenes.img(UP_ICON[k]), ix = 40;
+        if (ic) { const k2 = 34 / Math.max(ic.width, ic.height); c.drawImage(ic, RX + 17 - ic.width * k2 / 2, yy + 19 - ic.height * k2 / 2, ic.width * k2, ic.height * k2); }
+        G.text(U.name, RX + ix, yy + 15, 13, '#ffffff', 'left', 800, true);
+        G.text(U.desc, RX + ix, yy + 30, 9.5, G.COL.MUTED, 'left', 600);
+        for (let p = 0; p < U.max; p++) { c.fillStyle = p < lvl ? G.COL.ORANGE : '#24303d'; G.rr(RX + ix + 92 + p * 12, yy + 6, 9, 9, 3); c.fill(); }
         G.button(RX + RW - 92, yy + 4, 92, 30, max ? 'MÁXIMO' : G.money(price), max ? 'off' : G.save.money >= price ? 'green' : 'off',
           () => { if (Save.upgrade(k)) Snd.cash(); }, 13);
       });
