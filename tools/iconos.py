@@ -1,5 +1,6 @@
 # Iconos de motores y piezas (imágenes de ChatGPT con fondo transparente, o una hoja con fondo gris).
 # Uso: python3 -I tools/iconos.py <carpeta_con_01..16.png> <raíz_del_repo>
+#  o, para cambiar iconos sueltos: python3 -I tools/iconos.py - <raíz_del_repo> clave=imagen.png [clave=imagen.png ...]
 import sys, os
 from collections import deque
 import numpy as np
@@ -40,6 +41,10 @@ def cut_from_sheet(sheet, box, tol=6, floor=0):
     a[..., 3] = np.where(obj, 255, 0)
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
+if SRC == '-':
+    for arg in sys.argv[3:]:
+        key, path = arg.split('=', 1); save(Image.open(path).convert('RGBA'), key)
+    print('ok'); sys.exit()
 # motores (clave de Cars.ENGINES ← número de imagen)
 for key, n in {'v8': 1, 'v8sc': 2, 'v12': 3, 'i4t': 4, 'rot': 5, 'f6t': 6}.items(): save(load(n), key)
 # piezas sueltas
