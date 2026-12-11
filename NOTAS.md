@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## Cuentas y guardado en Firebase Spark (sin cargos)
+- Inicio obligatorio con Google o correo, apodo y edad privada. Sesión persistente y partida por UID: monedas, diamantes, coches, mejoras, historia y el resto de `G.save`.
+- Guardado agrupado, copia local por cuenta, reintento al volver la conexión y transacciones con revisión para no pisar otra partida. Importación opcional del guardado antiguo. Se elimina el relleno de 20 millones de pruebas.
+- Proyecto real `redline-rush-4e410`, Firestore en Madrid; Authentication habilitado. Reglas privadas por propietario publicadas y dominio de GitHub Pages autorizado. Continúa Spark, sin facturación.
+- La economía sigue ejecutándose en el cliente: no se promete impedir la manipulación de la propia partida. El PR #18 de servidor queda sustituido. Detalles y límites en `FIREBASE.md`.
+- Probado con Authentication/Firestore emulados y Chromium: registro, perfil, importar partida, gastar y recuperar monedas, sesión al recargar, otro dispositivo, conflicto, conexión interrumpida y cerrar sesión; reglas rechazan accesos ajenos y datos inválidos. Sin probar en iPhone físico ni con carga de muchos jugadores.
+
 ## Humo diésel muy abundante (vídeo de referencia nuevo)
 - Diésel preparado: nube negra grande desde la salida, aun antes de que cargue el turbo; aumenta bajo carga. Gasolina y eléctricos mantienen su lógica anterior.
 - Sale de la boca del escape montado: capó si se ha comprado/montado, o escape trasero en caso contrario. También funciona en los rivales diésel.

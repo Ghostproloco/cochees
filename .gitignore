@@ -1,2 +1,9 @@
 tools/blender/out/
 __pycache__/
+node_modules
+node_modules/
+.firebase/
+*-debug.log
+.env
+.env.*
+service-account*.json
