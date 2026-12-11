@@ -1,7 +1,7 @@
 // Ayudantes de dibujo de la interfaz (lienzo lógico de 640×360, en horizontal) y estado compartido G.
 (function (root) {
   'use strict';
-  const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'home', screens: {} };
+  const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {} };
   const ORANGE = '#ff7a2f', INK = '#c5d2df', MUTED = '#7f90a3';
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif';

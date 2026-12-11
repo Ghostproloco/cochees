@@ -1,5 +1,10 @@
 # Notas del proyecto
 
+## v0.7 · portada y últimos iconos
+- **Portada** (`S.title` en `js/screens.js`, `assets/ui/inicio.jpg`): es lo primero que sale al abrir el juego. Lleva el título y «TOCA PARA EMPEZAR», y al tocar pasa al menú. En la imagen se borró a mano el emblema que el coche llevaba en el morro. Si la imagen no carga, pasa sola al menú a los 3 s.
+- Iconos `v10`, `v12bt` y `peso`: ya tienen dibujo los 9 motores y las 6 mejoras.
+- Probado con Playwright: la portada en horizontal y girada en vertical (toque → menú), MOTOR (V10 y V12 biturbo) y MEJORAS. Sin errores. **No probado en iPhone real.**
+
 ## v0.6.2 · iconos nuevos de escapes, nitro y turbo
 - Iconos nuevos de los 3 escapes, el nitro y el turbo: `python3 -I tools/iconos.py - . clave=imagen.png ...`.
 - La imagen para la pantalla de inicio **no se usó**: es un coche real reconocible y en estilo foto, no pixel art. Se pidió otra con un coche inventado.

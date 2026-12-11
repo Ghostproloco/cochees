@@ -167,8 +167,8 @@
   const IMG = {}, FILES = ['centro_sky.jpg', 'centro_far.png', 'centro_mid.png', 'barrio_sky.jpg', 'barrio_far.png', 'barrio_mid.png',
     'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
-    'ui/taller.jpg', 'ui/concesionario.jpg'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v12', 'escape_serie', 'escape_deportivo', 'escape_directo',
-    'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'intercooler', 'amortiguador'].map(k => 'parts/' + k + '.png'));
+    'ui/taller.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg'].concat(['i4t', 'rot', 'i6t', 'f6t', 'v8', 'v8sc', 'v10', 'v12', 'v12bt', 'escape_serie', 'escape_deportivo', 'escape_directo',
+    'nitro', 'caja', 'turbo', 'gomas', 'centralita', 'freno', 'amortiguador', 'peso'].map(k => 'parts/' + k + '.png'));
   function loadImages(base) {
     base = base || 'assets/'; const pre = root.SCENEIMG || {};
     for (const f of FILES) {
