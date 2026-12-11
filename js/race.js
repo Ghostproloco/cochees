@@ -296,8 +296,8 @@
     const ghost = lane === 'rv' && R.o.ghost; if (ghost) { c.save(); c.globalAlpha = 0.62; }
     Cars.draw(c, cfg, x, gy, P, r.d / 0.32, { beam: true, brake: r.finished && r.v > 0.5, fire: R.flame[lane] > 0, fireF: 1 - R.flame[lane] / R.flameD[lane], fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
     const up = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {};
-    const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, r.throttle || (lane === 'me' && input.pre), r.boost);
-    if (r.rpm > 1600 && !r.finished) Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle);
+    const e = Cars.exhaustAt(cfg, x, gy, P), density = Cars.smokeStrength(cfg, up, (r.throttle || (lane === 'me' && input.pre)) && r.rpm > 1600 && !r.finished, r.boost);
+    Cars.drawExhaustSmoke(c, e.x, e.y, P, R.clock, r.v, density, e.angle, 'race:' + lane);
     if (ghost) c.restore();
   }
   function scene() {
