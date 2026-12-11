@@ -186,7 +186,7 @@
     // tráfico: aparece delante y detrás, se va al quedar lejos
     R.traffic = R.traffic.filter(t => t.police || (t.d > m.d - 90 && t.d < m.d + 420));
     while (R.traffic.filter(t => !t.police).length < 12) spawn(Math.random() < 0.85 ? 90 + Math.random() * 300 : -60 - Math.random() * 20);
-    realism(dt); fuelTick(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt); if (R.job) jobTick(dt);
+    realism(dt); fuelTick(dt); dirtTick(dt); radar(dt); police(dt); drift(dt); colec(); weather(dt); if (R.race) raceTick(dt); if (R.job) jobTick(dt);
     for (const t of R.traffic) {
       // el tráfico frena detrás de otro coche y a veces cambia de carril
       const front = R.traffic.find(o => o !== t && o.lane === t.lane && o.d > t.d && o.d - t.d < 16);
@@ -229,7 +229,7 @@
       R.gemsWon += ms.gems; Save.gemsEarn(ms.gems); G.save.free.done = Object.assign(G.save.free.done || {}, { [ms.id]: 1 }); Save.write();
       say('RETO: ' + ms.t + ' · +' + ms.gems + ' diamantes', '#7fe8ff');
     }
-    for (const p of R.parts) { p.vy += 260 * dt; p.y += p.vy * dt; p.x += p.vx * dt; p.a -= dt * 1.1; } R.parts = R.parts.filter(p => p.a > 0);
+    for (const p of R.parts) { p.vy += (p.dust ? 25 : 260) * dt; p.y += p.vy * dt; p.x += p.vx * dt; p.a -= dt * 1.1; } R.parts = R.parts.filter(p => p.a > 0);
     R.shake = Math.max(0, R.shake - dt); R.flame = Math.max(0, R.flame - dt);
     R.pitch = m.pitch;
     Snd.engine('me', m.rpm, m.throttle, m.boost, true, 1);
@@ -363,6 +363,12 @@
   const isEV = () => !!Cars.BODIES[R.cfg.body].stats.ev;
   const fuelName = () => isEV() ? 'batería' : R.cfg.diesel ? 'gasóleo' : 'gasolina';
   const PRICE_L = () => isEV() ? 0.9 : R.cfg.diesel ? 2.3 : 2.5;
+  // v0.27: camino de tierra: polvo detrás de las ruedas y barro que se va pegando (se lava en la gasolinera)
+  function dirtTick(dt) {
+    if (!Scenes.get(R.map).dirt) return; const m = R.me;
+    R.cfg.mud = Math.min(1, (R.cfg.mud || 0) + m.v * dt * 0.00035);
+    if (m.v > 6 && Math.random() < dt * (6 + m.v * 0.4)) R.parts.push({ x: m.d - lenM(R.cfg) * 0.85, y: laneY(R.laneF) - 4, vx: -2 - Math.random() * 3, vy: -14 - Math.random() * 18, a: 0.55, c: Math.random() < 0.5 ? '176,140,98' : '140,108,72', g: 0.15, dust: 1 });
+  }
   function fuelInit() {
     R.fuelOn = !R.race && !R.opts.story && !R.opts.drift;
     const own = Save.car(); R.fuel = typeof own.fuel === 'number' ? Math.max(0, Math.min(1, own.fuel)) : 1;
@@ -445,11 +451,12 @@
       return;
     }
     if (R.fuelOn && nearStation(m.d) && m.v < 2.5 && R.lane === 0) { // repostar
-      G.panel(W / 2 - 150, 232, 300, 84, 0.95);
+      G.panel(W / 2 - 160, 232, 320, 84, 0.95);
       G.text((isEV() ? '🔋 Cargador · ' : '⛽ Surtidor · ') + fuelName() + ' ' + PRICE_L().toFixed(2).replace('.', ',') + (isEV() ? ' €/kWh' : ' €/L'), W / 2, 252, 11, '#ffffff', 'center', 800);
       const full = Math.max(0, Math.round((1 - R.fuel) * TANK * PRICE_L()));
-      G.button(W / 2 - 140, 266, 132, 38, 'LLENAR · ' + G.money(full), full > 0 ? 'primary' : 'off', () => refuel(TANK), 12);
-      G.button(W / 2 + 8, 266, 132, 38, (isEV() ? '+10 kWh' : '+10 L') + ' · ' + G.money(Math.round(10 * PRICE_L())), 'ghost', () => refuel(10), 12);
+      G.button(W / 2 - 150, 266, 100, 38, 'LLENAR · ' + G.money(full), full > 0 ? 'primary' : 'off', () => refuel(TANK), 11);
+      G.button(W / 2 - 46, 266, 92, 38, (isEV() ? '+10 kWh' : '+10 L') + ' · ' + G.money(Math.round(10 * PRICE_L())), 'ghost', () => refuel(10), 11);
+      G.button(W / 2 + 50, 266, 100, 38, '🧽 LAVAR · 40 €', (R.cfg.mud || 0) > 0.05 ? 'green' : 'off', () => { if ((R.cfg.mud || 0) <= 0.05) return; if (Save.spend(40)) { R.cfg.mud = 0; Save.write(); Snd.fx('lluvia', 0.4); say('🧽 ¡Como nuevo!', G.COL.GREEN); } else G.toast('Te falta dinero'); }, 11);
       return;
     }
     if (R.fuelOn && R.fuel <= 0 && m.v < 1) { G.button(W / 2 - 110, 250, 220, 34, '🚚 LLAMAR A LA GRÚA · 300 €', G.save.money >= 300 ? 'primary' : 'off', () => { if (Save.spend(300)) { R.fuel = 0.2; R.fuelOut = false; Save.car().fuel = R.fuel; say('La grúa te deja 10 L para llegar a la gasolinera', G.COL.GREEN); } }, 12); return; }
@@ -507,7 +514,7 @@
     const L = { W: Wz, top: H - H / z, horizon: 146, roadTop: 178, laneY: 9999, curbY: 344, bottom: H };
     Scenes.draw(c, R.map, cam, PPM, R.clock, L);
     // rayas de los carriles
-    c.fillStyle = 'rgba(235,240,245,.55)'; const off = ((cam * PPM) % 60 + 60) % 60;
+    if (!Scenes.get(R.map).dirt) c.fillStyle = 'rgba(235,240,245,.55)'; const off = ((cam * PPM) % 60 + 60) % 60;
     for (let i = 0; i < 3; i++) { const y = (LANES[i] + LANES[i + 1]) / 2 + 2; for (let x = -off; x < Wz; x += 60) c.fillRect(x, y, 30 * (0.7 + i * 0.1), 1.5 + i * 0.4); }
     Scenes.poles(c, R.map, cam, PPM, sx, L);
     Scenes.puddles(c, R.map, cam, PPM, sx, { me: LANES[3], rv: LANES[1] }, R.clock);
@@ -550,7 +557,7 @@
         if (t.police) lightbar(c, t.cfg, x, ty, tP);
       }
     }
-    for (const p of R.parts) { c.fillStyle = `rgba(${p.c},${p.a})`; c.fillRect(sx(p.x), p.y, 2.5, 2.5); }
+    for (const p of R.parts) { c.fillStyle = `rgba(${p.c},${p.a})`; if (p.dust) { const r = 3 + (0.55 - p.a) * 14; c.beginPath(); c.arc(sx(p.x), p.y, r, 0, 7); c.fill(); } else c.fillRect(sx(p.x), p.y, 2.5, 2.5); }
     for (const p of R.smk) { c.fillStyle = `rgba(225,228,235,${p.a * 0.7})`; c.beginPath(); c.arc(sx(p.d), p.y, p.r, 0, 7); c.fill(); }
     if (m.nos > 0 || m.v > 50) { c.fillStyle = m.nos > 0 ? 'rgba(160,230,255,.45)' : 'rgba(255,255,255,.14)'; for (let i = 0; i < 12; i++) { const y = 60 + ((i * 71 + R.clock * 900) % 270), x = (Wz - ((R.clock * 2400 + i * 137) % (Wz + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); } }
     Scenes.rain(c, R.map, R.clock, L, m.v);

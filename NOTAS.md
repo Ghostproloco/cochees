@@ -15,6 +15,13 @@
 - Probado: render y comprobaciones de densidad/tamaño, ambos puntos de salida, acelerador, selección de humo y separación de emisores. Sin probar en iPhone real ni con muchos rivales en un móvil.
 
 
+## v0.27 · mapa Sierra (tierra) en 3D y barro en el coche
+- **Mapa nuevo «Sierra (tierra)»** (`js/scenes.js`): cielo, montañas nevadas, colinas, pinos, valla de madera y pacas de paja renderizados en 3D con three.js (`tools/three/sierra.html` + `render.js`; copia `three.module.min.js` al lado para volver a renderizar). Capas que se repiten sin costura.
+- Camino de tierra (`dirtRoad`): roderas, piedras y charcos de barro; sin rayas de carril.
+- **Barro**: en libre y carreras sobre tierra el coche se ensucia (`cfg.mud`); se ve en la carrocería y en ruedas/llantas. Polvo detrás del coche en libre.
+- **Lavar**: 🧽 40 € en la gasolinera (libre) y en el taller, pestaña chapa («Barro X %»).
+- Probado (Chromium): libre y carrera en Sierra, barro 0,94 guardado, miniatura en el menú de libre, regresiones de libre, gasolina, aparcar y vida. Sin probar en iPhone real.
+
 ## v0.26 · gasolina y gasolineras, aparcar, coches secretos, llantas y vinilos
 - **Gasolina** (`js/libre.js`, solo en libre y trabajos):
   - Gastas más con el pie a fondo, a altas vueltas, con nitro y con motores potentes. El depósito dura unos 8–12 km; el nivel se guarda en cada coche (`fuel`).

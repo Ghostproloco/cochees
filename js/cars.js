@@ -958,6 +958,22 @@
   }
   // v0.20: daños de chapa (rayones, abolladuras y masilla) pintados encima de la imagen del coche, solo donde hay carrocería
   const dmgLevel = d => !d || d < 0.08 ? 0 : d < 0.35 ? 1 : d < 0.7 ? 2 : 3;
+  // v0.27: barro del camino de tierra (cfg.mud 0..1): salpicaduras marrones de abajo hacia arriba, más detrás de cada rueda
+  function mudLayer(base, sp, id, lvl) {
+    const key = 'mud' + lvl; if (base[key]) return base[key];
+    const w = base.width, h = base.height, o = document.createElement('canvas'); o.width = w; o.height = h;
+    const g = o.getContext('2d'); g.drawImage(base, 0, 0); g.globalCompositeOperation = 'source-atop';
+    let seed = 7; for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const R = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const k = lvl / 4, band = g.createLinearGradient(0, h * (0.95 - 0.45 * k), 0, h);
+    band.addColorStop(0, 'rgba(92,62,34,0)'); band.addColorStop(1, `rgba(92,62,34,${0.35 + 0.45 * k})`); g.fillStyle = band; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60 * lvl; i++) {
+      const x = R() * w, y = h * (1 - Math.pow(R(), 1.6) * (0.25 + 0.4 * k)), r = 0.6 + R() * (1.5 + lvl * 0.6);
+      g.fillStyle = R() < 0.7 ? `rgba(84,56,30,${0.55 + R() * 0.4})` : `rgba(140,104,66,${0.5 + R() * 0.4})`;
+      g.beginPath(); g.ellipse(x, y, r * 1.4, r, 0, 0, 7); g.fill();
+    }
+    base[key] = o; return o;
+  }
   function dmgLayer(sp, id, lvl) {
     const key = 'dmg' + lvl; if (sp[key]) return sp[key];
     const src = sp.canvas, w = src.width, h = src.height, o = document.createElement('canvas'); o.width = w; o.height = h;
@@ -1021,7 +1037,8 @@
         ctx.drawImage(tipIm, tx - T.ax * sc, ty - T.ay * sc, T.w * sc, T.h * sc);
       }
       const dl = dmgLevel(cfg.dmg);
-      ctx.drawImage(dl ? dmgLayer(sp, b.id, dl) : sp.canvas, ox, oy, sp.canvas.width * sc, bh);
+      const bodyIm = dl ? dmgLayer(sp, b.id, dl) : sp.canvas, ml = cfg.mud > 0.05 ? Math.min(4, 1 + Math.floor(cfg.mud * 4)) : 0;
+      ctx.drawImage(ml ? mudLayer(bodyIm, sp, b.id, ml) : bodyIm, ox, oy, sp.canvas.width * sc, bh);
       // v0.14: sin alerones (no encajaban con los dibujos de los coches); kit de carrocería encima
       if (cfg.kit && cfg.kit !== 'serie') { ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc); drawKit(ctx, cfg, b); ctx.restore(); }
       if (opt.beam && sp) { // destello en el faro y brillo rojo en el piloto
@@ -1042,6 +1059,13 @@
     b.wheels.forEach((w, i) => {
       const rp = Math.round(b.wr[i] * K * 2) / 2, ws = wheelSprite(cfg, rp, step), N = ws.logical;
       ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(y - rp * P - N / 2 * P), N * P, N * P);
+      if (cfg.mud > 0.05) { // barro en la goma y en la llanta
+        const cx = ox + w * K * P, cy = y - rp * P, rr = rp * P;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.clip();
+        ctx.fillStyle = `rgba(88,58,32,${Math.min(0.85, 0.25 + cfg.mud * 0.6)})`; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, 7); ctx.arc(cx, cy, rr * (0.88 - cfg.mud * 0.18), 0, 7, true); ctx.fill();
+        ctx.fillStyle = `rgba(98,66,36,${Math.min(0.6, cfg.mud * 0.55)})`; ctx.fillRect(cx - rr, cy + rr * (0.55 - cfg.mud * 0.5), rr * 2, rr);
+        ctx.restore();
+      }
     });
     const outlet = exhaustAt(cfg, x, y, P);
     if (outlet.mount === 'capo') drawHoodPipe(ctx, outlet, P);
