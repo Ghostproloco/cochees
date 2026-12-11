@@ -445,9 +445,16 @@
       const ng = ctx.createLinearGradient(ex, 0, ex - l, 0); ng.addColorStop(0, '#e8fbff'); ng.addColorStop(0.3, '#4fc8ff'); ng.addColorStop(1, 'rgba(60,120,255,0)');
       ctx.fillStyle = ng; ctx.beginPath(); ctx.moveTo(ex, ey - 3.5 * P); ctx.lineTo(ex - l, ey); ctx.lineTo(ex, ey + 3.5 * P); ctx.fill();
     }
-    if (opt.fire) {
-      ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.moveTo(ex, ey - 3 * P); ctx.lineTo(ex - (18 + Math.random() * 8) * P, ey); ctx.lineTo(ex, ey + 3 * P); ctx.fill();
-      ctx.fillStyle = '#fff3a8'; ctx.beginPath(); ctx.moveTo(ex, ey - 1.5 * P); ctx.lineTo(ex - 9 * P, ey); ctx.lineTo(ex, ey + 1.5 * P); ctx.fill();
+    if (opt.fire) { // llamarada del petardazo: resplandor, llama en capas y chispas
+      const fk = opt.fireK || 1, r = Math.random, L = (16 + r() * 12) * P * fk, wv = (3 + r() * 1.5) * P * Math.sqrt(fk);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const gl = ctx.createRadialGradient(ex - L * 0.3, ey, 1, ex - L * 0.3, ey, L * 1.3);
+      gl.addColorStop(0, 'rgba(255,150,50,.55)'); gl.addColorStop(0.4, 'rgba(255,90,20,.18)'); gl.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = gl; ctx.fillRect(ex - L * 1.7, ey - L * 1.3, L * 2.7, L * 2.6);
+      const fl = (len, w, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ex, ey - w); ctx.quadraticCurveTo(ex - len * 0.5, ey - w * 1.6 + (r() - 0.5) * w, ex - len, ey + (r() - 0.5) * w); ctx.quadraticCurveTo(ex - len * 0.5, ey + w * 1.6 + (r() - 0.5) * w, ex, ey + w); ctx.fill(); };
+      fl(L, wv, 'rgba(255,80,20,.85)'); fl(L * 0.72, wv * 0.75, 'rgba(255,170,40,.95)'); fl(L * 0.4, wv * 0.45, 'rgba(255,245,190,1)');
+      ctx.fillStyle = '#ffd27a'; for (let i = 0; i < 3 + fk * 3; i++) ctx.fillRect(ex - r() * L * 1.4, ey + (r() - 0.5) * wv * 4, 1.5 * P * 0.6, 1.5 * P * 0.6);
+      ctx.restore();
     }
     return b;
   }

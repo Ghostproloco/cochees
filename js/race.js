@@ -17,7 +17,7 @@
       o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
       me: Phys.makeRacer(spec, 1), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1), ai: Phys.makeAI(o.skill),
-      parts: [], splashed: {}, spl: [], splKey: {}, flame: { me: 0, rv: 0 }, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
+      parts: [], splashed: {}, spl: [], splKey: {}, flame: { me: 0, rv: 0 }, fireK: { me: 1, rv: 1 }, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
     input.gas = false; input.gasId = null; acc = 0;
     R.exh = Cars.EXHAUSTS[own.up.exhaust] || Cars.EXHAUSTS.serie;
@@ -45,10 +45,34 @@
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
     R.flame.me = 0.12;
     if (R.me.boost > 0.3) Snd.pssh(q === 'perfect' ? 1 : 0.6);
-    const prof = Cars.sndOf(G.save.cur, Save.car().up);
-    Snd.pop(prof); if (R.exh.pops) setTimeout(() => Snd.pop(prof), 90);
+    const X = popPower();
+    crackle('me', Math.round(1 + X.n * (0.6 + Math.random())), 0.2, X.k);
     const M = { perfect: ['CAMBIO PERFECTO', G.COL.GREEN], good: ['BUEN CAMBIO', '#ffffff'], early: ['CAMBIO PRONTO', '#ffb347'], late: ['CAMBIO TARDE', G.COL.RED] };
     say(M[q][0], M[q][1]);
+  }
+  // ---------- Petardazos (sonido + llamarada a la vez) ----------
+  // Fuerza según el escape y el tipo de motor: n = cuántos, k = lo fuerte que suenan
+  function popPower() {
+    const e = (Save.car().up.exhaust) || 'serie', f = Snd.popsOf(Cars.sndOf(G.save.cur, Save.car().up)) + 0.4;
+    const b = { serie: { n: 0.6, k: 0.5 }, deportivo: { n: 1.2, k: 0.8 }, directo: { n: 2.2, k: 1.15 } }[e] || { n: 0.6, k: 0.5 };
+    return { n: b.n * f, k: b.k };
+  }
+  function crackle(lane, n, span, k) {
+    for (let i = 0; i < n; i++) {
+      const dt = i === 0 ? 0.015 : Math.pow(Math.random(), 0.8) * span;
+      R.popQ.push({ t: R.clock + dt, lane, k: k * (0.45 + Math.random() * 0.7) * (1 - 0.5 * dt / (span || 1)) });
+    }
+  }
+  function firePops() {
+    const S = Scenes.get(R.map), gap = Math.abs(R.rv.d - R.me.d);
+    R.popQ = R.popQ.filter(p => {
+      if (p.t > R.clock) return true;
+      const far = p.lane === 'rv' ? Math.max(0.12, 0.8 - gap / 50) : 1;
+      Snd.bang(p.k * far, p.lane === 'rv' ? Math.max(-0.8, Math.min(0.8, (R.rv.d - R.me.d) / 25)) : -0.05, S.street ? 0.75 : 0.4);
+      R.flame[p.lane] = 0.05 + 0.06 * p.k; R.fireK[p.lane] = 0.6 + p.k * 0.8;
+      if (p.lane === 'me' && p.k > 0.95) R.shake = Math.max(R.shake, 0.1);
+      return false;
+    });
   }
   function nos() { if (R && R.phase === 'race' && Phys.nitro(R.me)) { Snd.nos(); R.shake = 0.5; say('¡NITRO!', '#7fe8ff'); } }
   function press(x, y, id) {
@@ -84,6 +108,7 @@
     Save.earn(total);
     R.result = { win, mine, theirs, record, base: Math.round(base), bonus, total, unlocked };
     R.phase = 'done'; R.doneAt = R.clock;
+    { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); crackle('rv', 3, 1, 0.8); }
     if (win) Snd.cash();
   }
   function update(dt) {
@@ -100,7 +125,7 @@
         acc -= DT;
         if (R.phase === 'race') Phys.driveAI(R.ai, R.rv, R.clock - R.greenAt);
         const g = R.rv.gear; Phys.step(R.rv, DT);
-        if (R.rv.gear !== g) { R.flame.rv = 0.12; }
+        if (R.rv.gear !== g) crackle('rv', 1 + (Math.random() < 0.5), 0.15, 0.85);
         Phys.step(R.me, DT);
       }
       if (R.phase === 'race' && R.me.finished && (R.rv.finished || R.me.t > R.rv.t + 4)) { if (!R.rv.finished) R.rv.finishT = 99; finish(); }
@@ -125,6 +150,14 @@
     for (const p of R.parts) { if (p.g) { p.vy += p.g * dt; p.a -= dt * 1.2; if (p.y > 2) p.a = 0; } else { p.r += dt * 30; p.a -= dt * 0.75; } p.y += p.vy * dt; p.d += p.vx * dt; }
     R.parts = R.parts.filter(p => p.a > 0);
     for (const p of R.spl) p.t += dt / 0.45; R.spl = R.spl.filter(p => p.t < 1);
+    // soltar el acelerador con el motor alto: ráfaga de petardeo; tocar el corte: ¡bang!
+    if (R.phase !== 'lights') {
+      const X = popPower(), m0 = R.me;
+      if (R.gasWas && !input.gas && m0.rpm > 3500) crackle('me', Math.round(2 + X.n * 4 * (0.7 + Math.random() * 0.6)), 1.1, X.k * 0.85);
+      if (m0.cut > 0 && !R.cutWas && input.gas && Math.random() < 0.3 + X.n * 0.25) crackle('me', 1, 0, X.k * 0.75);
+      R.gasWas = input.gas; R.cutWas = m0.cut > 0;
+    }
+    firePops();
     R.flame.me -= dt; R.flame.rv -= dt; R.shake = Math.max(0, R.shake - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
     Snd.engine('me', m.rpm, input.gas && R.phase !== 'done', m.boost, true, R.exh.vol);
@@ -142,7 +175,7 @@
       Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { pitch: r.pitch });
       c.restore();
     }
-    Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, nos: r.nos > 0, shake, pitch: r.pitch });
+    Cars.draw(c, cfg, x, gy, CP, r.d / 0.32, { beam: true, fire: R.flame[lane] > 0, fireK: R.fireK[lane], nos: r.nos > 0, shake, pitch: r.pitch });
   }
   function scene() {
     const c = G.ctx, cam = R.me.d, S = Scenes.get(R.map);
