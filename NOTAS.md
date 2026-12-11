@@ -1,5 +1,17 @@
 # Notas del proyecto
 
+## v0.8 · petardazos
+- `Snd.bang(k, pan, wet, at)` en `js/audio.js` junta tres capas: un chasquido de ruido muy corto y saturado, un golpe grave (un seno que baja de tono) y la resonancia del tubo (ruido en banda). Todo pasa por un eco de calle: reverberación generada con rebotes a 38, 71, 118 y 190 ms. Sale en estéreo según dónde esté el coche.
+- Arreglado `curve()`, la curva de saturación: no era simétrica y metía continua. Cada petardazo dejaba un desplazamiento que, sumado, llegaba a −0,38.
+- `js/race.js` programa los petardazos con el reloj del juego (`R.popQ`), así suenan a la vez que la llamarada (`fireK` en `Cars.draw`: resplandor, llama en 3 capas y chispas):
+  - Al cambiar de marcha.
+  - Al soltar el acelerador con el motor alto: una ráfaga de ~1 s.
+  - Al tocar el corte de inyección: un «bang».
+  - Al cruzar la meta.
+  - En los cambios del rival.
+- Cuántos y lo fuertes que suenan depende del escape (serie < deportivo < directo) y del tipo de motor (`Snd.popsOf`).
+- Probado con Playwright: en una carrera en el centro con el escape directo sonaron 54 petardazos, se ve la llamarada y no hubo errores. El sonido se comprobó con una grabación sin conexión (`OfflineAudioContext` → WAV): sin continua y sin saturar. **No escuchado por una persona ni probado en iPhone.**
+
 ## v0.7 · portada y últimos iconos
 - **Portada** (`S.title` en `js/screens.js`, `assets/ui/inicio.jpg`): es lo primero que sale al abrir el juego. Lleva el título y «TOCA PARA EMPEZAR», y al tocar pasa al menú. En la imagen se borró a mano el emblema que el coche llevaba en el morro. Si la imagen no carga, pasa sola al menú a los 3 s.
 - Iconos `v10`, `v12bt` y `peso`: ya tienen dibujo los 9 motores y las 6 mejoras.

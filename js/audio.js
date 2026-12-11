@@ -17,7 +17,8 @@
     v10:    { pulses: 5, sub: 0.2, rasp: 0.4, burble: 0.0, dist: 10, cut: 1.3, q: 7, pops: 0.3 },
     v12:    { pulses: 6, sub: 0.15, rasp: 0.45, burble: 0.0, dist: 6, cut: 1.45, q: 8, pops: 0.2 },
   };
-  function curve(k) { const n = 512, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
+  function curve(k) { const n = 513, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; // simétrica: 0 → 0 (sin desplazamiento de continua)
+ c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
 
   class Voice {
     constructor(ctx, out, prof, turbo) {
@@ -78,6 +79,9 @@
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 6;
       this.sqg = c.createGain(); this.sqg.gain.value = 0;
       this.sq.connect(bp); bp.connect(this.sqg); this.sqg.connect(this.master); this.sq.start();
+      // eco de calle para los petardazos: reverberación generada (rebotes en las fachadas + cola)
+      this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.4);
+      this.verbIn = c.createGain(); this.verbIn.gain.value = 0.5; this.verbIn.connect(this.verb); this.verb.connect(this.master);
       if (this.pending) for (const k in this.pending) this.voice(k, ...this.pending[k]);
     },
     setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.05); },
@@ -98,12 +102,57 @@
       g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
       src.connect(bp); bp.connect(g); g.connect(this.master); src.start(); src.stop(c.currentTime + dur + 0.05);
     },
+    popsOf(prof) { return (PROFILES[prof] || PROFILES.i4).pops; },
     pssh(vol) { this.burst(3200, 0.8, 0.22 * vol, 0.35); },           // válvula de descarga del turbo
     pop(prof) { // petardeo del escape al cambiar
       const P = PROFILES[prof] || PROFILES.i4;
       if (Math.random() > P.pops) return;
       this.burst(380, 1.2, 0.5, 0.09);
       setTimeout(() => this.burst(260, 1.5, 0.35, 0.07), 70);
+    },
+    impulse(sec) {
+      const c = this.ctx, n = Math.round(c.sampleRate * sec), b = c.createBuffer(2, n, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = b.getChannelData(ch);
+        for (let i = 0; i < n; i++) { const t = i / c.sampleRate; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) * 0.5; }
+        for (const [ms, a] of [[38, 0.8], [71, 0.55], [118, 0.42], [190, 0.25]]) { // rebotes en las paredes
+          const i0 = Math.round(c.sampleRate * (ms + ch * 7) / 1000); for (let k = 0; k < 60; k++) d[i0 + k] += (Math.random() * 2 - 1) * a * (1 - k / 60);
+        }
+      }
+      return b;
+    },
+    // Petardazo del escape: chasquido + golpe grave del tubo + resonancia + eco. k = fuerza (0..1.5), pan = -1..1
+    bang(k, pan, wet, at) {
+      if (!this.ctx || k <= 0) return;
+      const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.005, r = Math.random;
+      const out = c.createGain(); out.gain.value = Math.min(1.4, k) * 0.55;
+      let dst = out;
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan || 0; out.connect(p); dst = p; }
+      dst.connect(this.master);
+      const send = c.createGain(); send.gain.value = wet === undefined ? 0.6 : wet; out.connect(send); send.connect(this.verbIn);
+      // 1) chasquido: ruido muy corto, saturado
+      const n = c.createBufferSource(); n.buffer = this.noise; n.playbackRate.value = 0.8 + r() * 0.5;
+      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500 + r() * 400;
+      const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1800 + r() * 1500; pk.gain.value = 9; pk.Q.value = 1.2;
+      const sh = c.createWaveShaper(); sh.curve = curve(60);
+      const gc = c.createGain(); const dc = 0.018 + r() * 0.03;
+      gc.gain.setValueAtTime(0.0001, t); gc.gain.exponentialRampToValueAtTime(0.9, t + 0.0012); gc.gain.exponentialRampToValueAtTime(0.001, t + dc);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200 + r() * 1500;
+      n.connect(hp); hp.connect(pk); pk.connect(gc); gc.connect(sh); sh.connect(lp); lp.connect(out); n.start(t, r() * 0.4); n.stop(t + dc + 0.02);
+      // 2) golpe grave: seno que cae de tono (la onda de presión en el tubo)
+      const o = c.createOscillator(); o.type = 'sine'; const f0 = 95 + r() * 70;
+      o.frequency.setValueAtTime(f0 * 1.8, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + 0.09);
+      const go = c.createGain(); const db = 0.08 + r() * 0.08;
+      go.gain.setValueAtTime(0.0001, t); go.gain.exponentialRampToValueAtTime(1.9, t + 0.003); go.gain.exponentialRampToValueAtTime(0.001, t + db);
+      const so = c.createWaveShaper(); so.curve = curve(8);
+      o.connect(go); go.connect(so); so.connect(out); o.start(t); o.stop(t + db + 0.02);
+      // 3) resonancia del tubo: ruido filtrado en banda, algo más largo
+      const n2 = c.createBufferSource(); n2.buffer = this.noise;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 180 + r() * 260; bp.Q.value = 3 + r() * 4;
+      const gr = c.createGain(); const drr = 0.06 + r() * 0.07;
+      gr.gain.setValueAtTime(0.0001, t); gr.gain.exponentialRampToValueAtTime(2.4, t + 0.004); gr.gain.exponentialRampToValueAtTime(0.001, t + drr);
+      n2.connect(bp); bp.connect(gr); gr.connect(out); n2.start(t, r() * 0.4); n2.stop(t + drr + 0.02);
+      setTimeout(() => { out.disconnect(); send.disconnect(); }, 2500);
     },
     nos() { this.burst(5200, 0.5, 0.18, 1.2); },
     splash(k) { this.burst(900, 0.6, 0.25 * k + 0.05, 0.4); setTimeout(() => this.burst(2400, 0.7, 0.12 * k, 0.3), 40); }, // charco
