@@ -133,7 +133,12 @@
     '#c6ff3d', '#00e0b8', '#6a3d9a', '#d4a93a', '#b86b3a', '#e9d8b4', '#4a6fa5'];
   const FINISHES = { brillo: 'Brillo', mate: 'Mate', metal: 'Metal', perla: 'Perla' };
   const WHEELS = { r5: '5 radios', malla: 'Malla', disco: 'Disco', dish: 'Deep dish', turbina: 'Turbina', acero: 'Acero',
-    estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas' };
+    estrella: 'Estrella', multi: 'Multirradio', rally: 'Rally', cuchillas: 'Cuchillas', y6: 'Y doble', forjada: 'Forjada', panal: 'Panal', aero: 'Aero' };
+  // Accesorios en 3D (v0.13): renders de Blender en assets/acc, anclajes en js/accmeta.js
+  const SPOILERS = { no: 'Sin alerón', labio: 'Labio', pato: 'Cola de pato', gt: 'GT', cisne: 'Cuello de cisne', doble: 'Doble plano', drag: 'Drag' };
+  const SPOILER_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d', '#3d8bff', '#1fbf75'];
+  const TIPS = { no: 'De serie', redonda: 'Redonda', doble: 'Doble', cuadrada: 'Cuadrada', titan: 'Titanio', canon: 'Cañón', lateral: 'Doble titanio' };
+  const DECALS = { no: 'Ninguna', marca: 'Redline', calavera: 'Calavera', estrella: 'Estrella', tiras: 'Tres franjas', diana: 'Diana', rayito: 'Rayo' };
   const CALIPERS = ['#d6312f', '#ffc53d', '#3d8bff', '#1fbf75', '#ff5fa8', '#eef1f4', '#2b2e33', '#ff7a2f'];
   const TIRES = { normal: 'Normal', letras: 'Letras blancas', banda: 'Banda blanca' };
   // Cambios de motor: sustituyen el motor de serie. tq = par base, boost = bar de serie, kg = peso que añade.
@@ -152,7 +157,8 @@
   const EXHAUSTS = { serie: { name: 'Serie', price: 0, tq: 0, vol: 1 }, deportivo: { name: 'Deportivo', price: 1500, tq: 0.03, vol: 1.3 }, directo: { name: 'Directo', price: 3500, tq: 0.06, vol: 1.6, pops: true } };
   const RIM_COLORS = ['#c9ced6', '#eef1f4', '#2b2e33', '#d4a93a', '#b86b3a', '#e63946', '#3d8bff', '#1fbf75'];
   const SIZES = { 15: '15"', 17: '17"', 18: '18"' };
-  const STICKERS = { none: 'Ninguna', franjas: 'Franjas', numero: 'Número', llamas: 'Llamas', rayo: 'Rayo', damero: 'Damero', degradado: 'Degradado', patro: 'Patrocinio' };
+  const STICKERS = { none: 'Ninguna', franjas: 'Franjas', numero: 'Número', llamas: 'Llamas', rayo: 'Rayo', damero: 'Damero', degradado: 'Degradado', patro: 'Patrocinio',
+    tribal: 'Tribal', pixel: 'Píxeles', ondas: 'Ondas', camuflaje: 'Camuflaje', tiburon: 'Dientes', hockey: 'Hockey', sol: 'Sol naciente', triangulos: 'Triángulos', carreras: 'Resistencia', manchas: 'Manchas' };
   const STICKER_COLORS = ['#f4f4f4', '#1b1e23', '#ffc53d', '#e63946', '#3d8bff', '#1fbf75', '#ff5fa8', '#ff7a2f'];
   const HEIGHTS = { 0: 'Serie', 1: 'Bajo', 2: 'Muy bajo' };
   const LIGHTS = { blanco: 'Blancos', ambar: 'Ámbar', azul: 'Azules' };
@@ -163,7 +169,8 @@
   function defaultCfg(body) {
     const b = BODIES[body] || BODIES.lince;
     return { body: b.id, paint: (META[b.id] && META[b.id].color) || '#ff7a2f', finish: 'brillo', wheel: 'r5', rim: '#c9ced6', size: 17,
-      sticker: 'none', stickerColor: '#f4f4f4', num: 7, height: 0, caliper: '#d6312f', tire: 'normal', lights: 'blanco', neon: 'no' };
+      sticker: 'none', stickerColor: '#f4f4f4', num: 7, height: 0, caliper: '#d6312f', tire: 'normal', lights: 'blanco', neon: 'no',
+      spoiler: 'no', spoilerColor: 'carroceria', tip: 'no', decal: 'no' };
   }
   function randomCfg(body) {
     const keys = Object.keys(BODIES), pick = a => a[Math.random() * a.length | 0];
@@ -171,6 +178,9 @@
     c.caliper = pick(CALIPERS); c.tire = Math.random() < 0.3 ? pick(Object.keys(TIRES)) : 'normal'; c.paint = pick(PAINTS); c.finish = pick(Object.keys(FINISHES)); c.wheel = pick(Object.keys(WHEELS)); c.rim = pick(RIM_COLORS);
     c.sticker = Math.random() < 0.5 ? 'none' : pick(Object.keys(STICKERS)); c.stickerColor = pick(STICKER_COLORS);
     c.height = Math.random() * 3 | 0; c.num = Math.random() * 10 | 0;
+    if (Math.random() < 0.5) { c.spoiler = pick(Object.keys(SPOILERS)); c.spoilerColor = pick(SPOILER_COLORS); }
+    if (Math.random() < 0.5) c.tip = pick(Object.keys(TIPS));
+    if (Math.random() < 0.3) c.decal = pick(Object.keys(DECALS));
     return c;
   }
 
@@ -326,7 +336,35 @@
   const IMG = {};
   let loaded = 0, total = 0;
   const cache = new Map();
+  // Accesorios 3D: hoja de llantas, alerones y salidas de escape
+  const ACC = {}, AM = () => root.ACCMETA || null;
+  function loadAcc(base) {
+    const M = AM(); if (!M) return;
+    const add = (k, f) => { const im = new Image(); im.onload = () => cache.clear(); im.src = base + f; ACC[k] = im; };
+    add('llantas', 'llantas.png');
+    for (const k in M.alerones) add('aleron_' + k, 'aleron_' + k + '.png');
+    for (const k in M.escapes) add('escape_' + k, 'escape_' + k + '.png');
+  }
+  const accImg = k => { const i = ACC[k]; return i && i.complete && i.naturalWidth ? i : null; };
+  // Imagen teñida (gris de Blender + color en modo superposición), guardada en caché
+  const tintCache = new Map();
+  function tinted(im, col, sx, sy, sw, sh, key) {
+    const k = key + '|' + col; if (tintCache.has(k)) return tintCache.get(k);
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh; const g = c.getContext('2d');
+    g.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    if (col === 'carbono') { // fibra de carbono: casi negro con trama en diagonal
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#3a3e46'; g.fillRect(0, 0, sw, sh);
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,255,255,.07)';
+      for (let x = -sh; x < sw; x += 3) { g.beginPath(); g.moveTo(x, sh); g.lineTo(x + sh, 0); g.lineTo(x + sh + 1, 0); g.lineTo(x + 1, sh); g.fill(); }
+    } else if (col) {
+      g.globalCompositeOperation = 'overlay'; g.fillStyle = col; g.fillRect(0, 0, sw, sh);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    }
+    if (tintCache.size > 200) tintCache.clear();
+    tintCache.set(k, c); return c;
+  }
   function loadImages(base) {
+    loadAcc((base || 'assets/cars/').replace(/cars\/?$/, 'acc/'));
     for (const id in BODIES) {
       if (!META[id]) continue;
       const o = IMG[id] = { base: new Image(), paint: new Image(), ok: 0 };
@@ -391,6 +429,95 @@
         g.font = 'italic 900 12px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
         g.fillText('NITRO', b.wheels[0] * K + 14, mid);
         g.fillRect(b.wheels[0] * K + 14, mid + 6, 32, 1.5); break;
+      case 'tribal': { // puntas afiladas que salen de atrás
+        const h = bot - belt;
+        for (let i = 0; i < 4; i++) {
+          const y = belt + h * (0.18 + i * 0.2), L = front * (0.55 - Math.abs(i - 1.5) * 0.12);
+          g.beginPath(); g.moveTo(0, y - 3); g.quadraticCurveTo(L * 0.5, y - 6, L, y + (i % 2 ? 3 : -2)); g.quadraticCurveTo(L * 0.45, y + 1, 0, y + 4); g.fill();
+        }
+        break;
+      }
+      case 'pixel': { // cuadraditos que se deshacen hacia atrás
+        const R = rnd(3 + cfg.num);
+        for (let x = front - 4; x > front * 0.25; x -= 4) for (let y = mid - 6; y < bot; y += 4) if (R() < (x - front * 0.25) / (front * 0.75) * 1.1) g.fillRect(x, y, 3.2, 3.2);
+        break;
+      }
+      case 'ondas':
+        g.beginPath(); g.moveTo(0, mid);
+        for (let x = 0; x <= front; x += 3) g.lineTo(x, mid + Math.sin(x / 14) * 4);
+        for (let x = front; x >= 0; x -= 3) g.lineTo(x, mid + 5 + Math.sin(x / 14 + 1) * 4);
+        g.fill(); break;
+      case 'camuflaje': {
+        const R = rnd(11), c2 = rgb(dark(hex(sc), 0.45)), c3 = rgb(lite(o.base, 0.25));
+        for (let i = 0; i < 70; i++) {
+          g.fillStyle = [sc, c2, c3][i % 3]; const x = R() * front, y = belt - 10 + R() * (bot - belt + 20), r = 3 + R() * 6;
+          g.beginPath(); g.ellipse(x, y, r * 1.6, r, R() * 3, 0, 7); g.fill();
+        }
+        break;
+      }
+      case 'tiburon': { // dientes a lo largo de los bajos
+        for (let x = 4; x < front - 6; x += 8) { g.beginPath(); g.moveTo(x, bot); g.lineTo(x + 4, bot - 8); g.lineTo(x + 8, bot); g.fill(); }
+        g.fillRect(0, bot - 1, front, 3); break;
+      }
+      case 'hockey': { // dos rayas en palo de hockey en la zaga
+        for (let k = 0; k < 2; k++) {
+          const y = belt + 3 + k * 5;
+          g.fillRect(front * 0.32, y, front * 0.4, 3);
+          g.beginPath(); g.moveTo(front * 0.32, y); g.lineTo(front * 0.24 - k * 3, y + 14); g.lineTo(front * 0.24 - k * 3 + 3, y + 14); g.lineTo(front * 0.32 + 3, y + 3); g.fill();
+        }
+        break;
+      }
+      case 'sol': { // rayos desde la rueda trasera
+        const cx = b.wheels[0] * K, cy = bot + 6;
+        for (let i = 0; i < 9; i++) { const a = -Math.PI * (0.08 + i * 0.1), a2 = a - 0.05; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * front, cy + Math.sin(a) * front); g.lineTo(cx + Math.cos(a2) * front, cy + Math.sin(a2) * front); g.fill(); }
+        break;
+      }
+      case 'triangulos': {
+        const R = rnd(5);
+        for (let x = front * 0.3; x < front; x += 7) {
+          const k = (x - front * 0.3) / (front * 0.7), y = mid - 4 + R() * 8;
+          g.globalAlpha = 0.3 + 0.7 * k; g.beginPath(); g.moveTo(x, y + 5); g.lineTo(x + 6, y + 5); g.lineTo(x + 3, y - 1); g.fill();
+        }
+        g.globalAlpha = 1; break;
+      }
+      case 'carreras': { // reparto en diagonal de dos colores + número
+        g.beginPath(); g.moveTo(front * 0.45, belt - 20); g.lineTo(front, belt - 20); g.lineTo(front, bot + 10); g.lineTo(front * 0.3, bot + 10); g.fill();
+        g.fillStyle = rgb(dark(o.base, 0.55)); g.fillRect(front * 0.3 - 2, belt - 20, 3, bot - belt + 30);
+        const cx = (b.wheels[0] + b.wheels[1]) / 2 * K - 6, cy = mid;
+        g.fillStyle = '#f4f4f4'; g.beginPath(); g.roundRect(cx - 9, cy - 8, 18, 16, 3); g.fill();
+        g.fillStyle = '#111'; g.font = 'italic 900 13px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(cfg.num), cx, cy + 1);
+        break;
+      }
+      case 'manchas': {
+        const R = rnd(29);
+        for (let i = 0; i < 9; i++) {
+          const x = R() * front, y = belt + R() * (bot - belt), r = 2 + R() * 4;
+          g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+          for (let j = 0; j < 6; j++) { const a = R() * 7, d = r + R() * 6; g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.6 + R() * 1.2, 0, 7); g.fill(); }
+        }
+        break;
+      }
+    }
+  }
+  // Pegatina pequeña en la aleta trasera
+  function drawDecal(g, cfg, b, o) {
+    const x = b.wheels[0] * K + 18, y = o.belt + (o.bot - o.belt) * 0.35, sc = cfg.decal === 'marca' ? '#f4f4f4' : o.sc;
+    g.fillStyle = sc; g.strokeStyle = sc; g.lineWidth = 1.2;
+    switch (cfg.decal) {
+      case 'marca':
+        g.fillStyle = '#111'; g.beginPath(); g.roundRect(x - 2, y - 5, 32, 10, 2); g.fill();
+        g.fillStyle = '#ff7a2f'; g.font = 'italic 900 8px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('REDLINE', x, y + 0.5); break;
+      case 'calavera':
+        g.beginPath(); g.arc(x + 4, y - 1, 4, 0, 7); g.fill(); g.fillRect(x + 1.5, y + 1, 5, 4);
+        g.fillStyle = rgb(dark(o.base, 0.7)); g.fillRect(x + 1.8, y - 2, 1.8, 1.8); g.fillRect(x + 4.4, y - 2, 1.8, 1.8); g.fillRect(x + 3.4, y + 3, 1.2, 2); break;
+      case 'estrella':
+        g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.2 : 5.5, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(x + 5 + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); break;
+      case 'tiras':
+        ['#e63946', '#f4f4f4', '#3d8bff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(x + i * 4, y - 5, 3, 10); }); break;
+      case 'diana':
+        g.beginPath(); g.arc(x + 5, y, 5, 0, 7); g.fill(); g.fillStyle = rgb(dark(o.base, 0.6)); g.beginPath(); g.arc(x + 5, y, 3.2, 0, 7); g.fill(); g.fillStyle = sc; g.beginPath(); g.arc(x + 5, y, 1.5, 0, 7); g.fill(); break;
+      case 'rayito':
+        g.beginPath(); g.moveTo(x + 6, y - 6); g.lineTo(x + 1, y + 1); g.lineTo(x + 4, y + 1); g.lineTo(x + 2, y + 6); g.lineTo(x + 8, y - 1); g.lineTo(x + 5, y - 1); g.closePath(); g.fill(); break;
     }
   }
 
@@ -398,7 +525,7 @@
   function sprite(cfg) {
     const b = BODIES[cfg.body];
     if (!ready(b.id)) return null;
-    const key = [b.id, cfg.paint, cfg.finish, cfg.sticker, cfg.stickerColor, cfg.num].join('|');
+    const key = [b.id, cfg.paint, cfg.finish, cfg.sticker, cfg.stickerColor, cfg.num, cfg.decal].join('|');
     if (cache.has(key)) return cache.get(key);
     if (cache.size > 80) cache.clear();
     const I = IMG[b.id], { w, h, s, r } = b.img, base = hex(cfg.paint);
@@ -411,11 +538,9 @@
       cg.fillStyle = pg;
     } else cg.fillStyle = cfg.paint;
     cg.fillRect(0, 0, w, h);
-    if (cfg.sticker !== 'none') {
-      cg.save(); cg.scale(1 / s, 1 / s);
-      drawSticker(cg, cfg, b, { belt: (h - 2.25 * r) * s, bot: (h - 0.8 * r) * s, front: w * s, sc: cfg.stickerColor, base });
-      cg.restore();
-    }
+    const so = { belt: (h - 2.25 * r) * s, bot: (h - 0.8 * r) * s, front: w * s, sc: cfg.stickerColor, base };
+    if (cfg.sticker !== 'none') { cg.save(); cg.scale(1 / s, 1 / s); drawSticker(cg, cfg, b, so); cg.restore(); }
+    if (cfg.decal && cfg.decal !== 'no') { cg.save(); cg.scale(1 / s, 1 / s); drawDecal(cg, cfg, b, so); cg.restore(); }
     // chapa: gris de la imagen + color en modo superposición
     const pc = mk(), pg2 = pc.getContext('2d');
     pg2.drawImage(I.paint, 0, 0);
@@ -436,7 +561,7 @@
 
   // Rueda detallada: neumático, disco de freno, pinza y llanta. step = 0..15 (giro)
   function wheelSprite(cfg, Rpx, step) {
-    const key = [cfg.wheel, cfg.rim, cfg.size, cfg.caliper, cfg.tire, Rpx, step].join('|');
+    const key = [cfg.wheel, cfg.rim, cfg.size, cfg.caliper, cfg.tire, Rpx, step, !!accImg('llantas')].join('|');
     if (cache.has(key)) return cache.get(key);
     const Q = 3, N = Math.ceil(Rpx * 2) + 2, c = document.createElement('canvas'); c.width = c.height = N * Q;
     const g = c.getContext('2d'), m = N / 2, rc = hex(cfg.rim); g.scale(Q, Q); c.logical = N;
@@ -457,7 +582,16 @@
     g.fillStyle = '#2a2d32'; g.beginPath(); g.arc(m, m, rimR * 0.45, 0, 7); g.fill();
     g.fillStyle = cfg.caliper || '#d6312f'; g.beginPath(); g.arc(m, m, rimR - 1.5, Math.PI * 1.05, Math.PI * 1.45); g.arc(m, m, rimR * 0.62, Math.PI * 1.45, Math.PI * 1.05, true); g.fill();
     // llanta
-    const a0 = step / 16 * Math.PI * 2;
+    const a0 = step / 16 * Math.PI * 2, LM = AM() && AM().llantas, sheet = accImg('llantas'), j = LM ? LM.ids.indexOf(cfg.wheel) : -1;
+    if (sheet && j >= 0) { // llanta en 3D (Blender): 4 fotogramas por sector de simetría; el resto del giro se rota aquí
+      const S = LM.size, per = Math.PI * 2 / LM.sym[cfg.wheel], q = a0 / (per / 4), f = Math.floor(q) % 4, res = (q - Math.floor(q)) * per / 4;
+      const row = tinted(sheet, cfg.rim, 0, j * S, S * 4, S, 'll' + j), k = rimR / LM.r;
+      g.save(); g.translate(m, m); g.rotate(res); g.imageSmoothingEnabled = true;
+      g.drawImage(row, f * S, 0, S, S, -S / 2 * k, -S / 2 * k, S * k, S * k); g.restore();
+      const sh3 = g.createRadialGradient(m - rimR * 0.4, m - rimR * 0.4, 0, m, m, rimR);
+      sh3.addColorStop(0, 'rgba(255,255,255,.12)'); sh3.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sh3; g.beginPath(); g.arc(m, m, rimR, 0, 7); g.fill();
+      cache.set(key, c); return c;
+    }
     g.save(); g.translate(m, m); g.rotate(a0);
     const metal = g.createLinearGradient(-rimR, -rimR, rimR, rimR);
     metal.addColorStop(0, rgb(lite(rc, 0.55))); metal.addColorStop(0.5, rgb(rc)); metal.addColorStop(1, rgb(dark(rc, 0.4)));
@@ -545,7 +679,17 @@
     if (sp) {
       const dev = Math.abs(ctx.getTransform().a) * sc; // px de pantalla por px de imagen
       ctx.imageSmoothingEnabled = dev < 1.15; ctx.imageSmoothingQuality = 'high';
+      const M = AM(), tipIm = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip);
+      if (tipIm) { // salida de escape (detrás de la carrocería: solo asoma la boca)
+        const T = M.escapes[cfg.tip], tx = ox - 6 * sc, ty = y - Rpx * 0.9 * P - lift;
+        ctx.drawImage(tipIm, tx - T.ax * sc, ty - T.ay * sc, T.w * sc, T.h * sc);
+      }
       ctx.drawImage(sp.canvas, ox, oy, sp.canvas.width * sc, bh);
+      const spIm = cfg.spoiler && cfg.spoiler !== 'no' && accImg('aleron_' + cfg.spoiler), dk = M && M.deck[b.id];
+      if (spIm && dk) { // alerón sobre la tapa del maletero
+        const A = M.alerones[cfg.spoiler], col = cfg.spoilerColor === 'carroceria' || !cfg.spoilerColor ? cfg.paint : cfg.spoilerColor;
+        ctx.drawImage(tinted(spIm, col, 0, 0, spIm.width, spIm.height, 'al' + cfg.spoiler), ox + (dk[0] - A.ax) * sc, oy + (dk[1] - A.ay) * sc, A.w * sc, A.h * sc);
+      }
     } else { // aún cargando: silueta
       ctx.fillStyle = '#20262e'; G_rr(ctx, ox, y - L * 0.28, L, L * 0.24, 6 * P);
     }
@@ -556,7 +700,7 @@
     const ws = wheelSprite(cfg, Rpx, step), N = ws.logical;
     ctx.imageSmoothingEnabled = true;
     for (const w of b.wheels) ctx.drawImage(ws, Math.round(ox + (w * K - N / 2) * P), Math.round(wy - N / 2 * P), N * P, N * P);
-    const ex = ox + 2 * P, ey = y - Rpx * 0.9 * P - lift;
+    const ex = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip) ? ox - 6 * sc - 2 * P : ox + 2 * P, ey = y - Rpx * 0.9 * P - lift;
     const SC = root.Scenes;
     if (opt.nos && SC && SC.fx(ctx, 'nitro', (performance.now() / 45 | 0) % 4, ex + 3 * P, ey, 0.4 * P)) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; // resplandor azul sobre el asfalto
@@ -595,10 +739,11 @@
   function exhaustAt(cfg, x, y, P) {
     const b = BODIES[cfg.body]; sprite(cfg);
     const lift = Math.round((2 - (cfg.height | 0)) * 0.9 * P);
-    return { x: Math.round(x - b.L * K * P) + 2 * P, y: y - (b.R || 3) * K * 0.9 * P - lift, rear: x - b.L * K * P };
+    const ox = Math.round(x - b.L * K * P), tip = cfg.tip && cfg.tip !== 'no' && accImg('escape_' + cfg.tip);
+    return { x: tip ? ox - 6 * b.img.s * P - 2 * P : ox + 2 * P, y: y - (b.R || 3) * K * 0.9 * P - lift, rear: x - b.L * K * P };
   }
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
-  root.Cars = { BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
+  root.Cars = { SPOILERS, SPOILER_COLORS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
     UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);

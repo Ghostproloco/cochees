@@ -178,7 +178,13 @@
       const P = this.sfx && this.sfx.pops;
       if (P && P.length) { // grabación real: una al azar, con algo de variación de tono
         const b = P[Math.random() * P.length | 0];
-        this.play(b, Math.min(1.3, k) * 0.95, 0.88 + Math.random() * 0.24 - (k > 1 ? 0.06 : 0), pan, (wet === undefined ? 0.6 : wet) * 0.35, at);
+        this.play(b, Math.min(1.5, k) * 1.35, 0.84 + Math.random() * 0.22 - (k > 1 ? 0.06 : 0), pan, (wet === undefined ? 0.6 : wet) * 0.45, at);
+        // golpe grave por debajo (se nota en el pecho): seno que cae de tono
+        const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.004;
+        const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+        o.frequency.setValueAtTime(110 + Math.random() * 40, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(1.5, k) * 0.7, t + 0.006); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.22);
         return;
       }
       const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.005, r = Math.random;
