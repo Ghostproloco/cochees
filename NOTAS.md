@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.39 · PRIMER MINUTO: bienvenida, guía de 6 objetivos con premio y «próximo objetivo»
+- **Bienvenida** (`js/guia.js`): un jugador nuevo, al llegar al menú, ve a Nils retándole: «¡BIENVENIDO A PUERTO ROJO!» con el botón **¡A CORRER!**, que lanza la carrera tutorial (antes solo salía si encontraba la casilla TUTORIAL). «Más tarde» la cierra para siempre.
+- **Guía** (tarjeta en el menú, debajo de RUMORES/DISTRITOS…, con 6 puntos de progreso). Cada objetivo tiene botón que te lleva a donde se hace; al cumplirlo la tarjeta brilla en verde con 🎁 y al tocarla cobras:
+  1. primera carrera +5 ♦; 2. comprar una pieza +10 ♦; 3. ganar al primer rival de la LIGA +15 ♦ y +5.000 €; 4. cambiar color/llantas/neón +10 ♦; 5. 1 km en LIBRE +10 ♦; 6. segundo coche +25 ♦ (75 ♦ y 5.000 € en total).
+- **Después de la guía** la tarjeta pasa a «PRÓXIMO OBJETIVO» y sugiere sola: premios pendientes en METAS, reparar el motor si está tocado, el siguiente rival de la liga, el coche más barato que aún no puedes pagar (con lo que falta) o ONLINE.
+- Arreglado «racha de 1 días» → «1 día».
+- Jugadores que ya tenían partida: no ven la bienvenida; la guía les aparece con lo ya hecho listo para cobrar.
+- Probado (Playwright): partida nueva → bienvenida → ¡A CORRER! entra en la carrera tutorial; recoger cada uno de los 6 premios (40+5… → 120 ♦, +5.000 €); los botones IR llevan al taller y a la personalización; tarjeta final «siguiente rival»; 38 pantallas sin errores y regresiones sin errores.
+- **No probado**: móvil real.
+
 ## v0.38 · TIENDA, VIP, economía más apretada y ENTREGA espectacular del coche nuevo
 - **Tienda** (`js/tienda.js`, pantalla `tienda`). Se abre con el botón 🛒 TIENDA del menú o tocando el dinero o los diamantes en cualquier pantalla (llevan un «+» verde).
   - **Diamantes**: 0,99 € = 12 ♦; 4,99 = 65; 9,99 = 140 (más vendido); 19,99 = 300; 49,99 = 800; 99,99 = 1.700 (mejor precio). La primera compra de cada paquete va doble, menos el de 1.700 (la nube acepta como mucho +2.000 ♦ por guardado).
