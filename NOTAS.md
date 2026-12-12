@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## v0.42 · efectos de carrera: FOTO FINISH, líneas de velocidad y bordes de corte y nitro
+- **FOTO FINISH**: si el primero cruza la meta con el otro a menos de 4 m, la carrera pasa a cámara lenta 1,5 s. Hay flash blanco, sonido de cámara y público, bandas negras de cine, ráfaga de flashes de fotógrafos y el rótulo «📸 FOTO FINISH» con «¡GANAS/PIERDES POR 0.0XX s!». La foto de llegada se saca antes del efecto, así que no sale tapada.
+- **Líneas de velocidad**: desde unos 100 km/h, rayas que pasan por el cielo y el bordillo, más cuanto más corres. Con el nitro son azules y gruesas. En móviles de gama baja salen menos.
+- **Bordes de la pantalla**: rojo latiendo cuando tocas el corte de inyección; azul mientras va el nitro.
+- Arreglado: el texto «100-200» del marcador superior pisaba el RT. Ahora va debajo, en pequeño.
+- Probado (Playwright): llegada ajustada forzada (rótulo, bandas, margen), líneas con nitro, 39 pantallas y regresiones sin errores.
+- **No probado**: móvil real (rendimiento de las líneas con 34 a la vez en un móvil normal).
+
 ## v0.41 · PATROCINADORES (16 marcas inventadas) en el coche
 - `js/patro.js`: 16 logotipos dibujados en código, con su forma, colores e icono. Son: Redline Rush, Taller Nils, Pistón Rojo, Fresko Cola, Kaiju Oil, Voltara, Halcón Frenos, Cometa Pizza, Radio 99.1 Puerto Rojo, Aurora Lubes, Nitrolux, Trueno Bujías, Los Cuernos, Ozono Racing Fuel, Noche Neón y Gold Club. Todas son inventadas; si alguna coincide con una marca real pequeña, se cambia el nombre.
 - **Tres huecos** en el coche: PUERTA (grande), ALETA delantera y aleta TRASERA. Se pegan como vinilo nítido encima de la chapa, recortados a la carrocería y con sus brillos y sombras (en `Cars.sprite`).

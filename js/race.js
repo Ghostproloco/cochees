@@ -241,6 +241,12 @@
     if (!R) return;
     if (R.replay) { replayUpdate(dt); return; }
     if (R.slow > 0) { R.slow -= dt; dt *= 0.3; } // cámara lenta al cruzar la meta
+    // v0.42: FOTO FINISH. Si el primero cruza la meta con el otro a menos de 4 m, cámara lenta larga, bandas de cine y flash
+    if (!R.pf && !R.o.tutorial && (R.me.finished || R.rv.finished)) {
+      const g = Math.abs(R.me.d - R.rv.d); R.pf = { on: g < 4, t: 0 };
+      if (R.pf.on) { R.slow = Math.max(R.slow, 1.5); R.slowDone = 1; Snd.fx('flash', 0.7); setTimeout(() => R && Snd.fx('publico', 0.5), 250); G.vib && G.vib([20, 50, 20]); for (let i = 0; i < 22; i++) R.bulbs.push({ x: Math.random() * W, y: 110 + Math.random() * 80, t: -Math.random() * 1.4 }); }
+    }
+    if (R.pf) R.pf.t += dt;
     if (R.me.finished && !R.slowDone) { R.slowDone = 1; R.slow = 0.35; for (let i = 0; i < 14; i++) R.bulbs.push({ x: Math.random() * W, y: 120 + Math.random() * 60, t: -Math.random() * 0.8 }); }
     const tut = tutStep(); if (tut && R.phase !== 'lights') dt *= tut.slow;
     R.clock += dt;
@@ -329,6 +335,11 @@
     for (const p of R.att) p.t += dt; R.att = R.att.filter(p => p.t < p.life);
     for (const l of ['me'].concat(rivals())) { const rr = racer(l); if (rr.finished && rr.v > 22 && R.tl[l] > 0.4 && !R.chute[l]) R.chute[l] = { t: 0 }; if (R.chute[l]) { R.chute[l].t += dt; if (R.chute[l].t > 0.3) rr.v = Math.max(0, rr.v - dt * 9); } } // el paracaídas frena de verdad
     for (const f of R.fx) f.t += dt; R.fx = R.fx.filter(f => f.t < f.life);
+    { // v0.42: líneas de velocidad (más con más velocidad; azules con el nitro)
+      const m = R.me, k = Math.max(0, (m.v - 28) / 40) + (m.nos > 0 ? 0.8 : 0); R.lines = R.lines || [];
+      if (!m.finished && k > 0 && R.lines.length < (root.DEVICE && DEVICE.low ? 14 : 34) && Math.random() < dt * 40 * k) { const top = Math.random() < 0.62; R.lines.push({ x: W + 20, y: top ? 44 + Math.random() * 150 : 326 + Math.random() * 30, len: 60 + Math.random() * 140 * Math.min(1.5, k), sp: 1400 + m.v * 30, a: 0.22 + Math.random() * 0.33 * Math.min(1, k), n: m.nos > 0 }); }
+      for (const l of R.lines) l.x -= l.sp * dt; R.lines = R.lines.filter(l => l.x + l.len > -10);
+    }
     for (const p of R.conf) { p.vy += 30 * dt; p.x += p.vx * dt + Math.sin(R.clock * 3 + p.r) * 0.6; p.y += p.vy * dt; p.r += p.vr * dt; }
     for (const b of R.bulbs) b.t += dt;
     { // cámara: el coche se queda un poco atrás al acelerar fuerte y con el nitro (sensación de empuje)
@@ -498,7 +509,7 @@
       const pos = 1 + rivals().filter(l => racer(l).d > m.d).length;
       G.text(pos + 'º', W - 8, 27, 20, pos === 1 ? G.COL.GOLD : '#ffffff', 'right', 900, true); G.text('de ' + (R.ex.length + 2), W - 36, 26, 10, G.COL.MUTED, 'right', 700);
     } else G.text(R.o.rivalName, W - 8, 25, 12, '#9fc4ff', 'right', 800, true);
-    if (m.t200) G.text('100-200 ' + G.fmt(m.t200 - m.t100, 2) + ' s', 228, 26, 10, G.COL.MUTED, 'right', 700);
+    if (m.t200) G.text('100-200: ' + G.fmt(m.t200 - m.t100, 2) + ' s', 210, 36, 8, G.COL.MUTED, 'left', 700); /* v0.42: ya no pisa el RT */
   }
   function tach(cx, cy, Rr, r) { G.Gauge.draw(G.ctx, cx, cy, Rr, r, Phys.CAR); } // estilos en hud.js
   function pad(b, label, icon, on, col) {
@@ -726,6 +737,23 @@
     c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(fx(tt), by - 4); c.lineTo(fx(tt) - 4, by - 9); c.lineTo(fx(tt) + 4, by - 9); c.fill();
     G.text(R.burned ? T[0] + (tt >= 0.72 && tt <= 0.98 ? ' · +AGARRE' : '') : 'suelta en la zona verde · o espera para salir', W / 2, y + 60, 10.5, R.burned ? T[1] : G.COL.MUTED, 'center', 800);
   }
+  function fxOver() { // v0.42: efectos encima de la escena (sin el HUD)
+    const c = G.ctx;
+    if (R.lines && R.lines.length) { c.save(); c.lineCap = 'round';
+      for (const l of R.lines) { const g = c.createLinearGradient(l.x, 0, l.x + l.len, 0), col = l.n ? '127,232,255' : '255,255,255'; g.addColorStop(0, `rgba(${col},${l.a})`); g.addColorStop(1, `rgba(${col},0)`); c.strokeStyle = g; c.lineWidth = l.n ? 2.6 : 1.8; c.beginPath(); c.moveTo(l.x, l.y); c.lineTo(l.x + l.len, l.y); c.stroke(); }
+      c.restore(); }
+    const m = R.me;
+    if (m.launched && !m.finished && m.rpm >= m.car.limiter - 120) { const a = 0.18 + 0.12 * Math.sin(performance.now() / 40); const g = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); g.addColorStop(0, 'rgba(255,40,60,0)'); g.addColorStop(1, `rgba(255,40,60,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); } // corte de inyección: borde rojo
+    if (m.nos > 0) { const g = c.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H); g.addColorStop(0, 'rgba(60,200,255,0)'); g.addColorStop(1, 'rgba(60,200,255,.22)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    const pf = R.pf; if (!pf || !pf.on || pf.t > 3.2) return;
+    const e = Math.min(1, pf.t * 4) * Math.min(1, (3.2 - pf.t) * 3), bh = 30 * e; // bandas de cine
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, bh); c.fillRect(0, H - bh, W, bh);
+    if (pf.t < 0.35) { c.fillStyle = `rgba(255,255,255,${0.75 * (1 - pf.t / 0.35)})`; c.fillRect(0, 0, W, H); }
+    c.save(); c.globalAlpha = e; const sc = 1 + Math.max(0, 0.4 - pf.t) * 1.5; c.translate(W / 2, 74); c.scale(sc, sc);
+    G.outlined('📸 FOTO FINISH', 0, 0, 30, '#ffffff', 'center', 6); c.restore();
+    if (R.me.finished && R.rv.finished && R.rv.finishT < 90) { const d = Math.abs(R.me.finishT - R.rv.finishT), win = R.me.finishT <= R.rv.finishT;
+      c.globalAlpha = e; G.outlined((win ? '¡GANAS' : 'PIERDES') + ' POR ' + G.fmt(d) + ' s!', W / 2, 104, 18, win ? G.COL.GREEN : '#ff8a8a', 'center', 4); c.globalAlpha = 1; }
+  }
   function tutorial() {
     const t = tutStep(); if (!t) return;
     const c = G.ctx, b = t.b, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 120);
@@ -740,7 +768,8 @@
     if (!R) return;
     if (R.replay) { scene(); if (R.snapNext) { R.snapNext = false; const ph = snap(); if (ph) R.photo = ph; replayStop(); R.showPhoto = !!ph; return; } replayHud(); return; }
     scene();
-    if (R.me.finished && !R.photo) R.photo = snap(); // v0.20: foto de llegada, justo al cruzar la meta
+    if (R.me.finished && !R.photo) R.photo = snap();
+    fxOver(); // v0.42: después de la foto, para que no salga en ella // v0.20: foto de llegada, justo al cruzar la meta
     top(); dash(); msg(); tutorial(); if (R.phase === 'burn') burnHud();
     if (R.phase === 'done') { results(); if (R.showPhoto) photoView(); }
     for (const p of R.conf) { if (p.y > H + 10) continue; const c = G.ctx; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-3, -1.5, 6 * Math.abs(Math.cos(p.r * 1.7)) + 1, 3); c.restore(); }
