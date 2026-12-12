@@ -37,7 +37,7 @@
     const s = G.save;
     if (!s.metas) s.metas = { day: '', list: [], prog: {}, got: {}, chest: 0 };
     if (!s.pase) s.pase = { xp: 0, got: {} };
-    if (s.metas.day !== today()) { // misiones nuevas cada día (las mismas para todos ese día)
+    if (s.metas.day !== today() && (!s.metas.day || Save.clockOK())) { // v0.43: con el reloj trucado no salen misiones nuevas // misiones nuevas cada día (las mismas para todos ese día)
       const d = today(); let h = hash(d); const ids = [];
       while (ids.length < 3) { const m = POOL[h % POOL.length]; if (!ids.includes(m.id)) ids.push(m.id); h = hash(d + h); }
       s.metas = { day: d, list: ids, prog: {}, got: {}, chest: 0 };

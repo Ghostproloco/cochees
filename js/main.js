@@ -2,8 +2,10 @@
 (function () {
   'use strict';
   const G = window.G, cv = document.getElementById('game'), ctx = G.ctx = cv.getContext('2d');
-  let scale = 1, last = performance.now(), lastMode = G.mode, paused = false, sndHeld = false, locked = false;
-  Save.load();
+  let saneRef = null, scale = 1, last = performance.now(), lastMode = G.mode, paused = false, sndHeld = false, locked = false;
+  // v0.43: el módulo de la nube ya ha cargado la partida (la local si juegas sin cuenta). Antes se volvía a llamar a
+  // Save.load, que en ese momento crea una partida nueva: quien jugaba sin cuenta lo perdía todo al recargar.
+  if (!G.save) Save.load();
   const account = window.AccountCloud;
   if (!account) { const panel = document.getElementById('account'); panel.showModal(); document.getElementById('account-message').textContent = 'No se pudo cargar el inicio de sesión. Recarga para reintentar.'; }
 
@@ -21,6 +23,7 @@
     }
     if (paused) { paused = false; if (sndHeld && Snd.ctx) Snd.ctx.resume(); sndHeld = false; }
     G.clock += dt; G.ui = [];
+    if (G.save && G.save !== saneRef) { saneRef = G.save; Save.sanitize(G.save); } // v0.43: también la partida que llega de la nube
     try {
       if (!account || account.blocked) { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
       if (G.mode === 'race') { G.Race.update(dt); G.Race.draw(); }

@@ -1,5 +1,27 @@
 # Notas del proyecto
 
+## v0.43 · ARREGLO GRAVE: sin cuenta se perdía la partida al recargar · antitrampas en la partida y en el reloj
+- **Fallo grave** (venía de antes): quien jugaba **sin cuenta** perdía todo al recargar la página o volver a abrir la app.
+  - Causa: `firebase-cloud.js` carga la partida local (`guest()`) y después `main.js` volvía a llamar a `Save.load()`. En ese momento esa función ya está sustituida por «partida nueva» (`Save.fresh`), así que la machacaba.
+  - Arreglo: `main.js` solo llama a `Save.load()` si todavía no hay partida.
+  - Comprobado: ganar 52.777 €, recargar y siguen ahí (antes volvía a 25.000 €). Las partidas que ya se perdieron no se pueden recuperar.
+- **Partida trucada o rota** (`Save.sanitize`, al cargar y cada vez que llega una partida de la nube):
+  - dinero y diamantes deben ser números válidos, no negativos y con tope;
+  - liga entre 0 y 15; estadísticas y km válidos;
+  - mejoras hasta su máximo (motor 99 → 5);
+  - reglajes dentro de los deslizadores del taller: grupo, marchas, turbo por marcha, presión, salida, corte…;
+  - golpes entre 0 y 1;
+  - un coche con el aspecto roto se rellena con el de fábrica (antes el menú fallaba en cada fotograma).
+  - Lo corregido se cuenta en `save.fix`. No borra nada legítimo.
+- **Reloj del móvil**: se guarda la hora más alta vista (`save.clk`). Si la hora va hacia atrás más de 10 minutos, el premio diario, los diamantes VIP del día y las misiones nuevas esperan a que la hora real la alcance. Así, adelantar el reloj para cobrar y luego volver a la hora real bloquea esos premios hasta esa fecha.
+- Sigue igual: el servidor limita el dinero y los diamantes que puede ganar cada cuenta (cubo de fichas) y comprueba los tiempos de retos y del directo. Con la consola del navegador se puede trucar una partida local; lo que cuenta online lo vigila el servidor.
+- Probado (Playwright):
+  - partida trucada → corregida (`NaN` € → 0, -50 ♦ → 0, motor 99 → 5, reglajes a su rango, 12 correcciones);
+  - premio diario con el reloj bien (+5) y con el reloj atrasado (0);
+  - el invitado conserva el dinero tras recargar;
+  - guía, burnout, patrocinadores, 39 pantallas y regresiones sin errores.
+- **No probado**: móvil real; jugador con cuenta de Google o correo (no se crean usuarios de prueba en el Firebase real). Ese camino no cambia: la partida llega de la nube después.
+
 ## v0.42 · efectos de carrera: FOTO FINISH, líneas de velocidad y bordes de corte y nitro
 - **FOTO FINISH**: si el primero cruza la meta con el otro a menos de 4 m, la carrera pasa a cámara lenta 1,5 s. Hay flash blanco, sonido de cámara y público, bandas negras de cine, ráfaga de flashes de fotógrafos y el rótulo «📸 FOTO FINISH» con «¡GANAS/PIERDES POR 0.0XX s!». La foto de llegada se saca antes del efecto, así que no sale tapada.
 - **Líneas de velocidad**: desde unos 100 km/h, rayas que pasan por el cielo y el bordillo, más cuanto más corres. Con el nitro son azules y gruesas. En móviles de gama baja salen menos.
