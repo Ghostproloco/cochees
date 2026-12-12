@@ -1,5 +1,22 @@
 # Notas del proyecto
 
+## v0.55 · POR LAS LLAVES (antes «A cara o cruz»)
+- En EVENTOS te juegas tu coche contra el de un rival, y quien gana se queda los dos.
+  - **Rival igualado:** el rival busca un coche que no tengas, de precio parecido, y le pone mejoras hasta que su tiempo estimado en el ¼ queda a ±0,35 s del tuyo.
+  - **Premio:** si ganas, te llevas su coche **con sus mejoras**. Se ve lo que lleva y lo que vale cada coche, incluidas las mejoras.
+  - **Doble confirmación:** el botón pasa a «¿SEGURO? … TOCA OTRA VEZ».
+- **Sin escapatoria:** la apuesta se guarda (`save.llaves`) cuando arranca la carrera y se resuelve en la meta (`o.onFinish`, nuevo en `race.js`), no al tocar el botón del resultado. Si sales a mitad o cierras el juego, la apuesta pendiente cuenta como perdida al volver (al menú, a EVENTOS o a esta pantalla).
+- Cuenta de ganadas y perdidas en `save.llavesRec`. El tiempo (v0.54) también cuenta en estas carreras.
+- Sigue sin poder apostarse un coche de cliente, y hacen falta 2 coches tuyos.
+- Probado (Playwright):
+  - rival con 10,37 s frente a 10,30 s tuyos;
+  - el primer toque solo pide confirmar;
+  - salir a mitad hace perder el coche (perdidas 1);
+  - ganar da el coche del rival con sus mejoras;
+  - con una apuesta pendiente y el juego recargado, se pierde el coche;
+  - 41 pantallas sin errores.
+- **No probado:** móvil real.
+
 ## v0.54 · EL TIEMPO CAMBIA LA CARRERA
 - `js/clima.js`: cada mapa tiene un tiempo por franjas de 2 horas, igual para todos porque sale de la hora y del mapa.
   - ☀️ Despejado: sin efectos.

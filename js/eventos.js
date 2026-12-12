@@ -6,7 +6,7 @@
   const NAMES = [['Dani', 'novato'], ['Valeria', 'rica'], ['DJ Voltio', 'dj'], ['Marta', 'periodista'], ['Tomás', 'desguace'], ['Don Ramón', 'abuelo'], ['Rosa', 'mecanica'],
     ['Ryo', 'drifter'], ['Pixel', 'hacker'], ['Bulldog', 'maton'], ['Álex Vega', 'piloto'], ['Paco', 'camionero'], ['Chispa', 'chispa'], ['Kenta', 'drifter'], ['Lola', 'gemela']];
   const ROUNDS = ['CUARTOS', 'SEMIFINAL', 'FINAL'];
-  const ui = { T: null, rosa: null };
+  const ui = { T: null, rosa: null, sure: false };
   const mapPick = () => Scenes.ids[Math.random() * Scenes.ids.length | 0];
   const skill = (rt, sh, perf) => ({ name: 'Torneo', rt, shift: sh, perf });
 
@@ -28,7 +28,7 @@
     const T = G.save.torneo || { wins: 0 };
     const cw = 148, ch = 142, cx = i => 12 + i * (cw + 6);
     card(cx(0), 52, cw, ch, 'TORNEO', '8 pilotos a ¼ de milla. Campeón: 25.000 € y 15 💎. Copas: ' + (T.wins || 0), '#ffd36b', () => newTorneo(), '🏆');
-    card(cx(1), 52, cw, ch, 'CARA O CRUZ', 'Te juegas el coche: si ganas te quedas el suyo.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
+    card(cx(1), 52, cw, ch, 'POR LAS LLAVES', 'Tu coche contra el suyo: quien gana se lleva los dos.', '#ff4058', () => { ui.rosa = rosaRival(); go('rosa'); }, '🎲');
     card(cx(2), 52, cw, ch, 'TRÁFICO', '2 km contra un rival entre coches. 6.000 € y 4 💎.', '#7fe8ff', () => trafico(), '🚦');
     card(cx(3), 52, cw, ch, 'CONTRATOS', 'Prepara el coche de un cliente como lo pide y cobra.' + (G.save.contrato ? ' ¡Tienes uno en marcha!' : ''), '#ffb46b', () => { G.backContratos = 'eventos'; go('contratos'); }, '🔧');
     card(cx(0), 204, cw, ch, 'DRIFT', 'Freno de mano a más de 60 km/h y cambia de carril.', '#ff7a2f', () => { Snd.click(); G.Libre.start(Scenes.ids[Math.random() * Scenes.ids.length | 0], { drift: true }); }, '💨');
@@ -89,41 +89,73 @@
     }
   };
 
-  // ---------- A cara o cruz ----------
-  function rosaRival() {
-    const mineP = Cars.power(G.save.cur, Save.car().up), own = G.save.cars;
-    const ids = Object.keys(Cars.BODIES).filter(id => !own[id]).map(id => ({ id, d: Math.abs(Cars.power(id, {}) / mineP - 1) })).sort((a, b) => a.d - b.d).slice(0, 6);
-    if (!ids.length) return null;
-    const id = ids[Math.random() * ids.length | 0].id, cfg = Cars.randomCfg(); cfg.body = id; Object.assign(cfg, { kit: 'serie' });
-    const [n, f] = NAMES[Math.random() * NAMES.length | 0];
-    return { id, cfg: Object.assign(Cars.defaultCfg(id), { paint: cfg.paint, wheel: cfg.wheel, rim: cfg.rim }), name: n, face: 'cara_' + f, map: mapPick() };
+  // ---------- Por las llaves (v0.19 «a cara o cruz»; v0.55: rival igualado, sus mejoras van con el coche y no se puede escapar) ----------
+  const isClient = id => !!(G.save.cars[id] && G.save.cars[id].cliente);
+  const ORDER = ['motor', 'turbo', 'gomas', 'peso', 'caja', 'motor', 'turbo', 'peso', 'gomas', 'motor', 'turbo', 'caja', 'peso', 'motor', 'turbo', 'nitro', 'motor', 'caja', 'nitro', 'nitro'];
+  // mejoras del rival hasta igualar tu tiempo estimado en el ¼ (con un poco de margen a su favor o en contra)
+  function matchUp(id, target) {
+    const up = {}; let est = Cars.estimate(id, up);
+    for (const k of ORDER) { if (est <= target + 0.08) break; if ((up[k] || 0) >= Cars.UPGRADES[k].max) continue; up[k] = (up[k] || 0) + 1; est = Cars.estimate(id, up); }
+    return { up, est };
   }
+  const upValue = (id, up) => Object.keys(up).reduce((s, k) => { let v = 0; for (let l = 0; l < (up[k] | 0); l++) v += Cars.upPrice(id, k, l); return s + v; }, 0);
+  function rosaRival() {
+    const mine = Cars.estimate(G.save.cur, Save.car().up), p = Cars.BODIES[G.save.cur].price, own = G.save.cars, sec = (G.Secretos && G.Secretos.SECRETS) || {};
+    const pool = Object.keys(Cars.BODIES).filter(id => !own[id] && !sec[id] && Cars.BODIES[id].price >= p * 0.5 && Cars.BODIES[id].price <= p * 2.6 + 20000)
+      .map(id => Object.assign({ id }, matchUp(id, mine))).filter(o => Math.abs(o.est - mine) < 0.35).sort((a, b) => Math.abs(a.est - mine) - Math.abs(b.est - mine)).slice(0, 8);
+    if (!pool.length) return null;
+    const pk = pool[Math.random() * pool.length | 0], id = pk.id, cfg = Cars.randomCfg();
+    const [n, f] = NAMES[Math.random() * NAMES.length | 0];
+    return { id, up: pk.up, est: pk.est, cfg: Object.assign(Cars.defaultCfg(id), { paint: cfg.paint, wheel: cfg.wheel, rim: cfg.rim }), name: n, face: 'cara_' + f, map: mapPick() };
+  }
+  // la apuesta se guarda al salir el semáforo: si cierras el juego o sales a mitad, cuenta como perdida
+  function resolve(win, quit) {
+    const P = G.save.llaves; if (!P) return; G.save.llaves = null;
+    const st = G.save.llavesRec = G.save.llavesRec || { w: 0, l: 0 };
+    if (win) {
+      if (!G.save.cars[P.prize]) G.save.cars[P.prize] = { look: Object.assign({}, P.cfg, { body: P.prize }), up: P.up || {} };
+      st.w++; G.toast('🔑 ¡El ' + Cars.fullName(P.prize) + ' es tuyo, con sus mejoras!', G.COL.GREEN); Snd.cash && Snd.cash();
+    } else {
+      const keep = Object.keys(G.save.cars).filter(id => id !== P.bet);
+      if (G.save.cars[P.bet] && keep.length) { delete G.save.cars[P.bet]; if (G.save.cur === P.bet || !G.save.cars[G.save.cur]) G.save.cur = keep.find(id => !G.save.cars[id].cliente) || keep[0]; }
+      st.l++; G.toast((quit ? 'Abandonaste la carrera por las llaves: ' : '') + 'has perdido el ' + Cars.fullName(P.bet) + '…', G.COL.RED);
+    }
+    Save.write();
+  }
+  // si hay una apuesta sin cerrar y ya no estás en esa carrera (cerraste el juego o saliste), se pierde
+  function check() { if (G.save && G.save.llaves && !(G.mode === 'race' && G.Race && G.Race.R && G.Race.R.o.llaves)) resolve(false, true); }
+  for (const k of ['home', 'eventos']) { const f = S[k]; if (f) S[k] = function () { check(); return f.apply(this, arguments); }; }
   S.rosa = () => {
+    check();
     const c = G.ctx, r = ui.rosa; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    G.header('A CARA O CRUZ', () => go('eventos'));
-    if (!r) { G.text('Ya tienes todos los coches: nadie se atreve a apostar contigo.', W / 2, 180, 14, '#ffffff', 'center', 800); return; }
-    const n = Object.keys(G.save.cars).length, mb = Cars.BODIES[G.save.cur], rb = Cars.BODIES[r.id];
-    G.panel(14, 52, 300, 230, 0.9); G.panel(326, 52, 300, 230, 0.9);
-    G.text('TU COCHE', 164, 76, 12, G.COL.ORANGE, 'center', 900); G.text(Cars.fullName(G.save.cur), 164, 94, 13, '#ffffff', 'center', 800, true);
-    Cars.draw(c, Save.car().look, 164 + mb.L * Cars.K * 0.5, 190, 1, 0, {});
-    G.text(Cars.power(G.save.cur, Save.car().up) + ' CV · ¼ ~' + G.fmt(Cars.estimate(G.save.cur, Save.car().up), 2) + ' s', 164, 222, 11, G.COL.INK, 'center', 700);
-    G.text('EL DE ' + r.name.toUpperCase(), 476, 76, 12, '#ff4058', 'center', 900); G.text(Cars.fullName(r.id), 476, 94, 13, '#ffffff', 'center', 800, true);
-    Cars.draw(c, r.cfg, 476 + rb.L * Cars.K * 0.5, 190, 1, 0, {});
-    G.text(Cars.power(r.id, {}) + ' CV · ¼ ~' + G.fmt(Cars.estimate(r.id, {}), 2) + ' s', 476, 222, 11, G.COL.INK, 'center', 700);
-    G.text('Valor ' + G.money(rb.price), 476, 240, 11, G.COL.GOLD, 'center', 800);
-    if (n < 2) { G.wrap('Necesitas al menos 2 coches para apostar uno. Compra otro en COCHES.', 30, 300, 580, 12, G.COL.RED, 18); return; }
-    G.button(14, 294, 150, 52, 'OTRO RIVAL', 'ghost', () => { ui.rosa = rosaRival(); }, 14);
-    G.button(176, 294, 450, 52, '¡ME LA JUEGO! (si pierdo, adiós a mi ' + Cars.BODIES[G.save.cur].name + ')', 'primary', () => {
-      const bet = G.save.cur, own = Save.car();
-      G.raceVs({ rivalName: r.name, rivalFace: r.face, rivalCfg: r.cfg, rivalUp: {}, rivalSpec: Object.assign(Cars.spec(r.id, {}), { name: Cars.fullName(r.id) }), skill: skill([0.18, 0.3], [6600, 7400], 1),
-        reward: 0, map: r.map, career: -1, back: 'rosa', dist: 'cuarto', pack: [], afterLabel: 'VER QUÉ PASA CON LOS COCHES',
-        after: w => {
-          if (w) { G.save.cars[r.id] = { look: r.cfg, up: {} }; G.toast('¡El ' + Cars.fullName(r.id) + ' es tuyo!', G.COL.GREEN); Snd.cash(); }
-          else if (Object.keys(G.save.cars).length > 1) { delete G.save.cars[bet]; G.save.cur = Object.keys(G.save.cars)[0]; G.toast('Has perdido el ' + Cars.fullName(bet) + '…', G.COL.RED); }
-          Save.write(); ui.rosa = rosaRival(); G.mode = 'eventos';
-        } });
-      void own;
-    }, 13);
+    G.header('POR LAS LLAVES', () => go('eventos'));
+    if (!r) { G.text('No hay nadie con un coche parecido al tuyo que quiera apostar.', W / 2, 170, 14, '#ffffff', 'center', 800); G.text('Prueba con otro coche de tu garaje.', W / 2, 192, 12, G.COL.MUTED, 'center', 700); return; }
+    const n = Object.keys(G.save.cars).filter(id => !isClient(id)).length, mb = Cars.BODIES[G.save.cur], rb = Cars.BODIES[r.id], st = G.save.llavesRec || { w: 0, l: 0 };
+    G.panel(14, 46, 300, 236, 0.9); G.panel(326, 46, 300, 236, 0.9);
+    G.text('TU COCHE', 164, 68, 12, G.COL.ORANGE, 'center', 900); G.text(Cars.fullName(G.save.cur), 164, 86, 13, '#ffffff', 'center', 800, true);
+    Cars.draw(c, Save.car().look, 164 + mb.L * Cars.K * 0.5, 180, 1, 0, {});
+    G.text(Cars.power(G.save.cur, Save.car().up) + ' CV · ¼ ~' + G.fmt(Cars.estimate(G.save.cur, Save.car().up), 2) + ' s', 164, 212, 11, G.COL.INK, 'center', 700);
+    G.text('Valor ' + G.money(mb.price + upValue(G.save.cur, Save.car().up)), 164, 230, 11, G.COL.GOLD, 'center', 800);
+    G.text('EL DE ' + r.name.toUpperCase(), 476, 68, 12, '#ff4058', 'center', 900); G.text(Cars.fullName(r.id), 476, 86, 13, '#ffffff', 'center', 800, true);
+    Cars.draw(c, r.cfg, 476 + rb.L * Cars.K * 0.5, 180, 1, 0, {});
+    G.text(Cars.power(r.id, r.up) + ' CV · ¼ ~' + G.fmt(r.est, 2) + ' s', 476, 212, 11, G.COL.INK, 'center', 700);
+    G.text('Valor ' + G.money(rb.price + upValue(r.id, r.up)), 476, 230, 11, G.COL.GOLD, 'center', 800);
+    const ups = Object.keys(r.up).map(k => Cars.UPGRADES[k].name + ' ' + r.up[k]).join(' · ');
+    G.text(ups ? 'Con: ' + ups : 'De serie', 476, 248, 9.5, G.COL.MUTED, 'center', 700);
+    G.text('Ganadas ' + st.w + ' · perdidas ' + st.l, 164, 266, 10, G.COL.MUTED, 'center', 700);
+    if (n < 2) { G.wrap('Necesitas al menos 2 coches tuyos para apostar uno. Compra otro en COCHES.', 30, 300, 580, 12, G.COL.RED, 18); return; }
+    G.button(14, 294, 150, 52, 'OTRO RIVAL', 'ghost', () => { ui.rosa = rosaRival(); ui.sure = false; Snd.click(); }, 14);
+    const sure = ui.sure && ui.sure === r;
+    G.button(176, 294, 450, 52, sure ? '¿SEGURO? Si pierdes o sales, el ' + mb.name + ' es suyo. TOCA OTRA VEZ' : '🔑 ME LA JUEGO: MI ' + mb.name.toUpperCase() + ' POR SU ' + rb.name.toUpperCase(), sure ? 'green' : 'primary', () => {
+      if (!sure) { ui.sure = r; Snd.click(); return; }
+      ui.sure = false;
+      const bet = G.save.cur;
+      G.raceVs({ rivalName: r.name, rivalFace: r.face, rivalCfg: r.cfg, rivalUp: r.up, rivalSpec: Object.assign(Cars.spec(r.id, r.up), { name: Cars.fullName(r.id) }), skill: skill([0.18, 0.3], [6600, 7400], 1),
+        reward: 0, map: r.map, career: -1, back: 'rosa', dist: 'cuarto', pack: [], llaves: true, afterLabel: 'VER QUÉ PASA CON LOS COCHES',
+        onStart: () => { G.save.llaves = { bet, prize: r.id, up: r.up, cfg: r.cfg }; Save.write(); },
+        onFinish: w => resolve(w),
+        after: () => { ui.rosa = rosaRival(); G.mode = 'rosa'; } });
+    }, sure ? 12 : 13);
   };
 
   // ---------- Entre el tráfico ----------
@@ -132,5 +164,5 @@
     Snd.click();
     G.Libre.start(mapPick(), { race: { dist: 2000, name: n, face: 'cara_' + f, cfg, spec: Object.assign(Cars.spec(G.save.cur, own.up), { name: Cars.fullName(cfg.body) }), perf: 0.99, money: 6000, gems: 4 } });
   }
-  G.Eventos = { ui, newTorneo, trafico };
+  G.Eventos = { ui, newTorneo, trafico, rosaRival, resolveLlaves: resolve };
 })(window);

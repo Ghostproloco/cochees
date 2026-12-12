@@ -151,7 +151,7 @@
 
   // los coches de clientes: no se venden, no se apuestan y no cuentan en el álbum
   const rosa = S.rosa;
-  if (rosa) S.rosa = function () { if (isClient(G.save.cur)) { const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('A CARA O CRUZ', () => go('eventos')); G.text('No puedes apostar el coche de un cliente. Elige otro coche en tu garaje.', W / 2, 180, 13, '#ffffff', 'center', 800); return; } return rosa.apply(this, arguments); };
+  if (rosa) S.rosa = function () { if (isClient(G.save.cur)) { const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('POR LAS LLAVES', () => go('eventos')); G.text('No puedes apostar el coche de un cliente. Elige otro coche en tu garaje.', W / 2, 180, 13, '#ffffff', 'center', 800); return; } return rosa.apply(this, arguments); };
   // en el taller: aviso del encargo con acceso directo
   const garage = S.garage;
   S.garage = function () {
