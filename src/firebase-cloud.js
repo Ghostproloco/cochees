@@ -7,7 +7,7 @@ import config from '../firebase.web.json';
 const G = window.G, panel = document.getElementById('account'), form = document.getElementById('account-form');
 const profileForm = document.getElementById('profile-form'), message = document.getElementById('account-message');
 const badge = document.getElementById('cloud-status'), button = document.getElementById('account-button');
-const controls = document.getElementById('auth-controls'), reloadButton = document.getElementById('reload-cloud');
+const controls = document.getElementById('auth-controls'), reloadButton = document.getElementById('reload-cloud'), keepButton = document.getElementById('keep-local');
 let auth, db, generation = 0, pending = null, lastAttempt = 0;
 let state = { uid: null, profile: null, revision: 0, ready: false, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0 };
 const cacheKey = uid => 'rr.cloud.' + uid;
@@ -67,7 +67,8 @@ function showAccount(text) {
   document.getElementById('session-actions').hidden = !signed || !state.profile;
   document.getElementById('signout').hidden = !signed;
   document.getElementById('delete-account').hidden = !signed; if (!signed) document.getElementById('delete-form').hidden = true;
-  reloadButton.hidden = !state.conflict;
+  reloadButton.hidden = !state.conflict; keepButton.hidden = !state.conflict || !state.local;
+  document.getElementById('continue-game').parentElement.hidden = state.conflict; // en conflicto, primero se elige copia
   if (signed && !state.profile) readLegacy();
   document.getElementById('import-row').hidden = !legacy;
 }
@@ -84,10 +85,31 @@ function adopt(data, cached = false) {
   Object.assign(state, { profile:data.profile, revision:data.revision ?? data.rev, ready:true, conflict:false, json:JSON.stringify(G.save), dirty:!!data.pending });
   state.confirmed = state.dirty ? '' : state.json; state.lastSave = Date.now();
   G.mode = 'home'; if (G.ScreenUI) G.ScreenUI.dailyDone = false;
-  Snd.setOn(G.save.sound); button.textContent = data.profile.name;
-  document.getElementById('pilot-show').textContent = data.profile.name; document.getElementById('pilot-initial').textContent = (data.profile.name[0] || 'R').toUpperCase();
+  Snd.setOn(G.save.sound); setPilot(data.profile.name);
   cacheWrite(); if (panel.open) panel.close();
   status(cached ? '☁ Sin conexión · copia en este móvil' : state.dirty ? '☁ Pendiente de sincronizar' : '☁ Guardado');
+}
+// v0.58: CONFLICTO entre la copia de este móvil y la de la nube: se ven las dos y se elige cuál seguir
+const same = (a, b) => { try { return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b)); } catch { return false; } };
+const resumen = s => { if (!s) return '—'; const n = normalize(s); return Math.round(n.money).toLocaleString('es-ES') + ' € · ' + n.gems + ' ♦ · ' + Object.keys(n.cars).length + ' coches · ' + n.stats.races + ' carreras'; };
+function setPilot(name) { if (!name) return; document.getElementById('pilot-show').textContent = name; document.getElementById('pilot-initial').textContent = (name[0] || 'R').toUpperCase(); button.textContent = name; }
+function conflict(profile, local, cloud) {
+  state.profile = profile || state.profile; state.conflict = true; state.ready = false; state.local = local; setPilot(state.profile?.name);
+  showAccount('Hay dos copias distintas de tu partida. Elige con cuál sigues (la otra se guarda aparte en este móvil).\n📱 Este móvil: ' + resumen(local) + '\n☁ Nube: ' + resumen(cloud));
+}
+// sigue con la copia de este móvil: la sube encima de la de la nube
+async function keepLocal() {
+  const uid = auth.currentUser?.uid, local = state.local, stamp = generation; if (!uid || !local) return;
+  say('Subiendo la copia de este móvil…');
+  try {
+    const save = normalize(local); let rev = 0, profile = null;
+    await runTransaction(db, async tx => { const ref = doc(db,'cloudSaves',uid), cur = await tx.get(ref); if (!cur.exists()) throw Error('No hay partida en la nube.');
+      const d = cur.data(); rev = d.rev + 1; profile = d.profile;
+      try { localStorage.setItem('rr.conflict.'+uid+'.'+Date.now(), JSON.stringify({ save: d.save, rev: d.rev })); } catch {}
+      tx.update(ref, { save, rev, updatedAt: serverTimestamp() }); });
+    if (stamp !== generation) return;
+    state.local = null; adopt({ profile, save, rev });
+  } catch (e) { if (e.code === 'permission-denied') say('La nube no acepta esa copia (demasiado dinero o diamantes de golpe respecto a la otra). Usa la de la nube.'); else report(e); }
 }
 function noteSave() {
   if (!state.ready || !state.uid) return;
@@ -110,7 +132,9 @@ async function loadCloud(force = false) {
     const data=snapshot.data();
     if (!force && cached?.pending) {
       if (cached.revision===data.rev) { adopt(cached); await flush(); return; }
-      state.profile=data.profile; state.conflict=true; state.ready=false; showAccount('Tu partida cambió en otro dispositivo. Carga la nube para continuar; la copia pendiente de este móvil se conserva.'); return;
+      // v0.58: en el iPhone el guardado puede llegar a la nube sin que el móvil se entere: si las dos copias son iguales, no hay conflicto
+      if (same(cached.save, data.save)) { adopt(data); return; }
+      conflict(data.profile, cached.save, data.save); return;
     }
     if (force && cached?.pending) { try { localStorage.setItem('rr.conflict.'+uid+'.'+Date.now(),JSON.stringify(cached)); } catch {} }
     adopt(data);
@@ -140,7 +164,13 @@ async function flush() {
     status(state.dirty ? '☁ Cambios pendientes' : '☁ Guardado');
   })().catch(e=>{
     if(stamp!==generation)return;
-    if(e.code==='cloud/conflict'){state.conflict=true;state.ready=false;showAccount('Tu partida ha cambiado en otro dispositivo. Carga la nube para continuar; tu copia local se conserva.');}
+    if(e.code==='cloud/conflict'){
+      getDocFromServer(doc(db,'cloudSaves',uid)).then(snap=>{
+        if(stamp!==generation||!snap.exists())return;const d=snap.data();
+        if(same(JSON.parse(json),d.save)){state.revision=d.rev;state.confirmed=json;state.dirty=state.json!==json;cacheWrite();status(state.dirty?'☁ Cambios pendientes':'☁ Guardado');return;}
+        conflict(d.profile,JSON.parse(state.json),d.save);
+      }).catch(()=>{conflict(state.profile,JSON.parse(state.json),null);});
+    }
     else report(e);
   }).finally(()=>{pending=null;});
   return pending;
@@ -179,7 +209,8 @@ profileForm.addEventListener('submit',async e=>{
 });
 document.getElementById('continue-game').onclick=()=>{if(state.ready&&!state.conflict)panel.close();};
 document.getElementById('reconnect').onclick=async()=>{if(state.ready)await flush();else await loadCloud();};
-reloadButton.onclick=()=>loadCloud(true);
+reloadButton.onclick=()=>{state.local=null;loadCloud(true);};
+keepButton.onclick=()=>keepLocal();
 // v0.52: BORRAR LA CUENTA (lo exige Google Play): pide la contraseña otra vez y borra la partida de la nube, lo del online y la cuenta
 const delForm=document.getElementById('delete-form'), delOpen=document.getElementById('delete-account');
 delOpen.onclick=()=>{delForm.hidden=!delForm.hidden;const google=auth?.currentUser?.providerData.some(p=>p.providerId==='google.com')&&!auth.currentUser.providerData.some(p=>p.providerId==='password');

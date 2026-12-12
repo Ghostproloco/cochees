@@ -18,6 +18,16 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  await page.evaluate(async()=>{Save.spend(500);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
  await second.page.evaluate(async()=>{Save.spend(100);await AccountCloud.flush();});await second.page.waitForSelector('#reload-cloud:visible');assert.equal(await second.page.locator('#account').evaluate(d=>d.open),true);
  await second.page.click('#reload-cloud');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),22000);
+ // v0.58: elegir la copia de este móvil, y una copia «pendiente» igual a la de la nube no da conflicto
+ assert.equal(await second.page.evaluate(()=>document.getElementById('pilot-show').textContent),'Piloto Gratis');
+ await page.evaluate(async()=>{Save.spend(1000);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
+ await second.page.evaluate(async()=>{Save.spend(50);await AccountCloud.flush();});await second.page.waitForSelector('#keep-local:visible');
+ assert.match(await second.page.evaluate(()=>document.getElementById('account-message').textContent),/Este móvil: 21\.950 €[\s\S]*Nube: 21\.000 €/);
+ assert.equal(await second.page.locator('#continue-game').isVisible(),false);
+ await second.page.click('#keep-local');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),21950);
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.evaluate(()=>G.save.money),21950);
+ await page.evaluate(()=>{const k='rr.cloud.'+AccountCloud.uid,c=JSON.parse(localStorage.getItem(k));c.pending=true;c.revision-=1;localStorage.setItem(k,JSON.stringify(c));});
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.locator('#reload-cloud').isVisible(),false);assert.equal(await page.evaluate(()=>G.save.money),21950);
  await second.page.click('#account-button');await second.page.click('#signout');await second.page.waitForSelector('#account-form:visible');assert.equal(await second.page.evaluate(()=>AccountCloud.ready),false);
  // A legacy local garage is offered once, then offline progress stays scoped to its UID.
  const third=await setup();

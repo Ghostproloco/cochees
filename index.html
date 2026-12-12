@@ -36,7 +36,7 @@
   .acc-perks{list-style:none;margin:0;padding:0;display:grid;gap:7px}.acc-perks li{display:flex;gap:8px;align-items:center;color:#c9d6e2;font-size:13.5px}.acc-perks li b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#ffffff14;font-size:13px}
   .acc-card{flex:0 1 380px;min-width:0;box-sizing:border-box;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(160deg,#152231f2,#0b131ced);border:1px solid #ffffff1f;box-shadow:0 20px 60px #000a,inset 0 1px 0 #ffffff14;backdrop-filter:blur(10px)}
   .acc-card h1{margin:0 0 4px;font:italic 900 26px/1 "Saira Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.3px}
-  #account-message{min-height:18px;margin:4px 0 12px;color:#ffdaaa;font-size:13px;line-height:1.35}
+  #account-message{min-height:18px;margin:4px 0 12px;color:#ffdaaa;font-size:13px;line-height:1.35;white-space:pre-line}
   #account fieldset{margin:0;border:0;padding:0;min-width:0}[hidden]{display:none!important}
   .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   #account input,#account select{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #3c4d61;border-radius:12px;background:#060c13;color:#fff;font:15px system-ui,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -148,7 +148,7 @@
         <div id="session-actions" class="acc-session" hidden>
           <div class="acc-pilot"><b id="pilot-initial">R</b><div><span id="pilot-show">Piloto</span><small id="pilot-sync">Partida en la nube</small></div></div>
           <div class="acc-row"><button id="continue-game" type="button">VOLVER AL JUEGO</button><button id="reconnect" type="button" class="secondary">GUARDAR AHORA</button></div>
-          <button id="reload-cloud" type="button" class="secondary" hidden>CARGAR PARTIDA DE LA NUBE</button>
+          <div class="acc-row"><button id="keep-local" type="button" hidden>📱 USAR LA DE ESTE MÓVIL</button><button id="reload-cloud" type="button" class="secondary" hidden>☁ USAR LA DE LA NUBE</button></div>
         </div>
         <button id="signout" type="button" class="secondary" hidden>CERRAR SESIÓN</button>
         <button id="delete-account" type="button" class="link" hidden>Borrar mi cuenta y mis datos</button>
