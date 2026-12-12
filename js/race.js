@@ -45,6 +45,7 @@
     Snd.voice('rv', Cars.sndOf(o.rivalCfg.body, o.rivalUp), o.rivalSpec.maxBoost > 0, Cars.voiceOf(o.rivalCfg.body, o.rivalUp));
     if (R.phase !== 'burn') say('PREPARADOS', '#ffffff');
     G.mode = 'race';
+    if (o.onStart) o.onStart(); // v0.55: carreras por las llaves (la apuesta queda guardada)
   }
   function say(t, c) { R.msg = { t, c, at: R.clock }; }
   // carriles de los rivales y acceso a cada coche
@@ -188,6 +189,7 @@
     const mine = m.rt + m.finishT, tot = l => { const r = racer(l); return r.finishT < 90 ? aiOf(l).rt + r.finishT : 999; };
     const theirs = tot('rv'), pos = 1 + rivals().filter(l => tot(l) < mine).length, win = pos === 1;
     const replay = o.career >= 0 && o.career < G.save.career;
+    if (o.onFinish) { const f = o.onFinish; o.onFinish = null; f(win, pos); } // v0.55
     G.vib && G.vib(win ? [40, 60, 40, 60, 90] : [90]);
     const k = four ? [1, 0.35, 0.15, 0.08, 0.05][pos - 1] : win ? 1 : 0.08;
     let base = Math.round(o.reward * (win && replay ? 0.3 : 1) * k);

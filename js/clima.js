@@ -55,6 +55,6 @@
     }, 10.5);
   }
   // ¿lleva tiempo esta carrera? No en el tutorial, ni contra fantasmas, en directo o retos online (deben ser iguales para los dos)
-  const fits = o => !o.tutorial && !o.ghost && !o.live && !o.after;
+  const fits = o => !o.tutorial && !o.ghost && !o.live && (!o.after || o.llaves);
   G.Clima = { T, at, apply, vsChip, vsTyres, fits, hourOf, GOMAS };
 })(typeof window !== 'undefined' ? window : globalThis);
