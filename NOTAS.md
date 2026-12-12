@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.58 · CUENTA ATASCADA EN «LA PARTIDA CAMBIÓ EN OTRO DISPOSITIVO»
+- **Qué pasaba:** en el iPhone, Safari puede cortar un guardado justo cuando la app pasa al fondo. La nube sí lo guarda, pero el móvil no se entera. Al volver, el móvil cree que hay dos copias distintas:
+  - la cuenta se quedaba bloqueada con «CARGAR PARTIDA DE LA NUBE»;
+  - VOLVER AL JUEGO no hacía nada;
+  - salía «Piloto» en vez de tu nombre.
+- **Arreglo** (`src/firebase-cloud.js`):
+  - si la copia del móvil y la de la nube son iguales, no hay conflicto: se sigue jugando sin preguntar, al cargar y al guardar;
+  - si son distintas, se ven las dos (dinero, diamantes, coches y carreras) y se elige **📱 USAR LA DE ESTE MÓVIL** (la sube encima de la nube) o **☁ USAR LA DE LA NUBE**;
+  - la copia que no eliges se guarda aparte en el móvil (`rr.conflict.*`);
+  - en conflicto se esconden los botones que no hacían nada, y sale tu nombre de piloto.
+- **Probado:** `npm run test:emulators` 2/2 con los casos nuevos: nombre en conflicto, «este móvil» gana y la otra pestaña lo ve al recargar, y una copia pendiente igual a la nube no da conflicto. Captura en un iPhone 13 en horizontal (emulado). 43 pantallas sin errores.
+- **No probado:** en tu iPhone real.
+
 ## v0.57 · MERCADO ENTRE JUGADORES
 - SEGUNDA MANO › **🌐 JUGADORES** (`js/mercado.js`). Tres pestañas:
   - **COMPRAR:** coches de otros jugadores con su pintura y mejoras, CV y ¼ estimado; doble toque para comprar.
