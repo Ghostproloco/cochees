@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v0.49 · zona azul que todos los coches alcanzan (automática y cada vez más estrecha)
+- Fallo: la zona azul era la misma para todos (6.900 rpm). Los diésel (corte a 5.400) y los coches flojos en marchas largas **no llegaban nunca**, y el cuentavueltas dibujaba siempre la zona de serie.
+- `Phys.zones(racer, ancho)` (`js/physics.js`) calcula al empezar cada carrera, para cada marcha, hasta dónde llega de verdad el motor de ese coche con sus mejoras (`reachRpm`: empuje con turbo y agarre contra aire y rodadura). La zona acaba ahí y mide `ancho`. Cada marcha la estrecha un 7 %. En las marchas que ya no hacen ir más rápido no hay zona (cambiar ahí no da nada).
+- El ancho depende del rival (`Phys.zoneW`): unas 1.150 rpm contra novatos y unas 450 contra los de élite; 1.300 en el tutorial y 560 en el online. `Phys.setZone` la cambia en cada marcha (subir, bajar, salida).
+- El cuentavueltas, los LED y la ayuda del tutorial muestran la zona de **tu** coche. La IA cambia dentro de su propia zona, y el modo libre también usa zonas propias.
+- Nuevo efecto: con una **racha de cambios perfectos** sale «CAMBIO PERFECTO ×N». Cada cambio perfecto lanza un anillo desde el cuentavueltas; desde ×3 el anillo es azul, más gordo y con rayas de velocidad.
+- Probado: simulación de los 57 coches × (serie, mejorado, diésel) × (ancho 1.150 y 450) cambiando al entrar en la zona: 0 casos sin llegar (antes, 86). Carrera con el TD diésel: 4/4 cambios perfectos con zona 4.660–5.340. Con el Pequeño solo hay zona en 1.ª→2.ª. 40 pantallas y regresiones sin errores.
+- **No probado**: móvil real; si el equilibrio de dificultad contra la IA se siente bien jugando.
+
 ## v0.48 · 27 coches retirados (se parecían demasiado a modelos reales)
 - Antes probé a dibujar carrocerías nuevas con un generador propio; no quedaron bien y se descartaron (no se subió nada).
 - Quitados de `js/cars.js` (y sus dibujos en `assets/cars/`, y sus datos en `carmeta.js`, `lampmeta.js` y `accmeta.js`) los de silueta muy reconocible:
