@@ -1,5 +1,17 @@
 # Notas del proyecto
 
+## v0.40 · BURNOUT antes de la salida (gomas calientes = más agarre)
+- **Antes del semáforo** (carrera rápida, liga, eventos; no en el tutorial ni en el online en directo) sale un panel «🔥 BURNOUT: MANTÉN ACELERAR». Mientras pisas, la rueda de atrás patina en el sitio: humo, marcas negras, chirrido, motor arriba y vibración.
+- La barra de **temperatura de las gomas** va de frías (azul) a en su punto (verde, recuadro) y recalentadas (rojo). Si sueltas en la zona verde: «¡GOMAS EN SU PUNTO!» y **+6 % de agarre** en la salida (menos patinazo). Si te pasas, agarran hasta un 6 % menos. Sin burnout, todo como antes.
+  - En física (`js/physics.js`): el agarre se multiplica por `s.gk`. Con un coche de 700 Nm: ET 10,43 → 10,22 s en su punto; recalentadas 10,6 s.
+  - Si no tocas nada en 2,8 s, se pasa al semáforo. Si sigues pisando hasta el final, pasas directo al two-step.
+- El **rival también quema rueda** (humo y motor). Los rivales de dificultad alta salen con +3 % de agarre.
+- Nueva misión diaria: «Haz 2 burnouts con las gomas en su punto».
+- AJUSTES: botón «🔥 BURNOUT ANTES DE SALIR: SÍ/NO» para quien no lo quiera.
+- El servidor solo limita la aceleración máxima (55 m/s²); con el agarre extra se queda muy por debajo, así que los retos siguen validando.
+- Probado (Playwright): burnout corto, en su punto y recalentado (agarre 1,06 / 0,93); pasar al semáforo y correr; pisar sin soltar → two-step → sale (`t33/launch.js`); 38 pantallas y regresiones sin errores.
+- **No probado**: móvil real (vibración y si el gesto de mantener se nota natural).
+
 ## v0.39 · PRIMER MINUTO: bienvenida, guía de 6 objetivos con premio y «próximo objetivo»
 - **Bienvenida** (`js/guia.js`): un jugador nuevo, al llegar al menú, ve a Nils retándole: «¡BIENVENIDO A PUERTO ROJO!» con el botón **¡A CORRER!**, que lanza la carrera tutorial (antes solo salía si encontraba la casilla TUTORIAL). «Más tarde» la cierra para siempre.
 - **Guía** (tarjeta en el menú, debajo de RUMORES/DISTRITOS…, con 6 puntos de progreso). Cada objetivo tiene botón que te lleva a donde se hace; al cumplirlo la tarjeta brilla en verde con 🎁 y al tocarla cobras:

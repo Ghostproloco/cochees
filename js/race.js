@@ -16,7 +16,7 @@
   function start(o) {
     const own = Save.car(), spec = Cars.spec(G.save.cur, own.up), D = Phys.DISTS[o.dist] || Phys.DISTS.cuarto;
     R = {
-      o, phase: 'lights', clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: o.greenAt || 2.4 + Math.random() * 1.1, greenWall: 0,
+      o, phase: !o.tutorial && !o.live && !o.greenAt && G.save.tut.race && G.save.burnOff !== true ? 'burn' : 'lights', tt: 0.3, burnT: 0, idleT: 0, clock: 0, lights: 0, seq: [0.9, 1.4, 1.9], greenAt: o.greenAt || 2.4 + Math.random() * 1.1, greenWall: 0,
       cfg: own.look, rcfg: o.rivalCfg, map: o.map,
       D, me: Phys.makeRacer(spec, o.myPerf || 1, D.d), rv: Phys.makeRacer(o.rivalSpec, o.skill.perf || 1, D.d), ai: Phys.makeAI(o.skill),
       ex: (o.pack || []).map((p, i) => ({ lane: 'r' + (i + 2), name: p.name, cfg: p.cfg, r: Phys.makeRacer(p.spec, (p.skill.perf || 1) * (p.perf || 1), D.d), ai: Phys.makeAI(p.skill) })),
@@ -32,7 +32,7 @@
     R.tune = spec.prog ? Cars.tuneOf(own.up) : null;
     Snd.voice('me', Cars.sndOf(G.save.cur, own.up), spec.maxBoost > 0, Cars.voiceOf(G.save.cur, own.up));
     Snd.voice('rv', Cars.sndOf(o.rivalCfg.body, o.rivalUp), o.rivalSpec.maxBoost > 0, Cars.voiceOf(o.rivalCfg.body, o.rivalUp));
-    say('PREPARADOS', '#ffffff');
+    if (R.phase !== 'burn') say('PREPARADOS', '#ffffff');
     G.mode = 'race';
   }
   function say(t, c) { R.msg = { t, c, at: R.clock }; }
@@ -47,6 +47,7 @@
   // ---------- Entrada ----------
   function gasDown(id) {
     // v0.16: antes del verde, mantener el acelerador sube el motor al limitador de salida (two-step) con petardeo
+    if (R && R.phase === 'burn') { input.burn = true; input.gasId = id; return; } // v0.40: burnout
     if (R && R.phase === 'lights') { if (!input.pre) { input.pre = true; input.gasId = id; } return; }
     if (!R || R.phase !== 'race' || input.gas) return;
     input.gas = true; input.gasId = id;
@@ -120,7 +121,7 @@
     else if (inB(BTN.down, x, y)) { if (R.phase === 'race') Phys.shiftDown(R.me); }
     else if (inB(BTN.nos, x, y)) nos();
   }
-  function release(id) { if (id === input.gasId) { input.gas = false; input.pre = false; input.gasId = null; R && (R.autoAt = 0); } }
+  function release(id) { if (id === input.gasId) { input.gas = false; input.pre = false; input.burn = false; input.gasId = null; R && (R.autoAt = 0); } }
   function key(k, down) {
     if (k === ' ' || k === 'ArrowUp' || k === 'w') { if (down) gasDown('key'); else release('key'); }
     else if (!down) return;
@@ -217,6 +218,24 @@
     if (!input.gas && !m.finished) return { t: 'Mantén pulsado ACELERAR', b: BTN.gas, slow: 0.3 };
     return null;
   }
+  // v0.40: BURNOUT antes de la salida. Mantener ACELERAR quema las gomas: suben de temperatura y, en su punto, agarran
+  // más al salir (menos patinazo). Si te pasas, se recalientan y agarran menos. Si no tocas nada, se sale igual.
+  const GRIP = tt => tt < 0.72 ? 1 + 0.06 * Math.max(0, tt - 0.3) / 0.42 : tt <= 0.98 ? 1.06 : Math.max(0.94, 1.06 - (tt - 0.98) * 0.6);
+  const tyreTxt = tt => tt < 0.5 ? ['GOMAS FRÍAS', '#7fb8ff'] : tt < 0.72 ? ['GOMAS TEMPLADAS', '#ffe07a'] : tt <= 0.98 ? ['¡GOMAS EN SU PUNTO!', G.COL.GREEN] : ['GOMAS RECALENTADAS', G.COL.RED];
+  function burnUpdate(dt) {
+    R.burnT += dt;
+    if (input.burn) {
+      R.burned = 1; R.idleT = 0; R.tt = Math.min(1.25, R.tt + dt * 0.36);
+      R.ls.me = 0.12; R.shake = Math.max(R.shake, 0.05);
+      if (Math.random() < dt * 4) G.vib && G.vib(12);
+    } else { R.idleT += dt; R.tt = Math.max(0.3, R.tt - dt * 0.03); }
+    const rb = R.burnT > 0.5 && R.burnT < 1.9; R.rv.throttle = rb; if (rb) R.ls.rv = 0.12; // el rival también quema rueda
+    if ((R.burned && R.idleT > 0.7) || (!R.burned && R.idleT > 2.8) || R.burnT > 9) {
+      R.phase = 'lights'; R.seq = R.seq.map(v => v + R.clock); R.greenAt += R.clock; if (input.burn) input.pre = true; input.burn = false; /* si sigues pisando, pasa al two-step */
+      R.me.gk = GRIP(R.tt); R.rv.throttle = false; if (R.ai.L.perf >= 1) R.rv.gk = 1.03; const T = tyreTxt(R.tt); if (R.burned) say(T[0], T[1]); else say('PREPARADOS', '#ffffff');
+      if (R.burned && R.tt >= 0.72 && R.tt <= 0.98) { G.Metas && G.Metas.ev('burn'); R.fx.push({ k: 'edge', col: '77,255,154', t: 0, life: 0.5 }); }
+    }
+  }
   function update(dt) {
     if (!R) return;
     if (R.replay) { replayUpdate(dt); return; }
@@ -224,6 +243,7 @@
     if (R.me.finished && !R.slowDone) { R.slowDone = 1; R.slow = 0.35; for (let i = 0; i < 14; i++) R.bulbs.push({ x: Math.random() * W, y: 120 + Math.random() * 60, t: -Math.random() * 0.8 }); }
     const tut = tutStep(); if (tut && R.phase !== 'lights') dt *= tut.slow;
     R.clock += dt;
+    if (R.phase === 'burn') burnUpdate(dt);
     if (R.phase === 'lights') {
       while (R.lights < 3 && R.clock >= R.seq[R.lights]) { R.lights++; Snd.beep(620, 0.12); }
       if (R.clock >= R.greenAt) { R.phase = 'race'; R.lights = 4; R.greenWall = performance.now() / 1000; Snd.beep(1040, 0.3); say('¡YA!', G.COL.GREEN); R.preGreen = !!input.pre; if (input.pre) R.autoAt = R.clock + 0.26 + Math.random() * 0.08; }
@@ -254,6 +274,7 @@
         if (R.phase === 'race' && !R.me.finished) { const t1 = R.clock - R.greenAt - acc, t0 = t1 - DT;
           while (R.rec.length * 0.05 <= t1 && R.rec.length < 1200) { const f = Math.max(0, Math.min(1, (R.rec.length * 0.05 - t0) / DT)); R.rec.push(Math.round((d0 + (R.me.d - d0) * f) * 100) / 100); } }
       }
+      if (R.phase === 'burn') for (const [r, on] of [[R.me, input.burn], [R.rv, R.rv.throttle]]) { const c = r.car; r.rpm += ((on ? Math.min(c.limiter - 600, 5600) - (Math.random() < 0.3 ? 500 : 0) : c.idle) - r.rpm) * Math.min(1, dt * 9); }
       if (R.o.live) liveSend();
       tapeRec();
       if (R.phase === 'race' && R.me.finished && rivals().every(l => racer(l).finished || R.me.t > racer(l).t + 4)) {
@@ -278,7 +299,7 @@
         if (!R.seen[lane] && r.launched) { // salida: bocanada negra y, si va bajo, chispas de los bajos
           R.seen[lane] = 1;
           { const upL = lane === 'me' ? Save.car().up : lane === 'rv' ? R.o.rivalUp || {} : {}, ev = Cars.BODIES[cf.body].stats.ev;
-            R.ls[lane] = Math.max(0.2, Math.min(0.95, 0.3 + (R.tl[lane] || 0) * 0.75 + (lane === 'me' && R.preGreen ? 0.22 : 0) - (upL.gomas || 0) * 0.05)) * (ev ? 0.6 : 1);
+            R.ls[lane] = Math.max(0.2, Math.min(0.95, 0.3 + (R.tl[lane] || 0) * 0.75 + (lane === 'me' && R.preGreen ? 0.22 : 0) - (upL.gomas || 0) * 0.05)) * (ev ? 0.6 : 1) * (lane === 'me' ? Math.max(0.55, 1 - ((R.me.gk || 1) - 1) * 5) : 1);
             if (lane === 'me') { R.shake = Math.max(R.shake, 0.35); G.vib && G.vib([28, 40, 18]); } } exhaustPuff(lane, 0.5 + 0.4 * R.tl[lane], 0.8);
           for (let i = 0; i < Math.round(R.tl[lane] * 4); i++) setTimeout(() => R && exhaustPuff(lane, 0.55 + 0.35 * R.tl[lane] + Math.random() * 0.2, 0.85), 90 + i * 110);
           if ((cf.height | 0) >= 1 || r.spin) R.att.push({ lane, t: 0, life: 0.4, s: 0.45 + 0.1 * (cf.height | 0) });
@@ -327,7 +348,7 @@
     for (const l in R.flame) R.flame[l] -= dt;
     R.shake = Math.max(0, R.shake - dt); R.hornT = Math.max(0, (R.hornT || 0) - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
-    Snd.engine('me', m.rpm, (input.gas || input.pre) && R.phase !== 'done', m.boost, true, 1);
+    Snd.engine('me', m.rpm, (input.gas || input.pre || input.burn) && R.phase !== 'done', m.boost, true, 1);
     Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
     Snd.screech(m.vspin ? (m.spin ? 1 : 0.75) : 0);
     R.windT = (R.windT || 0) - dt; if (m.v > 52 && !m.finished && R.windT <= 0) { Snd.fx('viento', Math.min(0.4, 0.12 + (m.v - 52) / 90)); R.windT = 2.7; } // v0.23: viento
@@ -692,6 +713,18 @@
     G.button(W / 2 - 18, H - 34, 90, 28, rp.speed < 0.4 ? 'x0,25' : rp.speed < 0.9 ? 'x0,5' : 'x1', 'ghost', () => { rp.speed = rp.speed < 0.4 ? 0.45 : rp.speed < 0.9 ? 1 : 0.25; }, 12);
     G.button(W - 110, H - 34, 100, 28, '📷 FOTO', 'ghost', () => { R.snapNext = true; }, 12);
   }
+  function burnHud() {
+    const c = G.ctx, x = W / 2 - 150, y = 50, w = 300, tt = R.tt, T = tyreTxt(tt), p = 0.5 + 0.5 * Math.sin(performance.now() / 140);
+    G.rr(x, y, w, 68, 12); c.fillStyle = 'rgba(6,10,16,.88)'; c.fill(); c.lineWidth = 2; c.strokeStyle = input.burn ? '#ff7a2f' : 'rgba(255,122,47,' + (0.4 + 0.5 * p) + ')'; c.stroke();
+    G.text(input.burn ? '🔥 ¡QUEMANDO RUEDA!' : '🔥 BURNOUT: MANTÉN ACELERAR', W / 2, y + 18, 15, '#ffffff', 'center', 900, true);
+    const bx = x + 14, bw = w - 28, by = y + 31, fx = v => bx + bw * Math.min(1, (v - 0.3) / 0.95);
+    const g = c.createLinearGradient(bx, 0, bx + bw, 0); g.addColorStop(0, '#2f6fd6'); g.addColorStop(0.36, '#ffd36b'); g.addColorStop(0.5, '#4dff9a'); g.addColorStop(0.7, '#4dff9a'); g.addColorStop(0.78, '#ff7a2f'); g.addColorStop(1, '#ff2f4f');
+    G.rr(bx, by, bw, 10, 5); c.fillStyle = 'rgba(255,255,255,.08)'; c.fill(); c.globalAlpha = 0.35; c.fillStyle = g; c.fill(); c.globalAlpha = 1;
+    c.save(); G.rr(bx, by, Math.max(10, fx(tt) - bx), 10, 5); c.clip(); c.fillStyle = g; c.fillRect(bx, by, bw, 10); c.restore();
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.strokeRect(fx(0.72), by - 3, fx(0.98) - fx(0.72), 16);
+    c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(fx(tt), by - 4); c.lineTo(fx(tt) - 4, by - 9); c.lineTo(fx(tt) + 4, by - 9); c.fill();
+    G.text(R.burned ? T[0] + (tt >= 0.72 && tt <= 0.98 ? ' · +AGARRE' : '') : 'suelta en la zona verde · o espera para salir', W / 2, y + 60, 10.5, R.burned ? T[1] : G.COL.MUTED, 'center', 800);
+  }
   function tutorial() {
     const t = tutStep(); if (!t) return;
     const c = G.ctx, b = t.b, pulse = 0.5 + 0.5 * Math.sin(performance.now() / 120);
@@ -707,7 +740,7 @@
     if (R.replay) { scene(); if (R.snapNext) { R.snapNext = false; const ph = snap(); if (ph) R.photo = ph; replayStop(); R.showPhoto = !!ph; return; } replayHud(); return; }
     scene();
     if (R.me.finished && !R.photo) R.photo = snap(); // v0.20: foto de llegada, justo al cruzar la meta
-    top(); dash(); msg(); tutorial();
+    top(); dash(); msg(); tutorial(); if (R.phase === 'burn') burnHud();
     if (R.phase === 'done') { results(); if (R.showPhoto) photoView(); }
     for (const p of R.conf) { if (p.y > H + 10) continue; const c = G.ctx; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-3, -1.5, 6 * Math.abs(Math.cos(p.r * 1.7)) + 1, 3); c.restore(); }
   }

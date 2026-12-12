@@ -105,7 +105,7 @@
         let tq = c.peakTorque * tqAt(c, rpm) * (1 + c.boostGain * s.boost) * s.perf;
         if (s.nos > 0) tq *= 1 + c.nitroPower;
         drive = tq * ratio(s, s.gear) * c.eff / c.wheelR;
-        const grip = c.mu * c.mass * G * c.rearWeight * (1 + Math.min(0.12, s.v / 300));
+        const grip = c.mu * c.mass * G * c.rearWeight * (1 + Math.min(0.12, s.v / 300)) * (s.gk || 1); // gk: gomas calientes tras el burnout (v0.40)
         if (drive > grip) { drive = grip * 0.9; s.spin = true; }
       }
     }

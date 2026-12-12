@@ -597,6 +597,7 @@
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
     rows.forEach((r, i) => { G.text(r[0], 344, 104 + i * 22, 12.5, G.COL.MUTED, 'left', 600); G.text(String(r[1]), 612, 104 + i * 22, 12.5, '#ffffff', 'right', 800); });
+    G.button(330, 282, 296, 28, '🔥 BURNOUT ANTES DE SALIR: ' + (s.burnOff ? 'NO' : 'SÍ'), s.burnOff ? 'ghost' : 'on', () => { s.burnOff = !s.burnOff; Save.write(); Snd.click(); }, 11); // v0.40
     G.button(330, 236, 296, 40, ui.confirm ? '¿SEGURO? TOCA OTRA VEZ PARA BORRAR' : 'BORRAR PROGRESO', ui.confirm ? 'primary' : 'ghost', () => {
       if (ui.confirm) { Save.reset(); ui.confirm = 0; go('home'); } else ui.confirm = 1;
     }, 13);
