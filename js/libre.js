@@ -38,7 +38,7 @@
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
   function start(map, opts) {
-    const own = Save.car(), spec = Cars.spec(G.save.cur, own.up), me = Phys.makeRacer(spec, 1, 1e12);
+    const own = Save.car(), spec = Cars.spec(G.save.cur, own.up), me = Phys.zones(Phys.makeRacer(spec, 1, 1e12), 900);
     me.launched = true;
     const done = G.save.free.done || {};
     R = { map, me, cfg: own.look, lane: 3, laneF: 3, traffic: [], parkedSeed: (Math.random() * 1e6) | 0, parkCache: new Map(), parts: [], msgs: [], clock: 0, shake: 0, z: 1,
@@ -51,7 +51,7 @@
     if (!R.missions.length) R.missions = MISSIONS.slice(0, 3).map(m => Object.assign({}, m, { gems: 1 }));
     input.gas = input.brake = input.hb = false; input.ids = {}; acc = 0;
     if (R.opts.race) { // carrera entre el tráfico: rival con su propio coche, cuenta atrás y meta
-      const o = R.opts.race, rv = Phys.makeRacer(o.spec, o.perf || 1, 1e12);
+      const o = R.opts.race, rv = Phys.zones(Phys.makeRacer(o.spec, o.perf || 1, 1e12), 900);
       R.race = { o, fin: o.dist, count: 3.6, beep: 4, rv: { m: rv, cfg: o.cfg, lane: 1, laneF: 1, ang: 0, think: 0 }, done: null, t: 0 };
       R.missions = []; me.launched = false;
     }
@@ -170,10 +170,10 @@
       acc -= DT;
       // cambio automático
       if (m.shifting <= 0) {
-        if (!R.manual && m.rpm >= m.car.shiftLo + 200 && m.gear < m.car.gears.length && m.throttle) { Phys.shiftUp(m); upFx(); }
+        if (!R.manual && m.rpm >= Math.min(m.car.shiftLo + 200, m.car.redline - 20) && m.gear < m.car.gears.length && m.throttle) { Phys.shiftUp(m); upFx(); }
         else if (m.rpm < (R.manual ? 1300 : 2600) && m.gear > 1) Phys.shiftDown(m); // en manual solo reduce para no calarse
       }
-      if (m.v < 0.5 && !m.throttle) { m.gear = 1; }
+      if (m.v < 0.5 && !m.throttle) { m.gear = 1; Phys.setZone(m); }
       Phys.step(m, DT); if (R.park) m.v = 0;
       if (input.hb && m.v > 4) m.v = Math.max(0, m.v - (m.v > 17 ? 2.6 : 9) * DT); // el freno de mano frena poco a mucha velocidad: el coche desliza
       if (R.race && R.race.rv.m.launched) aiStep(R.race.rv, DT);
@@ -346,7 +346,7 @@
   // ---------- Carrera entre el tráfico ----------
   function aiStep(o, dt) { // el rival cambia solo de marcha y esquiva el tráfico
     const r = o.m; r.throttle = !o.brake;
-    if (r.shifting <= 0) { if (r.rpm >= r.car.shiftLo + 150 && r.gear < r.car.gears.length) Phys.shiftUp(r); else if (r.rpm < 2600 && r.gear > 1) Phys.shiftDown(r); }
+    if (r.shifting <= 0) { if (r.rpm >= Math.min(r.car.shiftLo + 150, r.car.redline - 20) && r.gear < r.car.gears.length) Phys.shiftUp(r); else if (r.rpm < 2600 && r.gear > 1) Phys.shiftDown(r); }
     Phys.step(r, dt);
     o.laneF += (o.lane - o.laneF) * Math.min(1, dt * 4); o.ang += r.v * dt / 0.32;
   }

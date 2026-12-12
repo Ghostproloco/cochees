@@ -55,6 +55,46 @@
   const ratio = (s, g) => s.car.gears[g - 1] * s.car.finalDrive;
   const wheelRpm = s => s.v / s.car.wheelR * 60 / (2 * Math.PI);
 
+  // v0.49: ZONA AZUL por marcha, calculada para cada coche. Termina en el corte o, si el coche no llega ahí en esa
+  // marcha (poco motor en marchas largas, diésel, mucho aire…), donde deja de empujar con ganas: así siempre se alcanza.
+  // w = ancho en rpm (más estrecho cuanto más difícil); cada marcha es un 7 % más estrecha que la anterior.
+  function reachRpm(s, g) {
+    const c = s.car, r = c.gears[g - 1] * c.finalDrive, bs = c.boostStart || 2500;
+    const gk = c.boostGear ? (c.boostGear[g - 1] === undefined ? 1 : c.boostGear[g - 1]) : 1;
+    for (let rpm = 3000; rpm <= c.limiter; rpm += 50) {
+      const v = rpm / 60 * 2 * Math.PI * c.wheelR / r;
+      const bst = (c.maxBoost || 0) * gk * Math.max(0, Math.min(1, (rpm - bs) / 2800));
+      let drive = c.peakTorque * tqAt(c, rpm) * (1 + (c.boostGain || 0) * bst) * (s.perf || 1) * r * c.eff / c.wheelR;
+      const grip = c.mu * c.mass * G * c.rearWeight * (1 + Math.min(0.12, v / 300));
+      if (drive > grip) drive = grip * 0.9;
+      const a = (drive - 0.5 * AIR * c.cdA * v * v - c.crr * c.mass * G) / c.mass;
+      if (a < 0.45) return Math.max(3000, rpm - 100);
+    }
+    return c.limiter;
+  }
+  function zones(s, w) {
+    s.car = Object.assign({}, s.car); // cada piloto con su copia (la zona cambia con su marcha)
+    const c = s.car, n = c.gears.length; s.zl = []; s.zh = []; s.zw = w;
+    const reach = [], vmax = [];
+    for (let g = 1; g <= n; g++) { reach.push(reachRpm(s, g)); vmax.push(reach[g - 1] / 60 * 2 * Math.PI * c.wheelR / (c.gears[g - 1] * c.finalDrive)); }
+    let top = n; // última marcha que merece la pena: si la siguiente no llega a más velocidad, no hay que cambiar
+    for (let g = 1; g < n; g++) if (vmax[g] < vmax[g - 1] * 1.02) { top = g; break; }
+    for (let g = 1; g <= n; g++) {
+      if (g >= top) { s.zh.push(c.limiter); s.zl.push(c.limiter); continue; } // sin zona azul: mejor no cambiar
+      const hi = Math.min(c.limiter - 60, reach[g - 1]), wg = Math.max(240, w * Math.pow(0.93, g - 1));
+      s.zh.push(Math.round(hi)); s.zl.push(Math.round(Math.max(2600, hi - wg)));
+    }
+    s.ztop = top;
+    setZone(s); return s;
+  }
+  function setZone(s) {
+    if (!s.zl) return;
+    const i = Math.min(s.gear, s.zl.length) - 1;
+    s.car.shiftLo = s.zl[i]; s.car.redline = Math.max(s.zh[i], s.zl[i] + 40); // en el cuentavueltas: azul de shiftLo a redline
+  }
+  // Ancho de la zona azul según el nivel del rival (su tiempo de reacción): novato ~1.100 rpm, élite ~450
+  const zoneW = skill => { const rt = skill && skill.rt ? skill.rt[0] : 0.22; return Math.round(Math.max(420, Math.min(1150, 450 + (rt - 0.13) / 0.25 * 650)) / 10) * 10; };
+
   // Devuelve la calidad del cambio: 'perfect' | 'good' | 'early' | 'late' | null
   function shiftUp(s) {
     if (!s.launched || s.shifting > 0 || s.gear >= s.car.gears.length || s.finished) return null;
@@ -64,13 +104,13 @@
     else if (s.rpm >= c.shiftLo) { q = 'perfect'; dur = 0.14; }
     else if (s.rpm >= c.shiftLo - 900) { q = 'good'; dur = 0.22; }
     else { q = 'early'; dur = 0.3; }
-    s.shifting = dur * (c.shiftK || 1); s.gear++;
+    s.shifting = dur * (c.shiftK || 1); s.gear++; setZone(s);
     return q;
   }
   function shiftDown(s) {
     if (s.shifting > 0 || s.gear <= 1) return false;
     if (wheelRpm(s) * ratio(s, s.gear - 1) > s.car.limiter) return false; // pasaría el corte
-    s.shifting = 0.25; s.gear--;
+    s.shifting = 0.25; s.gear--; setZone(s);
     return true;
   }
 
@@ -155,12 +195,14 @@
   }
   function driveAI(ai, s, sinceGreen) {
     if (!s.launched && sinceGreen >= ai.rt) { s.launched = true; s.throttle = true; }
-    if (s.launched && s.shifting <= 0 && s.rpm >= Math.min(ai.next, s.car.limiter - 180) && s.gear < s.car.gears.length) {
+    // v0.49: ai.next está pensado para la zona de serie (6.900-7.840 rpm); se traslada a la zona de su coche y marcha
+    const tgt = s.zl ? Math.min(s.car.shiftLo + (ai.next - 6900) / 940 * (s.zh[Math.min(s.gear, s.zh.length) - 1] - s.car.shiftLo), s.zh[Math.min(s.gear, s.zh.length) - 1] - 20) : Math.min(ai.next, s.car.limiter - 180);
+    if (s.launched && s.shifting <= 0 && s.rpm >= tgt && s.gear < s.car.gears.length) {
       shiftUp(s); ai.next = rnd(ai.L.shift[0], ai.L.shift[1]);
     }
     if (s.gear >= ai.nosGear && s.shifting <= 0) nitro(s);
   }
 
-  const api = { QUARTER, MARKS, DISTS, CAR, LEVELS, torqueAt, shape, tqAt, makeRacer, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
+  const api = { QUARTER, MARKS, DISTS, CAR, LEVELS, torqueAt, shape, tqAt, makeRacer, zones, setZone, zoneW, reachRpm, step, shiftUp, shiftDown, nitro, makeAI, driveAI, rnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Phys = api;
 })(typeof window !== "undefined" ? window : globalThis);

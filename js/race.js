@@ -22,6 +22,10 @@
       ex: (o.pack || []).map((p, i) => ({ lane: 'r' + (i + 2), name: p.name, cfg: p.cfg, r: Phys.makeRacer(p.spec, (p.skill.perf || 1) * (p.perf || 1), D.d), ai: Phys.makeAI(p.skill) })),
       parts: [], splashed: {}, spl: [], splKey: {}, flame: {}, flameD: {}, fireK: {}, puffs: [], att: [], seen: {}, ls: {}, spT: {}, wx: {}, preGreen: false, popQ: [], gasWas: false, cutWas: false, shake: 0, msg: null, result: null, shifts: { p: 0, t: 0 }, shown: 0,
     };
+    { // v0.49: zona azul de cada coche y marcha; más estrecha contra rivales mejores (en el tutorial, muy ancha)
+      const zw = o.tutorial ? 1300 : o.live ? 560 : Phys.zoneW(o.skill); R.zw = zw;
+      [R.me, R.rv].concat(R.ex.map(e => e.r)).forEach(r => Phys.zones(r, zw));
+    }
     for (const l of ['me'].concat(rivals())) { R.flame[l] = 0; R.flameD[l] = 0.1; R.fireK[l] = 1; }
     // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
     const tl = (id, up) => { try { const p = Cars.power(id, up || {}), p0 = Cars.power(id, {}); return Math.max(0, Math.min(1, Math.max((p / p0 - 1) / 1.1, (p - 450) / 700))); } catch (e) { return 0; } };
@@ -64,6 +68,8 @@
     if (!R || R.phase !== 'race') return;
     const q = Phys.shiftUp(R.me); if (!q) return;
     R.shifts.t++; if (q === 'perfect') R.shifts.p++;
+    R.streak = q === 'perfect' ? (R.streak | 0) + 1 : 0; // v0.49: racha de cambios perfectos
+    if (q === 'perfect') { R.fx.push({ k: 'ring', t: 0, life: 0.45, n: R.streak }); if (R.streak >= 3) R.fx.push({ k: 'zoom', t: 0, life: 0.45 }); }
     Snd.shift && Snd.shift(q === 'perfect' ? 1 : 0.7); G.vib && G.vib(q === 'perfect' ? [14, 30, 14] : [22]);
     R.me.pitchV -= 0.5; // el morro cabecea al meter marcha
     R.shake = Math.max(R.shake, q === 'perfect' ? 0.1 : 0.16); // v0.23: golpe de cámara al meter marcha
@@ -76,7 +82,7 @@
     const X = popPower();
     crackle('me', Math.round((X.shot ? 2 : 1) + X.n * (0.6 + Math.random())), 0.2, X.k * (X.shot ? 1.25 : 1));
     const M = { perfect: ['CAMBIO PERFECTO', G.COL.GREEN], good: ['BUEN CAMBIO', '#ffffff'], early: ['CAMBIO PRONTO', '#ffb347'], late: ['CAMBIO TARDE', G.COL.RED] };
-    say(M[q][0], M[q][1]);
+    say(q === 'perfect' && R.streak >= 2 ? 'CAMBIO PERFECTO ×' + R.streak : M[q][0], q === 'perfect' && R.streak >= 3 ? '#7fe8ff' : M[q][1]);
   }
   // ---------- Petardazos (sonido + llamarada a la vez) ----------
   // Fuerza según el escape y el tipo de motor: n = cuántos, k = lo fuerte que suenan
@@ -150,7 +156,7 @@
     d = Math.max(rr.d, d);
     const v = Math.max(0, (d - rr.d) / DT); rr.v += (v - rr.v) * 0.2; rr.d = d;
     if (!rr.launched && d > 0.02) { rr.launched = true; rr.throttle = true; }
-    rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0;
+    rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0; Phys.setZone(rr);
     if (rr.launched) rr.t = Math.max(0, t - gh.rt);
     if (gh.fin && !rr.finished && d >= R.D.d - 0.4) { R.ai.rt = gh.rt; rr.finished = true; rr.finishT = gh.et; rr.finishV = rr.v; rr.throttle = false; rr.d = Math.max(rr.d, R.D.d); }
   }
@@ -160,7 +166,7 @@
     const d = i >= tr.length - 1 ? tr[tr.length - 1] + (t - (tr.length - 1) * 0.05) * 60 : tr[i] + (tr[i + 1] - tr[i]) * Math.max(0, f);
     const v = Math.max(0, (d - rr.d) / DT); rr.v += (v - rr.v) * 0.2; rr.d = d;
     if (!rr.launched && d > 0.02) { rr.launched = true; rr.throttle = true; }
-    rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0;
+    rr.gear = Math.min(rr.car.gears.length, 1 + (rr.v / 14 | 0)); rr.rpm = Math.min(rr.car.limiter, 2500 + (rr.v % 14) / 14 * 4800); rr.boost = rr.car.maxBoost || 0; Phys.setZone(rr);
     if (rr.launched) rr.t = Math.max(0, t - gh.rt);
     if (!rr.finished && d >= R.D.d) { rr.finished = true; rr.finishT = gh.et; rr.finishV = rr.v; rr.throttle = false; }
   }
@@ -214,7 +220,7 @@
     const m = R.me;
     if (R.phase === 'lights') return { t: 'Mira el semáforo. En VERDE, pulsa ACELERAR', b: BTN.gas, slow: 1 };
     if (!m.launched) return { t: '¡AHORA! ¡ACELERAR!', b: BTN.gas, slow: 0.15 };
-    if (m.shifting <= 0 && m.rpm >= Phys.CAR.shiftLo && m.gear < 4 && !m.finished) return { t: '¡ZONA AZUL! SUBE DE MARCHA', b: BTN.up, slow: 0.2 };
+    if (m.shifting <= 0 && m.rpm >= m.car.shiftLo && m.gear < 4 && !m.finished) return { t: '¡ZONA AZUL! SUBE DE MARCHA', b: BTN.up, slow: 0.2 };
     if (m.gear >= 3 && m.car.nitroPower && m.nosLeft > 0 && !m.nos && !m.finished) return { t: 'Pulsa NITRO para el empujón final', b: BTN.nos, slow: 0.35 };
     if (!input.gas && !m.finished) return { t: 'Mantén pulsado ACELERAR', b: BTN.gas, slow: 0.3 };
     return null;
@@ -476,6 +482,9 @@
     for (const f of R.fx) {
       const k = f.t / f.life;
       if (f.k === 'edge') { const a = (1 - k) * 0.55, g = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.6); g.addColorStop(0, `rgba(${f.col},0)`); g.addColorStop(1, `rgba(${f.col},${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+      if (f.k === 'ring') { // v0.49: anillo azul que sale del cuentavueltas al cambiar en la zona (más gordo con racha)
+        c.save(); c.globalAlpha = (1 - k) * 0.9; c.strokeStyle = f.n >= 3 ? '#7fe8ff' : '#4dff9a'; c.lineWidth = 2 + Math.min(4, f.n) * (1 - k);
+        c.beginPath(); c.arc(470, 300, 54 + k * (30 + 8 * Math.min(4, f.n)), 0, 7); c.stroke(); c.restore(); }
       if (f.k === 'zoom') { // rayas que salen del centro
         c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,255,255,${0.22 * (1 - k)})`; c.lineWidth = 1.5;
         for (let i = 0; i < 26; i++) { const a = i * 2.39996, r0 = 120 + ((i * 53 + R.clock * 900) % 260); c.beginPath(); c.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0 * 0.6); c.lineTo(W / 2 + Math.cos(a) * (r0 + 70), H / 2 + Math.sin(a) * (r0 + 70) * 0.6); c.stroke(); }
@@ -511,7 +520,7 @@
     } else G.text(R.o.rivalName, W - 8, 25, 12, '#9fc4ff', 'right', 800, true);
     if (m.t200) G.text('100-200: ' + G.fmt(m.t200 - m.t100, 2) + ' s', 210, 36, 8, G.COL.MUTED, 'left', 700); /* v0.42: ya no pisa el RT */
   }
-  function tach(cx, cy, Rr, r) { G.Gauge.draw(G.ctx, cx, cy, Rr, r, Phys.CAR); } // estilos en hud.js
+  function tach(cx, cy, Rr, r) { G.Gauge.draw(G.ctx, cx, cy, Rr, r, r.car); } // v0.49: la zona azul de TU coche (antes la de serie) // estilos en hud.js
   function pad(b, label, icon, on, col) {
     const c = G.ctx; G.rr(b.x, b.y, b.w, b.h, 12); c.fillStyle = on ? 'rgba(36,54,74,.9)' : 'rgba(20,28,38,.82)'; c.fill();
     c.lineWidth = 2; c.strokeStyle = on ? col : '#33404e'; c.stroke();
@@ -519,12 +528,12 @@
     G.text(label, b.x + b.w / 2, b.y + b.h / 2 + (icon ? 24 : 5), 14, G.COL.INK, 'center', 800, true);
   }
   function dash() {
-    const c = G.ctx, r = R.me, k = Phys.CAR;
+    const c = G.ctx, r = R.me, k = r.car;
     const blink = (performance.now() / 70 | 0) % 2;
     // luces de cambio sobre el cuentavueltas
     G.rr(404, 226, 132, 16, 8); c.fillStyle = 'rgba(5,9,14,.85)'; c.fill();
     for (let i = 0; i < 10; i++) {
-      const th = 4600 + i * (k.shiftLo - 4600) / 9;
+      const th = k.shiftLo * 0.62 + i * (k.shiftLo * 0.38) / 9;
       let col = i < 4 ? '#3dff7a' : i < 7 ? '#ffc53d' : '#ff4058', on = r.rpm >= th;
       if (r.rpm >= k.shiftLo) { col = r.rpm >= k.limiter - 60 ? '#ff4058' : '#7fe8ff'; on = blink; }
       c.fillStyle = on ? col : '#1f2a35'; c.beginPath(); c.arc(413 + i * 12.7, 234, 4.2, 0, 7); c.fill();
