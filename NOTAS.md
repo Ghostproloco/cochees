@@ -1,5 +1,26 @@
 # Notas del proyecto
 
+## v0.57 · MERCADO ENTRE JUGADORES
+- SEGUNDA MANO › **🌐 JUGADORES** (`js/mercado.js`). Tres pestañas:
+  - **COMPRAR:** coches de otros jugadores con su pintura y mejoras, CV y ¼ estimado; doble toque para comprar.
+  - **VENDER:** eliges coche y precio (entre el 30 % y el 150 % de lo que vale nuevo con mejoras; de 100 € a 1 M €) y ves lo que recibirás (−5 %).
+  - **MIS ANUNCIOS:** retirar y ver los vendidos.
+- El coche sale de tu garaje mientras está a la venta (7 días). Al venderse, el dinero llega solo, como un regalo, al entrar.
+- No se venden los coches de clientes ni los secretos, y hacen falta 2 coches. Las piezas sueltas y los reglajes no viajan.
+- **Si se corta la red:**
+  - el coche o el dinero quedan apartados en `save.mventa` y `save.mcompra`;
+  - la próxima vez que abres el mercado, se mira lo que dice el servidor y se completa o se devuelve;
+  - nunca se duplica ni se pierde nada.
+- Lo calcula el servidor (Basketball-game, PR #107), con límites contra pasar dinero entre cuentas.
+- Probado (Playwright, servidor simulado con estado):
+  - comprar el Ritter preparado: se paga 52.000 € y llega con sus mejoras;
+  - comprar sin red: al volver la red llega el coche;
+  - vender el Tenkū a 37.700 € y retirarlo;
+  - vender sin red: queda a la venta y no se duplica;
+  - la compra que nunca llegó se devuelve, y el anuncio que no se publicó devuelve el coche;
+  - 43 pantallas sin errores.
+- **No probado:** compras reales entre dos cuentas en producción y móvil real.
+
 ## v0.56 · LIGA ONLINE POR PUNTOS
 - ONLINE › la partida rápida pasa a llamarse **PARTIDA DE LIGA**. Cada victoria o derrota confirmada por el servidor da o quita puntos (ELO). Al acabar aparece «🏅 +18 puntos de liga · 1588 (Diamante)», y en el cara a cara, «· +18 liga».
 - Pantalla **🏅 LIGA** (`js/liga.js`, desde ONLINE):
