@@ -1,0 +1,21 @@
+{
+  "name": "redline-rush-android",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "prepareWeb": "node scripts/prepare-web.mjs",
+    "android": "npm run prepareWeb && cap add android && node scripts/configure-android.mjs && cap sync android",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.0.0",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.0.0",
+    "@capacitor/network": "8.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.0.0",
+    "esbuild": "0.25.12"
+  }
+}

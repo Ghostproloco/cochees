@@ -40,6 +40,7 @@
   const Pagos = {
     modo() {
       if (root.NATIVE_IAP) return 'real';
+      if (root.RR_APP) return 'web'; // v0.52: app de Android sin compras con dinero real (todavía)
       const h = root.location ? location.hostname : '';
       if (!root.location || location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1') return 'prueba';
       if (G.Net && G.Net.N && G.Net.N.admin) return 'prueba';
@@ -242,7 +243,7 @@
     });
     if (ui.tab === 'gemas') tabGemas(); else if (ui.tab === 'dinero') tabDinero(); else tabVip();
     const m = Pagos.modo();
-    G.text(m === 'prueba' ? '🧪 MODO PRUEBA · las compras con dinero son simuladas y no se cobra nada' : m === 'web' ? 'Compras con dinero real: llegarán con la app de Android y iPhone' : 'Pagos seguros con tu cuenta de la tienda de apps', W / 2, 350, 10, m === 'prueba' ? G.COL.GREEN : G.COL.MUTED, 'center', 800);
+    G.text(m === 'prueba' ? '🧪 MODO PRUEBA · las compras con dinero son simuladas y no se cobra nada' : m === 'web' ? (root.RR_APP ? 'Compras con dinero real: próximamente' : 'Compras con dinero real: llegarán con la app de Android y iPhone') : 'Pagos seguros con tu cuenta de la tienda de apps', W / 2, 350, 10, m === 'prueba' ? G.COL.GREEN : G.COL.MUTED, 'center', 800);
     if (ui.conf) overlayConf();
     if (ui.cele) overlayCele(dt);
   };

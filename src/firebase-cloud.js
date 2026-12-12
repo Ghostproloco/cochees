@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, doc, getDocFromServer, runTransaction, serverTimestamp, connectFirestoreEmulator } from 'firebase/firestore';
+  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, connectAuthEmulator,
+  EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser } from 'firebase/auth';
+import { getFirestore, doc, getDocFromServer, runTransaction, serverTimestamp, connectFirestoreEmulator, deleteDoc } from 'firebase/firestore';
 import config from '../firebase.web.json';
 const G = window.G, panel = document.getElementById('account'), form = document.getElementById('account-form');
 const profileForm = document.getElementById('profile-form'), message = document.getElementById('account-message');
@@ -65,6 +66,7 @@ function showAccount(text) {
   form.hidden = signed; profileForm.hidden = !signed || !!state.profile;
   document.getElementById('session-actions').hidden = !signed || !state.profile;
   document.getElementById('signout').hidden = !signed;
+  document.getElementById('delete-account').hidden = !signed; if (!signed) document.getElementById('delete-form').hidden = true;
   reloadButton.hidden = !state.conflict;
   if (signed && !state.profile) readLegacy();
   document.getElementById('import-row').hidden = !legacy;
@@ -178,6 +180,31 @@ profileForm.addEventListener('submit',async e=>{
 document.getElementById('continue-game').onclick=()=>{if(state.ready&&!state.conflict)panel.close();};
 document.getElementById('reconnect').onclick=async()=>{if(state.ready)await flush();else await loadCloud();};
 reloadButton.onclick=()=>loadCloud(true);
+// v0.52: BORRAR LA CUENTA (lo exige Google Play): pide la contraseña otra vez y borra la partida de la nube, lo del online y la cuenta
+const delForm=document.getElementById('delete-form'), delOpen=document.getElementById('delete-account');
+delOpen.onclick=()=>{delForm.hidden=!delForm.hidden;const google=auth?.currentUser?.providerData.some(p=>p.providerId==='google.com')&&!auth.currentUser.providerData.some(p=>p.providerId==='password');
+  delForm.elements.password.hidden=google;delForm.elements.password.required=!google;say(delForm.hidden?'':'Se borrará para siempre tu partida en la nube, tus amigos, tu club y tu cuenta. No se puede deshacer.');};
+delForm.addEventListener('submit',async e=>{
+  e.preventDefault();const b=e.submitter;b.disabled=true;
+  try{
+    const user=auth.currentUser;if(!user)throw Error('Primero entra con tu cuenta.');
+    if(delForm.elements.confirm.value.trim().toUpperCase()!=='BORRAR')throw Error('Escribe BORRAR para confirmar.');
+    say('Comprobando que eres tú…');
+    if(!delForm.elements.password.hidden)await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,delForm.elements.password.value));
+    else await reauthenticateWithPopup(user,new GoogleAuthProvider());
+    const uid=user.uid;say('Borrando la partida de la nube…');
+    await deleteDoc(doc(db,'cloudSaves',uid));
+    say('Borrando tus datos del online…');
+    const tok=await user.getIdToken(true);
+    const r=await fetch('https://api.legendcourt.com/rr/account/delete',{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:'{}'}).catch(()=>null);
+    if(!r||!r.ok)throw Error('No se pudo borrar lo del online (sin conexión o servidor caído). Tu cuenta sigue; vuelve a intentarlo.');
+    say('Borrando la cuenta…');
+    await deleteUser(user);
+    try{localStorage.removeItem(cacheKey(uid));localStorage.removeItem('rr.save');localStorage.removeItem('rr.legacyImported');}catch{}
+    delForm.reset();delForm.hidden=true;say('Tu cuenta y tus datos se han borrado. Puedes jugar sin cuenta o crear otra.');
+  }catch(e){if(e.code==='permission-denied')say('Aún no se puede borrar la partida de la nube (reglas de Firebase sin actualizar). No se ha borrado nada.');else report(e);}
+  finally{b.disabled=false;delForm.elements.password.value='';}
+});
 document.getElementById('signout').onclick=async()=>{try{localStorage.removeItem('rr.guest');}catch{}noteSave();await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))]);try{await signOut(auth);}catch(e){report(e);}};
 window.addEventListener('online',()=>{if(state.ready)flush();else if(auth?.currentUser)loadCloud();});
 window.addEventListener('pagehide',()=>{noteSave();flush();});
