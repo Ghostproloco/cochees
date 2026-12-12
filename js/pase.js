@@ -8,7 +8,7 @@
   const REW2 = [null,
     { g: 5 }, { m: 15000 }, { wheel: 'hojas' }, { g: 8 }, { m: 25000 }, { wheel: 'ventilador' }, { g: 10 }, { m: 40000 }, { wheel: 'aspa' }, { g: 12 },
     { m: 50000 }, { wheel: 'gota' }, { g: 12 }, { m: 60000 }, { wheel: 'carbono' }, { g: 15 }, { m: 75000 }, { wheel: 'malla2' }, { g: 15 }, { m: 90000 },
-    { wheel: 'retro' }, { g: 20 }, { m: 100000 }, { wheel: 'alambre' }, { g: 25 }, { m: 120000 }, { wheel: 'bloque' }, { g: 30 }, { m: 150000 }, { car: 'gt40', g: 50 }];
+    { wheel: 'retro' }, { g: 20 }, { m: 100000 }, { wheel: 'alambre' }, { g: 25 }, { m: 120000 }, { wheel: 'bloque' }, { g: 30 }, { m: 150000 }, { car: 'dbs', g: 50 }];
   const P = () => { G.Metas.lvl(); const p = G.save.pase; p.got2 = p.got2 || {}; return p; };
   const hasOro = () => !!(G.save.pase && G.save.pase.oro);
   function buyOro() {

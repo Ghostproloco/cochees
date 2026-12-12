@@ -492,9 +492,9 @@
 
   // ---------- Tutorial: carrera guiada a cámara lenta ----------
   function tutorialRace() {
-    const own = Save.car(), mine = Cars.spec(G.save.cur, own.up), cfg = Cars.defaultCfg('lince');
+    const own = Save.car(), mine = Cars.spec(G.save.cur, own.up), cfg = Cars.defaultCfg(Cars.DEF);
     G.save.tut.race = 1; Save.write(); Snd.click();
-    G.Race.start({ rivalName: 'Nils', rivalCfg: cfg, rivalUp: {}, rivalSpec: Object.assign(mine, { name: Cars.fullName('lince') }), skill: Object.assign({}, SKILL.novato, { perf: 0.9 }),
+    G.Race.start({ rivalName: 'Nils', rivalCfg: cfg, rivalUp: {}, rivalSpec: Object.assign(mine, { name: Cars.fullName(Cars.DEF) }), skill: Object.assign({}, SKILL.novato, { perf: 0.9 }),
       rivalFace: 'cara_nils', reward: 500, map: Scenes.ids[0], career: -1, back: 'home', dist: 'cuarto', pack: [], tutorial: true });
   }
   G.tutorialRace = tutorialRace;

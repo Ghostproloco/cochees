@@ -134,7 +134,7 @@
     ] },
     c1b: { cap: 1, lugar: 'muelle', titulo: 'Carrera en el muelle', pasos: [
       ['rata', 'Un cuarto de milla, hasta la grúa roja. Sin trampas. Bueno... sin muchas.'],
-      { carrera: { rival: RV('Rata', 'rata', 'hachi', { paint: '#f4f4f4', wheel: 'acero', rim: '#2b2e33' }, { motor: 1 }, 'novato', 'puerto', 'cuarto', 1600, 3) }, gana: 'c1d', pierde: 'c1e' },
+      { carrera: { rival: RV('Rata', 'rata', 'ryu', { paint: '#f4f4f4', wheel: 'acero', rim: '#2b2e33' }, { motor: 1 }, 'novato', 'puerto', 'cuarto', 1600, 3) }, gana: 'c1d', pierde: 'c1e' },
     ] },
     c1d: { cap: 1, lugar: 'muelle', titulo: 'El muelle es tuyo', pasos: [
       ['rata', '¡Venga ya! ¿Con eso me has ganado? Ese coche tiene truco.'],
@@ -366,7 +366,7 @@
       ['narr', 'Medianoche en el Centro. Lluvia fina. Un coche negro aparece en el retrovisor sin hacer ruido.'],
       ['sombra', '...'],
       ['sombra', 'Media milla. Si pierdes, tu coche acaba en el río.'],
-      { carrera: { rival: RV('Sombra', 'sombra', 'gecko', { paint: '#0b0c10', finish: 'mate', wheel: 'malla', rim: '#111318', lights: 'azul', neon: 'morado' }, { motor: 2, turbo: 2, gomas: 2, nitro: 1 }, 'bueno', 'ciudad', 'media', 8000, 8) }, gana: 'i1g', pierde: 'i1g2' },
+      { carrera: { rival: RV('Sombra', 'sombra', 'm3', { paint: '#0b0c10', finish: 'mate', wheel: 'malla', rim: '#111318', lights: 'azul', neon: 'morado' }, { motor: 2, turbo: 2, gomas: 2, nitro: 1 }, 'bueno', 'ciudad', 'media', 8000, 8) }, gana: 'i1g', pierde: 'i1g2' },
     ] },
     i1g: { cap: 7, lugar: 'comisaria', titulo: 'Caso cerrado', pasos: [
       ['narr', 'Sombra frena demasiado tarde y acaba justo donde esperaban las luces azules.'],
@@ -404,8 +404,8 @@
       ['narr', 'Cinco coches viejos, un cuarto de milla y medio puerto haciendo ruido con bocinas y latas.'],
       ['desguace', 'Bienvenidos a mi desguace, chatarreros. Normas: menos de diez mil euros y nada de llorar si se os cae el parachoques.'],
       ['mecanica', 'Yo reviso los coches antes de salir. Como encuentre un turbo escondido, te vas a casa andando.'],
-      { carrera: { rival: RV('Rata', 'rata', 'hachi', { paint: '#f4f4f4', wheel: 'acero', rim: '#2b2e33', sticker: 'numero', num: 13 }, { motor: 2, turbo: 1 }, 'medio', 'puerto', 'cuarto', 4000, 5,
-        { pack: [['Paco', 'express', { paint: '#c9ced6' }], ['Marga', 'abarth', { paint: '#e63946' }], ['Jose', 'mini', { paint: '#1fbf75' }]] }) }, gana: 'i1j', pierde: 'i1j2' },
+      { carrera: { rival: RV('Rata', 'rata', 'ryu', { paint: '#f4f4f4', wheel: 'acero', rim: '#2b2e33', sticker: 'numero', num: 13 }, { motor: 2, turbo: 1 }, 'medio', 'puerto', 'cuarto', 4000, 5,
+        { pack: [['Paco', 'express', { paint: '#c9ced6' }], ['Marga', 'seis', { paint: '#e63946' }], ['Jose', 'cubo', { paint: '#1fbf75' }]] }) }, gana: 'i1j', pierde: 'i1j2' },
     ] },
     i1j: { cap: 7, lugar: 'muelle', titulo: 'Campeón de la chatarra', pasos: [
       ['rata', 'Otra vez tú. Siempre tú. ...Vale, lo admito: eres el mejor de este puerto.'],
@@ -475,8 +475,8 @@
       { ir: 'c4e' },
     ] },
     c4e: { cap: 4, lugar: 'montana', titulo: 'Una milla en la niebla', pasos: [
-      { carrera: { rival: RV('Ken Kato', 'kato', 'kenzan', { paint: '#5b636e', wheel: 'turbina', rim: '#2b2e33' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 'montana', 'milla', 14000, 10,
-        { pack: [['Rin Kato', 'kenzan35', { paint: '#9be15d' }], ['Shin', 'rally6', { paint: '#e63946' }], ['Mika', 'yaris', { paint: '#f4f4f4' }]] }) }, gana: 'c4h', pierde: 'c4i' },
+      { carrera: { rival: RV('Ken Kato', 'kato', 'sti', { paint: '#5b636e', wheel: 'turbina', rim: '#2b2e33' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 'montana', 'milla', 14000, 10,
+        { pack: [['Rin Kato', 'evo', { paint: '#9be15d' }], ['Shin', 'rally6', { paint: '#e63946' }], ['Mika', 'yaris', { paint: '#f4f4f4' }]] }) }, gana: 'c4h', pierde: 'c4i' },
     ] },
     c4h: { cap: 4, lugar: 'montana', titulo: 'El número de la Reina', pasos: [
       ['kato', 'Nadie nos había ganado en esta montaña desde... ella.'],
@@ -555,11 +555,11 @@
       ] },
     ] },
     v1g: { cap: 8, lugar: 'autopista', titulo: 'Una milla entre rascacielos', pasos: [
-      { carrera: { rival: RV('Álex Vega', 'piloto', 'r7', { paint: '#eef1f4', finish: 'perla', wheel: 'turbina', rim: '#e63946', sticker: 'numero', num: 7 }, { motor: 3, turbo: 2, caja: 2, gomas: 3, nitro: 1 }, 'pro', 'autopista', 'milla', 16000, 8) }, gana: 'v1h', pierde: 'v1h2' },
+      { carrera: { rival: RV('Álex Vega', 'piloto', 's180', { paint: '#eef1f4', finish: 'perla', wheel: 'turbina', rim: '#e63946', sticker: 'numero', num: 7 }, { motor: 3, turbo: 2, caja: 2, gomas: 3, nitro: 1 }, 'pro', 'autopista', 'milla', 16000, 8) }, gana: 'v1h', pierde: 'v1h2' },
     ] },
     v1g2: { cap: 8, lugar: 'pista', titulo: 'Una milla en el aeródromo', pasos: [
       ['piloto', 'Me gusta. Así se hace en serio. Te espero en la línea.'],
-      { carrera: { rival: RV('Álex Vega', 'piloto', 'r7', { paint: '#eef1f4', finish: 'perla', wheel: 'turbina', rim: '#e63946', sticker: 'numero', num: 7 }, { motor: 3, turbo: 2, caja: 2, gomas: 3, nitro: 1 }, 'pro', 'pista', 'milla', 16000, 8) }, gana: 'v1h', pierde: 'v1h2' },
+      { carrera: { rival: RV('Álex Vega', 'piloto', 's180', { paint: '#eef1f4', finish: 'perla', wheel: 'turbina', rim: '#e63946', sticker: 'numero', num: 7 }, { motor: 3, turbo: 2, caja: 2, gomas: 3, nitro: 1 }, 'pro', 'pista', 'milla', 16000, 8) }, gana: 'v1h', pierde: 'v1h2' },
     ] },
     v1h: { cap: 8, lugar: 'taller', titulo: 'Una puerta abierta', pasos: [
       ['piloto', 'Increíble. Te lo digo en serio: si algún día quieres correr en circuitos, llámame.'],
@@ -629,7 +629,7 @@
     ] },
     c5d: { cap: 5, lugar: 'desierto', titulo: 'Una milla contra la Reina', pasos: [
       ['reina', 'Una milla. Sin nitro de mentira, sin trampas. Solo tú y yo.'],
-      { carrera: { rival: RV('Reina', 'reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 'desierto', 'milla', 40000, 20) }, gana: 'c5e', pierde: 'c5f' },
+      { carrera: { rival: RV('Reina', 'reina', 'm720', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 'desierto', 'milla', 40000, 20) }, gana: 'c5e', pierde: 'c5f' },
     ] },
     c5f: { cap: 5, lugar: 'desierto', titulo: 'Todavía no', pasos: [
       ['reina', 'Cerca. Más cerca que nadie en años. Pero no.'],
