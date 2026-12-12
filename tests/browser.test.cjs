@@ -10,18 +10,18 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  await page.evaluate(()=>localStorage.removeItem('rr.save'));
  assert.equal(await page.locator('#account').evaluate(d=>d.open),true);
  await page.fill('#email',email);await page.fill('#password',password);await page.click('button[value=register]');await page.waitForSelector('#profile-form:visible');await page.fill('#pilot-name','Piloto Gratis');await page.selectOption('#pilot-age','22');await page.click('#profile-form button');await page.waitForFunction(()=>AccountCloud.ready);
- assert.equal(await page.evaluate(()=>G.save.money),8000);
+ assert.equal(await page.evaluate(()=>G.save.money),25000);
  await page.evaluate(async()=>{Save.spend(2500);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
- assert.equal(await page.evaluate(()=>G.save.money),5500);
- await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.evaluate(()=>G.save.money),5500);
- const second=await setup();await second.page.fill('#email',email);await second.page.fill('#password',password);await second.page.click('button[value=login]');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),5500);
+ assert.equal(await page.evaluate(()=>G.save.money),22500);
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.evaluate(()=>G.save.money),22500);
+ const second=await setup();await second.page.fill('#email',email);await second.page.fill('#password',password);await second.page.click('button[value=login]');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),22500);
  await page.evaluate(async()=>{Save.spend(500);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
  await second.page.evaluate(async()=>{Save.spend(100);await AccountCloud.flush();});await second.page.waitForSelector('#reload-cloud:visible');assert.equal(await second.page.locator('#account').evaluate(d=>d.open),true);
- await second.page.click('#reload-cloud');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),5000);
+ await second.page.click('#reload-cloud');await second.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await second.page.evaluate(()=>G.save.money),22000);
  await second.page.click('#account-button');await second.page.click('#signout');await second.page.waitForSelector('#account-form:visible');assert.equal(await second.page.evaluate(()=>AccountCloud.ready),false);
  // A legacy local garage is offered once, then offline progress stays scoped to its UID.
  const third=await setup();
- await third.page.evaluate(()=>localStorage.setItem('rr.save',JSON.stringify({money:12345,gems:75,cars:{lince:{look:{body:'lince'},up:{}}},cur:'lince',stats:{races:3,wins:2,earned:4000}})));
+ await third.page.evaluate(()=>localStorage.setItem('rr.save',JSON.stringify({money:12345,gems:75,cars:{p205:{look:{body:'p205'},up:{}}},cur:'p205',stats:{races:3,wins:2,earned:4000}})));
  await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>!document.getElementById('auth-controls').disabled);
  await third.page.fill('#email','import-'+Date.now()+'@example.com');await third.page.fill('#password',password);await third.page.click('button[value=register]');await third.page.waitForSelector('#profile-form:visible');await third.page.fill('#pilot-name','Garaje antiguo');await third.page.selectOption('#pilot-age','23');await third.page.click('#profile-form button');await third.page.waitForFunction(()=>AccountCloud.ready);
  assert.equal(await third.page.evaluate(()=>G.save.money),12345);assert.equal(await third.page.evaluate(()=>G.save.stats.wins),2);
@@ -30,5 +30,12 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  assert.equal(await third.page.evaluate(()=>JSON.parse(localStorage.getItem('rr.cloud.'+AccountCloud.uid)).save.money),12000);
  await third.context.setOffline(false);await third.page.evaluate(()=>AccountCloud.flush());await third.page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
  await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await third.page.evaluate(()=>G.save.money),12000);
+ // v0.52: borrar la cuenta (el servidor del online se simula)
+ await third.page.route('https://api.legendcourt.com/rr/account/delete',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"ok":true}'}));
+ const uid3=await third.page.evaluate(()=>AccountCloud.uid);
+ await third.page.click('#account-button');await third.page.click('#delete-account');await third.page.fill('#del-pass',password);await third.page.fill('#del-conf','borrar');await third.page.click('#delete-form button[type=submit]');
+ await third.page.waitForFunction(()=>/se han borrado/.test(document.getElementById('account-message').textContent),null,{timeout:20000});
+ assert.equal(await third.page.evaluate(()=>AccountCloud.uid),null);
+ assert.equal(await third.page.evaluate(k=>localStorage.getItem(k),'rr.cloud.'+uid3),null);
  assert.deepEqual(errors,[]);
 });

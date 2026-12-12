@@ -19,7 +19,8 @@ service cloud.firestore {
     }
     match /cloudSaves/{uid} {
       allow get: if own(uid);
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if own(uid);   // v0.52: borrar la cuenta desde el juego (Google Play lo exige)
       // A one-time import preserves the former local test balance, with ceilings.
       allow create: if own(uid) && validDoc(request.resource.data) && request.resource.data.rev == 1
         && request.resource.data.createdAt == request.time && request.resource.data.save.money <= 20000000 && request.resource.data.save.gems <= 100000;

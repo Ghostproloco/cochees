@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/rules-unit-testing');
-const {doc,setDoc,getDoc,getDocs,collection,updateDoc,serverTimestamp}=require('firebase/firestore');
+const {doc,setDoc,getDoc,getDocs,collection,updateDoc,serverTimestamp,deleteDoc}=require('firebase/firestore');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 test('reglas: dueño, monedas, edad, incrementos, revisión y datos privados',{skip:!process.env.FIRESTORE_EMULATOR_HOST,timeout:60000},async t=>{
  const env=await initializeTestEnvironment({projectId:'demo-redline-rush',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});t.after(()=>env.cleanup());
@@ -22,4 +22,7 @@ test('reglas: dueño, monedas, edad, incrementos, revisión y datos privados',{s
  await assertSucceeds(updateDoc(ref,{save:{...next,money:6700},rev:3,updatedAt:serverTimestamp()}));
  const invalid=doc(env.authenticatedContext('invalid').firestore(),'cloudSaves','invalid');
  await assertFails(setDoc(invalid,{...data,profile:{name:'Piloto',age:0}}));
+ // v0.52: borrar la cuenta: solo el dueño puede borrar su partida
+ await assertFails(deleteDoc(doc(env.authenticatedContext('stranger').firestore(),'cloudSaves',uid)));
+ await assertSucceeds(deleteDoc(ref)); assert.equal((await getDoc(ref)).exists(),false);
 });

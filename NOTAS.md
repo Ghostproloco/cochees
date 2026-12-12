@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.52 · preparado para Google Play (app de Android)
+- **App Android** en `mobile/` (Capacitor 8, como Legend Court): el juego va dentro de la app (`scripts/prepare-web.mjs` copia `index.html`, `js/`, `assets/`, `icons/` y las páginas legales en `mobile/www`). Paquete `com.ricjuram.redlinerush`. Va siempre en horizontal, a pantalla completa, sin copias de seguridad y solo con permisos de red.
+  - Dentro de la app el WebView se presenta como `https://ghostproloco.github.io` (`server.hostname`), así Firebase y el servidor del online la tratan igual que la web.
+  - `window.RR_APP = 'android'`: se oculta «Continuar con Google» (Google no lo deja usar dentro de un WebView; se entra con correo o sin cuenta). La tienda no vende con dinero real («próximamente»). Sin service worker.
+  - `scripts/native-runtime.js`: botón atrás (pulsa el «‹»/SALIR de la pantalla; en el menú, dos veces para salir), silencia el sonido y guarda al salir, y avisa si no hay conexión.
+  - Se compila en GitHub, **en el repositorio de Legend Court** (`.github/workflows/redline-android.yml`), con la misma clave de subida (secretos `LC_UPLOAD_*`): así no hay que mover ningún secreto. Prueba en el emulador: instalar, abrir, jugar sin cuenta, salir y volver, y botón atrás.
+  - Guía para Play Console, textos de la ficha y respuestas de seguridad de los datos: `mobile/GOOGLE_PLAY.md`. Icono, gráfico y capturas en `mobile/store/`.
+- **Borrar la cuenta** (Google lo exige): Cuenta → «Borrar mi cuenta y mis datos» → contraseña y «BORRAR». Borra la partida de la nube (Firestore), los datos del online (`POST /rr/account/delete` en el servidor) y la cuenta de Firebase. Páginas web: `privacidad.html` y `borrar-cuenta.html`.
+  - **Hay que publicar las reglas nuevas de Firestore** (`firestore.rules`: `allow delete: if own(uid)`). Mientras no se publiquen, el botón avisa y no borra nada.
+- Icono nuevo del juego y de la app con el Vela Aquilón (el anterior parecía un coche real).
+- Probado: reglas y navegador con los emuladores de Firebase (registro, nube, conflicto, importar y **borrar la cuenta**: 2/2; el de navegador ya fallaba antes porque esperaba el dinero inicial antiguo, arreglado); servidor 12/12 de Redline (borrado incluido); copia de la app 2/2; 40 pantallas sin errores.
+- **No probado aquí**: compilar la app (no hay Android SDK en esta máquina: se prueba en GitHub Actions); móvil real.
+
 ## v0.51 · sonido de motor más real
 - **Fallo gordo encontrado midiendo las grabaciones** (`assets/snd/motor_<tipo>_lo|hi.mp3`, autocorrelación con ffmpeg + numpy): en casi todos los motores el bucle «lo» y el «hi» tienen **la misma nota** (bóxer 4: 80/80 Hz, V8: 56/58, V10: 95/97…). El código los tocaba como si fueran de 2.700 y 6.600 rpm: a medio régimen sonaban dos motores separados más de una octava, y al subir de vueltas la nota «bajaba».
   - Ahora (`js/audio.js`): `REC_RATIO` (nota hi / nota lo medida) afina las dos capas juntas, y `REC_RPM` fija a qué vueltas suena normal cada bucle (V8 más graves; rotativo, V10 y bóxer 6 más agudos). La nota sube igual en todo el régimen.

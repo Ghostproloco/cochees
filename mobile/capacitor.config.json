@@ -1,0 +1,15 @@
+{
+  "appId": "com.ricjuram.redlinerush",
+  "appName": "Redline Rush",
+  "webDir": "www",
+  "server": {
+    "hostname": "ghostproloco.github.io",
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#05090e"
+  }
+}

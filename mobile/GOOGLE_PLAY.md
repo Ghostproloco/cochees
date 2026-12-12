@@ -1,0 +1,52 @@
+# Redline Rush en Google Play
+
+## Cómo se hace la app
+- `mobile/` convierte la web en app con Capacitor 8. El juego va **dentro** de la app (no carga la web), así que funciona sin internet (sin cuenta).
+- La app se compila en GitHub, en el repositorio de Legend Court: **Actions → «Redline Rush Android» → Run workflow** (rama `main`). Usa la misma clave de subida que Legend Court (secretos `LC_UPLOAD_*`; Google permite la misma clave de subida en varias apps).
+- Sale el artefacto **redline-android** con:
+  - `redline-rush-N.aab`: el archivo que se sube a Google Play.
+  - `app-debug.apk`: para instalar a mano y probar.
+  - capturas del emulador (`android-menu.png`, `android-back.png`).
+- Cada vez que cambie el juego hay que volver a compilar y subir una versión nueva (el número N sube solo).
+
+## Datos de la app
+- Nombre: **Redline Rush** · paquete: `com.ricjuram.redlinerush` (no se puede cambiar después de la primera subida).
+- Categoría: Juegos → Carreras. Gratis. Sin anuncios. Sin compras (por ahora).
+- Política de privacidad: https://ghostproloco.github.io/cochees/privacidad.html
+- Borrar la cuenta (enlace que pide Google): https://ghostproloco.github.io/cochees/borrar-cuenta.html
+- Icono 512×512: `mobile/store/icon-512.png` · gráfico destacado 1024×500: `mobile/store/feature-graphic-1024x500.png` · capturas: `mobile/store/screenshots/`.
+
+## Ficha de la tienda
+**Descripción corta (80 caracteres máx.):**
+Arrancones en pixel art: prepara tu coche, cambia en la zona azul y gana.
+
+**Descripción completa:**
+Redline Rush es un juego de arrancones de 1/4 de milla en pixel art.
+
+🏁 Sal en verde, cambia de marcha en la zona azul y cruza la meta antes que tu rival.
+🔧 Prepara tu coche en el taller: motor, turbo, caja, neumáticos, nitro, centralita y reglajes.
+🚗 Más de 60 coches inventados: compactos de barrio, clásicos, de rally e hiperdeportivos.
+🎨 Pinturas, llantas, alerones, vinilos, neones y kits de carrocería.
+🌆 Mapas en 3D de día, de noche y con lluvia, y conducción libre por la ciudad.
+📖 Modo historia, liga, eventos, pase de temporada y logros.
+👥 Online: reta a tus amigos, únete a un club y corre en directo.
+
+Juega sin cuenta o crea una para guardar tu garaje en la nube.
+
+## Cuestionario de seguridad de los datos (Data safety)
+- ¿Recoge datos? **Sí**. ¿Cifrados en tránsito? **Sí**. ¿Se pueden borrar? **Sí** (en el juego y en el enlace de arriba).
+- Datos recogidos (todos para «Funcionalidad de la app» y «Gestión de la cuenta», ninguno compartido con terceros, ninguno para publicidad):
+  - Información personal: **correo electrónico** (cuenta), **nombre** (apodo de piloto), **otra información** (edad).
+  - Actividad en la app: **progreso del juego** y **otro contenido generado por el usuario** (mensajes del club).
+  - Identificadores: **ID de usuario**.
+- Opcional: la cuenta es opcional (se puede jugar sin cuenta).
+
+## Clasificación de contenido (IARC)
+Juego de carreras, sin violencia, sin sangre, sin apuestas con dinero, sin compras. **Sí** hay interacción entre usuarios (chat de club y nombres de piloto) → respóndelo así en el cuestionario.
+
+## Pasos en Play Console (desde el móvil, en Safari con «Versión de escritorio»)
+1. **Crear app** → nombre «Redline Rush», idioma español, Juego, Gratis. Acepta las declaraciones.
+2. **Configurar la app** (panel): política de privacidad, acceso a la app («toda la funcionalidad disponible sin restricciones»), anuncios: **no**, clasificación, público objetivo (13+ recomendado), seguridad de los datos (arriba), borrado de cuenta (enlace de arriba).
+3. **Ficha principal**: textos de arriba, icono, gráfico y capturas.
+4. **Probar → Prueba interna** → Crear versión → sube el `.aab` → nombre de versión → Guardar → Revisar → Publicar. Añade tu correo como tester.
+5. Si tu cuenta de desarrollador es **personal y nueva**, Google pide una **prueba cerrada con al menos 12 personas durante 14 días** antes de poder publicar para todo el mundo.
