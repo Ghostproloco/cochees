@@ -185,7 +185,7 @@
     if (G.vip()) G.text('ACTIVO · quedan ' + G.vipDays() + ' días', X + w2 - 14, y + 30, 11, G.COL.GREEN, 'right', 900);
     [['×2', 'Dinero doble en carreras y en libre'], ['💎', VIP_GEMAS + ' diamantes cada día'], ['⛽', 'Gasolina y lavado gratis'], ['👑', 'Corona VIP junto a tu dinero']].forEach(([i, t], k) => { G.text(i, X + 26, y + 64 + k * 22, 13, '#ffc53d', 'center', 900); G.text(t, X + 44, y + 64 + k * 22, 12, '#e6eef6', 'left', 800); });
     const v = G.save.vip || {};
-    if (G.vip()) G.button(X + 14, y + 150, w2 - 28, 30, v.day === hoy() ? '✔ Diamantes de hoy recogidos' : 'RECOGER ' + VIP_GEMAS + ' ♦ DE HOY', v.day === hoy() ? 'off' : 'green', () => { v.day = hoy(); Save.gemsEarn(VIP_GEMAS); Snd.gem(); flush(); G.toast('👑 +' + VIP_GEMAS + ' diamantes', '#bff1ff'); }, 13);
+    if (G.vip()) G.button(X + 14, y + 150, w2 - 28, 30, v.day === hoy() ? '✔ Diamantes de hoy recogidos' : 'RECOGER ' + VIP_GEMAS + ' ♦ DE HOY', v.day === hoy() ? 'off' : 'green', () => { if (!Save.clockOK()) { G.toast('⏰ La hora del móvil no cuadra', '#ffb347'); return; } v.day = hoy(); Save.gemsEarn(VIP_GEMAS); Snd.gem(); flush(); G.toast('👑 +' + VIP_GEMAS + ' diamantes', '#bff1ff'); }, 13);
     VIP.forEach((P, k) => {
       const bx = X + 14 + k * ((w2 - 34) / 2 + 6), bw = (w2 - 34) / 2;
       G.button(bx, y + h - 50, bw, 40, '', k ? 'primary' : 'ghost', () => comprar(P));

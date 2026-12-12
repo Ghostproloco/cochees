@@ -64,7 +64,47 @@
       for (const id in d.cars) if (!Cars.BODIES[id]) delete d.cars[id];
       if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || 'lince';
       if (!d.cars[d.cur]) d.cars.lince = { look: Cars.defaultCfg('lince'), up: {} };
-      G.save = d; return d;
+      this.sanitize(d); G.save = d; return d;
+    },
+    // v0.43: ANTITRAMPAS. Deja la partida dentro de lo que el juego permite: números válidos, mejoras hasta su máximo y
+    // reglajes dentro de los deslizadores. No borra nada legítimo; lo que no cuadra se recorta y se cuenta en d.fix.
+    sanitize(d) {
+      if (!d || typeof d !== 'object') return d;
+      let n = 0;
+      const num = (v, a, b, def) => { const x = Number(v); const y = Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : def; if (y !== v) n++; return y; };
+      const int = (v, a, b, def) => { const y = Math.round(num(v, a, b, def)); return y; };
+      d.money = Math.floor(num(d.money, 0, 2e9, 0)); d.gems = int(d.gems, 0, 1e6, 0);
+      d.career = int(d.career, 0, CAREER.length, 0);
+      const st = d.stats = d.stats && typeof d.stats === 'object' ? d.stats : { races: 0, wins: 0, earned: 0 };
+      st.races = int(st.races, 0, 1e7, 0); st.wins = int(st.wins, 0, 1e7, 0); st.earned = num(st.earned, 0, 1e12, 0);
+      if (d.free && typeof d.free === 'object') { d.free.km = num(d.free.km, 0, 1e7, 0); d.free.best = num(d.free.best, 0, 1e9, 0); }
+      for (const id in d.cars) {
+        const c = d.cars[id]; if (!c || typeof c !== 'object') { delete d.cars[id]; n++; continue; }
+        const up = c.up = c.up && typeof c.up === 'object' ? c.up : {};
+        for (const k in Cars.UPGRADES) if (up[k] !== undefined) up[k] = int(up[k], 0, Cars.UPGRADES[k].max, 0);
+        if (up.mec !== undefined) up.mec = num(up.mec, 0, 1, 0);
+        const T = up.tune; if (T && typeof T === 'object') {
+          if (T.final !== undefined) T.final = num(T.final, 2.5, 5.5, 3.9);
+          if (Array.isArray(T.gears)) T.gears = T.gears.slice(0, 8).map((g, i) => num(g, 0.45, 4.8, i ? 1 : 3.3));
+          if (Array.isArray(T.boost)) T.boost = T.boost.slice(0, 8).map(b => num(b, 0.3, 1, 1));
+          if (T.ride !== undefined) T.ride = num(T.ride, -30, 40, 0); if (T.tyre !== undefined) T.tyre = num(T.tyre, 0.8, 2.6, 2.2);
+          if (T.antilag !== undefined) T.antilag = num(T.antilag, 0, 1, 0); if (T.launch !== undefined) T.launch = num(T.launch, 2500, 7000, 4200);
+          if (T.limit !== undefined) T.limit = num(T.limit, 6500, 11000, 7900); if (T.shiftAt !== undefined) T.shiftAt = num(T.shiftAt, 5000, 10850, 6900);
+          if (T.flame !== undefined) T.flame = num(T.flame, 0.5, 1.6, 1);
+        }
+        if (c.km !== undefined) c.km = num(c.km, 0, 1e8, 0);
+        if (!c.look || typeof c.look !== 'object' || c.look.body !== id) { c.look = Object.assign(Cars.defaultCfg(id), c.look && typeof c.look === 'object' ? c.look : {}, { body: id }); n++; } // aspecto roto: se rellena con el de fábrica
+        c.look.dmg = num(c.look.dmg || 0, 0, 1, 0);
+      }
+      if (n) d.fix = (d.fix | 0) + n;
+      return d;
+    },
+    // v0.43: reloj del móvil. Guarda la hora más alta vista; si el reloj va hacia atrás (o se adelantó para cobrar y
+    // luego se devolvió) los premios por día esperan a que la hora real alcance la guardada.
+    clockOK() {
+      const d = G.save, now = Date.now(); if (!d) return true;
+      if (!(d.clk > 0) || now >= d.clk) { d.clk = now; return true; }
+      return now > d.clk - 10 * 60e3;
     },
     write() { try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { /* sin almacenamiento */ } },
     reset() { G.save = this.fresh(); this.write(); },
@@ -78,6 +118,7 @@
     daily() {
       const d = new Date().toISOString().slice(0, 10), D = G.save.daily;
       if (D.day === d) return 0;
+      if (!this.clockOK()) { G.toast && G.toast('⏰ La hora del móvil no cuadra: el premio diario espera a la hora real', '#ffb347'); return 0; } // v0.43
       const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
       D.streak = D.day === y ? D.streak + 1 : 1; D.day = d;
       const n = Math.min(12, 4 + D.streak); this.gemsEarn(n); return n;
