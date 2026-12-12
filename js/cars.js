@@ -155,6 +155,27 @@
       L: 46, stats: { mass: 1000, peakTorque: 141, maxBoost: 0, mu: 1.45 } },
     xara: { brand: 'lyon', name: 'Kara VTX', desc: 'Coupé compacto de los 2000, el preferido del polígono de noche', price: 8500, snd: 'i4hi',
       L: 50, stats: { mass: 1180, peakTorque: 170, maxBoost: 0, mu: 1.45 } },
+    // v0.50: diez coches nuevos y originales (dibujos de ChatGPT sin modelo real detrás; nombres inventados)
+    tenku: { brand: 'hikari', name: 'Tenkū GT', desc: 'Coupé de los 90: 2.0 turbo, tracción total y cristal hasta la cola', price: 38000, snd: 'i4',
+      L: 53, stats: { mass: 1320, peakTorque: 420, maxBoost: 1.4, mu: 1.75 } },
+    ritter: { brand: 'kronen', name: 'Ritter S', desc: 'Berlina de cuatro puertas con V8 biturbo: lleva a la familia a 300', price: 45000, snd: 'v8',
+      L: 60, stats: { mass: 1820, peakTorque: 680, maxBoost: 1.0, mu: 1.75 } },
+    vinter: { brand: 'nordik', name: 'Vinter R', desc: 'Familiar rápido: 5 cilindros turbo y sitio para las ruedas de recambio', price: 58000, snd: 'i5',
+      L: 58, stats: { mass: 1560, peakTorque: 600, maxBoost: 1.5, mu: 1.8 } },
+    sirena: { brand: 'tizzo', name: 'Sirena 64', desc: 'Gran turismo de los 60 restaurado con un V12 atmosférico moderno', price: 110000, snd: 'v12',
+      L: 60, stats: { mass: 1240, peakTorque: 860, maxBoost: 0, mu: 1.8 } },
+    cuneo: { brand: 'stella', name: 'Cuneo', desc: 'Cuña de los 80 con motor central V8 biturbo y toma de aire redonda', price: 125000, snd: 'v8',
+      L: 58, stats: { mass: 1360, peakTorque: 760, maxBoost: 1.15, mu: 1.85 } },
+    grava: { brand: 'tora', name: 'Grava R', desc: 'Prototipo de rally: motor central, turbo enorme, 4x4 y faldillas', price: 140000, snd: 'i4',
+      L: 54, stats: { mass: 1180, rearWeight: 0.9, peakTorque: 400, maxBoost: 1.4, mu: 1.85 } },
+    aquilon: { brand: 'vela', name: 'Aquilón', desc: 'Hiperdeportivo con aleta de tiburón y V8 biturbo de 1.100 CV', price: 300000, snd: 'v8',
+      L: 60, stats: { mass: 1380, peakTorque: 1150, maxBoost: 1.3, mu: 2.0, finalDrive: 3.1, cdA: 0.52 } },
+    lumen: { brand: 'ashford', name: 'Lumen', desc: 'GT híbrido: V8 más motor eléctrico y una línea de luz de punta a punta', price: 380000, snd: 'v8',
+      L: 60, stats: { mass: 1560, peakTorque: 1300, maxBoost: 1.0, mu: 2.05, finalDrive: 3.1, cdA: 0.52 } },
+    rafaga: { brand: 'kestrel', name: 'Ráfaga', desc: 'Coche de carreras de cola larga y alerón enorme, matriculado por los pelos', price: 480000, snd: 'flat6',
+      L: 62, stats: { mass: 1240, peakTorque: 1080, maxBoost: 1.3, mu: 2.25, finalDrive: 3.1, cdA: 0.6 } },
+    spettro: { brand: 'tizzo', name: 'Spettro', desc: 'Hiperdeportivo del futuro con pontones abiertos y V12 híbrido', price: 560000, snd: 'v12',
+      L: 61, stats: { mass: 1420, peakTorque: 1500, maxBoost: 1.1, mu: 2.2, finalDrive: 2.9, cdA: 0.48 } },
   };
   for (const k in BODIES) BODIES[k].id = k;
   const DEF = 'p205'; // v0.48: coche de inicio y el que se usa si llega uno que ya no existe

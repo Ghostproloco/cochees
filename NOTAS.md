@@ -1,5 +1,22 @@
 # Notas del proyecto
 
+## v0.50 · 10 coches nuevos y originales
+- Dibujos de ChatGPT hechos sin copiar ningún modelo real (prompts en el chat, basados en `IMAGENES_CHATGPT.md`). Nombres y marcas inventados. Rellenan los huecos de precio:
+  - Hikari Tenkū GT (`tenku`, 38.000 €): coupé de los 90, 2.0 turbo 4x4.
+  - Kronen Ritter S (`ritter`, 45.000 €): berlina de 4 puertas con V8 biturbo.
+  - Nordik Vinter R (`vinter`, 58.000 €): familiar con 5 cilindros turbo.
+  - Tizzo Sirena 64 (`sirena`, 110.000 €): gran turismo de los 60 con V12.
+  - Stella Cuneo (`cuneo`, 125.000 €): cuña de los 80, V8 biturbo central.
+  - Tora Grava R (`grava`, 140.000 €): prototipo de rally con faldillas.
+  - Vela Aquilón (`aquilon`, 300.000 €): hiperdeportivo con aleta.
+  - Ashford Lumen (`lumen`, 380.000 €): GT híbrido con línea de luz azul.
+  - Kestrel Ráfaga (`rafaga`, 480.000 €): cola larga y alerón enorme.
+  - Tizzo Spettro (`spettro`, 560.000 €): futurista con pontones abiertos.
+- Sprites: `tools/sprites.py` (lista WHITE) → `assets/cars/<id>.png` y `_p.png`, `carmeta.js`. Faros con `tools/faros.py`. Punto del alerón (`accmeta.deck`) con la misma cuenta que `tools/blender/procesar.py`.
+- Prestaciones ajustadas con `node tools/sim.js` para que el tiempo de serie vaya bajando con el precio (Tenkū 10,5 s … Spettro 8,5 s; el Grava es lento de serie pero muy bueno mejorado, como los de rally).
+- Probado: los 10 pintados con colores distintos (ruedas en su sitio, la pintura cubre la chapa, la línea azul del Lumen se queda azul); carreras con Spettro, Grava y Tenkū con 5/5 cambios perfectos; zona azul de los 67 coches sin fallos; 40 pantallas sin errores.
+- **No probado**: móvil real. Los alerones del taller en el Grava y el Ráfaga (ya traen alerón propio) pueden quedar encima del suyo.
+
 ## v0.49 · zona azul que todos los coches alcanzan (automática y cada vez más estrecha)
 - Fallo: la zona azul era la misma para todos (6.900 rpm). Los diésel (corte a 5.400) y los coches flojos en marchas largas **no llegaban nunca**, y el cuentavueltas dibujaba siempre la zona de serie.
 - `Phys.zones(racer, ancho)` (`js/physics.js`) calcula al empezar cada carrera, para cada marcha, hasta dónde llega de verdad el motor de ese coche con sus mejoras (`reachRpm`: empuje con turbo y agarre contra aire y rodadura). La zona acaba ahí y mide `ancho`. Cada marcha la estrecha un 7 %. En las marchas que ya no hacen ir más rápido no hay zona (cambiar ahí no da nada).
