@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## v0.45 · 8 llantas 3D más (Blender)
+- `tools/blender/accesorios.py`: Radios clásicos (40 radios de alambre cruzados y tuerca de mariposa, en cromo), Ranuras 70, Trébol, Gemelos (7 radios dobles), Hélice (3 palas), Tuerca central (6 radios y tuerca roja de competición), Carenada (tapa lisa con respiraderos) y Lágrima. Ya hay 46 llantas.
+- Precios: de 2.400 € a 9.000 €; la Tuerca central cuesta 25 ♦.
+- Regenerado con `accesorios.py llantas out/acc` (solo hace las que faltan) y `procesar.py`. Solo cambian `assets/acc/llantas.png` y `js/accmeta.js`.
+- Probado (Playwright): pestaña LLANTAS (página 4/5), coche con Radios clásicos dorados, Hélice, Tuerca central y Lágrima; 39 pantallas sin errores.
+- **No probado**: móvil real.
+
 ## v0.44 · CALENDARIO DE 7 DÍAS (premio por entrar)
 - `js/calendario.js`: al entrar en el menú el primer rato del día sale el panel «🎁 PREMIO DIARIO» con 7 casillas. Sustituye al aviso «+N diamantes».
   - Premios: día 1, 5 ♦; día 2, 3.000 €; día 3, 8 ♦; día 4, 6.000 €; día 5, 12 ♦; día 6, 10.000 €; día 7 (corona), 25 ♦ y 15.000 €. Luego vuelve a empezar.

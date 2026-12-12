@@ -229,11 +229,14 @@
     retro: 'Retro cromo', alambre: 'Alambre', carbono: 'Carbono', bloque: 'Monobloque', tapacubos: 'Tapacubos', malla2: 'Malla doble',
     // v0.37: diez llantas nuevas en 3D (Blender: tools/blender/accesorios.py)
     beadlock: 'Beadlock drag', turbofan: 'Turbofan', cruz: 'Cruz', tornado: 'Tornado', copa: 'Copa honda', directa: 'Direccional',
-    artilleria: 'Artillería', cuchara: 'Palas', escalon: 'Escalón', satelite: 'Satélite' };
+    artilleria: 'Artillería', cuchara: 'Palas', escalon: 'Escalón', satelite: 'Satélite',
+    // v0.45: ocho más en 3D
+    hilos: 'Radios clásicos', ranuras: 'Ranuras 70', trebol: 'Trébol', gemelos: 'Gemelos', helice: 'Hélice', centro: 'Tuerca central', carenada: 'Carenada', lagrima: 'Lágrima' };
   const WHEEL_PRICE = { tres: { money: 2500 }, seis: { money: 1800 }, ocho: { money: 2200 }, doble5: { money: 3500 }, hojas: { money: 4000 }, ventilador: { money: 3000 }, aspa: { money: 1500 },
     gota: { money: 2800 }, retro: { money: 5000 }, alambre: { money: 6500 }, carbono: { gems: 30 }, bloque: { money: 4500 }, tapacubos: { money: 800 }, malla2: { gems: 15 },
     beadlock: { money: 7500 }, turbofan: { money: 5500 }, cruz: { money: 2000 }, tornado: { money: 4200 }, copa: { money: 6000 }, directa: { money: 3800 },
-    artilleria: { money: 1200 }, cuchara: { money: 3200 }, escalon: { money: 5200 }, satelite: { gems: 20 } };
+    artilleria: { money: 1200 }, cuchara: { money: 3200 }, escalon: { money: 5200 }, satelite: { gems: 20 },
+    hilos: { money: 9000 }, ranuras: { money: 2600 }, trebol: { money: 2400 }, gemelos: { money: 4800 }, helice: { money: 6500 }, centro: { gems: 25 }, carenada: { money: 3600 }, lagrima: { money: 3000 } };
   // Accesorios en 3D (v0.13): renders de Blender en assets/acc, anclajes en js/accmeta.js
   const SPOILERS = { no: 'Sin alerón', labio: 'Labio', pato: 'Cola de pato', gt: 'GT', cisne: 'Cuello de cisne', doble: 'Doble plano', drag: 'Drag' };
   const SPOILER_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d', '#3d8bff', '#1fbf75'];

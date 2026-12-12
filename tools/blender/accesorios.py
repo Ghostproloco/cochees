@@ -232,9 +232,62 @@ def satelite(m):  # aro interior con agujeros y 5 radios hasta el labio
     hs = [(math.cos(a) * 0.4, math.sin(a) * 0.4, 0.05, 16, 0) for a in [(i + 0.5) / 10 * TAU for i in range(10)]]
     disc(0.56, -0.11, -0.05, m, hs)
     for i in range(5): spoke(i / 5 * TAU, 0.5, 0.94, 0.2, 0.26, m, concave=0.04)
+# v0.45: ocho llantas más
+@llanta
+def hilos(m):  # clásica de radios de alambre cruzados y tuerca central de mariposa
+    cr = cromo_m(); lip(cr, 0.05)
+    for i in range(20):
+        a = i / 20 * TAU
+        spoke(a, 0.22, 0.93, 0.025, 0.02, cr, skew=0.18, y0=-0.06, y1=-0.03, concave=0.12, fit=True)
+        spoke(a, 0.22, 0.93, 0.025, 0.02, cr, skew=-0.18, y0=-0.03, y1=0.0, concave=0.06, fit=True)
+    cyl((0, -0.18, 0), 0.24, 0.12, cr, rot=(math.pi / 2, 0, 0), verts=48, bevel=0.02)
+    for i in range(2): spoke(i / 2 * TAU, 0.0, 0.36, 0.1, 0.07, cr, y0=-0.3, y1=-0.24, concave=0.0)
+@llanta
+def ranuras(m):  # de los 70: 8 ranuras alargadas en un disco
+    lip(m, 0.06)
+    hs = []
+    for i in range(8):
+        a = i / 8 * TAU
+        for r in (0.4, 0.45, 0.5, 0.55, 0.6, 0.65): hs.append((math.cos(a) * r, math.sin(a) * r, 0.075, 20, 0))
+    disc(0.94, -0.1, -0.02, m, hs); hub(m, nuts=4, cap=cromo_m())
+@llanta
+def trebol(m):  # tres huecos enormes
+    lip(m, 0.05)
+    hs = [(math.cos(a) * 0.52, math.sin(a) * 0.52, 0.3, 40, 0) for a in [i / 3 * TAU + math.pi / 2 for i in range(3)]]
+    disc(0.95, -0.12, -0.03, m, hs); hub(m, nuts=3, r=0.17)
+@llanta
+def gemelos(m):  # 7 radios dobles rectos
+    lip(m); hub(m)
+    for i in range(7):
+        a = i / 7 * TAU; spoke(a + 0.11, 0.18, 0.94, 0.08, 0.08, m, concave=0.12); spoke(a - 0.11, 0.18, 0.94, 0.08, 0.08, m, concave=0.12)
+@llanta
+def helice(m):  # tres palas muy curvas
+    lip(m, 0.05); hub(m, nuts=3, r=0.2)
+    for i in range(3): spoke(i / 3 * TAU, 0.16, 0.95, 0.38, 0.75, m, skew=0.5, concave=0.1, fit=True)
+@llanta
+def centro(m):  # de competición: 6 radios y una sola tuerca central hexagonal
+    lip(m, 0.05)
+    for i in range(6): spoke(i / 6 * TAU, 0.2, 0.94, 0.2, 0.13, m, concave=0.16)
+    cyl((0, -0.22, 0), 0.24, 0.1, m, rot=(math.pi / 2, 0, 0), verts=48, bevel=0.02)
+    cyl((0, -0.3, 0), 0.15, 0.08, mat('tuercaR', (0.85, 0.1, 0.08), rough=0.3, metal=0.8), rot=(math.pi / 2, 0, 0), verts=6, bevel=0.01)
+@llanta
+def carenada(m):  # tapa aerodinámica lisa con 10 respiraderos pequeños
+    lip(m, 0.04)
+    hs = [(math.cos(a) * 0.78, math.sin(a) * 0.78, 0.06, 16, 0) for a in [i / 10 * TAU for i in range(10)]]
+    disc(0.95, -0.08, -0.01, m, hs)
+    sphere((0, -0.08, 0), 0.55, m, scale=(1, 0.18, 1)); hub(m, nuts=5, r=0.16)
+@llanta
+def lagrima(m):  # 5 huecos en forma de lágrima
+    lip(m, 0.05)
+    hs = []
+    for i in range(5):
+        a = i / 5 * TAU
+        hs += [(math.cos(a) * r, math.sin(a) * r, hr, 32, 0) for r, hr in ((0.66, 0.17), (0.58, 0.14), (0.5, 0.11), (0.43, 0.08), (0.37, 0.055))]
+    disc(0.95, -0.11, -0.03, m, hs); hub(m)
 SYM = dict(r5=5, malla=12, disco=12, dish=8, turbina=10, acero=6, estrella=5, multi=20, rally=8, cuchillas=7,
            y6=6, forjada=10, panal=6, aero=3,
-           beadlock=5, turbofan=16, cruz=4, tornado=15, copa=6, directa=9, artilleria=10, cuchara=5, escalon=10, satelite=5)
+           beadlock=5, turbofan=16, cruz=4, tornado=15, copa=6, directa=9, artilleria=10, cuchara=5, escalon=10, satelite=5,
+           hilos=20, ranuras=8, trebol=3, gemelos=7, helice=3, centro=6, carenada=10, lagrima=5)
 FRAMES = 4
 
 def escena_llanta(N):
