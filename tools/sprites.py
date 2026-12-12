@@ -11,7 +11,8 @@ ONLY = sys.argv[3:]
 OUTW = 400
 WHITE = ['s180', 'gr86', 't3', 'escortv', 'nevera', 'm720', 'dbs', 'lmp919', 'abarth', 'rs911', 'mini', 'alpine', 's1', 'yaris', 'samurai', 'cayenne', 'express', 'veyron', 'chiron', 'aventa',
          'seis', 'inca', 'brisatd', 'felin', 'corsario',
-         'lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika', 'quattro', 'p959']
+         'lince', 'hachi', 'nordik', 'falke30', 'r32', 'kaze', 'bravo', 'toro69', 'evo', 'gecko', 'oni', 'raijin', 'geckot', 'ryu', 'seika', 'quattro', 'p959',
+         'tenku', 'ritter', 'vinter', 'sirena', 'cuneo', 'grava', 'aquilon', 'lumen', 'rafaga', 'spettro']
 COLOR = ['brisagti', 'bambino', 'familia', 'zephyr', 'monte', 'cubo', 'viva',
          'civic', 'v850', 'c10', 'falkem', 'sti', 'r7', 'nx', 'tauro', 'furia', 'kenzan35', 'hana', 'tsubasa', 'sora', 'rally6',
          'm3', 'delta', 'cosworth', 'p205', 'r5t', 'cupra', 'testa', 'diablo', 'camaro', 'cuda', 'vette', 'cobra', 'viper', 'gt40']
