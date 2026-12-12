@@ -1,5 +1,16 @@
 # Notas del proyecto
 
+## v0.47 · nombres de coches sin modelos reales (para las tiendas)
+- Cambiados en `js/cars.js` (solo el nombre que se ve; los id internos no cambian, así que las partidas siguen igual). Los que copiaban un modelo, una sigla o un apodo real:
+  - Hachi 86 → Kotetsu 87; 240 Turbo → Fjord Turbo; M6 Coupé → K6 Coupé; SS 69 → GS 69; NX → Senkō;
+  - 19 Evo II → 21 Evo; Zeta 28 → Zeta 32; Quadra S1 → Quadra Sport; Crótalo 427 → 7.0; Áspid GTS → XR;
+  - Scintilla 595 → 590; Cooper S → Pocket S; Kumo Tipo R → Tipo X; R86 → R88; Rally GR → Rally RZ4; 85 R → 87 R;
+  - Superlegera 12 → Ligera 12; 72S → 74X; Quirón → Centauro; Seiscientos → Pequeño; Tornado TDI → TD;
+  - Xara VTS → Kara VTX; Zéphyr VTS → VTX; Exprés → Fourgon; Recado/Corsario XR → Sport; Familia → Familiar; Cubo → Dado.
+- La marca Iberia (que es una aerolínea real) pasa a llamarse Ibera.
+- **Sigue pendiente**: varias carrocerías **se parecen mucho** a coches reales (las imágenes, no los nombres). Para Apple y Google, lo más seguro es retocarlas: faros, parrillas y proporciones propias.
+- Probado: lista de los 84 nombres y 39 pantallas sin errores.
+
 ## v0.46 · LOGROS (medallas de bronce, plata y oro)
 - `js/logros.js`: 18 logros para siempre:
   - de carrera: Ganador, Piloto, La liga, Reflejos, Manos rápidas, Humo, Nitro, Torneos;
