@@ -1,5 +1,17 @@
 # Notas del proyecto
 
+## v0.46 · LOGROS (medallas de bronce, plata y oro)
+- `js/logros.js`: 18 logros para siempre:
+  - de carrera: Ganador, Piloto, La liga, Reflejos, Manos rápidas, Humo, Nitro, Torneos;
+  - de libre: Kilómetros, Por los pelos, Rey del drift, Fotogénico, Fugitivo, Buscador, Currante;
+  - otros: Coleccionista, Social, Pesado.
+- Cada uno tiene 3 medallas: bronce +5 ♦, plata +15 ♦, oro +40 ♦. Hay 54 medallas y 1.080 ♦ en total.
+- Cuentan los mismos eventos que las misiones (`G.Metas.ev`), pero de toda la vida. La primera vez se parte de las victorias, las carreras y los km que ya tiene la partida.
+- Al subir de medalla sale un aviso. Se recogen en METAS › «🏅 LOGROS» (verde, con el número pendiente).
+- El contador de METAS en el menú y la tarjeta «PRÓXIMO OBJETIVO» también cuentan los logros por recoger.
+- Probado (Playwright): eventos → medallas pendientes (3), pantalla de 2 páginas, botón en METAS, 39 pantallas y regresiones sin errores.
+- **No probado**: móvil real.
+
 ## v0.45 · 8 llantas 3D más (Blender)
 - `tools/blender/accesorios.py`: Radios clásicos (40 radios de alambre cruzados y tuerca de mariposa, en cromo), Ranuras 70, Trébol, Gemelos (7 radios dobles), Hélice (3 palas), Tuerca central (6 radios y tuerca roja de competición), Carenada (tapa lisa con respiraderos) y Lágrima. Ya hay 46 llantas.
 - Precios: de 2.400 € a 9.000 €; la Tuerca central cuesta 25 ♦.
