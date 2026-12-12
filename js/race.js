@@ -366,8 +366,11 @@
     for (const l in R.flame) R.flame[l] -= dt;
     R.shake = Math.max(0, R.shake - dt); R.hornT = Math.max(0, (R.hornT || 0) - dt);
     const m = R.me, gap = Math.abs(R.rv.d - m.d);
-    Snd.engine('me', m.rpm, (input.gas || input.pre || input.burn) && R.phase !== 'done', m.boost, true, 1);
-    Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished, R.rv.boost, true, Math.max(0, 0.45 - gap / 60));
+    // v0.51: al cambiar de marcha se levanta el pie y en el corte el motor «rebota»: el sonido cae un instante, como en la realidad
+    const lift = r => (r.shifting > 0 && !r.car.flatShift) || r.cut > 0;
+    Snd.engine('me', m.rpm, (input.gas || input.pre || input.burn) && R.phase !== 'done' && !lift(m), m.boost, true, 1);
+    Snd.engine('rv', R.rv.rpm, R.rv.throttle && !R.rv.finished && !lift(R.rv), R.rv.boost, true, Math.max(0.06, 0.5 - gap / 70));
+    Snd.place('rv', (R.rv.d - m.d) / 25, gap / 90); Snd.place('me', 0, 0);
     Snd.screech(m.vspin ? (m.spin ? 1 : 0.75) : 0);
     R.windT = (R.windT || 0) - dt; if (m.v > 52 && !m.finished && R.windT <= 0) { Snd.fx('viento', Math.min(0.4, 0.12 + (m.v - 52) / 90)); R.windT = 2.7; } // v0.23: viento
     Snd.rain(Scenes.get(R.map).rain || 0);

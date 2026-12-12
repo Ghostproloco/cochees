@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.51 · sonido de motor más real
+- **Fallo gordo encontrado midiendo las grabaciones** (`assets/snd/motor_<tipo>_lo|hi.mp3`, autocorrelación con ffmpeg + numpy): en casi todos los motores el bucle «lo» y el «hi» tienen **la misma nota** (bóxer 4: 80/80 Hz, V8: 56/58, V10: 95/97…). El código los tocaba como si fueran de 2.700 y 6.600 rpm: a medio régimen sonaban dos motores separados más de una octava, y al subir de vueltas la nota «bajaba».
+  - Ahora (`js/audio.js`): `REC_RATIO` (nota hi / nota lo medida) afina las dos capas juntas, y `REC_RPM` fija a qué vueltas suena normal cada bucle (V8 más graves; rotativo, V10 y bóxer 6 más agudos). La nota sube igual en todo el régimen.
+- Carga: acelerando suena abierto; al soltar con el motor alto, apagado y sordo (filtro que se cierra), como la retención de verdad.
+- Al cambiar de marcha se levanta el pie (no en coches con cambio sin levantar, `flatShift`), y en el corte de inyección el sonido cae a golpes («rebota»). Respuesta más rápida del volumen para que se oiga.
+- Rival con posición: suena a la izquierda o a la derecha según vaya detrás o delante, y más apagado cuanto más lejos (`Snd.place`). Ya no desaparece del todo: queda un fondo.
+- La capa sintetizada baja (0,35 → 0,22) cuando hay grabación, para que no suene a «zumbido».
+- Probado (Playwright, contexto de audio funcionando): en carrera las dos capas van a la misma velocidad; en cada cambio el volumen cae de 0,74 a ~0,32 y el filtro baja; el rival se va a un lado y se apaga al quedarse atrás. 40 pantallas y regresiones sin errores.
+- **No probado**: **no lo he podido escuchar** (las pruebas no tienen altavoces). Las notas medidas pueden tener errores de octava en algún motor (i4hi, V6, W16 son los más dudosos). Si alguno suena raro, se ajusta su número en `REC_RATIO`.
+
 ## v0.50 · 10 coches nuevos y originales
 - Dibujos de ChatGPT hechos sin copiar ningún modelo real (prompts en el chat, basados en `IMAGENES_CHATGPT.md`). Nombres y marcas inventados. Rellenan los huecos de precio:
   - Hikari Tenkū GT (`tenku`, 38.000 €): coupé de los 90, 2.0 turbo 4x4.

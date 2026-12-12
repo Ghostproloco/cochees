@@ -21,6 +21,12 @@
     w16:    { pulses: 8, sub: 0.55, rasp: 0.3, burble: 0.04, dist: 12, cut: 0.95, q: 5, pops: 0.15 },
     ev:     { pulses: 9, sub: 0, rasp: 0.3, burble: 0, dist: 1, cut: 2.4, q: 2, pops: 0, ev: 1 }, // eléctrico: silbido que sube
   };
+  // v0.51: tono de las grabaciones. Medido (autocorrelación, tools: notas v0.51): en casi todos los motores el bucle «lo» y el «hi»
+  // tienen la MISMA nota; antes se tocaban como si fueran de 2.700 y 6.600 rpm y, a medio régimen, sonaban dos motores a una octava.
+  // Valor = nota del «hi» / nota del «lo»; las dos capas se afinan juntas y suben con las vueltas.
+  const REC_RATIO = { i4: 1, i4hi: 1.5, i5: 1.07, i6: 1.02, v6: 1.6, v8: 1.03, v8sc: 1, flat4: 1, flat6: 0.95, rotary: 0.99, v10: 1.02, v12: 0.95, w16: 1.3, ev: 1.03 };
+  // vueltas a las que el bucle suena a su velocidad normal: los V8 más graves, los que gritan (rotativo, V10, bóxer 6) más agudos
+  const REC_RPM = { v8: 5200, v8sc: 5200, w16: 5000, i4hi: 4200, rotary: 4200, v10: 4200, flat6: 4300 };
   function curve(k) { const n = 513, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; // simétrica: 0 → 0 (sin desplazamiento de continua)
  c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } return c; }
 
@@ -30,7 +36,10 @@
       const c = ctx, P = this.p;
       // v0.33: carácter propio del coche (Cars.voiceOf): tono, graves, aspereza, levas, admisión, turbo y averías
       const C = this.ch = Object.assign({ pitch: 1, tone: 1, vol: 1, bass: 0, raw: 0, lope: 0, intake: 0, whistle: 1, miss: 0 }, ch || {});
-      this.bus = c.createGain(); this.bus.gain.value = 1; this.bus.connect(out); this.out = this.bus; this.tOut = out;
+      this.bus = c.createGain(); this.bus.gain.value = 1; this.out = this.bus; this.tOut = out;
+      // v0.51: posición (el rival suena a un lado y más apagado si va lejos)
+      this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 20000; this.bus.connect(this.far);
+      if (c.createStereoPanner) { this.pan = c.createStereoPanner(); this.far.connect(this.pan); this.pan.connect(out); } else this.far.connect(out);
       this.lt = c.currentTime; this.ph = 0; this.phK = 1; this.dip = 0;
       this.main = c.createOscillator(); this.main.type = 'sawtooth';
       this.subO = c.createOscillator(); this.subO.type = 'square';
@@ -73,8 +82,10 @@
       hi.type = 'highshelf'; hi.frequency.value = 2800; hi.gain.value = Math.max(-8, Math.min(6, (C.tone - 1) * 18));
       let head = this.recOut;
       if (C.raw > 0.02) { const sh = c.createWaveShaper(); sh.curve = curve(C.raw * 6); sh.oversample = '2x'; head.connect(sh); head = sh; }
-      head.connect(lo); lo.connect(hi); hi.connect(this.bus);
-      this.rec = { lo: mk(E.lo), hi: mk(E.hi) }; this.synthK = 0.35;
+      // v0.51: carga. Acelerando suena abierto; al soltar con el motor alto, apagado y sordo (retención), como en la realidad
+      this.load = c.createBiquadFilter(); this.load.type = 'lowpass'; this.load.Q.value = 0.7; this.load.frequency.value = 9000;
+      head.connect(lo); lo.connect(hi); hi.connect(this.load); this.load.connect(this.bus);
+      this.rec = { lo: mk(E.lo), hi: mk(E.hi) }; this.synthK = 0.22;
     }
     set(rpm0, thr, boost, on, gain) {
       const t = this.c.currentTime, P = this.p, C = this.ch, dt = Math.min(0.1, Math.max(0, t - this.lt)), rpm = rpm0 * C.pitch, f = Math.max(20, rpm / 60 * P.pulses);
@@ -106,12 +117,13 @@
       const E = Snd.eng[this.prof];
       if (!this.rec && E && E.lo && E.hi) this.recStart(E);
       if (this.rec) {
-        const x = Math.max(0, Math.min(1, (rpm0 - 2600) / 4200)), R = this.rec;
-        R.lo.s.playbackRate.setTargetAtTime(Math.max(0.5, Math.min(2.2, rpm / 2700)), t, 0.02);
-        R.hi.s.playbackRate.setTargetAtTime(Math.max(0.55, Math.min(1.45, rpm / 6600)), t, 0.02);
+        const x = Math.max(0, Math.min(1, (rpm0 - 2600) / 4200)), R = this.rec, rl = Math.max(0.45, Math.min(1.9, rpm / (REC_RPM[this.prof] || 4600)));
+        R.lo.s.playbackRate.setTargetAtTime(rl, t, 0.02);
+        R.hi.s.playbackRate.setTargetAtTime(Math.max(0.4, Math.min(1.9, rl / (REC_RATIO[this.prof] || 1))), t, 0.02);
+        this.load.frequency.setTargetAtTime(thr ? 9000 : 900 + Math.max(0, 3200 - rpm0 * 0.25), t, thr ? 0.03 : 0.12);
         R.lo.g.gain.setTargetAtTime(Math.cos(x * Math.PI / 2), t, 0.05);
         R.hi.g.gain.setTargetAtTime(Math.sin(x * Math.PI / 2), t, 0.05);
-        this.recOut.gain.setTargetAtTime(on ? (0.27 + (thr ? 0.47 : 0)) * gain : 0, t, 0.05); // v0.16: el motor suena más
+        this.recOut.gain.setTargetAtTime(on ? (0.3 + (thr ? 0.44 : 0)) * gain : 0, t, thr ? 0.025 : 0.04); // v0.51: respuesta rápida (corte y cambios se oyen)
       }
       if (P.whine) { this.tw.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tf.frequency.setTargetAtTime(rpm * 0.55, t, 0.03); this.tg.gain.setTargetAtTime(on && thr ? 0.014 * gain * C.whistle * rpm / 7000 : 0, t, 0.05); }
       else { this.tw.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tf.frequency.setTargetAtTime(1700 + boost * 2600, t, 0.05); this.tg.gain.setTargetAtTime(on && this.turbo ? boost * 0.028 * gain * C.whistle : 0, t, 0.08); }
@@ -186,6 +198,10 @@
       this.voices[id] = new Voice(this.ctx, this.master, prof, turbo, ch, this.noise); this.voices[id].key = key;
     },
     engine(id, rpm, thr, boost, on, gain) { const v = this.voices[id]; if (v) v.set(rpm, thr, boost, on, gain === undefined ? 1 : gain); },
+    // v0.51: dónde está el coche respecto a la cámara: pan -1..1 (delante = derecha) y lejos 0..1 (más apagado)
+    place(id, pan, far) { const v = this.voices[id]; if (!v || !this.ctx) return; const t = this.ctx.currentTime;
+      if (v.pan) v.pan.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, pan)), t, 0.08);
+      v.far.frequency.setTargetAtTime(20000 * Math.pow(0.06, Math.max(0, Math.min(1, far))), t, 0.08); },
     screech(k) { if (this.ctx) this.sqg.gain.setTargetAtTime(Math.min(0.09, k * 0.09), this.ctx.currentTime, 0.04); },
     burst(freq, q, vol, dur) {
       if (!this.ctx) return;
