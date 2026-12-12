@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.41 · PATROCINADORES (16 marcas inventadas) en el coche
+- `js/patro.js`: 16 logotipos dibujados en código, con su forma, colores e icono. Son: Redline Rush, Taller Nils, Pistón Rojo, Fresko Cola, Kaiju Oil, Voltara, Halcón Frenos, Cometa Pizza, Radio 99.1 Puerto Rojo, Aurora Lubes, Nitrolux, Trueno Bujías, Los Cuernos, Ozono Racing Fuel, Noche Neón y Gold Club. Todas son inventadas; si alguna coincide con una marca real pequeña, se cambia el nombre.
+- **Tres huecos** en el coche: PUERTA (grande), ALETA delantera y aleta TRASERA. Se pegan como vinilo nítido encima de la chapa, recortados a la carrocería y con sus brillos y sombras (en `Cars.sprite`).
+- Se **desbloquean jugando**: victorias (3/10/25/50), carreras (10/25), liga (rival 4, 7, 11 y la liga entera), 10 km en libre o 4 coches. Noche Neón cuesta 30 ♦; Gold Club, 60 ♦ o viene con el VIP. Cuando uno se desbloquea, el menú avisa: «¡X quiere patrocinarte!».
+- **Premio**: +2 % del premio de carrera por cada marca distinta puesta (máx. +6 %). Sale en el resultado como «🏷️ Patrocinadores +N %».
+- Entrada: TALLER › VINILOS › botón «🏷️ PATROCINADORES». Los rivales llevan patrocinadores al azar (45 %). Poner uno cuenta para el objetivo «Dale tu estilo» de la guía.
+- Los huecos se guardan en el `look` del coche (`spA`, `spB`, `spC`), así que también salen en el perfil público online.
+- Probado (Playwright): pantalla, poner marcas en los 3 huecos (bono 6 %), bloqueadas con su condición, Gold Club sin diamantes lleva a la tienda; hoja de 6 carrocerías con logotipos; 39 pantallas y regresiones sin errores.
+- **No probado**: móvil real; no se ha visto la línea del bono en una carrera completa (sí el cálculo).
+
 ## v0.40 · BURNOUT antes de la salida (gomas calientes = más agarre)
 - **Antes del semáforo** (carrera rápida, liga, eventos; no en el tutorial ni en el online en directo) sale un panel «🔥 BURNOUT: MANTÉN ACELERAR». Mientras pisas, la rueda de atrás patina en el sitio: humo, marcas negras, chirrido, motor arriba y vibración.
 - La barra de **temperatura de las gomas** va de frías (azul) a en su punto (verde, recuadro) y recalentadas (rojo). Si sueltas en la zona verde: «¡GOMAS EN SU PUNTO!» y **+6 % de agarre** en la salida (menos patinazo). Si te pasas, agarran hasta un 6 % menos. Sin burnout, todo como antes.

@@ -180,6 +180,7 @@
     const bonus = [];
     if (win && m.rt < 0.15) bonus.push(['Salida perfecta', Math.round(base * 0.1)]);
     if (win && R.shifts.p) bonus.push([`${R.shifts.p} cambios perfectos`, Math.round(base * 0.04 * R.shifts.p)]);
+    { const pb = root.Patro ? Patro.bonus(Save.car().look) : 0; if (pb && base > 0) bonus.push(['🏷️ Patrocinadores +' + Math.round(pb * 100) + ' %', Math.round(base * pb)]); } // v0.41
     if (G.vip && G.vip()) bonus.push(['👑 VIP ×2', Math.round(base + bonus.reduce((a, b) => a + b[1], 0))]); // v0.38
     const total = Math.round(base + bonus.reduce((a, b) => a + b[1], 0));
     const id = G.save.cur, bk = R.D.d === Phys.QUARTER ? id : id + '@' + (o.dist || 'cuarto'), best = G.save.best[bk], record = !best || m.finishT < best;
