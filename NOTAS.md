@@ -1,5 +1,31 @@
 # Notas del proyecto
 
+## v0.38 · TIENDA, VIP, economía más apretada y ENTREGA espectacular del coche nuevo
+- **Tienda** (`js/tienda.js`, pantalla `tienda`). Se abre con el botón 🛒 TIENDA del menú o tocando el dinero o los diamantes en cualquier pantalla (llevan un «+» verde).
+  - **Diamantes**: 0,99 € = 12 ♦; 4,99 = 65; 9,99 = 140 (más vendido); 19,99 = 300; 49,99 = 800; 99,99 = 1.700 (mejor precio). La primera compra de cada paquete va doble, menos el de 1.700 (la nube acepta como mucho +2.000 ♦ por guardado).
+  - **Dinero por diamantes**: 10 ♦ = 15.000 €; 50 = 80.000; 150 = 260.000; 400 = 750.000. Antes era 10 ♦ = 25.000 € en COCHES › ÁLBUM; ese botón ahora lleva a la tienda. Debajo sugiere un coche que te llega con un cambio, con botón VERLO.
+  - **Pack de inicio** 1,99 € (una vez): 150 ♦, 100.000 € y el **neón DORADO exclusivo**, que no se vende suelto, en NEÓN sale con 🛒 y no lo llevan los rivales.
+  - **VIP** 2,99 € por 7 días u 8,99 € por 30. Da: dinero ×2 en carreras (línea «👑 VIP ×2» en el resultado) y en libre, 20 ♦ al día, gasolina y lavado gratis, y corona junto al dinero.
+- **Pagos** (`G.Pagos`): todavía no hay pagos reales.
+  - En la web, un jugador normal ve los precios y al tocar le sale que llegarán con la app.
+  - **Modo prueba** (compras simuladas, sin cobrar): solo la cuenta administradora (la decide el servidor) o el juego abierto en el propio ordenador.
+  - Para la app falta `NATIVE_IAP` (Apple/Google, p. ej. con RevenueCat) y que el **servidor compruebe cada compra** antes de dar nada.
+- **Te faltan X €** en el concesionario: ya no es un botón muerto; ofrece completarlo con diamantes (1.500 €/♦) y comprar, o ir a por diamantes.
+- **Rareza** de cada coche según precio: COMÚN, RARO (10.000+), ÉPICO (30.000+), LEGENDARIO (100.000+), MÍTICO (300.000+); los secretos, SECRETO. Sale en el concesionario y en la entrega.
+- **ENTREGA del coche nuevo** (`G.entrega`). Al comprar en el concesionario, en segunda mano o al ganar un coche en el pase:
+  - sala a oscuras, persiana que sube y focos;
+  - el coche entra rugiendo con los faros, frena y suena la fanfarria;
+  - destello, temblor y confeti del color de su rareza; rayos girando detrás;
+  - nombre, rareza, sello «¡ES TUYO!» y datos que cuentan (CV, kg, ¼ milla);
+  - botones PROBARLO, TUNEAR y GARAJE. Se puede saltar tocando.
+- **Economía** (solo partidas nuevas): se empieza con 25.000 € y 40 ♦ (antes 50.000 € y 100 ♦; con el cambio antiguo se compraba un coche de 250.000 € el primer día).
+- Probado (Playwright):
+  - tienda (3 pestañas, confirmar, celebración), modo web sin app, lo que da cada compra;
+  - comprar el Gecko con dinero de menos (10 ♦ → compra → entrega → PROBARLO) y la entrega entera de un MÍTICO;
+  - VIP en carrera (+918 € en una carrera de 918) y neón dorado bloqueado;
+  - recorrido por las 38 pantallas sin errores; regresiones sin errores.
+- **No probado**: móvil real; pagos de verdad, que no existen aún.
+
 ## v0.37 · fuera el dinero infinito (aparcar y derrape en recta), 10 llantas 3D, 3 escapes y 3 neumáticos nuevos
 - **Fallo de aparcar** (`parkTick` en `js/libre.js`): cada aparcamiento pagaba hasta 320 €, y se podía salir y volver a aparcar en la misma plaza sin límite. Ahora solo cobras si has recorrido **500 m** desde el último cobro, en una **plaza nueva**, cada vez un 20 % menos y como mucho **6 veces por partida**. Si no toca premio, el mensaje dice cuántos metros faltan.
 - **Fallo del derrape** (`drift`): con freno de mano y gas a fondo en línea recta se ganaban ~50 €/s sin parar (500 € en 10 s). Ahora en recta casi no puntúa (12 %), el multiplicador solo sube si cambias de carril y cada derrape paga como mucho 250 €. Los derrapes de verdad (cambiando de carril) puntúan igual que antes.

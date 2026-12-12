@@ -41,6 +41,7 @@
     if (o.trucado) { Snd.fx('golpe', 0.5); G.toast('¡Te la han colado! Tenía ' + Math.round(o.km / 1000) + '.000 km y ' + Math.round(o.dmg * 100) + ' % de daños. El motor también está tocado: TALLER › REPARAR'); }
     else G.toast('¡' + Cars.fullName(o.id) + ' ya es tuyo!');
     G.Metas && G.Metas.ev('usado');
+    if (G.entrega) G.entrega(o.id, 'usados'); // v0.38
   }
   // te lo compran por debajo de lo que lo vende la segunda mano (cuentan los km y los golpes): comprar y revender nunca da dinero
   const sellPrice = id => { const c = G.save.cars[id], b = Cars.BODIES[id], kmF = Math.max(0.25, 0.85 - (c.km || 0) / 650000); return r50(b.price * kmF * 0.6 * (1 - (c.look.dmg || 0) * 0.4) * (1 - (+c.up.mec || 0) * 0.3) + upValue(id, c.up) * 0.4); };
