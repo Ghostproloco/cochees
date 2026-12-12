@@ -27,6 +27,10 @@
       // v0.53: habilidades del piloto (agarre, nitro y zona azul más ancha), solo para ti
       const PL = G.Piloto && !o.tutorial ? G.Piloto.fx : null;
       if (PL) { R.me.car = Object.assign({}, R.me.car, { mu: R.me.car.mu * PL.grip(), nitroTime: (R.me.car.nitroTime || 0) * PL.nitro() }); if (R.me.car.nitroPower) R.me.nosLeft = R.me.car.nitroTime; }
+      // v0.54: el tiempo (lluvia, calor, frío) cambia el agarre y la potencia de todos; las gomas de lluvia son solo tuyas
+      R.clima = o.clima || 'seco'; R.gomas = !!o.gomasLluvia && R.clima === 'lluvia'; o.gomasLluvia = false; // las gomas se alquilan para una sola carrera
+      if (G.Clima) G.Clima.apply(R);
+      R.wet = !!Scenes.get(o.map).wet || R.clima === 'lluvia';
       [R.me, R.rv].concat(R.ex.map(e => e.r)).forEach(r => Phys.zones(r, r === R.me && PL ? Math.round(zw * PL.zone()) : zw));
     }
     for (const l of ['me'].concat(rivals())) { R.flame[l] = 0; R.flameD[l] = 0.1; R.fireK[l] = 1; }
@@ -191,6 +195,7 @@
     if (win && m.rt < PRT()) bonus.push(['Salida perfecta', Math.round(base * 0.1)]);
     if (win && R.shifts.p) bonus.push([`${R.shifts.p} cambios perfectos`, Math.round(base * 0.04 * R.shifts.p)]);
     { const pb = root.Patro ? Patro.bonus(Save.car().look) : 0; if (pb && base > 0) bonus.push(['🏷️ Patrocinadores +' + Math.round(pb * 100) + ' %', Math.round(base * pb)]); } // v0.41
+    if (R.clima === 'lluvia' && base > 0) bonus.push(['🌧️ Lluvia +20 %', Math.round(base * 0.2)]); // v0.54
     { const pm = G.Piloto && !o.tutorial ? G.Piloto.fx.money() : 0; if (pm && base > 0) bonus.push(['💼 Negociante +' + Math.round(pm * 100) + ' %', Math.round(base * pm)]); } // v0.53
     if (G.vip && G.vip()) bonus.push(['👑 VIP ×2', Math.round(base + bonus.reduce((a, b) => a + b[1], 0))]); // v0.38
     const total = Math.round(base + bonus.reduce((a, b) => a + b[1], 0));
@@ -300,7 +305,7 @@
         for (const l of rivals()) if (!racer(l).finished) racer(l).finishT = 99;
         finish();
       }
-      const wet = Scenes.get(R.map).wet;
+      const wet = R.wet;
       if (Scenes.get(R.map).dirt && R.phase === 'race') for (const l of ['me'].concat(rivals())) { const cf = cfgOf(l); if (cf) cf.mud = Math.min(1, (cf.mud || 0) + racer(l).v * dt * 0.0006); } // v0.27: barro
       for (const lane of ['me'].concat(rivals())) {
         const r = racer(lane), cf = cfgOf(lane), bd = Cars.BODIES[cf.body], rear = r.d - (bd.L - bd.wheels[0]) * MPU(), front = r.d - (bd.L - bd.wheels[1]) * MPU();
@@ -379,7 +384,7 @@
     Snd.place('rv', (R.rv.d - m.d) / 25, gap / 90); Snd.place('me', 0, 0);
     Snd.screech(m.vspin ? (m.spin ? 1 : 0.75) : 0);
     R.windT = (R.windT || 0) - dt; if (m.v > 52 && !m.finished && R.windT <= 0) { Snd.fx('viento', Math.min(0.4, 0.12 + (m.v - 52) / 90)); R.windT = 2.7; } // v0.23: viento
-    Snd.rain(Scenes.get(R.map).rain || 0);
+    Snd.rain(Math.max(Scenes.get(R.map).rain || 0, R.clima === 'lluvia' ? 0.8 : 0));
   }
 
   // ---------- Dibujo ----------
@@ -410,6 +415,7 @@
     const z = R.z || 1, Wz = W / z, Lz = Object.assign({}, L, { W: Wz, top: H - H / z });
     c.translate(0, H); c.scale(z, z); c.translate(0, -H);
     Scenes.draw(c, R.map, cam, PPM, R.clock, Lz);
+    climaSky(c, Lz, S);
     const CX = (R.camX || FRONT_X) / z, sx = d => CX + (d - cam) * PPM;
     Scenes.poles(c, R.map, cam, PPM, sx, Lz);
     for (const m of R.D.marks) {
@@ -440,14 +446,14 @@
     for (const l of rivals().reverse()) { // de atrás hacia delante
       const rr = racer(l), x = sx(rr.d);
       for (const p of R.parts) if (p.lane === l) smoke(p);
-      drawCar(rr, l, cfgOf(l), x, S.wet);
+      drawCar(rr, l, cfgOf(l), x, R.wet);
       sparks(l, x); puffs(l); spl(l);
     }
     for (const p of R.parts) if (p.lane === 'me' && !p.g) smoke(p);
     chute('rv', sx); for (const l of rivals()) if (l !== 'rv') chute(l, sx);
     const MX = sx(R.me.d);
     heat('me', MX);
-    drawCar(R.me, 'me', R.cfg, MX, S.wet);
+    drawCar(R.me, 'me', R.cfg, MX, R.wet);
     chute('me', sx);
     sparks('me', MX); puffs('me');
     spl('me');
@@ -456,9 +462,19 @@
       c.fillStyle = R.me.nos > 0 ? 'rgba(160,230,255,.5)' : 'rgba(255,255,255,.18)';
       for (let i = 0; i < 12; i++) { const y = 40 + ((i * 71 + R.clock * 900) % 290), x = (Wz - ((R.clock * 2200 + i * 137) % (Wz + 160))); c.fillRect(x, y, 60 + i * 5, 1.5); }
     }
-    Scenes.rain(c, R.map, R.clock, Lz, R.me.v);
+    Scenes.rain(c, R.map, R.clock, Lz, R.me.v, R.clima === 'lluvia' ? 0.85 : 0);
     c.restore();
     screenFx(c);
+  }
+  // v0.54: el tiempo en el fondo: cielo gris con lluvia, calima con calor y tono frío con frío
+  function climaSky(c, L, S) {
+    const w = R.clima; if (!w || w === 'seco') return;
+    if (w === 'lluvia' && !S.rain) { c.fillStyle = 'rgba(28,36,52,.34)'; c.fillRect(0, L.top, L.W, L.roadTop - L.top + 40); }
+    else if (w === 'calor') {
+      c.fillStyle = 'rgba(255,150,60,.08)'; c.fillRect(0, L.top, L.W, L.bottom - L.top);
+      c.fillStyle = 'rgba(255,240,220,.07)'; // calima: bandas que tiemblan sobre el asfalto
+      for (let i = 0; i < 6; i++) { const y = L.roadTop - 6 + i * 5 + Math.sin(R.clock * 7 + i) * 1.5; c.fillRect(0, y, L.W, 2); }
+    } else if (w === 'frio') { c.fillStyle = 'rgba(150,200,255,.09)'; c.fillRect(0, L.top, L.W, L.bottom - L.top); }
   }
   // Paracaídas de frenada (coches muy preparados, tras la meta)
   function chute(lane, sx) {

@@ -1,5 +1,26 @@
 # Notas del proyecto
 
+## v0.54 · EL TIEMPO CAMBIA LA CARRERA
+- `js/clima.js`: cada mapa tiene un tiempo por franjas de 2 horas, igual para todos porque sale de la hora y del mapa.
+  - ☀️ Despejado: sin efectos.
+  - 🔥 Calor: −4 % de potencia y +3 % de agarre.
+  - ❄️ Frío: +3 % de potencia y −8 % de agarre (el burnout ayuda).
+  - 🌧️ Lluvia: −20 % de agarre y +20 % de premio.
+  - Los mapas que ya son de lluvia siempre tienen lluvia. Los de noche no tienen calor (pasa a frío) y los de tierra tampoco.
+- Pantalla del cara a cara: una franja muestra el tiempo, sus efectos y el pronóstico de las 2 franjas siguientes. Con lluvia puedes **alquilar gomas de lluvia (400 €)** para esa carrera: tu agarre queda en −3 %, mientras que el rival sigue en −20 %.
+- En la carrera rápida, cada mapa muestra el icono del tiempo de ahora.
+- En carrera:
+  - con lluvia: gotas, cielo más gris, asfalto mojado con reflejos y spray, y sonido de lluvia;
+  - con calor: tono cálido y calima;
+  - con frío: tono azulado.
+- Afecta a todos los coches de la carrera. Nunca en el tutorial, contra fantasmas, en el directo ni en los retos de amigos, porque así los dos corren igual.
+- Probado (Playwright, tiempo forzado):
+  - lluvia con gomas: agarre 1,358 (tú) frente a 1,12 (rival); el dinero baja 400; la línea «🌧️ Lluvia +20 %» sale en el resultado;
+  - calor: potencia 0,96;
+  - frío: potencia 1,03 y agarre −8 %;
+  - capturas de lluvia y calor; 41 pantallas y las 11 regresiones sin errores.
+- **No probado:** móvil real; si −20 % de agarre en lluvia es demasiado con los coches más potentes.
+
 ## v0.53 · HABILIDADES DEL PILOTO
 - `js/piloto.js`: cada carrera da XP (15 por correr, +25 si ganas, +8 si quedas 2.º o 3.º en 1 contra 4, +8 por salida perfecta, +4 por cada cambio perfecto, hasta 8). Para pasar del nivel L al siguiente hacen falta 100 + 25·L XP. Cada nivel da **1 punto**.
 - Seis habilidades de 5 niveles (pantalla **PILOTO**: el botón «PILOTO NV x» de arriba en el menú, con punto rojo si hay puntos):

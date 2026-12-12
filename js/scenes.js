@@ -390,9 +390,9 @@
     ctx.drawImage(im, f * fw, 0, fw, im.height, x - w / 2, y - h * 0.85, w, h); return true;
   }
   // ---------- Lluvia (por encima de todo) ----------
-  function rain(ctx, id, clock, L, speed) {
-    const S = get(id); if (!S.rain) return;
-    const n = Math.round(160 * S.rain), slant = 3 + Math.min(14, speed * 0.35), W = L.W, Ht = L.bottom - L.top;
+  function rain(ctx, id, clock, L, speed, k) { // k: lluvia del tiempo (v0.54), si llueve en un mapa seco
+    const S = get(id), rk = Math.max(S.rain || 0, k || 0); if (!rk) return;
+    const n = Math.round(160 * rk), slant = 3 + Math.min(14, speed * 0.35), W = L.W, Ht = L.bottom - L.top;
     ctx.strokeStyle = 'rgba(190,210,240,.38)'; ctx.lineWidth = 1; ctx.beginPath();
     for (let i = 0; i < n; i++) {
       const y = L.top + ((i * 131 + clock * 820) % Ht), x = ((i * 73 - clock * (60 + speed * 30)) % W + W) % W;

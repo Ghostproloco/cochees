@@ -428,7 +428,7 @@
   G.verCoche = id => { const i = byPrice().indexOf(id); if (i >= 0) { ui.dealer = i; go('dealer'); } }; // v0.38
 
   // ---------- Modo carrera ----------
-  function raceVs(o) { ui.vs = o; go('vs'); }
+  function raceVs(o) { if (G.Clima && G.Clima.fits(o) && o.clima === undefined) o.clima = G.Clima.at(o.map); ui.vs = o; go('vs'); } // v0.54: tiempo
   G.raceVs = raceVs; // v0.19: eventos y amigos
   S.career = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
@@ -511,12 +511,13 @@
     G.button(10, y + th / 2 - 16, 24, 32, '‹', ui[pk] ? 'ghost' : 'off', () => { ui[pk]--; Snd.click(); }, 16);
     G.button(W - 34, y + th / 2 - 16, 24, 32, '›', ui[pk] < pages - 1 ? 'ghost' : 'off', () => { ui[pk]++; Snd.click(); }, 16);
     maps.slice(ui[pk] * per, ui[pk] * per + per).forEach((m, i) => {
-      const x = 40 + i * (tw + 6), on = ui[key] === m;
+      const x = 40 + i * (tw + 6), on = ui[key] === m, wx = key !== 'lmap' && m !== 'aleatorio' && G.Clima ? G.Clima.at(m) : null; // v0.54: tiempo de ahora
       c.save(); G.rr(x, y, tw, th, 9); c.clip();
       if (m === 'aleatorio') { c.fillStyle = '#1a2430'; c.fillRect(x, y, tw, th); G.outlined('?', x + tw / 2, y + th * 0.75, 36, G.COL.ORANGE, 'center'); }
-      else { c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0); }
+      else { c.translate(x, y); c.scale(tw / 640, th / 300); Scenes.draw(c, m, G.clock * 10, 40, G.clock, { W: 640, top: 0, horizon: 170, roadTop: 200, laneY: 250, curbY: 290, bottom: 300 }); Scenes.rain(c, m, G.clock, { W: 640, top: 0, bottom: 300 }, 0, wx === 'lluvia' ? 0.8 : 0); }
       c.restore();
       G.rr(x, y, tw, th, 9); c.lineWidth = on ? 3 : 1.5; c.strokeStyle = on ? G.COL.ORANGE : '#33404e'; c.stroke();
+      if (wx && wx !== 'seco') G.text(G.Clima.T[wx].ico, x + tw - 4, y + 15, 12, '#ffffff', 'right', 700);
       G.text(m === 'aleatorio' ? 'Aleatorio' : Scenes.SCENES[m].name.split(' (')[0], x + tw / 2, y + th + 13, 10.5, on ? '#ffffff' : G.COL.INK, 'center', 800);
       G.hit(x, y, tw, th + 18, () => { ui[key] = m; Snd.click(); });
     });
@@ -551,7 +552,7 @@
   S.vs = () => {
     const c = G.ctx, o = ui.vs, L = { W, top: 0, horizon: 180, roadTop: 210, laneY: 9999, curbY: 344, bottom: H };
     Scenes.draw(c, o.map, G.clock * 3, 40, G.clock, L);
-    Scenes.rain(c, o.map, G.clock, L, 0);
+    Scenes.rain(c, o.map, G.clock, L, 0, o.clima === 'lluvia' ? 0.8 : 0);
     c.fillStyle = 'rgba(5,9,14,.5)'; c.fillRect(0, 0, W, H);
     G.outlined(Scenes.SCENES[o.map].name.toUpperCase(), W / 2, 34, 22, '#ffffff', 'center');
     const rb = Cars.BODIES[o.rivalCfg.body], mb = Cars.BODIES[G.save.cur], own = Save.car();
@@ -571,6 +572,7 @@
     G.text(Cars.fullName(o.rivalCfg.body), W - 40, 124, 12, G.COL.INK, 'right', 700);
     if (o.career >= 0) G.text('¼ milla ~' + G.fmt(Cars.estimate(o.rivalCfg.body, CAREER[o.career].up), 2) + ' s', W - 40, 140, 11, G.COL.MUTED, 'right', 700);
     G.outlined('VS', W / 2, 150, 56, G.COL.ORANGE, 'center', 7);
+    if (G.Clima) { G.Clima.vsChip(o, 68); G.Clima.vsTyres(o, W - 156, 306, 146, 34); }
     G.text('Premio: ' + G.money(o.career >= 0 && o.career < G.save.career ? o.reward * 0.3 : o.reward), W / 2, 270, 15, G.COL.GOLD, 'center', 800);
     G.text('Acelera en verde · Sube de marcha con las luces azules', W / 2, 288, 11, G.COL.INK, 'center', 600);
     G.button(170, 298, 300, 46, '¡A CORRER!', 'primary', () => { Snd.click(); G.Race.start(o); }, 22);
