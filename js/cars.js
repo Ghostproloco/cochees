@@ -311,6 +311,7 @@
     if (Math.random() < 0.4) c.kit = pick(Object.keys(KITS));
     if (Math.random() < 0.5) c.tip = pick(Object.keys(TIPS));
     if (Math.random() < 0.3) c.decal = pick(Object.keys(DECALS));
+    if (root.Patro && Math.random() < 0.45) { const P = Object.keys(root.Patro.SP); c.spA = pick(P); if (Math.random() < 0.6) c.spB = pick(P); if (Math.random() < 0.5) c.spC = pick(P); } // v0.41
     return c;
   }
 
@@ -750,7 +751,7 @@
   function sprite(cfg) {
     const b = BODIES[cfg.body];
     if (!ready(b.id)) return null;
-    const key = [b.id, cfg.paint, cfg.finish, cfg.sticker, cfg.stickerColor, cfg.num, cfg.decal].join('|');
+    const key = [b.id, cfg.paint, cfg.finish, cfg.sticker, cfg.stickerColor, cfg.num, cfg.decal, cfg.spA, cfg.spB, cfg.spC].join('|');
     if (cache.has(key)) return cache.get(key);
     if (cache.size > 80) cache.clear();
     const I = IMG[b.id], { w, h, s, r } = b.img, base = hex(cfg.paint);
@@ -788,6 +789,11 @@
     }
     const c = mk(), g = c.getContext('2d');
     g.drawImage(I.base, 0, 0); g.drawImage(pc, 0, 0);
+    if (root.Patro && (cfg.spA || cfg.spB || cfg.spC)) { // v0.41: patrocinadores, vinilo nítido encima de la chapa (solo donde hay chapa)
+      const L = mk(), lg = L.getContext('2d'); lg.scale(1 / s, 1 / s); root.Patro.paint(lg, cfg, b, so, K); lg.setTransform(1, 0, 0, 1, 0, 0);
+      lg.globalCompositeOperation = 'destination-in'; lg.drawImage(I.paint, 0, 0);
+      const Sh = mk(), sg = Sh.getContext('2d'); sg.drawImage(I.paint, 0, 0); sg.globalCompositeOperation = 'destination-in'; sg.drawImage(L, 0, 0); // brillos y sombras de la chapa, solo sobre el vinilo
+      lg.globalCompositeOperation = 'soft-light'; lg.globalAlpha = 0.45; lg.drawImage(Sh, 0, 0); g.globalAlpha = 0.95; g.drawImage(L, 0, 0); g.globalAlpha = 1; }
     const out = { canvas: c, b };
     cache.set(key, out);
     return out;

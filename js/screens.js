@@ -243,7 +243,8 @@
       label('Color', y); y += 5; y += swatches(y, Cars.STICKER_COLORS, 'stickerColor') + 8;
       label('Número (para el vinilo "Número")', y); y += 5;
       const nums = {}; for (let i = 0; i < 10; i++) nums[i] = String(i);
-      seg(RX, y, RW, 26, nums, 'num', 10, 12);
+      y += seg(RX, y, RW, 26, nums, 'num', 10, 12) + 8;
+      if (root.Patro) { const n = Patro.SLOTS.filter(([k]) => own.look[k]).length; c.save(); c.shadowColor = 'rgba(255,211,107,.6)'; c.shadowBlur = 8; G.button(RX, y, RW, 34, '🏷️ PATROCINADORES' + (n ? ' · ' + n + '/3' : ' · ¡NUEVO!'), 'primary', () => go('patro'), 13); c.restore(); } // v0.41
     } else if (T === 'chapa') { // v0.20: reparar daños y matrícula
       const look = own.look, d = look.dmg || 0;
       { // v0.33: mecánica. Los golpes fuertes, las carreras y el nitro gastan el motor; averiado corre menos, da tirones y cambia peor
