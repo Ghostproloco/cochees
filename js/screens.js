@@ -97,7 +97,7 @@
     G.outlined(String(Cars.power(G.save.cur, own.up)), 330, 322, 24, G.COL.ORANGE, 'right'); G.text('CV', 334, 322, 11, G.COL.INK, 'left', 800);
     G.text('¼ milla ' + G.fmt(Cars.estimate(G.save.cur, own.up), 2) + ' s', 382, 340, 10, G.COL.MUTED, 'right', 700);
     // menú a la derecha (v0.14): historia arriba y el resto en dos columnas
-    if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + ' días)', '#bff1ff'); }
+    if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
     const X = 418, BW = 208, sw = 101, s = G.save.story;
     tile(X, 50, BW, 64, 'HISTORIA', s && s.fin ? 'Final: ' + (HISTORIA.FINALES[s.fin] || {}).t : s ? (HISTORIA.CAPS[(HISTORIA.E[s.esc] || {}).cap || 0] || '').split(' · ')[0] + ' · sigue donde lo dejaste' : 'Puerto Rojo te espera · 5 finales', () => go('story'), true);
     const mini = [
@@ -123,7 +123,7 @@
   const repairCost = (id, d) => Math.max(100, Math.round((250 + Cars.BODIES[id].price * 0.025) * (d || 0) / 50) * 50); // v0.20
   const mecCost = (id, m) => Math.max(150, Math.round((400 + Cars.BODIES[id].price * 0.03) * (m || 0) / 50) * 50); // v0.33: motor
   const RX = 338, RW = W - RX - 8;
-  function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); }
+  function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); if (G.Guia) G.Guia.marcarEstilo(); }
   function seg(x, y, w, h, opts, key, cols, size) {
     const look = Save.car().look, ks = Object.keys(opts), n = cols || ks.length, bw = (w - (n - 1) * 5) / n;
     ks.forEach((k, i) => {
