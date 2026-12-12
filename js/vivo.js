@@ -39,7 +39,7 @@
     const H = {}, emit = (t, m) => (H[t] || []).forEach(f => f(m));
     let left = false, retrying = false;
     const bind = r => {
-      for (const t of ['role', 'start', 'peer', 'car', 'lobby', 'go', 'pos', 'fin', 'res', 'bye', 'pg']) r.onMessage(t, m => emit(t, m));
+      for (const t of ['role', 'start', 'peer', 'car', 'lobby', 'go', 'pos', 'fin', 'res', 'bye', 'pg', 'liga']) r.onMessage(t, m => emit(t, m));
       r.onLeave(code => { if (left || code === 4000) { emit('close', code); return; } reconnect(r.reconnectionToken, code); });
     };
     async function reconnect(token, code) {
@@ -78,7 +78,7 @@
   }
 
   // ---------- flujo ----------
-  function reset(msg) { if (V.net) V.net.leave(); Object.assign(V, { st: 'idle', code: '', role: null, quick: false, net: null, peer: null, peerCar: null, peerLobby: false, msg: msg || '', score: [0, 0], last: null, res: {}, paid: {} }); }
+  function reset(msg) { if (V.net) V.net.leave(); Object.assign(V, { st: 'idle', code: '', role: null, quick: false, net: null, peer: null, peerCar: null, peerLobby: false, msg: msg || '', score: [0, 0], last: null, res: {}, paid: {}, liga: null }); }
   async function open(role, code) {
     if (V.net) reset();
     V.st = 'conectando'; V.role = role === 'quick' ? null : role; V.quick = role === 'quick'; V.code = code; V.msg = ''; V.t0 = G.clock;
@@ -90,6 +90,7 @@
     n.on('start', m => { V.peer = clean(m && m.names && m.names[V.role === 'host' ? 'guest' : 'host']) || 'Rival'; V.st = 'listo'; V.sentKey = ''; Snd.beep(880, 0.12); out('lobby'); });
     n.on('car', m => { if (m && m.k === 'car') { const c = safeCar(m.car); if (c) V.peerCar = c; } });
     n.on('lobby', () => { V.peerLobby = true; });
+    n.on('liga', m => { if (m && m.n > 0) { V.liga = m; G.Liga && G.Liga.onResult(m); } }); // v0.56: puntos de liga (partida rápida)
     n.on('go', m => race(m));
     n.on('fin', m => { const gh = liveGhost(); if (gh && m && (m.n | 0) === gh.n && isFinite(+m.rt) && isFinite(+m.et)) { gh.rt = +m.rt; gh.et = Math.max(1, +m.et); gh.fin = true; } });
     n.on('bye', () => { const gh = liveGhost(); if (gh) gh.gone = true; });
@@ -154,12 +155,12 @@
     G.header('ONLINE EN DIRECTO', () => { if (V.st === 'idle') go('home'); else { reset(); Snd.click(); } });
     if (V.st === 'idle') {
       if (G.Net && G.Net.gate(c, W, H)) { G.button(W / 2 - 80, 314, 160, 26, 'AMIGOS Y RETOS ›', 'ghost', () => go('amigos'), 10); return; }
-      bigCard(16, 54, 200, 226, 'PARTIDA RÁPIDA', 'Te buscamos un rival que esté online ahora mismo. Cada uno con su coche.', '#ffd36b', '⚡', () => { Snd.click(); open('quick', 'RAPIDA'); });
+      bigCard(16, 54, 200, 226, 'PARTIDA DE LIGA', 'Un rival que esté online ahora mismo. Ganas o pierdes puntos de liga.', '#ffd36b', '⚡', () => { Snd.click(); open('quick', 'RAPIDA'); });
       bigCard(222, 54, 200, 226, 'CREAR SALA', 'Te damos un código de 4 letras para que entre tu amigo.', '#ff7a2f', '🏁', () => { Snd.click(); open('host', newCode()); });
       bigCard(428, 54, 196, 226, 'UNIRME', 'Escribe el código que te ha pasado tu amigo.', '#7fe8ff', '🔑', () => G.ask('Código de la sala (4 letras)', '', t => { const k = cleanCode(t); if (k.length === 4) open('guest', k); else if (t) G.toast('El código tiene 4 letras', G.COL.RED); }));
       G.text('Tu nombre: ' + myName(), 18, 300, 12, '#ffffff', 'left', 800);
       G.button(160, 286, 100, 22, 'CAMBIAR', 'ghost', () => G.ask('Tu apodo (máx. 16)', myName(), t => { t = clean(t); if (t && t.length >= 2) { G.save.online = G.save.online || {}; G.save.online.apodo = t; Save.write(); if (G.Online) G.Online.publish(true); } }), 10);
-      G.button(300, 286, 150, 22, '🏆 CLASIFICACIÓN', 'ghost', () => go('ranking'), 10);
+      G.button(300, 286, 150, 22, '🏅 LIGA', G.Liga ? 'primary' : 'ghost', () => go(G.Liga ? 'liga' : 'ranking'), 10);
       G.button(464, 286, 160, 22, 'AMIGOS Y RETOS ›', 'ghost', () => go('amigos'), 10);
       if (V.msg) G.text(V.msg, W / 2, 336, 11, G.COL.RED, 'center', 800);
       else G.text('Gana el que tarde menos sumando la reacción y el ¼ de milla. Lo decide el servidor. Ganar: +1.000 €.', W / 2, 336, 10.5, G.COL.MUTED, 'center', 700);
@@ -205,7 +206,8 @@
     else G.text('Recibiendo su coche…', 480, 200, 12, G.COL.MUTED, 'center', 700);
     if (V.last) {
       const L = V.last, f = t => (t == null || t > 90 ? '—' : t.toFixed(3) + ' s'), sure = !L.wait || V.res[L.n];
-      const tx = !sure ? 'Esperando el veredicto del servidor…' : L.bad ? 'Tu tiempo no ha contado (' + L.bad + ')' : (L.win ? '¡Ganaste la última! ' : 'Perdiste la última: ') + f(L.mine) + ' contra ' + f(L.theirs);
+      const lg = V.liga && V.liga.n === L.n && V.liga.counted ? ' · ' + (V.liga.d >= 0 ? '+' : '') + V.liga.d + ' liga' : ''; // v0.56
+      const tx = !sure ? 'Esperando el veredicto del servidor…' : L.bad ? 'Tu tiempo no ha contado (' + L.bad + ')' + lg : (L.win ? '¡Ganaste la última! ' : 'Perdiste la última: ') + f(L.mine) + ' contra ' + f(L.theirs) + lg;
       G.text(tx, W / 2, 106, 11.5, !sure ? G.COL.MUTED : L.win ? G.COL.GREEN : G.COL.RED, 'center', 800);
     }
     if (V.msg) G.text(V.msg, W / 2, 124, 10.5, G.COL.GOLD, 'center', 700);
