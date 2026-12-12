@@ -10,7 +10,7 @@
   const pickLook = l => { const o = {}; for (const k of LOOK_KEYS) if (l[k] !== undefined) o[k] = l[k]; return o; };
   const codeOf = id => { let h = 2166136261; for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; h >>>= 0; for (let i = 0; i < 6; i++) { s += A[h % 32]; h = Math.floor(h / 32) ^ (i * 2654435761 >>> 0); h >>>= 0; } return s; };
   const clean = t => String(t || '').replace(/[^\p{L}\p{N} _.\-]/gu, '').trim().slice(0, 16);
-  const safeBody = b => Cars.BODIES[b] ? b : 'lince';
+  const safeBody = b => Cars.BODIES[b] ? b : Cars.DEF;
 
   const Net = () => G.Net;
   const toPerf = p => Object.assign({ apodo: p.name, code: p.code, club: p.club || '', ts: p.seen || 0, vivo: p.vivo || 0 }, p.prof || {});

@@ -1,5 +1,23 @@
 # Notas del proyecto
 
+## v0.48 · 27 coches retirados (se parecían demasiado a modelos reales)
+- Antes probé a dibujar carrocerías nuevas con un generador propio; no quedaron bien y se descartaron (no se subió nada).
+- Quitados de `js/cars.js` (y sus dibujos en `assets/cars/`, y sus datos en `carmeta.js`, `lampmeta.js` y `accmeta.js`) los de silueta muy reconocible:
+  - motor trasero: gecko, rs911, geckot, p959;
+  - superdeportivos: furia, tauro, testa, diablo, aventa, veyron, chiron, gt40;
+  - americanos: cobra, vette, toro69, camaro;
+  - pequeños: mini, bambino, abarth, lince, r32;
+  - japoneses: raijin, kenzan, kenzan35, nx, r7, hachi.
+- Quedan 57 coches. Los que siguen también salen de imágenes de coches reales, pero de formas menos protegidas; si una tienda pone pegas, se quitan igual.
+- Coche de inicio: el Lyon Petit GTI (`p205`), en `Cars.DEF`. También es el que se usa si llega por la red un coche que ya no existe.
+- Rivales cambiados (liga e historia): Rata → Ryu R; La Sombra → Furor R; Kenji y Álex Vega → Kiba 180; El Toro → GS 69; Nova → Oni GT-X; Max → Demonio; Reina → 74X; Sombra (historia) → S46; Ken y Rin Kato → RS 22 y Rally IX; Marga y Jose → Pequeño y Dado.
+- El premio del pase oro (nivel 30) pasa a ser el Ashford Ligera 12. Quitados 6 coches secretos (Tauro, Crótalo, Resistencia, Pocket, Zeta, Rossa).
+- Jugadores con esos coches: `Save.retirar()` (en `js/save.js`, se ejecuta al cargar y en cada `sanitize`) les quita el coche y les **devuelve su precio y el de sus mejoras** (motor, turbo, caja…; las piezas del taller no). Se guarda enseguida para que no cobre dos veces. Los coches de cliente (contratos) no se pagan: el contrato se cancela.
+- `js/retirados.js`: aviso en el menú con la lista y el total devuelto; se cierra con ENTENDIDO.
+- El servidor (Legend Court) sigue usando `'lince'` como coche por defecto en `server/src/redline.js`; el juego lo cambia por `Cars.DEF` al recibirlo, así que no hace falta tocarlo.
+- Probado (Playwright): partida nueva empieza con el Petit GTI; partida con Lince (motor 2, nitro 1) y Furia → +9.600 € y +160.000 €, aviso en el menú, no cobra dos veces al recargar; 40 pantallas y regresiones sin errores.
+- **No probado**: móvil real; cuentas con nube (el arreglo pasa por `sanitize`, que también usa la nube, pero no lo he probado con una cuenta de verdad).
+
 ## v0.47 · nombres de coches sin modelos reales (para las tiendas)
 - Cambiados en `js/cars.js` (solo el nombre que se ve; los id internos no cambian, así que las partidas siguen igual). Los que copiaban un modelo, una sigla o un apodo real:
   - Hachi 86 → Kotetsu 87; 240 Turbo → Fjord Turbo; M6 Coupé → K6 Coupé; SS 69 → GS 69; NX → Senkō;

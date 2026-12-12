@@ -13,12 +13,9 @@
   const albumN = () => Object.keys(alb().ids).length;
   const NEW_SECRETS = {
     chaser:  { how: 'Haz 30 cambios perfectos', ok: () => cnt('pshift') >= 30, prog: () => [cnt('pshift'), 30] },
-    mini:    { how: 'Haz 20 salidas perfectas', ok: () => cnt('pstart') >= 20, prog: () => [cnt('pstart'), 20] },
-    camaro:  { how: 'Gana 50 carreras', ok: () => cnt('win') >= 50, prog: () => [cnt('win'), 50] },
     samurai: { how: 'Recorre 100 km en LIBRE', ok: () => cnt('km') >= 100, prog: () => [Math.floor(cnt('km')), 100] },
     c10:     { how: 'Recorre 15 km por SALINAS BLANCAS en libre', ok: () => cnt('km_salinas') >= 15, prog: () => [Math.floor(cnt('km_salinas')), 15] },
     alpine:  { how: 'Recorre 15 km por el BOSQUE DE LA NIEBLA en libre', ok: () => cnt('km_niebla') >= 15, prog: () => [Math.floor(cnt('km_niebla')), 15] },
-    testa:   { how: 'Junta 25 coches en tu ÁLBUM (COCHES › ÁLBUM)', ok: () => albumN() >= 25, prog: () => [albumN(), 25] },
     brisatd: { how: 'Termina el PROYECTO DE RESTAURACIÓN (COCHES › RESTAURAR)', ok: () => !!(G.save.resto && G.save.resto.done), prog: () => [(G.save.resto || {}).st || 0, 5] },
   };
   function addSecrets() { if (!G.Secretos) return; for (const k in NEW_SECRETS) if (Cars.BODIES[k]) G.Secretos.SECRETS[k] = NEW_SECRETS[k]; }

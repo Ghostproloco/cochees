@@ -37,44 +37,24 @@
   const BASE = { mass: 1300, peakTorque: 420, maxBoost: 1.4, boostGain: 0.45, mu: 1.5, cdA: 0.64 };
   // snd: tipo de motor para el sonido. feat: detalles de carrocería.
   const BODIES = {
-    lince: { brand: 'lince', name: 'GT 16V', desc: 'Compacto ligero de los 80', price: 6000, snd: 'i4',
-      L: 46, stats: { mass: 980, peakTorque: 200, maxBoost: 0.9, mu: 1.45 } },
-    hachi: { brand: 'kaido', name: 'Kotetsu 87', desc: 'Coupé ligero de faros escamoteables', price: 7500, snd: 'i4hi',
-      L: 52, stats: { mass: 950, peakTorque: 240, maxBoost: 0, mu: 1.45 } },
     nordik: { brand: 'nordik', name: 'Fjord Turbo', desc: 'Familiar cuadrado, indestructible', price: 8000, snd: 'i4',
       L: 60, stats: { mass: 1350, peakTorque: 275, maxBoost: 0.9, mu: 1.45 } },
     falke30: { brand: 'falke', name: '30 Sport', desc: 'Sedán europeo de los 80, atmosférico', price: 9500, snd: 'i4hi',
       L: 54, stats: { mass: 1200, peakTorque: 355, maxBoost: 0, mu: 1.5 } },
-    r32: { brand: 'lince', name: 'R6', desc: 'Compacto con motor de 6 cilindros en V', price: 14000, snd: 'v6',
-      L: 48, stats: { mass: 1300, peakTorque: 380, maxBoost: 0, mu: 1.75 } },
     kaze: { brand: 'kaido', name: 'Kaze S', desc: 'Coupé turbo de tracción trasera', price: 16000, snd: 'i4',
       L: 56, stats: { mass: 1250, peakTorque: 320, maxBoost: 1.1, mu: 1.5 } },
     bravo: { brand: 'bravo', name: 'GS 69', desc: 'Muscle car clásico, V8 de bloque grande', price: 24000, snd: 'v8',
       L: 60, stats: { mass: 1500, peakTorque: 680, maxBoost: 0, mu: 1.35 } },
     falkem: { brand: 'falke', name: 'K6 Coupé', desc: 'Coupé deportivo de 6 en línea', price: 26000, snd: 'i6',
       L: 58, stats: { mass: 1500, peakTorque: 580, maxBoost: 0, mu: 1.55 } },
-    toro69: { brand: 'toro', name: '69 Fastback', desc: 'Muscle car V8 de los 60', price: 28000, snd: 'v8',
-      L: 62, stats: { mass: 1520, peakTorque: 775, maxBoost: 0, mu: 1.35 } },
     sti: { brand: 'tora', name: 'RS 22', desc: 'Coupé de rally, bóxer turbo y tracción total', price: 30000, snd: 'flat4',
       L: 54, stats: { mass: 1300, peakTorque: 355, maxBoost: 1.3, mu: 1.75 } },
-    r7: { brand: 'hikari', name: 'R7', desc: 'Deportivo de motor rotativo', price: 32000, snd: 'rotary',
-      L: 55, stats: { mass: 1280, peakTorque: 415, maxBoost: 1.2, mu: 1.55 } },
     evo: { brand: 'tora', name: 'Rally IX', desc: 'Sedán de rally, tracción total', price: 34000, snd: 'i4',
       L: 56, stats: { mass: 1350, peakTorque: 385, maxBoost: 1.5, mu: 1.75 } },
-    gecko: { brand: 'gecko', name: '73 RS', desc: 'Clásico de motor trasero, bóxer de 6', price: 40000, snd: 'flat6',
-      L: 52, stats: { mass: 1180, peakTorque: 555, maxBoost: 0, mu: 1.7 } },
-    nx: { brand: 'hikari', name: 'Senkō', desc: 'Superdeportivo japonés de motor central', price: 45000, snd: 'v6',
-      L: 56, stats: { mass: 1370, peakTorque: 715, maxBoost: 0, mu: 1.65 } },
     oni: { brand: 'kaido', name: 'Oni GT-X', desc: 'Coupé japonés de los 90, 6 en línea biturbo', price: 48000, snd: 'i6',
       L: 58, stats: { mass: 1380, peakTorque: 500, maxBoost: 1.4, mu: 1.7 } },
-    raijin: { brand: 'raijin', name: 'RZ', desc: 'Gran turismo turbo de curvas suaves', price: 55000, snd: 'i6',
-      L: 58, stats: { mass: 1420, peakTorque: 495, maxBoost: 1.6, mu: 1.8 } },
     demonio: { brand: 'toro', name: 'Demonio', desc: 'Muscle car moderno, V8 con compresor', price: 85000, snd: 'v8sc',
       L: 64, stats: { mass: 1750, peakTorque: 750, maxBoost: 0.8, spool: 0.06, boostStart: 1200, mu: 1.85 } },
-    geckot: { brand: 'gecko', name: 'Turbo S', desc: 'Motor trasero biturbo, aletas anchas', price: 90000, snd: 'flat6',
-      L: 53, stats: { mass: 1450, peakTorque: 635, maxBoost: 1.4, mu: 1.85 } },
-    tauro: { brand: 'stella', name: 'Tauro V12', desc: 'Superdeportivo en cuña, V12', price: 140000, snd: 'v12',
-      L: 60, stats: { mass: 1400, peakTorque: 925, maxBoost: 0, mu: 1.95 } },
     // Tanda japonesa (dibujos hechos con ChatGPT a partir de modelos reales; nombres inventados)
     hana: { brand: 'hikari', name: 'Hana', desc: 'Descapotable ligero de faros escamoteables', price: 5000, snd: 'i4',
       L: 48, stats: { mass: 960, peakTorque: 200, maxBoost: 0, mu: 1.45 } },
@@ -88,10 +68,6 @@
       L: 54, stats: { mass: 1360, peakTorque: 375, maxBoost: 1.3, mu: 1.7 } },
     seika: { brand: 'kaido', name: 'Seika GT4', desc: 'Coupé de rally homologado, turbo y tracción total', price: 29000, snd: 'i4',
       L: 54, stats: { mass: 1400, peakTorque: 365, maxBoost: 1.2, mu: 1.75 } },
-    kenzan: { brand: 'shogun', name: 'Kenzan 32', desc: 'Coupé de los 90, 6 en línea biturbo y tracción total', price: 38000, snd: 'i6',
-      L: 56, stats: { mass: 1430, peakTorque: 470, maxBoost: 1.0, mu: 1.8 } },
-    kenzan35: { brand: 'shogun', name: 'Kenzan 35', desc: 'Bestia moderna: V6 biturbo y tracción total', price: 120000, snd: 'v6',
-      L: 58, stats: { mass: 1750, peakTorque: 780, maxBoost: 1.3, mu: 2.0 } },
     // Tanda europea y americana (dibujos hechos con ChatGPT a partir de modelos reales; nombres inventados)
     p205: { brand: 'lyon', name: 'Petit GTI', desc: 'Utilitario francés ligerísimo de los 80', price: 6500, snd: 'i4hi',
       L: 48, stats: { mass: 875, peakTorque: 190, maxBoost: 0, mu: 1.4 } },
@@ -103,8 +79,6 @@
       L: 62, stats: { mass: 1600, peakTorque: 520, maxBoost: 0, mu: 1.35 } },
     r5t: { brand: 'lyon', name: 'Cinq Turbo', desc: 'Bombilla de motor central y turbo, ensanchado de rally', price: 17000, snd: 'i4',
       L: 46, stats: { mass: 970, peakTorque: 280, maxBoost: 0.8, mu: 1.6 } },
-    camaro: { brand: 'bravo', name: 'Zeta 32', desc: 'Muscle car de 1969 con V8 de carreras', price: 26000, snd: 'v8',
-      L: 60, stats: { mass: 1450, peakTorque: 600, maxBoost: 0, mu: 1.35 } },
     delta: { brand: 'ardena', name: 'Evoluzione', desc: 'Compacto de rally italiano, turbo y tracción total', price: 30000, snd: 'i4',
       L: 50, stats: { mass: 1300, peakTorque: 390, maxBoost: 1.3, mu: 1.8 } },
     quattro: { brand: 'aurel', name: 'Quadra', desc: 'Coupé de rally de 5 cilindros turbo y tracción total', price: 31000, snd: 'i5',
@@ -115,27 +89,9 @@
       L: 54, stats: { mass: 1275, peakTorque: 400, maxBoost: 1.4, mu: 1.75 } },
     m3: { brand: 'falke', name: 'S46', desc: 'Coupé deportivo de 6 en línea a 8.000 rpm', price: 24000, snd: 'i6',
       L: 56, stats: { mass: 1500, peakTorque: 470, maxBoost: 0, mu: 1.6 } },
-    vette: { brand: 'bravo', name: 'Raya 63', desc: 'Deportivo americano de 1963, cola partida y V8', price: 36000, snd: 'v8',
-      L: 56, stats: { mass: 1300, peakTorque: 650, maxBoost: 0, mu: 1.4 } },
-    cobra: { brand: 'crotalo', name: '7.0', desc: 'Roadster ligerísimo con un V8 de 7 litros', price: 70000, snd: 'v8',
-      L: 50, stats: { mass: 1050, peakTorque: 820, maxBoost: 0, mu: 1.6 } },
     viper: { brand: 'toro', name: 'Áspid XR', desc: 'Coupé con V10 de 8 litros, sin ayudas', price: 75000, snd: 'v10',
       L: 60, stats: { mass: 1550, peakTorque: 780, maxBoost: 0, mu: 1.85 } },
-    testa: { brand: 'stella', name: 'Rossa 12', desc: 'Superdeportivo de los 80, 12 cilindros y rejillas laterales', price: 65000, snd: 'v12',
-      L: 60, stats: { mass: 1450, peakTorque: 680, maxBoost: 0, mu: 1.85 } },
-    p959: { brand: 'gecko', name: '59 Rally', desc: 'Superdeportivo biturbo de tracción total', price: 110000, snd: 'flat6',
-      L: 55, stats: { mass: 1450, peakTorque: 570, maxBoost: 1.7, mu: 2.0 } },
-    diablo: { brand: 'stella', name: 'Inferno V12', desc: 'Superdeportivo en cuña de los 90, V12', price: 100000, snd: 'v12',
-      L: 60, stats: { mass: 1500, peakTorque: 820, maxBoost: 0, mu: 2.0 } },
-    gt40: { brand: 'toro', name: 'Resistencia 40', desc: 'Coche de carreras de Le Mans, V8 central', price: 170000, snd: 'v8',
-      L: 56, stats: { mass: 1000, peakTorque: 820, maxBoost: 0, mu: 1.95 } },
-    furia: { brand: 'stella', name: 'Furia 40', desc: 'Leyenda biturbo de motor central', price: 160000, snd: 'v8',
-      L: 58, stats: { mass: 1100, peakTorque: 565, maxBoost: 1.3, mu: 2.0 } },
     // Tanda v0.14 (dibujos de ChatGPT a partir de modelos reales; nombres inventados). Potencia ajustada con tools/ajustar.js
-    abarth: { brand: 'tizzo', name: 'Scintilla 590', desc: 'Cochecito italiano de los 60 con escape abierto', price: 3500, snd: 'i4hi',
-      L: 40, stats: { mass: 580, peakTorque: 96, maxBoost: 0, mu: 1.3 } },
-    mini: { brand: 'pinta', name: 'Pocket S', desc: 'El mini británico de los rallies, ligero y saltarín', price: 4500, snd: 'i4hi',
-      L: 40, stats: { mass: 650, peakTorque: 116, maxBoost: 0, mu: 1.35 } },
     express: { brand: 'lyon', name: 'Fourgon', desc: 'Furgoneta de reparto francesa, ¡con ganas de guerra!', price: 4000, snd: 'i4',
       L: 52, stats: { mass: 950, peakTorque: 156, maxBoost: 0, mu: 1.3 } },
     samurai: { brand: 'tora', name: 'Jinba 4x4', desc: 'Todoterreno pequeño de lona, ligero y duro', price: 5500, snd: 'i4',
@@ -158,8 +114,6 @@
       L: 58, stats: { mass: 1500, peakTorque: 305, maxBoost: 0.9, mu: 1.45 } },
     chaser: { brand: 'raijin', name: 'Ronin 100', desc: 'Berlina japonesa con 6 en línea turbo de serie', price: 21000, snd: 'i6',
       L: 58, stats: { mass: 1470, peakTorque: 335, maxBoost: 1.0, mu: 1.5 } },
-    rs911: { brand: 'gecko', name: '27 RS', desc: 'Clásico ligero de cola de pato, bóxer de 6 atmosférico', price: 42000, snd: 'flat6',
-      L: 52, stats: { mass: 975, peakTorque: 288, maxBoost: 0, mu: 1.55 } },
     yaris: { brand: 'raijin', name: 'Rally RZ4', desc: 'Utilitario de rally: 3 cilindros turbo y tracción total', price: 33000, snd: 'i4',
       L: 47, stats: { mass: 1280, rearWeight: 0.9, peakTorque: 285, maxBoost: 1.2, mu: 1.8 } },
     cayenne: { brand: 'gecko', name: 'Cumbre Turbo', desc: 'Todocamino de 2 toneladas con V8 biturbo', price: 95000, snd: 'v8',
@@ -170,12 +124,6 @@
       L: 60, stats: { mass: 1690, peakTorque: 810, maxBoost: 1.0, mu: 1.85, finalDrive: 3.2, cdA: 0.6 } },
     m720: { brand: 'kestrel', name: '74X', desc: 'Superdeportivo de fibra de carbono, V8 biturbo central', price: 240000, snd: 'v8',
       L: 58, stats: { mass: 1420, peakTorque: 976, maxBoost: 1.2, mu: 1.95, finalDrive: 3.2, cdA: 0.55 } },
-    aventa: { brand: 'stella', name: 'Toro Furioso', desc: 'Cuña de puertas de tijera con V12 atmosférico y 4x4', price: 280000, snd: 'v12',
-      L: 62, stats: { mass: 1525, rearWeight: 0.9, peakTorque: 961, maxBoost: 0, mu: 2.05, finalDrive: 3.1, cdA: 0.55 } },
-    veyron: { brand: 'vela', name: '16', desc: 'El primer hiperdeportivo de 1.000 CV: W16 cuatriturbo', price: 450000, snd: 'w16',
-      L: 60, stats: { mass: 1890, rearWeight: 0.9, peakTorque: 883, maxBoost: 1.3, mu: 2.1, finalDrive: 2.85, cdA: 0.5 } },
-    chiron: { brand: 'vela', name: 'Centauro', desc: 'Hiperdeportivo de 1.500 CV que pasa de 400 km/h', price: 650000, snd: 'w16',
-      L: 62, stats: { mass: 1995, rearWeight: 0.9, peakTorque: 1016, maxBoost: 1.4, mu: 2.15, finalDrive: 2.6, cdA: 0.48 } },
     nevera: { brand: 'voltra', name: 'Tormenta', desc: 'Hiperdeportivo eléctrico: 4 motores y casi 2.000 CV', price: 700000, snd: 'ev',
       L: 60, stats: { mass: 2150, rearWeight: 0.9, peakTorque: 2246, maxBoost: 0, mu: 2.2, finalDrive: 2.7, cdA: 0.5, ev: true } },
     lmp919: { brand: 'gecko', name: 'LMP 19', desc: 'Prototipo de Le Mans híbrido: 880 kg y 900 CV', price: 900000, snd: 'v6',
@@ -183,8 +131,6 @@
     // v0.22: coches de barrio que se ven por España (dibujos de ChatGPT; nombres y marcas inventados)
     seis: { brand: 'iberia', name: 'Pequeño', desc: 'El cochecito de los 60 con el motor atrás: el más barato del juego', price: 1500, snd: 'i4hi',
       L: 38, stats: { mass: 600, peakTorque: 37, maxBoost: 0, mu: 1.2 } },
-    bambino: { brand: 'duca', name: 'Bambino', desc: 'Utilitario italiano diminuto de motor trasero, cabe en cualquier sitio', price: 2000, snd: 'i4hi',
-      L: 38, stats: { mass: 620, peakTorque: 41, maxBoost: 0, mu: 1.2 } },
     cubo: { brand: 'iberia', name: 'Dado', desc: 'El cuadradito de los 80: chapa fina, motor pequeño y muchas ganas', price: 2500, snd: 'i4',
       L: 42, stats: { mass: 720, peakTorque: 54, maxBoost: 0, mu: 1.25 } },
     monte: { brand: 'duca', name: 'Monte 4x4', desc: 'El cuadradito de pueblo con tracción total y baca', price: 3500, snd: 'i4',
@@ -211,6 +157,7 @@
       L: 50, stats: { mass: 1180, peakTorque: 170, maxBoost: 0, mu: 1.45 } },
   };
   for (const k in BODIES) BODIES[k].id = k;
+  const DEF = 'p205'; // v0.48: coche de inicio y el que se usa si llega uno que ya no existe
   const fullName = id => BRANDS[BODIES[id].brand].name + ' ' + BODIES[id].name;
 
   // ---------- Opciones del taller ----------
@@ -299,7 +246,7 @@
   const LIGHT_COL = { blanco: '#fff6d8', ambar: '#ffc46b', azul: '#bfe6ff' };
 
   function defaultCfg(body) {
-    const b = BODIES[body] || BODIES.lince;
+    const b = BODIES[body] || BODIES[DEF];
     return { body: b.id, paint: (META[b.id] && META[b.id].color) || '#ff7a2f', finish: 'brillo', wheel: 'r5', rim: '#c9ced6', size: 17,
       sticker: 'none', stickerColor: '#f4f4f4', num: 7, height: 0, caliper: '#d6312f', tire: 'normal', lights: 'blanco', neon: 'no',
       spoiler: 'no', spoilerColor: 'carroceria', tip: 'no', decal: 'no', neonMode: 'fijo', kit: 'serie', diesel: !!b.tdi };
@@ -1348,5 +1295,5 @@
   function G_rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
 
   root.Cars = { PLATE_STYLES, MAP_PLATE, drawPlate, plateText, dmgLevel, OUTLETS, SMOKE, drawBackfire, smokeStrength, drawExhaustSmoke, drawSteam, FINISH_GEMS, KITS, KIT_COLORS, NEON_COL, NEON_MODES, NEON_GEMS, TIPS, DECALS, BRANDS, BODIES, PAINTS, FINISHES, WHEELS, WHEEL_PRICE, wheelSprite, RIM_COLORS, SIZES, STICKERS, STICKER_COLORS, HEIGHTS, LIGHTS, NEONS,
-    UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, voiceOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
+    DEF, UPGRADES, ENGINES, EXHAUSTS, PARTS, partOf, capOf, defaultTune, tuneOf, maxRpm, dynoCurve, CALIPERS, TIRES, sndOf, voiceOf, upPrice, defaultCfg, randomCfg, spec, power, estimate, fullName, logo, draw, exhaustAt, wheelXs, roofAt, K, loadImages, ready, progress: () => total ? loaded / total : 1, clear: () => cache.clear() };
 })(typeof window !== "undefined" ? window : globalThis);

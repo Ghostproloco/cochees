@@ -8,10 +8,7 @@
     delta:   { how: 'Gana 3 torneos en EVENTOS', ok: () => ((G.save.torneo || {}).wins || 0) >= 3, prog: () => [((G.save.torneo || {}).wins || 0), 3] },
     yaris:   { how: 'Haz 15 trabajos (EVENTOS › TRABAJOS)', ok: () => Object.values(G.save.jobs || {}).reduce((a, b) => a + b, 0) >= 15, prog: () => [Object.values(G.save.jobs || {}).reduce((a, b) => a + b, 0), 15] },
     cuda:    { how: 'Escápate de la policía 10 veces en LIBRE', ok: () => cnt('escape') >= 10, prog: () => [cnt('escape'), 10] },
-    tauro:   { how: 'Compra 5 coches de segunda mano', ok: () => cnt('usado') >= 5, prog: () => [cnt('usado'), 5] },
     quattro: { how: 'Gana 5 carreras ONLINE en directo', ok: () => (G.save.vivoWins || 0) >= 5, prog: () => [G.save.vivoWins || 0, 5] },
-    cobra:   { how: 'Recoge todas las estrellas de un mapa en LIBRE', ok: () => Object.keys(G.save.unlocks || {}).some(k => k.indexOf('plate_mapa_') === 0), prog: () => [Object.keys(G.save.unlocks || {}).some(k => k.indexOf('plate_mapa_') === 0) ? 1 : 0, 1] },
-    gt40:    { how: 'Termina la HISTORIA', ok: () => !!(G.save.story && G.save.story.fin), prog: () => [G.save.story && G.save.story.fin ? 1 : 0, 1] },
     lmp919:  { how: 'Llega al nivel 30 en METAS', ok: () => !!G.Metas && G.Metas.lvl() >= 30, prog: () => [G.Metas ? G.Metas.lvl() : 0, 30] },
   };
   const locked = id => !!SECRETS[id] && !(G.save && G.save.cars[id]);

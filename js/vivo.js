@@ -60,7 +60,7 @@
   }
   function safeCar(m) {
     if (!m || typeof m !== 'object') return null;
-    const body = Cars.BODIES[m.body] ? m.body : 'lince', def = Cars.defaultCfg(body), look = Object.assign({}, def), L = m.look && typeof m.look === 'object' ? m.look : {};
+    const body = Cars.BODIES[m.body] ? m.body : Cars.DEF, def = Cars.defaultCfg(body), look = Object.assign({}, def), L = m.look && typeof m.look === 'object' ? m.look : {};
     for (const k of LOOK_KEYS) {
       const v = L[k], d = def[k];
       if (v === undefined || (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean')) continue;
@@ -235,7 +235,7 @@
       G.rr(x, y, 302, 48, 9); c.fillStyle = mine ? 'rgba(255,122,47,.2)' : i < 3 ? 'rgba(255,211,107,.10)' : 'rgba(255,255,255,.05)'; c.fill();
       G.outlined(String(i + 1), x + 22, y + 32, 20, i === 0 ? '#ffd36b' : i === 1 ? '#d9e2ec' : i === 2 ? '#e0a070' : '#ffffff', 'center', 4);
       G.text(clean(p.name), x + 44, y + 21, 12.5, '#ffffff', 'left', 900);
-      G.text(Cars.fullName(Cars.BODIES[(p.prof || {}).body] ? p.prof.body : 'lince') + ' · ' + p.vivo + ' victorias de ' + p.n, x + 44, y + 37, 9.5, G.COL.MUTED, 'left', 700);
+      G.text(Cars.fullName(Cars.BODIES[(p.prof || {}).body] ? p.prof.body : Cars.DEF) + ' · ' + p.vivo + ' victorias de ' + p.n, x + 44, y + 37, 9.5, G.COL.MUTED, 'left', 700);
       if (G.Social) G.hit(x, y, 302, 48, () => G.Social.visit(p.id));
     });
   };

@@ -11,34 +11,42 @@
   };
   const R = (name, body, look, up, skill, reward, map, boss) => ({ name, body, look, up, skill, reward, map, boss: !!boss });
   const CAREER = [
-    R('Rata', 'hachi', { paint: '#f4f4f4', roof: 'negro', wheel: 'acero', rim: '#2b2e33' }, {}, 'novato', 1200, 'puerto'),
+    R('Rata', 'ryu', { paint: '#f4f4f4', roof: 'negro', wheel: 'acero', rim: '#2b2e33' }, {}, 'novato', 1200, 'puerto'),
     R('Chispa', 'falke30', { paint: '#3d8bff', sticker: 'franjas', stickerColor: '#f4f4f4' }, {}, 'novato', 1600, 'pista'),
     R('Abuelo Nils', 'nordik', { paint: '#7a1f2b', wheel: 'disco' }, { turbo: 2 }, 'medio', 2000, 'montana'),
     R('Kenta', 'kaze', { paint: '#ff5fa8', wheel: 'malla', rim: '#d4a93a', height: 2 }, {}, 'medio', 2600, 'ciudad'),
-    R('La Sombra', 'r32', { paint: '#1b1e23', finish: 'mate', wheel: 'r5', rim: '#2b2e33', tint: 'negra', neon: 'azul' }, { motor: 2, gomas: 1 }, 'bueno', 5000, 'ciudad', true),
+    R('La Sombra', 'cupra', { paint: '#1b1e23', finish: 'mate', wheel: 'r5', rim: '#2b2e33', tint: 'negra', neon: 'azul' }, { motor: 2, gomas: 1 }, 'bueno', 5000, 'ciudad', true),
     R('Gata', 'sti', { paint: '#2a3fbf', wheel: 'r5', rim: '#d4a93a', sticker: 'patro', stickerColor: '#ffc53d' }, { turbo: 1 }, 'medio', 3500, 'montana'),
     R('Dante', 'bravo', { paint: '#ff7a2f', sticker: 'franjas', stickerColor: '#1b1e23', wheel: 'acero' }, { motor: 2 }, 'bueno', 4000, 'desierto'),
-    R('Kenji', 'r7', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'pista'),
+    R('Kenji', 's180', { paint: '#e63946', wheel: 'turbina', rim: '#eef1f4' }, { turbo: 2 }, 'bueno', 4500, 'pista'),
     R('Lola', 'falkem', { paint: '#1fb5c9', finish: 'metal', wheel: 'malla' }, { motor: 2, peso: 2 }, 'bueno', 5000, 'puerto'),
-    R('El Toro', 'toro69', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 3, gomas: 3, nitro: 1 }, 'pro', 12000, 'desierto', true),
+    R('El Toro', 'bravo', { paint: '#ffc53d', sticker: 'llamas', stickerColor: '#e63946', wheel: 'dish' }, { motor: 3, gomas: 3, nitro: 1 }, 'pro', 12000, 'desierto', true),
     R('Viper', 'oni', { paint: '#9be15d', finish: 'perla', wheel: 'r5', rim: '#2b2e33', sticker: 'numero', num: 4 }, { turbo: 2, gomas: 2 }, 'pro', 9000, 'puerto'),
-    R('Nova', 'raijin', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'ciudad'),
-    R('Max', 'geckot', { paint: '#b8bfc8', finish: 'metal', wheel: 'turbina', rim: '#2b2e33' }, { caja: 2, nitro: 1, gomas: 2 }, 'pro', 14000, 'desierto'),
+    R('Nova', 'oni', { paint: '#8f4dff', finish: 'perla', wheel: 'dish', neon: 'rosa' }, { motor: 2, turbo: 2, gomas: 2 }, 'pro', 11000, 'ciudad'),
+    R('Max', 'demonio', { paint: '#b8bfc8', finish: 'metal', wheel: 'turbina', rim: '#2b2e33' }, { caja: 2, nitro: 1, gomas: 2 }, 'pro', 14000, 'desierto'),
     R('Duque', 'demonio', { paint: '#1b1e23', sticker: 'franjas', stickerColor: '#e63946', wheel: 'r5', rim: '#2b2e33' }, { motor: 3, gomas: 3, nitro: 2, exhaust: 'directo' }, 'pro', 18000, 'pista'),
-    R('Reina', 'furia', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'ciudad', true),
+    R('Reina', 'm720', { paint: '#e63946', wheel: 'r5', rim: '#d4a93a', roof: 'carbono' }, { motor: 3, turbo: 3, caja: 3, gomas: 3, nitro: 2 }, 'elite', 50000, 'ciudad', true),
   ];
   // Retratos de algunos rivales (assets/ui/cara_*.png), por su número en la carrera
   const FACES = { 0: 'cara_rata', 1: 'cara_chispa', 2: 'cara_nils', 3: 'cara_drifter', 4: 'cara_sombra', 5: 'cara_mecanica', 6: 'cara_maton', 7: 'cara_piloto',
     8: 'cara_gemela', 9: 'cara_toro', 10: 'cara_hacker', 11: 'cara_nova', 12: 'cara_camionero', 13: 'cara_rubio', 14: 'cara_reina' };
   const TIERS = ['Barrio', 'Polígono', 'Autopista'];
-  const OLD = { oni: 'oni', raijin: 'raijin', tora: 'evo', falke: 'falke30', lince: 'lince', toro: 'toro69', gecko: 'gecko' };
+  const RETIRADOS = { // id: [nombre que tenía, precio]
+    lince: ['Lince GT 16V', 6000], hachi: ['Kaido Kotetsu 87', 7500], r32: ['Lince R6', 14000], toro69: ['Toro 69 Fastback', 28000],
+    r7: ['Hikari R7', 32000], gecko: ['Gecko 73 RS', 40000], nx: ['Hikari Senkō', 45000], raijin: ['Raijin RZ', 55000],
+    geckot: ['Gecko Turbo S', 90000], tauro: ['Stella Tauro V12', 140000], kenzan: ['Shogun Kenzan 32', 38000], kenzan35: ['Shogun Kenzan 35', 120000],
+    camaro: ['Bravo Zeta 32', 26000], vette: ['Bravo Raya 63', 36000], cobra: ['Crótalo 7.0', 70000], testa: ['Stella Rossa 12', 65000],
+    p959: ['Gecko 59 Rally', 110000], diablo: ['Stella Inferno V12', 100000], gt40: ['Toro Resistencia 40', 170000], furia: ['Stella Furia 40', 160000],
+    abarth: ['Tizzo Scintilla 590', 3500], mini: ['Pinta Pocket S', 4500], rs911: ['Gecko 27 RS', 42000], aventa: ['Stella Toro Furioso', 280000],
+    veyron: ['Vela 16', 450000], chiron: ['Vela Centauro', 650000], bambino: ['Duca Bambino', 2000] };
+  const OLD = { oni: 'oni', raijin: 'oni', tora: 'evo', falke: 'falke30', lince: 'p205', toro: 'bravo', gecko: 'alpine' };
 
   // Las cuentas nuevas empiezan con 50.000 € y 100 ♦ (v0.32); el saldo guardado nunca se rellena.
   const DINERO_PRUEBA = 0;
   const DIAMANTES_INICIO = 40; // v0.38: antes 100 (con el cambio a dinero se compraba un coche de 250.000 € el primer día) // diamantes al empezar: se ganan en la historia, en retos y cada día
   const Save = {
     fresh() {
-      return { v: 1, money: DINERO_PRUEBA || 25000, /* v0.38: antes 50.000 */ cars: { lince: { look: Cars.defaultCfg('lince'), up: {} } }, cur: 'lince', career: 0,
+      return { v: 1, money: DINERO_PRUEBA || 25000, /* v0.38: antes 50.000 */ cars: { [Cars.DEF]: { look: Cars.defaultCfg(Cars.DEF), up: {} } }, cur: Cars.DEF, career: 0,
         best: {}, sound: true, units: 'kmh', map: 'ciudad', level: 'normal', stats: { races: 0, wins: 0, earned: 0 }, ...this.extras() };
     },
     // v0.14: diamantes, historia, garaje decorado, tutorial y conducción libre
@@ -61,15 +69,39 @@
       const ex = this.extras(); for (const k in ex) if (d[k] === undefined) d[k] = ex[k]; // partidas de antes de la v0.14
       for (const id in d.cars) { const L = d.cars[id].look; if (L) { L.spoiler = 'no'; if (!L.kit) L.kit = 'serie'; if (!L.neonMode) L.neonMode = 'fijo'; } }
       if (root.Scenes && !root.Scenes.SCENES[d.map]) d.map = 'ciudad'; // v0.13: los mapas antiguos se quitaron
+      this.retirar(d);
       for (const id in d.cars) if (!Cars.BODIES[id]) delete d.cars[id];
-      if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || 'lince';
-      if (!d.cars[d.cur]) d.cars.lince = { look: Cars.defaultCfg('lince'), up: {} };
+      if (!d.cars[d.cur]) d.cur = Object.keys(d.cars)[0] || Cars.DEF;
+      if (!d.cars[d.cur]) d.cars[Cars.DEF] = { look: Cars.defaultCfg(Cars.DEF), up: {} };
       this.sanitize(d); G.save = d; return d;
     },
     // v0.43: ANTITRAMPAS. Deja la partida dentro de lo que el juego permite: números válidos, mejoras hasta su máximo y
     // reglajes dentro de los deslizadores. No borra nada legítimo; lo que no cuadra se recorta y se cuenta en d.fix.
+    // v0.48: coches retirados del juego (su silueta se parecía demasiado a un coche real). Quien tenga uno recibe
+    // lo que pagó por él y por sus mejoras, y un aviso al entrar (d.retirados). Los coches de cliente no se pagan.
+    retirar(d) {
+      if (!d || !d.cars || typeof d.cars !== 'object') return;
+      let ch = false;
+      for (const id in d.cars) {
+        if (Cars.BODIES[id] || !(id in RETIRADOS)) continue;
+        const [name, price] = RETIRADOS[id], c = d.cars[id] || {}, up = c.up && typeof c.up === 'object' ? c.up : {};
+        let money = 0;
+        if (!c.cliente) {
+          money = price;
+          for (const k in Cars.UPGRADES) { const lv = Math.max(0, Math.min(Cars.UPGRADES[k].max, up[k] | 0)); for (let l = 0; l < lv; l++) money += Math.round((price * 0.07 + 400) * (l + 1) * (k === 'nitro' ? 1.4 : 1) / 50) * 50; }
+          d.money = (Number(d.money) || 0) + money;
+          (d.retirados = Array.isArray(d.retirados) ? d.retirados : []).push({ name, money });
+        }
+        delete d.cars[id]; ch = true;
+        if (d.contrato && d.contrato.body === id) { if (d.cars[d.contrato.prev]) d.cur = d.contrato.prev; d.contrato = null; }
+      }
+      if (!d.cars[d.cur]) d.cur = Object.keys(d.cars).find(k => Cars.BODIES[k] && !d.cars[k].cliente) || Object.keys(d.cars).find(k => Cars.BODIES[k]) || Cars.DEF;
+      if (!d.cars[d.cur]) d.cars[d.cur] = { look: Cars.defaultCfg(d.cur), up: {} };
+      if (ch) setTimeout(() => { if (G.save === d) Save.write(); }, 0); // que no se cobre dos veces al recargar
+    },
     sanitize(d) {
       if (!d || typeof d !== 'object') return d;
+      this.retirar(d);
       let n = 0;
       const num = (v, a, b, def) => { const x = Number(v); const y = Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : def; if (y !== v) n++; return y; };
       const int = (v, a, b, def) => { const y = Math.round(num(v, a, b, def)); return y; };
