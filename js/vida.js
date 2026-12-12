@@ -56,6 +56,7 @@
   function mini(c, cfg, cx, gy, maxW) { const b = Cars.BODIES[cfg.body], P = Math.min(1.2, maxW / (b.L * Cars.K)); Cars.draw(c, cfg, cx + b.L * Cars.K * P / 2, gy, P, 0, {}); }
   function tabs(c) {
     [['comprar', 'COMPRAR'], ['vender', 'VENDER']].forEach(([k, t], i) => G.button(250 + i * 98, 8, 92, 26, t, ui.tab === k ? 'on' : 'ghost', () => { ui.tab = k; ui.sure = null; }, 12));
+    if (G.Mercado) G.button(446, 8, 120, 26, '🌐 JUGADORES', 'primary', () => go('mercado'), 11); // v0.57: mercado entre jugadores
   }
   S.usados = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
