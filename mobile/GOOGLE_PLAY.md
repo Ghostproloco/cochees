@@ -28,7 +28,12 @@ Redline Rush es un juego de arrancones de 1/4 de milla en pixel art.
 🚗 Más de 60 coches inventados: compactos de barrio, clásicos, de rally e hiperdeportivos.
 🎨 Pinturas, llantas, alerones, vinilos, neones y kits de carrocería.
 🌆 Mapas en 3D de día, de noche y con lluvia, y conducción libre por la ciudad.
-📖 Modo historia, liga, eventos, pase de temporada y logros.
+🌦️ El tiempo cuenta: lluvia, calor y frío cambian el agarre y la potencia (y hay gomas de lluvia).
+🧑‍✈️ Sube de nivel como piloto y mejora tus habilidades: reflejos, nitro, cambio, mecánica…
+🔑 Carreras por las llaves: juégate tu coche contra el de un rival y llévatelo con sus mejoras.
+📖 Modo historia, eventos, pase de temporada y logros.
+🏅 Liga online por puntos: sube de Bronce a Leyenda cada mes y gana diamantes.
+🛒 Mercado entre jugadores: compra y vende coches preparados.
 👥 Online: reta a tus amigos, únete a un club y corre en directo.
 
 Juega sin cuenta o crea una para guardar tu garaje en la nube.
@@ -42,7 +47,7 @@ Juega sin cuenta o crea una para guardar tu garaje en la nube.
 - Opcional: la cuenta es opcional (se puede jugar sin cuenta).
 
 ## Clasificación de contenido (IARC)
-Juego de carreras, sin violencia, sin sangre, sin apuestas con dinero, sin compras. **Sí** hay interacción entre usuarios (chat de club y nombres de piloto) → respóndelo así en el cuestionario.
+Juego de carreras, sin violencia, sin sangre, sin apuestas con dinero real, sin compras. (Las «carreras por las llaves» y el mercado usan solo coches y dinero del juego, que no se pueden comprar ni cambiar por dinero real.) **Sí** hay interacción entre usuarios (chat de club y nombres de piloto) → respóndelo así en el cuestionario.
 
 ## Pasos en Play Console (desde el móvil, en Safari con «Versión de escritorio»)
 1. **Crear app** → nombre «Redline Rush», idioma español, Juego, Gratis. Acepta las declaraciones.
