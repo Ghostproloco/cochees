@@ -127,13 +127,20 @@
     return w;
   };
   G.moneyBadge = (xr, y) => {
-    xr -= G.gemBadge(xr, y) + 6;
+    const x1 = xr; xr -= G.gemBadge(xr, y) + 6;
     const c = G.ctx, s = G.money(G.save.money);
     c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
     G.rr(xr - w, y - 4, w, 26, 13); c.fillStyle = '#0f1922'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3a4a5c'; c.stroke();
     c.fillStyle = G.COL.GOLD; c.beginPath(); c.arc(xr - w + 13, y + 9, 6, 0, 7); c.fill();
     G.text('€', xr - w + 13, y + 13, 10, '#5a3d00', 'center', 900);
     G.text(s, xr - 10, y + 14.5, 15, '#ffffff', 'right', 800);
+    // v0.38: tocar el dinero o los diamantes abre la TIENDA; corona si eres VIP
+    if (G.vip && G.vip()) G.text('👑', xr - w - 4, y + 15, 15, '#ffc53d', 'right', 900);
+    if (G.abrirTienda && !['tienda', 'race', 'entrega', 'libre'].includes(G.mode)) {
+      G.ctx.fillStyle = '#2bb86d'; G.ctx.beginPath(); G.ctx.arc(x1 - 2, y + 18, 6, 0, 7); G.ctx.fill(); G.text('+', x1 - 2, y + 21.5, 11, '#ffffff', 'center', 900);
+      G.hit(xr - w, y - 6, x1 - (xr - w) + 4, 30, () => G.abrirTienda(null, G.mode));
+    }
+    return x1 - (xr - w);
   };
   G.bar = (x, y, w, k, col, label, val) => {
     const c = G.ctx; G.text(label, x, y, 12, MUTED, 'left', 700); G.text(val, x + w, y, 12, INK, 'right', 800);

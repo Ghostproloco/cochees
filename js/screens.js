@@ -85,7 +85,9 @@
     G.outlined('REDLINE', 16, 46, 40, '#ffffff', 'left', 6);
     G.outlined('RUSH', 158, 46, 40, G.COL.ORANGE, 'left', 6);
     G.text('Historia · Arrancones · Conducción libre · Tuning', 18, 66, 11, '#d5e0ea', 'left', 700);
-    G.moneyBadge(W - 10, 10);
+    { const bw = G.moneyBadge(W - 10, 10) || 180, p = 0.5 + 0.5 * Math.sin(G.clock * 3); // v0.38: TIENDA
+      if (G.abrirTienda) { G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13);
+        if (!(G.save.compras || {}).inicio) { c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(W - 10 - bw - 14, 8, 5, 0, 7); c.fill(); } } }
     // ficha del coche
     const sp = Cars.spec(G.save.cur, own.up);
     G.rr(14, 288, 380, 60, 10); c.fillStyle = 'rgba(5,9,14,.78)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
@@ -169,6 +171,12 @@
     const look = Save.car().look, ks = Object.keys(opts), n = cols, bw = (w - (n - 1) * 5) / n;
     ks.forEach((k, i) => {
       const bx = x + (i % n) * (bw + 5), by = y + Math.floor(i / n) * (h + 5), price = gems[k], lock = price && !Save.unlocked(key + ':' + k);
+      if (price === 'pack') { // v0.38: solo con el pack de inicio (TIENDA)
+        G.button(bx, by, bw, h, opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
+        if (lock) G.text('🛒', bx + bw - 8, by + h / 2 + 4, 10, '#ffd36b', 'right', 800);
+        G.hit(bx, by, bw, h, () => { if (lock) { G.toast('Exclusivo del PACK DE INICIO', G.COL.GOLD); G.abrirTienda && G.abrirTienda('vip', G.mode); } else choose(key, k); });
+        return;
+      }
       G.button(bx, by, bw, h, opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
       if (lock) { G.gemIcon(bx + bw - 22, by + h / 2, 5); G.text(String(price), bx + bw - 6, by + h / 2 + 4, 10, '#bff1ff', 'right', 800); }
       G.hit(bx, by, bw, h, () => {
@@ -298,7 +306,7 @@
       label('Salida de escape (en 3D)', y); y += 5; y += seg(RX, y, RW, 22, Cars.TIPS, 'tip', 5, 9.5) + 4;
       label('Pegatina', y); y += 5; y += seg(RX, y, RW, 22, Cars.DECALS, 'decal', 4, 10);
     } else if (T === 'piezas') { // neón, faros y altura
-      label('Neón de los bajos', y); y += 5; y += segGems(RX, y, RW, 22, Cars.NEONS, 'neon', 5, 10.5, { arcoiris: 25 }) + 4;
+      label('Neón de los bajos', y); y += 5; y += segGems(RX, y, RW, 22, Cars.NEONS, 'neon', 5, 10.5, { arcoiris: 25, oro: 'pack' }) + 4;
       label('Efecto del neón', y); y += 5; y += segGems(RX, y, RW, 22, Cars.NEON_MODES, 'neonMode', 5, 10.5, Cars.NEON_GEMS) + 8;
       [['Altura', Cars.HEIGHTS, 'height'], ['Faros', Cars.LIGHTS, 'lights']]
         .forEach(([l, o, k], i) => { const yy = y + i * 34; G.text(l, RX, yy + 18, 12, '#9fb2c6', 'left', 700); seg(RX + 50, yy, RW - 50, 26, o, k, undefined, 12); });
@@ -379,6 +387,7 @@
     Cars.logo(c, b.brand, 28, 74, 15);
     G.text(B.name.toUpperCase() + ' · ' + B.from, 50, 68, 11, B.color, 'left', 800);
     G.outlined(secret ? '? ? ?' : b.name, 50, 92, 24, '#ffffff');
+    if (!secret && G.rarezaBadge) G.rarezaBadge(id, 14, 128); // v0.38: rareza
     G.text(secret ? 'Coche secreto: se consigue jugando, no con dinero.' : b.desc, 14, 116, 12, G.COL.INK, 'left', 600);
     if (secret) { // v0.26: coche secreto sin conseguir: silueta negra con «?»
       const P = Math.min(2.4, 300 / (b.L * K())); G.Secretos.silhouette(c, look, 185 + b.L * K() * P / 2, 290, P);
@@ -404,9 +413,16 @@
     G.text('Motor: ' + SND_NAME[b.snd] + (b.stats.ev ? '' : sp.maxBoost ? ' · sobrealimentado' : ' · atmosférico'), X, 192, 11.5, G.COL.MUTED, 'left', 700);
     G.outlined(G.money(b.price), X, 236, 30, owned ? G.COL.MUTED : G.COL.GOLD);
     if (owned) G.button(X, 252, BW, 46, G.save.cur === id ? 'ES TU COCHE ACTUAL' : 'ES TUYO · USAR', G.save.cur === id ? 'off' : 'green', () => { G.save.cur = id; Save.write(); Snd.click(); }, 17);
-    else G.button(X, 252, BW, 46, G.save.money >= b.price ? 'COMPRAR' : 'TE FALTAN ' + G.money(b.price - G.save.money), G.save.money >= b.price ? 'primary' : 'off', () => { if (Save.buy(id)) { Snd.cash(); go('garage'); } }, 19);
+    else if (G.save.money >= b.price) G.button(X, 252, BW, 46, 'COMPRAR', 'primary', () => { if (Save.buy(id)) { Snd.cash(); if (G.entrega) G.entrega(id, 'dealer'); else go('garage'); } }, 19);
+    else { // v0.38: te faltan X € → completar con diamantes
+      G.button(X, 252, BW, 46, '', 'ghost', () => G.falta ? G.falta(id, () => { if (Save.buy(id)) { Snd.cash(); G.entrega(id, 'dealer'); } }) : null);
+      G.text('TE FALTAN ' + G.money(b.price - G.save.money), X + BW / 2, 271, 14, '#ffffff', 'center', 900, true);
+      G.text('toca para conseguirlo ya 💎', X + BW / 2, 288, 10.5, '#bff1ff', 'center', 800);
+    }
     G.text('Marcas y modelos inventados.', X + BW / 2, 340, 10.5, '#4f5d6c', 'center', 600);
+    if (G.drawFalta) G.drawFalta();
   };
+  G.verCoche = id => { const i = byPrice().indexOf(id); if (i >= 0) { ui.dealer = i; go('dealer'); } }; // v0.38
 
   // ---------- Modo carrera ----------
   function raceVs(o) { ui.vs = o; go('vs'); }

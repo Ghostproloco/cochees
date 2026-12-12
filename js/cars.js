@@ -277,8 +277,8 @@
   const HEIGHTS = { 0: 'Serie', 1: 'Bajo', 2: 'Muy bajo' };
   const LIGHTS = { blanco: 'Blancos', ambar: 'Ámbar', azul: 'Azules' };
   // Neones (v0.14): color, efecto y dónde van. Los marcados con gem cuestan diamantes.
-  const NEONS = { no: 'Sin neón', azul: 'Azul', rosa: 'Rosa', verde: 'Verde', rojo: 'Rojo', morado: 'Morado', blanco: 'Blanco', ambar: 'Ámbar', cian: 'Cian', arcoiris: 'Arcoíris' };
-  const NEON_COL = { azul: '#2f7dff', rosa: '#ff4fd8', verde: '#4dff9a', rojo: '#ff2d3d', morado: '#a64dff', blanco: '#e8f4ff', ambar: '#ffb020', cian: '#2fe6ff' };
+  const NEONS = { no: 'Sin neón', azul: 'Azul', rosa: 'Rosa', verde: 'Verde', rojo: 'Rojo', morado: 'Morado', oro: 'Dorado', blanco: 'Blanco', ambar: 'Ámbar', cian: 'Cian', arcoiris: 'Arcoíris' };
+  const NEON_COL = { oro: '#ffcf40', azul: '#2f7dff', rosa: '#ff4fd8', verde: '#4dff9a', rojo: '#ff2d3d', morado: '#a64dff', blanco: '#e8f4ff', ambar: '#ffb020', cian: '#2fe6ff' };
   const NEON_MODES = { fijo: 'Fijo', respira: 'Respira', pulso: 'Latido', estrobo: 'Estrobo', ola: 'Ola' };
   const NEON_GEMS = { arcoiris: 25, ola: 15, estrobo: 10 }; // precio en diamantes
   const neonCol = (cfg, t, x) => { // color del neón en este instante (x = 0..1 a lo largo del coche, para la ola y el arcoíris)
@@ -307,7 +307,7 @@
     c.caliper = pick(CALIPERS); c.tire = Math.random() < 0.3 ? pick(Object.keys(TIRES)) : 'normal'; c.paint = pick(PAINTS); c.finish = pick(Object.keys(FINISHES)); c.wheel = pick(Object.keys(WHEELS)); c.rim = pick(RIM_COLORS);
     c.sticker = Math.random() < 0.5 ? 'none' : pick(Object.keys(STICKERS)); c.stickerColor = pick(STICKER_COLORS);
     c.height = Math.random() * 3 | 0; c.num = Math.random() * 10 | 0;
-    if (Math.random() < 0.25) { c.neon = pick(Object.keys(NEON_COL)); c.neonMode = pick(['fijo', 'respira', 'pulso']); }
+    if (Math.random() < 0.25) { c.neon = pick(Object.keys(NEON_COL).filter(k => k !== 'oro')); /* v0.38: el dorado es exclusivo del pack de inicio */ c.neonMode = pick(['fijo', 'respira', 'pulso']); }
     if (Math.random() < 0.4) c.kit = pick(Object.keys(KITS));
     if (Math.random() < 0.5) c.tip = pick(Object.keys(TIPS));
     if (Math.random() < 0.3) c.decal = pick(Object.keys(DECALS));

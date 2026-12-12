@@ -19,6 +19,7 @@
   function giveCar(id) {
     if (!Cars.BODIES[id] || G.save.cars[id]) return;
     G.save.cars[id] = { look: Cars.defaultCfg(id), up: {} };
+    if (G.entrega) setTimeout(() => G.entrega(id, 'pase'), 900); // v0.38
   }
   function claim2(L) {
     const p = P(); if (!hasOro() || L > G.Metas.lvl() || p.got2[L]) return false; const r = REW2[L]; p.got2[L] = 1;
