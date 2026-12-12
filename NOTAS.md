@@ -1,5 +1,16 @@
 # Notas del proyecto
 
+## v0.44 · CALENDARIO DE 7 DÍAS (premio por entrar)
+- `js/calendario.js`: al entrar en el menú el primer rato del día sale el panel «🎁 PREMIO DIARIO» con 7 casillas. Sustituye al aviso «+N diamantes».
+  - Premios: día 1, 5 ♦; día 2, 3.000 €; día 3, 8 ♦; día 4, 6.000 €; día 5, 12 ♦; día 6, 10.000 €; día 7 (corona), 25 ♦ y 15.000 €. Luego vuelve a empezar.
+  - Si faltas un día, vuelves al día 1, igual que la racha de antes.
+  - El premio queda pendiente (`daily.pend`) hasta que tocas RECOGER, aunque cierres la app.
+  - Respeta el control del reloj de la v0.43.
+  - No sale encima de la bienvenida de un jugador nuevo: aparece después de su primera carrera.
+- Semana completa: 50 ♦ y 34.000 € (antes, unos 56 ♦ y nada de dinero).
+- Probado (Playwright): día 1 (+5 ♦), día 7 (+25 ♦ y +15.000 €), jugador nuevo, 39 pantallas y regresiones sin errores.
+- **No probado**: móvil real; con cuenta en la nube.
+
 ## v0.43 · ARREGLO GRAVE: sin cuenta se perdía la partida al recargar · antitrampas en la partida y en el reloj
 - **Fallo grave** (venía de antes): quien jugaba **sin cuenta** perdía todo al recargar la página o volver a abrir la app.
   - Causa: `firebase-cloud.js` carga la partida local (`guest()`) y después `main.js` volvía a llamar a `Save.load()`. En ese momento esa función ya está sustituida por «partida nueva» (`Save.fresh`), así que la machacaba.
