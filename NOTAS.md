@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.53 · HABILIDADES DEL PILOTO
+- `js/piloto.js`: cada carrera da XP (15 por correr, +25 si ganas, +8 si quedas 2.º o 3.º en 1 contra 4, +8 por salida perfecta, +4 por cada cambio perfecto, hasta 8). Para pasar del nivel L al siguiente hacen falta 100 + 25·L XP. Cada nivel da **1 punto**.
+- Seis habilidades de 5 niveles (pantalla **PILOTO**: el botón «PILOTO NV x» de arriba en el menú, con punto rojo si hay puntos):
+  - Ojo de cambio: zona azul +5 % por nivel (solo la tuya).
+  - Reflejos: la salida perfecta llega hasta 150 + 10 ms por nivel.
+  - Pie de nitro: nitro +6 % más largo.
+  - Tacto: agarre +1 %.
+  - Mecánico: el motor se gasta −12 % y reparar cuesta −6 %.
+  - Negociante: +3 % de dinero en cada carrera.
+- «Repartir de nuevo» devuelve los puntos por 20 ♦. Nada de esto se aplica en el tutorial. Se guarda en `save.pil` ({xp, sk}).
+- Probado: con 2.000 XP sale nivel 9 y 8 puntos; comprar 3 de Ojo de cambio y 2 de Negociante; en carrera la zona sale 782 rpm contra 680 del rival; al acabar +52 XP, sube a nivel 10 y +6 % de dinero. 41 pantallas y regresiones sin errores.
+- **No probado**: móvil real; si el ritmo de subida de nivel se siente bien.
+
 ## v0.52 · preparado para Google Play (app de Android)
 - **App Android** en `mobile/` (Capacitor 8, como Legend Court): el juego va dentro de la app (`scripts/prepare-web.mjs` copia `index.html`, `js/`, `assets/`, `icons/` y las páginas legales en `mobile/www`). Paquete `com.ricjuram.redlinerush`. Va siempre en horizontal, a pantalla completa, sin copias de seguridad y solo con permisos de red.
   - Dentro de la app el WebView se presenta como `https://ghostproloco.github.io` (`server.hostname`), así Firebase y el servidor del online la tratan igual que la web.

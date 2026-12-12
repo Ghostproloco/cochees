@@ -24,7 +24,10 @@
     };
     { // v0.49: zona azul de cada coche y marcha; más estrecha contra rivales mejores (en el tutorial, muy ancha)
       const zw = o.tutorial ? 1300 : o.live ? 560 : Phys.zoneW(o.skill); R.zw = zw;
-      [R.me, R.rv].concat(R.ex.map(e => e.r)).forEach(r => Phys.zones(r, zw));
+      // v0.53: habilidades del piloto (agarre, nitro y zona azul más ancha), solo para ti
+      const PL = G.Piloto && !o.tutorial ? G.Piloto.fx : null;
+      if (PL) { R.me.car = Object.assign({}, R.me.car, { mu: R.me.car.mu * PL.grip(), nitroTime: (R.me.car.nitroTime || 0) * PL.nitro() }); if (R.me.car.nitroPower) R.me.nosLeft = R.me.car.nitroTime; }
+      [R.me, R.rv].concat(R.ex.map(e => e.r)).forEach(r => Phys.zones(r, r === R.me && PL ? Math.round(zw * PL.zone()) : zw));
     }
     for (const l of ['me'].concat(rivals())) { R.flame[l] = 0; R.flameD[l] = 0.1; R.fireK[l] = 1; }
     // v0.16: lo preparado que va cada coche (0 = de serie, 1 = bestia). Con mucho tuning echa humo negro, levanta el morro y saca paracaídas
@@ -59,11 +62,12 @@
     if (!m.launched) {
       m.launched = true; m.rt = Math.max(0, performance.now() / 1000 - R.greenWall); R.shake = 0.35;
       const rt = m.rt;
-      if (rt < 0.15) R.fx.push({ k: 'edge', col: '255,211,107', t: 0, life: 0.5 });
+      if (rt < PRT()) R.fx.push({ k: 'edge', col: '255,211,107', t: 0, life: 0.5 });
       R.fx.push({ k: 'zoom', t: 0, life: 0.6 });
-      say(rt < 0.15 ? '¡SALIDA PERFECTA!' : rt < 0.25 ? 'BUENA SALIDA' : rt < 0.45 ? 'SALIDA OK' : 'SALIDA LENTA', rt < 0.25 ? G.COL.GREEN : rt < 0.45 ? '#ffffff' : '#ffb347');
+      say(rt < PRT() ? '¡SALIDA PERFECTA!' : rt < 0.25 ? 'BUENA SALIDA' : rt < 0.45 ? 'SALIDA OK' : 'SALIDA LENTA', rt < 0.25 ? G.COL.GREEN : rt < 0.45 ? '#ffffff' : '#ffb347');
     }
   }
+  const PRT = () => !R || R.o.tutorial || !G.Piloto ? 0.15 : G.Piloto.fx.perfectRt(); // v0.53: salida perfecta (más margen con Reflejos)
   function upShift() {
     if (!R || R.phase !== 'race') return;
     const q = Phys.shiftUp(R.me); if (!q) return;
@@ -184,9 +188,10 @@
     const k = four ? [1, 0.35, 0.15, 0.08, 0.05][pos - 1] : win ? 1 : 0.08;
     let base = Math.round(o.reward * (win && replay ? 0.3 : 1) * k);
     const bonus = [];
-    if (win && m.rt < 0.15) bonus.push(['Salida perfecta', Math.round(base * 0.1)]);
+    if (win && m.rt < PRT()) bonus.push(['Salida perfecta', Math.round(base * 0.1)]);
     if (win && R.shifts.p) bonus.push([`${R.shifts.p} cambios perfectos`, Math.round(base * 0.04 * R.shifts.p)]);
     { const pb = root.Patro ? Patro.bonus(Save.car().look) : 0; if (pb && base > 0) bonus.push(['🏷️ Patrocinadores +' + Math.round(pb * 100) + ' %', Math.round(base * pb)]); } // v0.41
+    { const pm = G.Piloto && !o.tutorial ? G.Piloto.fx.money() : 0; if (pm && base > 0) bonus.push(['💼 Negociante +' + Math.round(pm * 100) + ' %', Math.round(base * pm)]); } // v0.53
     if (G.vip && G.vip()) bonus.push(['👑 VIP ×2', Math.round(base + bonus.reduce((a, b) => a + b[1], 0))]); // v0.38
     const total = Math.round(base + bonus.reduce((a, b) => a + b[1], 0));
     const id = G.save.cur, bk = R.D.d === Phys.QUARTER ? id : id + '@' + (o.dist || 'cuarto'), best = G.save.best[bk], record = !best || m.finishT < best;
@@ -199,18 +204,19 @@
     const table = [{ lane: 'me', name: 'TÚ', t: mine, et: m.finishT, v: m.finishV, rt: m.rt }]
       .concat(rivals().map(l => ({ lane: l, name: nameOf(l), t: tot(l), et: racer(l).finishT, v: racer(l).finishV, rt: aiOf(l).rt }))).sort((a, b) => a.t - b.t);
     R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table, ghost: { rt: Math.round(m.rt * 1000) / 1000, et: Math.round(m.finishT * 1000) / 1000, tr: R.rec.slice() } };
+    R.result.xp = G.Piloto && !o.tutorial ? G.Piloto.gain({ win, pos: four ? pos : 0, pstart: m.rt < PRT(), pshift: R.shifts.p }) : null; // v0.53
     R.phase = 'done'; R.doneAt = R.clock;
     wear(m);
     if (win) for (let i = 0; i < 90; i++) R.conf.push({ x: Math.random() * W, y: -10 - Math.random() * 120, vx: (Math.random() - 0.5) * 60, vy: 40 + Math.random() * 80, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: ['#ff7a2f', '#ffd36b', '#4dff9a', '#2fd6ff', '#ff4fd8', '#ffffff'][i % 6] });
     { const X = popPower(); crackle('me', Math.round(3 + X.n * 4), 1.3, X.k * 0.9); for (const l of rivals()) crackle(l, 3, 1, l === 'rv' ? 0.8 : 0.6); }
     if (win) { Snd.cash(); setTimeout(() => Snd.fx('publico', 0.7), 250); }
-    if (G.Metas && !o.tutorial) { G.Metas.ev('race'); if (win) { G.Metas.ev('win'); if (o.map) G.Metas.ev('win_' + o.map); } if (m.rt < 0.15) G.Metas.ev('pstart'); if (R.shifts.p) G.Metas.ev('pshift', R.shifts.p); }
+    if (G.Metas && !o.tutorial) { G.Metas.ev('race'); if (win) { G.Metas.ev('win'); if (o.map) G.Metas.ev('win_' + o.map); } if (m.rt < PRT()) G.Metas.ev('pstart'); if (R.shifts.p) G.Metas.ev('pshift', R.shifts.p); }
   }
   // v0.33: cada carrera gasta un poco el motor (más si va muy preparado o tiras de nitro). Se arregla en TALLER › REPARAR.
   function wear(m) {
     if (R.o.tutorial) return;
     const U = Save.car().up, was = +U.mec || 0;
-    const w = 0.004 + 0.004 * (R.tl.me || 0) + (m.car.nitroPower && m.nosLeft < m.car.nitroTime ? 0.006 : 0);
+    const w = (0.004 + 0.004 * (R.tl.me || 0) + (m.car.nitroPower && m.nosLeft < m.car.nitroTime ? 0.006 : 0)) * (G.Piloto ? G.Piloto.fx.wear() : 1);
     U.mec = Math.round(Math.min(1, was + w) * 1000) / 1000;
     if (was < 0.3 && U.mec >= 0.3) G.toast('🔧 El motor empieza a fallar: llévalo a TALLER › REPARAR', '#ffb347');
   }
@@ -625,6 +631,7 @@
     res.bonus.forEach((b, i) => { G.text(b[0], X + 18, 262 + i * 15, 11, '#9fb2c6', 'left', 600); G.text('+' + G.money(b[1]), X + Wd - 18, 262 + i * 15, 12, G.COL.GREEN, 'right', 800); });
     const shown = Math.min(res.total, Math.round(res.total * Math.min(1, (t - 0.8) / 0.8)));
     G.outlined('+' + G.money(shown), W / 2, 302, 26, G.COL.GOLD, 'center');
+    if (res.xp) G.text('+' + res.xp.xp + ' XP' + (res.xp.up ? ' · ¡NIVEL ' + res.xp.L + '!' : ''), X + Wd - 18, 300, 12, '#ffd36b', 'right', 900); // v0.53
     const ST = R.o.story;
     if (ST && (res.win || ST.pierde)) G.button(X + 18, 310, Wd - 36, 30, 'CONTINUAR LA HISTORIA', 'primary', () => { const w = res.win; R = null; G.Story.after(w); }, 15);
     else if (ST) { G.button(X + 18, 310, 166, 30, 'REINTENTAR', 'primary', () => start(R.o), 15); G.button(X + Wd - 184, 310, 166, 30, 'TALLER', 'ghost', () => { G.backTo = 'talk'; G.mode = 'garage'; R = null; }, 15); }

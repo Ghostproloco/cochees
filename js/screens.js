@@ -85,6 +85,7 @@
     G.outlined('REDLINE', 16, 46, 40, '#ffffff', 'left', 6);
     G.outlined('RUSH', 158, 46, 40, G.COL.ORANGE, 'left', 6);
     G.text('Historia · Arrancones · Conducción libre · Tuning', 18, 66, 11, '#d5e0ea', 'left', 700);
+    if (G.Piloto) G.Piloto.chip(252, 9); // v0.53
     { const bw = G.moneyBadge(W - 10, 10) || 180, p = 0.5 + 0.5 * Math.sin(G.clock * 3); // v0.38: TIENDA
       if (G.abrirTienda) { G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13);
         if (!(G.save.compras || {}).inicio) { c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(W - 10 - bw - 14, 8, 5, 0, 7); c.fill(); } } }
@@ -120,8 +121,9 @@
   // ---------- Garaje ----------
   const UP_ICON = { motor: 'centralita', turbo: 'turbo', caja: 'caja', gomas: 'gomas', peso: 'peso', nitro: 'nitro' };
   const TABS = { pintura: 'PINTURA', llantas: 'LLANTAS', vinilos: 'VINILOS', kit: 'KIT', piezas: 'NEÓN', motor: 'MOTOR', escape: 'ESCAPE', mejoras: 'MEJORAS', reloj: 'RELOJ', chapa: 'REPARAR' };
-  const repairCost = (id, d) => Math.max(100, Math.round((250 + Cars.BODIES[id].price * 0.025) * (d || 0) / 50) * 50); // v0.20
-  const mecCost = (id, m) => Math.max(150, Math.round((400 + Cars.BODIES[id].price * 0.03) * (m || 0) / 50) * 50); // v0.33: motor
+  const PREP = () => G.Piloto ? G.Piloto.fx.repair() : 1; // v0.53: Mecánico
+  const repairCost = (id, d) => Math.max(100, Math.round((250 + Cars.BODIES[id].price * 0.025) * (d || 0) * PREP() / 50) * 50); // v0.20
+  const mecCost = (id, m) => Math.max(150, Math.round((400 + Cars.BODIES[id].price * 0.03) * (m || 0) * PREP() / 50) * 50); // v0.33: motor
   const RX = 338, RW = W - RX - 8;
   function choose(key, val) { Save.car().look[key] = val; Save.write(); Snd.click(); if (G.Guia) G.Guia.marcarEstilo(); }
   function seg(x, y, w, h, opts, key, cols, size) {
