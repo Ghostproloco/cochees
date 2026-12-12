@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.56 · LIGA ONLINE POR PUNTOS
+- ONLINE › la partida rápida pasa a llamarse **PARTIDA DE LIGA**. Cada victoria o derrota confirmada por el servidor da o quita puntos (ELO). Al acabar aparece «🏅 +18 puntos de liga · 1588 (Diamante)», y en el cara a cara, «· +18 liga».
+- Pantalla **🏅 LIGA** (`js/liga.js`, desde ONLINE):
+  - escudo de tu división (Bronce, Plata, Oro, Platino, Diamante, Leyenda), puntos, barra hasta la siguiente división, ganadas y perdidas, puesto y días que faltan para acabar la temporada;
+  - clasificación del mes (top 50, por páginas; si tocas a alguien, ves su perfil);
+  - botón para jugar y botón para cobrar el premio de la temporada pasada (5 a 80 ♦ según la división, con 5 partidas o más).
+- El servidor (Basketball-game, PR #106) calcula todo. Las salas con código de amigo no cuentan, y una misma pareja cuenta como mucho 3 veces al día.
+- Probado (Playwright, con el servidor simulado): la pantalla con 12 jugadores y 2 páginas; cobrar el premio (40 → 75 ♦); el aviso de puntos; 41 pantallas sin errores. El servidor tiene sus propias pruebas.
+- **No probado:** una partida de liga real entre dos móviles.
+
 ## v0.55 · POR LAS LLAVES (antes «A cara o cruz»)
 - En EVENTOS te juegas tu coche contra el de un rival, y quien gana se queda los dos.
   - **Rival igualado:** el rival busca un coche que no tengas, de precio parecido, y le pone mejoras hasta que su tiempo estimado en el ¼ queda a ±0,35 s del tuyo.
