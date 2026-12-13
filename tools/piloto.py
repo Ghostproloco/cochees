@@ -15,7 +15,7 @@ Las ruedas, el escape y la física no cambian: los ejes (MOTOMETA r y f) son los
 El sitio del piloto en cada moto sale del piloto que traía el dibujo anterior (se ajusta la postura a su silueta)
 y luego se baja hasta tocar el asiento.
 
-Uso: python3 -I tools/piloto.py <carpeta con las 3 hojas> [repo] [--ver carpeta]
+Uso: python3 -I tools/piloto.py <carpeta con las 3 hojas> [repo]
 Después: python3 -I tools/pintura.py (máscaras de pintura de los cuerpos nuevos).
 """
 import io, json, os, subprocess, sys
@@ -63,8 +63,10 @@ def axles(rgba, rb=0.7):
     m = rgba[..., 3] > 100; H, W = m.shape
     lab, n = nd.label(m); m = lab == (np.argmax(nd.sum(m, lab, range(1, n + 1))) + 1)
     ys, xs = np.where(m); top, h = ys.min(), ys.max() - ys.min(); cap = max(4, 0.03 * W)
-    b = m.copy(); b[:int(top + rb * h)] = 0; b[:, int(W * 0.4):] = 0
-    yy, xx = np.where(b); x0 = xx.min(); sel = xx < x0 + cap * 1.6; rear = (x0 + cap * 0.8, yy[sel].mean())
+    # trasero: el punto más bajo del cuarto izquierdo (la tapa del basculante; la punta del guardabarros queda más arriba)
+    xs0 = xs.min(); b = m.copy(); b[:int(top + rb * h)] = 0; b[:, int(xs0 + 0.22 * W):] = 0
+    yy, xx = np.where(b); i = np.argmax(yy - 0.15 * xx); sel = (np.hypot(xx - xx[i], yy - yy[i]) < cap * 1.8)
+    rear = (xx[sel].mean(), yy[sel].mean())
     b = m.copy(); b[:int(top + 0.6 * h)] = 0; b[:, :int(W * 0.6)] = 0
     yy, xx = np.where(b); i = np.argmax(yy + 0.6 * xx); sel = np.hypot(xx - xx[i], yy - yy[i]) < cap * 1.8
     return rear, (xx[sel].mean(), yy[sel].mean())
@@ -94,6 +96,28 @@ def rider_parts(p):
     orange = A & (h > 8) & (h < 45) & (s > 0.45) & (v > 0.35)
     pink = A & ((h > 300) | (h < 8)) & (s > 0.3) & (v > 0.4)
     return A, jeans, shoe, orange, pink, h, s, v
+
+
+def split(p):
+    """Separa la postura en piernas (vaqueros y zapatillas) y tronco (chaqueta, brazos y casco): el tronco gira en la cintura
+    para que las manos lleguen al manillar de cada moto. El contorno de las piernas va con ellas."""
+    A, jeans, shoe, orange, pink, h, s, v = rider_parts(p)
+    L = nd.binary_fill_holes(nd.binary_closing(jeans | shoe, iterations=4)) & A   # las piernas enteras (con las arrugas oscuras)
+    low = A & nd.binary_dilation(L, iterations=7)                                  # + su contorno negro y el halo blanco
+    up = A & ~low; lab, n = nd.label(up); sz = nd.sum(up, lab, range(1, n + 1))
+    keep = np.isin(lab, np.where(sz > 0.03 * sz.max())[0] + 1)                  # fuera motas sueltas junto a las zapatillas
+    return low | (up & ~keep), up & keep
+
+
+def hand_pivot(p, i):
+    """Puño de delante (el punto más adelantado por encima de la cintura) y pivote del tronco (cintura, por detrás)."""
+    A, jeans, *_ = rider_parts(p); H, W = A.shape
+    ys, xs = np.where(jeans); x0 = xs.min(); wj = xs.max() - x0; back = xs < x0 + 0.25 * wj
+    pv = (float(x0 + 0.12 * wj), float(ys[back].min() + 6))
+    if i == 5: return None, pv                      # celebrando: sin manos en el manillar
+    up = A.copy(); up[int(pv[1]):] = 0; up[:int(0.3 * H) if i == 4 else 0] = 0
+    yy, xx = np.where(up); j = np.argmax(xx); sel = np.hypot(xx - xx[j], yy - yy[j]) < 14 * RS / 0.85
+    return (float(xx[sel].mean()), float(yy[sel].mean())), pv
 
 
 def anchors(p):
@@ -128,6 +152,23 @@ def rider_mask(p, i):
     return out
 
 
+GRIP_AJUSTE = {'sendar': (0, -14)}   # corrección a ojo del puño detectado (px del dibujo)
+
+
+def grip(can, m, seat, k):
+    """Puño del manillar: la mancha oscura que más sale hacia atrás por encima del asiento, delante del piloto."""
+    a = np.array(can).astype(float); A = a[..., 3] > 100; v = a[..., :3].max(-1) / 255; wb = m['f'][0] - m['r'][0]; sx, sy = seat
+    reg = np.zeros_like(A); reg[:int(sy - 0.04 * wb), int(sx + (0.15 if k == 'policia' else 0.3) * wb):int(m['f'][0] + 0.05 * wb)] = True
+    lab, n = nd.label(A & reg & (v < 0.3)); best = None
+    for j in range(1, n + 1):
+        c = lab == j
+        if c.sum() < 40: continue
+        ys, xs = np.where(c); x0 = xs.min(); yl = ys[xs < x0 + 6].mean()
+        if best is None or x0 < best[0]: best = (x0, yl)
+    dx, dy = GRIP_AJUSTE.get(k, (0, 0))
+    return [round(float(best[0] + 0.04 * wb + dx), 1), round(float(best[1] + dy), 1)]
+
+
 def main():
     js = open(os.path.join(ROOT, 'js/motometa.js')).read()
     meta = json.loads(js.split('window.MOTOMETA = ')[1].split(';\n')[0])
@@ -137,12 +178,16 @@ def main():
     poses = [p.resize((round(p.width * RS), round(p.height * RS)), Image.LANCZOS) for p in poses]
     pa = [np.array(p) for p in poses]; anc = [anchors(p) for p in pa]
     # --- atlas del piloto y su máscara ---
-    PW = sum(p.width for p in poses) + 4 * len(poses); PH = max(p.height for p in poses)
-    at = Image.new('RGBA', (PW, PH)); am = Image.new('RGBA', (PW, PH)); pinfo = []; x = 0
+    # fila de arriba: piernas; fila de abajo (uy): tronco
+    PW = sum(p.width for p in poses) + 4 * len(poses); PH = max(p.height for p in poses); UY = PH + 4
+    at = Image.new('RGBA', (PW, 2 * PH + 4)); am = Image.new('RGBA', (PW, 2 * PH + 4)); pinfo = []; x = 0
     for i, p in enumerate(poses):
-        at.paste(p, (x, 0)); am.paste(Image.fromarray(rider_mask(pa[i], i)), (x, 0), p)
-        (bx, by), (fx, fy) = anc[i]
-        pinfo.append([x, 0, p.width, p.height, round(bx, 1), round(by, 1), round(fx, 1), round(fy, 1), ANCLA[i]]); x += p.width + 4
+        low, upp = split(pa[i]); mk = Image.fromarray(rider_mask(pa[i], i))
+        for part, yo in ((low, 0), (upp, UY)):
+            q = pa[i].copy(); q[~part] = 0; qi = Image.fromarray(q); at.paste(qi, (x, yo)); am.paste(mk, (x, yo), qi)
+        (bx, by), (fx, fy) = anc[i]; hd, pv = hand_pivot(pa[i], i)
+        pinfo.append([x, 0, p.width, p.height, round(bx, 1), round(by, 1), round(fx, 1), round(fy, 1), ANCLA[i],
+                      round(pv[0], 1), round(pv[1], 1), round(hd[0], 1) if hd else -1, round(hd[1], 1) if hd else -1]); x += p.width + 4
     at.save(os.path.join(ROOT, 'assets/motos/piloto.png'), optimize=True)
     am.convert('RGB').save(os.path.join(ROOT, 'assets/motos/piloto_m.png'), optimize=True)
     # --- motos ---
@@ -171,7 +216,7 @@ def main():
         seat = [round(px + bx, 1), round(py + by, 1)]; f = anc[pi][1]; foot = [round(px + f[0], 1), round(py + f[1], 1)]
         # pies de la postura 0 si el ajuste fue con la 1
         if pi: f0 = anc[0][1]; b0 = anc[0][0]; foot = [round(seat[0] + f0[0] - b0[0], 1), round(seat[1] + f0[1] - b0[1], 1)]
-        sitio[k] = dict(seat=seat, foot=foot, p=pi)
+        sitio[k] = dict(seat=seat, foot=foot, p=pi, grip=grip(can, m, seat, k))
         can.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(ROOT, f'assets/motos/{k}.png'), optimize=True)
         vistas.append((k, can, m)); print(k, 'escala', round(s, 3), 'asiento', seat, 'postura', POSES[pi], flush=True)
     # --- patrulla ---
@@ -191,7 +236,7 @@ def main():
     ys, xs = np.where(seatm); sx = xs.min() + 0.45 * (xs.max() - xs.min())
     col = np.where(a[:, int(sx), 3] > 100)[0]; col = col[col > ys.min() - 5]
     seat = [round(float(sx), 1), round(float(col[0] + 4), 1)]
-    b0, f0 = anc[0]; sitio['policia'] = dict(seat=seat, foot=[round(seat[0] + f0[0] - b0[0], 1), round(seat[1] + f0[1] - b0[1], 1)], p=0)
+    b0, f0 = anc[0]; sitio['policia'] = dict(seat=seat, foot=[round(seat[0] + f0[0] - b0[0], 1), round(seat[1] + f0[1] - b0[1], 1)], p=0, grip=grip(can, meta['policia'], seat, 'policia'))
     # las dos luces del techo de la maleta (azul y roja): para el destello
     top = np.zeros((Hh, W), bool); top[:int(Hh * 0.16), :int(W * 0.4)] = True; sat = (a[..., 3] > 100) & (s_ > 0.55) & (v_ > 0.55) & top
     luces = []
@@ -206,29 +251,14 @@ def main():
     head = [l for l in lines if l.startswith('//')]
     rest = [l for l in lines if l and not l.startswith('//')]
     if not any('MOTOPILOTO' in l for l in head):
-        head.append('// MOTOPILOTO: piloto.png (tools/piloto.py): posturas [x, y, ancho, alto, culo x, culo y, pie x, pie y, ancla 0 asiento / 1 pies]')
-        head.append('// y en cada moto dónde va el culo (seat) y los pies (foot) en px del dibujo, y la postura de serie (p).')
+        head.append('// MOTOPILOTO: piloto.png (tools/piloto.py): posturas [x, y, ancho, alto, culo x, culo y, pie x, pie y, ancla 0 asiento / 1 pies,')
+        head.append('// pivote del tronco x, y, puño x, y (-1 sin mano)]; piernas en la fila de arriba y tronco a uy px más abajo.')
+        head.append('// En cada moto: dónde va el culo (seat), los pies (foot) y el puño del manillar (grip) en px del dibujo, y la postura de serie (p).')
     with open(os.path.join(ROOT, 'js/motometa.js'), 'w') as fo:
         fo.write('\n'.join(head) + '\n')
         fo.write('window.MOTOMETA = ' + json.dumps(meta, separators=(',', ':'), default=float) + ';\n')
         fo.write('\n'.join(rest) + '\n')
-        fo.write('window.MOTOPILOTO = ' + json.dumps(dict(poses=pinfo, nombres=POSES, motos=sitio), separators=(',', ':'), default=float) + ';\n')
-    if VER:
-        os.makedirs(VER, exist_ok=True); T = pz['T']; R0 = pz['R0']; wat = Image.open(os.path.join(ROOT, 'assets/motos/ruedas.png'))
-        cw = 380; sheet = Image.new('RGB', (5 * cw, 5 * cw), (60, 140, 60)); dd = ImageDraw.Draw(sheet)
-        for i, (k, can, m) in enumerate(vistas):
-            c = Image.new('RGBA', (can.width, can.height), (60, 140, 60, 255))
-            for key, wk in (('r', m['wr']), ('f', m['wf'])):
-                x, y, r = m[key]; ss = r / R0; t = wat.crop(((wk - 1) * T, 0, wk * T, T)).resize((round(T * ss), round(T * ss)), Image.LANCZOS)
-                c.alpha_composite(t, (round(x - T * ss / 2), round(y - T * ss / 2)))
-            c.alpha_composite(can); st = sitio[k]; pp = (i % 6); P = pinfo[pp]
-            pose = at.crop((P[0], P[1], P[0] + P[2], P[1] + P[3]))
-            if P[8]: ox_, oy_ = st['foot'][0] - P[6], st['foot'][1] - P[7]
-            else: ox_, oy_ = st['seat'][0] - P[4], st['seat'][1] - P[5]
-            big = Image.new('RGBA', (c.width + 400, c.height + 400), (60, 140, 60, 255)); big.alpha_composite(c, (200, 200))
-            big.alpha_composite(pose, (round(ox_) + 200, round(oy_) + 200)); big = big.crop(big.getbbox() or (0, 0, 1, 1))
-            big.thumbnail((cw - 6, cw - 20)); sheet.paste(big.convert('RGB'), ((i % 5) * cw, (i // 5) * cw)); dd.text(((i % 5) * cw + 4, (i // 5) * cw + cw - 16), f'{k} {POSES[pp]}', fill=(255, 255, 255))
-        sheet.save(os.path.join(VER, 'pilotos.png'))
+        fo.write('window.MOTOPILOTO = ' + json.dumps(dict(poses=pinfo, uy=UY, nombres=POSES, motos=sitio), separators=(',', ':'), default=float) + ';\n')
 
 
 if __name__ == '__main__':
