@@ -181,7 +181,18 @@
     v.lt = c.currentTime; v.dip = 0;
     return (voices[id] = v);
   }
-  function engine(id, rpm, thr, on, gainK, pan) {
+  function engine(id, rpm, thr, on, gainK, pan, kind) {
+    const sv = kind && sampleVoice(id, kind);
+    if (sv) {
+      const c = Snd.ctx, t = c.currentTime, x = Math.max(0, Math.min(1, (rpm - 1500) / 10800));
+      const rate = 0.62 + 0.88 * x;                                        // los tres suben de tono juntos
+      let wi = Math.max(0, 1 - x / 0.35), wh = Math.max(0, Math.min(1, (x - 0.5) / 0.35)) * (thr ? 1 : 0.45), wm = Math.max(0, 1 - wi - wh);
+      [wi, wm, wh].forEach((w, i) => { const L = sv.layers[i]; L.src.playbackRate.setTargetAtTime(rate, t, 0.03); L.g.gain.setTargetAtTime(Math.sqrt(w), t, 0.05); });
+      sv.out.gain.setTargetAtTime(on ? (0.55 + (thr ? 0.45 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.05);
+      if (sv.pan && pan !== undefined) sv.pan.pan.setTargetAtTime(pan, t, 0.1);
+      if (voices[id]) voices[id].vol.gain.setTargetAtTime(0, t, 0.05); // el sintetizado, callado
+      return;
+    }
     const v = voice(id); if (!v) return; const c = Snd.ctx, t = c.currentTime, dt = Math.min(0.1, t - v.lt); v.lt = t;
     const f = Math.max(18, rpm / 60);
     v.o1.frequency.setTargetAtTime(f, t, 0.012); v.o2.frequency.setTargetAtTime(f * 2.003, t, 0.012);
@@ -194,7 +205,38 @@
     if (v.ng) { v.nf.frequency.setTargetAtTime(1800 + rpm * 0.25, t, 0.05); v.ng.gain.setTargetAtTime(on ? (thr ? 0.05 : 0.012) : 0, t, 0.05); }
     if (v.pan && pan !== undefined) v.pan.pan.setTargetAtTime(pan, t, 0.1);
   }
-  function silence() { for (const k in voices) engine(k, 1500, 0, false); }
+  // ---------- Sonidos grabados (v0.61, generados con ElevenLabs): 3 bucles de motor por tipo (ralentí, medio, a tope)
+  // que se mezclan según las revoluciones y suben de tono juntos; y golpes sueltos. Si no han cargado, suena el sintetizado.
+  const SBUF = {};
+  function sbuf(name) {
+    if (SBUF[name] !== undefined) return SBUF[name] || null;
+    const c = Snd.ctx; if (!c || !root.fetch) return null;
+    SBUF[name] = null;
+    fetch('assets/sonidos/motos/' + name + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, ko) => c.decodeAudioData(a, ok, ko))).then(b => {
+      const d = b.getChannelData(0); let i = 0, j = d.length - 1; // el mp3 añade silencio al principio y al final: fuera, para que el bucle no salte
+      while (i < 6000 && Math.abs(d[i]) < 1e-4) i++; while (j > d.length - 6000 && Math.abs(d[j]) < 1e-4) j--;
+      b._ls = i / b.sampleRate; b._le = j / b.sampleRate; SBUF[name] = b;
+    }).catch(() => { SBUF[name] = false; });
+    return null;
+  }
+  const LAYERS = ['ralenti', 'medio', 'alto'];
+  function preload() { for (const k of ['s', 'm']) for (const l of LAYERS) sbuf(k + '_' + l); for (const n of ['cambio', 'caida', 'aterriza', 'sirena']) sbuf(n); }
+  function sampleVoice(id, kind) {
+    const c = Snd.ctx, bufs = LAYERS.map(l => sbuf(kind + '_' + l)); if (!c || bufs.some(b => !b)) return null;
+    let v = voices['smp_' + id];
+    if (v && v.kind !== kind) { try { v.layers.forEach(L => L.src.stop()); v.out.disconnect(); } catch (e) {} v = null; }
+    if (v) return v;
+    v = { kind, layers: [] }; v.out = c.createGain(); v.out.gain.value = 0; v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
+    if (v.pan) { v.out.connect(v.pan); v.pan.connect(Snd.master); } else v.out.connect(Snd.master);
+    bufs.forEach((b, i) => { const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = b._ls; src.loopEnd = b._le; const g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(v.out); src.start(0, b._ls + Math.random() * (b._le - b._ls) * 0.5); v.layers.push({ src, g }); });
+    return (voices['smp_' + id] = v);
+  }
+  function sfx(name, vol, fallback) { // golpe suelto grabado (o el sintetizado de siempre)
+    const c = Snd.ctx, b = sbuf(name);
+    if (c && b) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(Snd.master); s.start(); return; }
+    if (fallback && Snd.fx) Snd.fx(fallback, vol);
+  }
+  function silence() { for (const k in voices) { const v = voices[k]; if (v.layers) { if (Snd.ctx) v.out.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.05); } else engine(k, 1500, 0, false); } }
 
   // ---------- Imágenes ----------
   const IMG = {};
@@ -258,6 +300,7 @@
     return { id, key: keyOf(id, col), sp, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
   }
   function start(mode, opt) {
+    preload();
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
     const me = newBike(d.cur, own.up, own.col, 0);
     let course, scene = 'ciudad', rival = null;
@@ -283,7 +326,7 @@
     // marchas automáticas fuera del arrancón (y la máquina siempre)
     if (sp.gears && (ctl.auto || !isMe)) {
       const shAt = isMe ? 11500 : b.ai ? 10400 + 1300 * b.ai.sh : 11300;
-      if (b.rpm > shAt && b.gear < 6 && b.shiftT <= 0 && b.thr) { b.gear++; b.shiftT = 0.11; if (isMe) Snd.fx && Snd.fx('cambio', 0.25); }
+      if (b.rpm > shAt && b.gear < 6 && b.shiftT <= 0 && b.thr) { b.gear++; b.shiftT = 0.11; if (isMe) sfx('cambio', 0.5, 'cambio'); }
       else if (b.rpm < 6500 && b.gear > 1 && b.shiftT <= 0) { b.gear--; }
     }
     let F = drive(sp, b, dt);
@@ -367,7 +410,7 @@
     b.thr = 0; b.air = false; b.slip = 0;
     if (R0 && b === R0.me) {
       R0.crashes++; R0.combo = 0; R0.mult = 1; R0.comboT = 0; R0.cabNow = 0;
-      shake(9); Snd.fx && Snd.fx(why === 'foso' ? 'lavado' : 'choque', 0.8); G.vib && G.vib([40, 30, 80]);
+      shake(9); if (why === 'foso') Snd.fx && Snd.fx('lavado', 0.8); else sfx('caida', 0.85, 'choque'); G.vib && G.vib([40, 30, 80]);
       pop(why === 'foso' ? '¡AL FOSO!' : why === 'muro' ? '¡TE FALTÓ VELOCIDAD!' : why === 'loop' ? '¡TE HAS PASADO!' : '¡TE HAS CAÍDO!', why === 'loop' ? 'Suelta gas o pulsa ⬇ antes de llegar arriba' : why === 'muro' ? 'Coge más carrerilla antes de la rampa' : why === 'duro' ? 'Caída muy dura: mejora la suspensión' : why === 'morro' ? 'Has caído de morro: gira con ⤴' : 'Has caído de espaldas: gira con ⬇', G.COL.RED);
       for (let i = 0; i < 26; i++) part(why === 'foso' ? 'agua' : 'chispa', b.x + 0.5, Math.max(0.05, b.y), -2 + Math.random() * 8, Math.random() * 5, 0.5 + Math.random() * 0.6, 1 + Math.random() * 2);
       for (let i = 0; i < 10; i++) part('polvo', b.x + Math.random(), Math.max(0, b.y), Math.random() * 3 - 1, Math.random() * 1.5, 0.8 + Math.random() * 0.6, 6 + Math.random() * 8);
@@ -403,7 +446,7 @@
   function landed(b, rel, vn) {
     const air = b.airT, flips = b.flips || 0; b.flips = 0;
     for (let i = 0; i < 12; i++) part(R0.scene === 'barro' ? 'barro' : 'polvo', b.x + Math.random() * b.sp.wb, R0.course.h(b.x), (Math.random() - 0.5) * 4 + b.vx * 0.2, Math.random() * 1.6, 0.6 + Math.random() * 0.5, 4 + Math.random() * 6 * Math.min(1, vn / 6));
-    Snd.fx && Snd.fx('golpe', Math.min(0.7, 0.15 + vn / 14)); shake(Math.min(7, vn * 0.8)); G.vib && G.vib(Math.min(60, 10 + vn * 6));
+    sfx('aterriza', Math.min(0.9, 0.25 + vn / 10), 'golpe'); shake(Math.min(7, vn * 0.8)); G.vib && G.vib(Math.min(60, 10 + vn * 6));
     if (R0.mode !== 'salto' || air < 0.35) return;
     const big = b.maxY > 4 ? 300 : 0, ap = Math.round(air * 120) + big;
     R0.combo += ap;
@@ -461,8 +504,8 @@
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
-    engine('me', me.crash ? 1500 : me.rpm, me.thr, !me.crash || me.crash.t < 0.3, 1, 0);
-    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05))); }
+    engine('me', me.crash ? 1500 : me.rpm, me.thr, !me.crash || me.crash.t < 0.3, 1, 0, me.sp.tipo === 'marchas' ? 'm' : 's');
+    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's'); }
   }
   function arrLogic() {
     const r = R0, me = r.me, rv = r.rival, D = 201.168;
@@ -741,7 +784,7 @@
   function release(id) { const k = inp.ids[id]; if (!k) return; delete inp.ids[id]; if (!Object.values(inp.ids).includes(k)) inp[k] = 0; }
   function doShift() {
     const me = R0 && R0.me; if (!me || !me.sp.gears || me.gear >= 6 || me.crash) return;
-    me.gear++; me.shiftT = 0.1; inp.shiftFlash = G.clock + 0.15; Snd.fx && Snd.fx('cambio', 0.3);
+    me.gear++; me.shiftT = 0.1; inp.shiftFlash = G.clock + 0.15; sfx('cambio', 0.55, 'cambio');
     if (me.rpm > 10800 && me.rpm < LIMIT) pop('CAMBIO PERFECTO', '', G.COL.GREEN);
   }
   function key(k, down) {
@@ -897,5 +940,5 @@
   }
 
   root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, CIRCUITOS, spec, build, sanitize, data, fullName, homeButton, start, silence, upPrice };
-  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp };
+  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices) };
 })(window);
