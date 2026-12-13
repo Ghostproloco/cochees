@@ -1,5 +1,30 @@
 # Notas del proyecto
 
+## v0.65 · CIUDAD GRANDE: CRUCES DE 4 CAMINOS, SEMÁFOROS, TRÁFICO Y GENTE
+- **Qué:** la ciudad abierta es ahora una cuadrícula de 12 cruces y 17 calles, y cada calle se recorre en los dos sentidos:
+  - Paseo marítimo, Puerto, Muelle del faro, Gran Vía, Avenida Neón, Ronda Este, Polígono, Calle del Óxido, La Fundición;
+  - Cuesta del Mar, Calle de la Lonja, Calle del Canal, Carretera del Faro, Parque (tierra), Calle Mayor, Cantera (tierra), Autovía.
+- **Cruces:** a 90 m del cruce salen botones ⬅ / ⬆ / ➡ con el nombre de cada calle (también las teclas Z, X y C). Si no eliges, sigues recto. Se ve la calle que cruza entre los edificios, con paso de cebra.
+- **Semáforos:** uno en cada cruce (verde, ámbar, rojo). Saltártelo en rojo con una patrulla cerca hace que te persiga.
+- **Tráfico:** los coches del juego, pintados de colores y con ruedas, circulan de frente por los dos carriles de enfrente. A veces pasa una patrulla, y si vas rápido a su lado, te persigue.
+- **Gente por la acera** en las calles de ciudad: andan en los dos sentidos, hay niños y gente con perro. Con 📢 PITA se asustan, dan un salto y salen corriendo.
+- **GPS:** calcula la ruta más corta por la cuadrícula y te dice qué hacer en el próximo cruce («⬅ Calle de la Lonja»). Sugiere la salida en naranja. En el minimapa vas como una flecha que apunta hacia donde vas.
+- **Patrulla:** la Runner pintada de blanco y azul con el nuevo sistema de pintura.
+- **Código:** `CALLES`, `tramo(e, dir)`, `salidas`, `route`, `populate`, `person`, `tinted` y `crossStreet` en `js/motos.js`.
+- **Probado** en Playwright:
+  - girar a la derecha en un cruce (Gran Vía → Calle Mayor);
+  - recorrer una calle al revés y seguir recto;
+  - la ruta del GPS;
+  - pitar (la gente reacciona);
+  - persecución por velocidad;
+  - mapa grande;
+  - tráfico y gente en pantalla;
+  - sin errores;
+  - el flujo de iPhone (m7) y el bot de saltos siguen bien.
+- **No probado:**
+  - en un móvil real (rendimiento con tráfico y gente);
+  - si saltarse un semáforo con patrulla dispara siempre la persecución (no se forzó el rojo).
+
 ## v0.64 · TALLER DE ESTILO: PINTURA, VINILOS, CASCO, LLANTAS Y ESCAPES NUEVOS (BLENDER)
 - **Qué:** el taller de motos tiene ahora dos pestañas, 🔧 MOTOR (lo de antes) y 🎨 ESTILO. Dentro de ESTILO hay 6 apartados:
   - **Pintura:** color principal y secundario (16 colores o el de serie). 120 € cada uno.
