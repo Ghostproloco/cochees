@@ -128,6 +128,7 @@
         if (!c.look || typeof c.look !== 'object' || c.look.body !== id) { c.look = Object.assign(Cars.defaultCfg(id), c.look && typeof c.look === 'object' ? c.look : {}, { body: id }); n++; } // aspecto roto: se rellena con el de fábrica
         c.look.dmg = num(c.look.dmg || 0, 0, 1, 0);
       }
+      if (root.Motos) root.Motos.sanitize(d); // v0.59: motos 49cc
       if (n) d.fix = (d.fix | 0) + n;
       return d;
     },

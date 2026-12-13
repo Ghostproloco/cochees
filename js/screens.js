@@ -86,6 +86,7 @@
     G.outlined('RUSH', 158, 46, 40, G.COL.ORANGE, 'left', 6);
     G.text('Historia · Arrancones · Conducción libre · Tuning', 18, 66, 11, '#d5e0ea', 'left', 700);
     if (G.Piloto) G.Piloto.chip(252, 9); // v0.53
+    if (root.Motos) root.Motos.homeButton(320, 108); // v0.59
     { const bw = G.moneyBadge(W - 10, 10) || 180, p = 0.5 + 0.5 * Math.sin(G.clock * 3); // v0.38: TIENDA
       if (G.abrirTienda) { G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13);
         if (!(G.save.compras || {}).inicio) { c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(W - 10 - bw - 14, 8, 5, 0, 7); c.fill(); } } }
