@@ -1,5 +1,29 @@
 # Notas del proyecto
 
+## v0.59 · MOTOS 49cc (modo propio)
+- **Qué:** botón nuevo **🏍 MOTOS** en el inicio (al lado del objetivo). Todo está en `js/motos.js`:
+  - **Garaje:** 17 motos de 49cc, 20 imágenes con los colores. La Zip se regala y la más cara es la GPR (7200 €). Se compran con el mismo dinero del juego.
+  - **Taller:** escape, carburador, variador, suspensión y gomas, 3 niveles cada uno.
+  - **🚦 Arrancón:** 1/8 de milla contra 8 rivales, de Lolo a Rayo. Tiene semáforo y salida nula; las de marchas se cambian a mano («CAMBIO PERFECTO»).
+  - **🤸 Caballitos:** 60 s. Se levanta con ⤴ y se baja con ⬇; si te pasas, caes de espaldas. Hay badenes, aguja de equilibrio y récord.
+  - **🛫 Saltos:** 3 circuitos (polígono, cantera y puerto) con rampas, mesas, fosos y olas. Mortales con ⤴/⬇ en el aire, aterrizaje perfecto (x2…x6), combos, cámara lenta en el mortal y medallas. Cada circuito se abre con el bronce del anterior.
+  - **Animaciones:** humo, chispas y polvo al caer, la moto rebota al estrellarse, temblor de pantalla, la suspensión se aplasta al aterrizar y las ruedas giran (dibujo en la goma y desenfoque a velocidad). El sonido de 2 tiempos se genera en el navegador.
+- **Marcas:** a petición, las motos llevan sus marcas reales. Todas están en un solo sitio (`MARCAS` al principio de `js/motos.js`) para poder cambiarlas de golpe si hiciera falta (riesgo de marca registrada). Se borró el logo «R» del carenado de la Rieju RR.
+- **Imágenes:** `tools/motos.py` recorta, escala a 260 px/m con la batalla real, detecta las ruedas y genera `assets/motos/*.png` y `js/motometa.js`. Se usa así: `python3 -I tools/motos.py <carpeta limpias> .`. Los originales (22 MB) están en la rama `claude/motos-originales`, que **no se mezcla**.
+- **Partida:** clave nueva `moto` en la partida (también va a la nube). `Motos.sanitize` la limpia contra trampas desde `Save.sanitize`.
+- **Probado** (Playwright, iPhone 13 en horizontal emulado, sin errores de página):
+  - comprar, mejorar, los 3 modos, volver, y que se guarde tras recargar;
+  - multitáctil: gas y levantar a la vez.
+- **Probado con bots:**
+  - caballitos: más de 30 m sin caer;
+  - saltos: oro en el polígono con mortales (18410), y los 3 circuitos sin mortales sin caídas;
+  - arrancón: la Zip gana a Lolo, y la GPR mejorada gana a Rayo, que de serie pierde.
+- **No probado:**
+  - en un móvil real;
+  - el sonido (no se oye en las pruebas);
+  - mortales en la cantera y el puerto por una persona;
+  - si la dificultad es la adecuada para jugadores de verdad.
+
 ## Fuera menciones visibles a GitHub (13-12-2026)
 - **Qué:** el texto de compartir código de amigo y de reto en vivo (`js/online.js`, `js/vivo.js`) lleva ahora a `https://legendcourt.com/`; `privacidad.html` ya no nombra la dirección de GitHub (dice «Android y navegador» y enlaza a legendcourt.com); `probar.html` redirige a `https://legendcourt.com/#apuntate`; `mobile/GOOGLE_PLAY.md` apunta privacidad y borrado de cuenta a `legendcourt.com/redline-rush/…`.
 - **No se cambia:** `mobile/capacitor.config.json` (`hostname: ghostproloco.github.io`). Es el nombre interno del origen de la app (no se ve) y cambiarlo haría perder las partidas guardadas en el móvil y rompería el inicio de sesión de Firebase.
