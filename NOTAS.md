@@ -1,5 +1,19 @@
 # Notas del proyecto
 
+## v0.67 · MANOS EN EL MANILLAR Y RUEDAS EN SU EJE
+- **Qué:** el piloto agarra el manillar de cada moto en todas las posturas, incluida la de pie, que es la de los saltos. Las ruedas de atrás de los scooters vuelven a caer en el centro de la llanta.
+- **Ruedas:** `axles()` en `tools/piloto.py` cogía la punta del portamatrículas como eje trasero. Ahora busca el punto más bajo del 22 % izquierdo (el final del basculante) y hace la media alrededor. Se recolocaron los 20 cuerpos y el de la policía. `MOTOMETA` r y f no cambian, así que la física es la misma.
+- **Manos:**
+  - `piloto.png` tiene ahora 2 filas: piernas arriba y torso con brazos y casco abajo (`uy`). Se separan por los vaqueros.
+  - Cada postura guarda el giro de la cintura y dónde está el guante.
+  - Cada moto guarda su puño (`grip`): la pieza oscura más adelantada por encima del asiento. Sendar lleva un ajuste a mano (`GRIP_AJUSTE`).
+  - `riderFit` en `js/motos.js` gira (±0,45 rad) y estira (0,86–1,14) el torso por la cintura para que el guante caiga en el puño. Si no llega, mueve al piloto un poco (±26 px adelante/atrás, ±8 px arriba/abajo). El resultado se guarda por moto y postura.
+- **Probado** en Playwright, sin errores:
+  - las 21 motos dibujadas en las posturas sentado, agachado, de pie, echado atrás y saludando: el guante está sobre el puño;
+  - las ruedas están en su eje;
+  - el flujo de iPhone (m7), la ciudad (c4), el bot de saltos (m4), las posturas, la caída y la patrulla (p2, p3) siguen bien.
+- **No probado:** en un iPhone de verdad.
+
 ## v0.66 · PILOTO APARTE: 6 POSTURAS, ANIMACIONES, ROPA A ELEGIR Y MOTO DE POLICÍA PROPIA
 - **Qué:** las 20 motos son dibujos nuevos sin piloto (hoja de ChatGPT), y el piloto va aparte con 6 posturas: sentado, agachado, de pie, echado atrás, saludando y celebrando.
 - **Posturas automáticas** (`riderPose` en `js/motos.js`):

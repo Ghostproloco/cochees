@@ -283,17 +283,39 @@
   }
   // postura de serie de la moto o la elegida en el Taller (st.post: 0 sentado, 1 agachado, 2 de pie)
   const basePose = (key, st) => st && st.post !== undefined ? st.post : ((PL() || { motos: {} }).motos[key] || {}).p | 0;
+  // Las piernas van fijas en el asiento (o en los pies, de pie) y el tronco gira en la cintura y se estira un poco
+  // para que el puño caiga en el manillar de cada moto (m.grip). Si no llega, el piloto se corre un poco en el asiento.
+  function riderFit(P, m, q) {
+    const [, , , , bx, by, fx, fy, an, pvx, pvy, hx, hy] = q, A = an ? m.foot : m.seat;
+    let ox = A[0] - (an ? fx : bx), oy = A[1] - (an ? fy : by), th = 0, k = 1;
+    if (hx >= 0 && m.grip) {
+      const G = m.grip;
+      for (let it = 0; it < 2; it++) {
+        const Px = ox + pvx, Py = oy + pvy, hdx = hx - pvx, hdy = hy - pvy, gdx = G[0] - Px, gdy = G[1] - Py, dh = Math.hypot(hdx, hdy), dg = Math.hypot(gdx, gdy);
+        th = Math.max(-0.45, Math.min(0.45, Math.atan2(gdy, gdx) - Math.atan2(hdy, hdx))); k = Math.max(0.86, Math.min(1.14, dg / dh));
+        const c = Math.cos(th), s = Math.sin(th), ex = G[0] - (Px + k * (hdx * c - hdy * s)), ey = G[1] - (Py + k * (hdx * s + hdy * c));
+        ox += Math.max(-26, Math.min(26, ex)); oy += Math.max(-8, Math.min(8, ey));
+      }
+    }
+    return { ox, oy, th, k };
+  }
   function drawRider(c, key, rc, s, o) { // dentro del sistema de la moto (ya girado); o.pose, o.lean (rad, + adelante), o.bob (px)
     const P = PL(); if (!P || o.noRider) return; const m = P.motos[key]; if (!m) return;
     const at = riderAtlas(o.rst || o.st); if (!at) return;
-    const q = P.poses[o.pose !== undefined ? o.pose : basePose(key, o.st)] || P.poses[0];
-    const [qx, qy, qw, qh, bx, by, fx, fy, an] = q, A = an ? m.foot : m.seat, px = an ? fx : bx, py = an ? fy : by;
-    c.save(); c.translate((A[0] - rc[0]) * s, (A[1] - rc[1]) * s + (o.bob || 0)); if (o.lean) c.rotate(o.lean);
-    c.drawImage(at, qx, qy, qw, qh, -px * s, -py * s, qw * s, qh * s); c.restore();
+    const pi = o.pose !== undefined ? o.pose : basePose(key, o.st), q = P.poses[pi] || P.poses[0];
+    const ck = key + '|' + pi; let f = (m._fit || (m._fit = {}))[ck]; if (!f) f = m._fit[ck] = riderFit(P, m, q);
+    const [qx, qy, qw, qh, , , , , , pvx, pvy] = q, uy = P.uy || 0;
+    c.save(); c.translate((f.ox - rc[0]) * s, (f.oy - rc[1]) * s + (o.bob || 0));
+    if (o.lean && pi >= 4) c.rotate(o.lean);
+    c.drawImage(at, qx, qy, qw, qh, 0, 0, qw * s, qh * s);                       // piernas
+    if (uy) { c.translate(pvx * s, pvy * s); c.rotate(f.th + (o.lean && pi < 4 ? o.lean * 0.5 : 0)); c.scale(f.k, f.k);
+      c.drawImage(at, qx, qy + uy, qw, qh, -pvx * s, -pvy * s, qw * s, qh * s); } // tronco
+    c.restore();
   }
   function drawRiderFree(c, x, y, ang, s, pose, st) { // el piloto suelto (caídas): centrado en (x, y)
     const P = PL(), at = riderAtlas(st); if (!P || !at) return; const [qx, qy, qw, qh] = P.poses[pose] || P.poses[0];
-    c.save(); c.translate(x, y); c.rotate(-ang); c.drawImage(at, qx, qy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s); c.restore();
+    c.save(); c.translate(x, y); c.rotate(-ang); c.drawImage(at, qx, qy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s);
+    if (P.uy) c.drawImage(at, qx, qy + P.uy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s); c.restore();
   }
   function drawWheel(c, at, mt, w, wk, rc, s, ang, dAng) {
     const P = PZ(), T = P.T, k = w[2] / P.R0 * s, cx = (w[0] - rc[0]) * s, cy = (w[1] - rc[1]) * s, sx = (wk - 1) * T;
@@ -1519,5 +1541,5 @@
   }
 
   root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, CIRCUITOS, CALLES, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice };
-  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices) };
+  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
 })(window);
