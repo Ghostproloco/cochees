@@ -1,5 +1,39 @@
 # Notas del proyecto
 
+## v0.62 · CIUDAD ABIERTA CON MOTO
+- **Qué:** nuevo modo «🏙 CIUDAD ABIERTA», el primero en el menú de motos. Es una ciudad de 9 calles conectadas: Centro → Avenida → Polígono → Carretera → Puerto → Paseo marítimo → Centro.
+- **Atajos y desvíos:** al acercarte a un cruce sale un botón para desviarte, y también hay un cartel en la calle. Hay tres:
+  - Autovía: sale del Centro y lleva directa al Puerto;
+  - Parque: atajo de tierra con saltos desde la Avenida hasta la Carretera;
+  - Cantera: desvío de tierra con saltos desde la Carretera hasta el Puerto.
+- **Mapa y GPS:** el minimapa va arriba y muestra las calles, las carreras, las patrullas, la policía y tu posición. Al tocarlo se abre el mapa grande, y el juego se pausa. Si tocas una carrera, el GPS te dice por dónde ir («en 40 m, ⬆ ATAJO…»): calcula la ruta más corta.
+- **Carreras en la calle:** cada carrera tiene un arco. Frena en él y sale el botón para echarla:
+  - arrancón en el Polígono, contra tu siguiente rival;
+  - caballitos en la Avenida;
+  - saltos en el Parque, la Cantera y el Puerto (los circuitos 1, 2 y 3; cada uno necesita bronce en el anterior).
+  - Al acabar, «VOLVER» (o «‹») te deja en la ciudad, justo después del arco.
+- **Policía:** cada calle tiene límite de velocidad, con señales en la acera. Hay patrullas aparcadas, y si pasas junto a una por encima del límite (+8 km/h) o haciendo el caballito, sale detrás de ti con luces y sirena.
+  - La patrulla va a unos 83 km/h, así que las motos rápidas se le escapan en recta.
+  - Te escapas si le sacas 170 m, si aguanta 40 s sin pillarte, si te desvías con 20 m de ventaja o si te metes por un camino de tierra (allí no entra). Premio: 150 €.
+  - Si se te pega 1,2 s o te caes, multa de 150 € más 10 € por CV.
+  - La patrulla es la Runner con luces y el letrero «POLICÍA» hasta que llegue el dibujo de ChatGPT.
+- **Código:** todo en `js/motos.js` (`TRAMOS`, `startCity`, `cityLogic`, `cityWorld`, `cityHud`, `minimap`, `route`). `build()` guarda ahora `C.len`, el largo sin la recta final.
+- **Probado** en Playwright:
+  - menú;
+  - conducir y enlazar calles;
+  - desvío a la Autovía;
+  - persecución con zip, gpr y aerox (te pilla si frenas; con multa);
+  - huida por tierra;
+  - mapa y GPS (rutas: parque 377 m recto, puerto 810 m por la autovía);
+  - arrancón desde el arco y vuelta a la ciudad;
+  - sin errores.
+  - También el flujo completo del iPhone (m7) y los bots de caballitos, saltos y arrancón.
+- **No probado:**
+  - en un móvil real;
+  - si las persecuciones son divertidas o demasiado largas;
+  - cómo suena la sirena.
+- **Pendiente:** el dibujo de la moto de policía (ChatGPT), la personalización (colores, cascos, piezas nuevas) y mejores animaciones.
+
 ## v0.61 · SONIDOS DE MOTO GRABADOS (ELEVENLABS)
 - **Qué:** 11 sonidos generados con ElevenLabs (efectos de sonido), en `assets/sonidos/motos/` (341 KB):
   - motor de scooter y de marchas a 3 regímenes (ralentí, medio y a tope);
