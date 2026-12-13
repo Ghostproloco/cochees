@@ -1,5 +1,29 @@
 # Notas del proyecto
 
+## v0.60 · MOTOS POR PIEZAS: RUEDAS QUE GIRAN Y ESCAPES DEL TALLER
+- **Qué:** las motos se dibujan ahora por piezas:
+  - el cuerpo va sin ruedas ni escape;
+  - las ruedas giran de verdad (llanta, radios y tacos), con desenfoque a mucha velocidad;
+  - la pinza de freno se queda quieta;
+  - en el aire, con gas, la rueda trasera se embala.
+- **Escapes:** al mejorar el escape en el Taller, la moto lleva otro escape en el dibujo: de serie, deportivo, carbono o cromado grande. Hay 4 de scooter y 4 de marchas. También se ve en el garaje, en el taller, en las cartas de rivales y en carrera.
+- **Por qué:** antes las ruedas eran parte del dibujo y no giraban (lo pidió la persona dueña).
+- **Piezas:** 3 hojas hechas con ChatGPT (motos sin ruedas ni escape, 8 escapes y 10 ruedas). Están guardadas en la rama `claude/motos-originales` (`assets/motos/original/piezas/`), que **no se mezcla**.
+- **Herramienta:** `tools/montar.py`. Se usa así: `python3 -I tools/montar.py <carpeta con las 3 hojas> . --ver <carpeta para capturas>`.
+  - Recorta las piezas.
+  - Quita la pinza de cada rueda y rellena el hueco con la rueda girada un radio.
+  - Pone cada cuerpo en la misma escala y posición que la moto anterior. Los datos están en `tools/montar_base.json`, así que las medidas y la física no cambian.
+  - Escribe `assets/motos/<id>.png`, `ruedas.png`, `escapes.png` y `js/motometa.js`.
+  - La rueda que lleva cada moto está en `LLEVA` y el ajuste fino del escape en `AJUSTE`.
+- **Se quitó** `tools/motos.py`, que generaba las motos antiguas.
+- **Probado** (Playwright, sin errores):
+  - fotogramas seguidos de Neos, RR, GPR y Sherco Enduro: los radios cambian de posición entre fotogramas;
+  - en el Taller, el escape cambia del nivel 0 al 3 en el Aerox y en la RR;
+  - la pantalla de rivales;
+  - el recorrido completo en iPhone 13 emulado;
+  - bots: saltos con mortales (oro, ninguna caída), caballitos (32 m) y arrancón (gana a Lolo).
+- **No probado:** en un móvil real, ni cómo se ve la rueda trasera embalándose en el aire.
+
 ## v0.59 · MOTOS 49cc (modo propio)
 - **Qué:** botón nuevo **🏍 MOTOS** en el inicio (al lado del objetivo). Todo está en `js/motos.js`:
   - **Garaje:** 17 motos de 49cc, 20 imágenes con los colores. La Zip se regala y la más cara es la GPR (7200 €). Se compran con el mismo dinero del juego.
