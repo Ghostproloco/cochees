@@ -1,5 +1,21 @@
 # Notas del proyecto
 
+## v0.63 · SONIDOS DE MOTO REHECHOS Y CLAXON
+- **Por qué:** la persona dueña dijo que los de la v0.61 sonaban feos. Allí, los 3 bucles sonaban a la vez y subían de tono hasta ×1,5, y eso los deformaba.
+- **Qué:**
+  - Se generaron 26 motores nuevos con ElevenLabs (varias versiones de cada régimen).
+  - Con `son2/anal.py` (scratchpad) se midió el tono de cada uno y lo estable que es, y se eligieron los de tono más estable. Quedan 3 bucles de scooter (75, 125 y 241 Hz) y 4 de marchas (52, 88, 215 y 289 Hz).
+  - Las versiones «supermoto» salían con sonido de moto grande y se descartaron.
+- **Cómo suenan ahora:**
+  - según las revoluciones se calcula el tono que toca y solo suenan los 2 bucles más cercanos, mezclados a igual potencia;
+  - cada uno se reafina lo justo, casi siempre menos del 40 %;
+  - sin gas, un filtro apaga el sonido.
+- **Claxon:** botón «📢 PITA» en la ciudad (también con la tecla H). Hay 3 sonidos: claxon_a, claxon_b y timbre de bici. Se cambiarán en el taller (v0.64). También se generó un `arranque`, todavía sin usar.
+- **Probado:** en Playwright con un analizador de audio:
+  - el volumen sube al acelerar (0,022 → 0,085) y el sonido se vuelve más agudo con las revoluciones;
+  - sin errores.
+- **No probado:** escucharlos. Hace falta que la persona dueña los oiga en el móvil.
+
 ## v0.62 · CIUDAD ABIERTA CON MOTO
 - **Qué:** nuevo modo «🏙 CIUDAD ABIERTA», el primero en el menú de motos. Es una ciudad de 9 calles conectadas: Centro → Avenida → Polígono → Carretera → Puerto → Paseo marítimo → Centro.
 - **Atajos y desvíos:** al acercarte a un cruce sale un botón para desviarte, y también hay un cartel en la calle. Hay tres:

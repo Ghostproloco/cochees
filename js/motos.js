@@ -184,11 +184,15 @@
   function engine(id, rpm, thr, on, gainK, pan, kind) {
     const sv = kind && sampleVoice(id, kind);
     if (sv) {
-      const c = Snd.ctx, t = c.currentTime, x = Math.max(0, Math.min(1, (rpm - 1500) / 10800));
-      const rate = 0.62 + 0.88 * x;                                        // los tres suben de tono juntos
-      let wi = Math.max(0, 1 - x / 0.35), wh = Math.max(0, Math.min(1, (x - 0.5) / 0.35)) * (thr ? 1 : 0.45), wm = Math.max(0, 1 - wi - wh);
-      [wi, wm, wh].forEach((w, i) => { const L = sv.layers[i]; L.src.playbackRate.setTargetAtTime(rate, t, 0.03); L.g.gain.setTargetAtTime(Math.sqrt(w), t, 0.05); });
-      sv.out.gain.setTargetAtTime(on ? (0.55 + (thr ? 0.45 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.05);
+      // cada bucle tiene su tono medido (ENG.f): se busca el tono que toca a estas revoluciones, suenan los dos bucles
+      // más cercanos (mezcla de igual potencia) y cada uno se reafina lo justo para dar ese tono: casi no se deforman
+      const c = Snd.ctx, t = c.currentTime, E = ENG[kind], x = Math.pow(Math.max(0, Math.min(1, (rpm - 1600) / 10800)), 0.85);
+      const F = E.lo * Math.pow(E.hi / E.lo, x), f = E.f; let i = 0; while (i < f.length - 2 && F > f[i + 1]) i++;
+      const w = Math.max(0, Math.min(1, Math.log(F / f[i]) / Math.log(f[i + 1] / f[i])));
+      sv.layers.forEach((L, j) => { const g = j === i ? Math.cos(w * Math.PI / 2) : j === i + 1 ? Math.sin(w * Math.PI / 2) : 0;
+        L.src.playbackRate.setTargetAtTime(Math.max(0.6, Math.min(1.7, F / f[j])), t, 0.03); L.g.gain.setTargetAtTime(g, t, 0.06); });
+      sv.out.gain.setTargetAtTime(on ? (0.6 + (thr ? 0.4 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.05);
+      sv.lp.frequency.setTargetAtTime(thr ? 11000 : 2600 + rpm * 0.25, t, 0.08); // sin gas suena más apagado
       if (sv.pan && pan !== undefined) sv.pan.pan.setTargetAtTime(pan, t, 0.1);
       if (voices[id]) voices[id].vol.gain.setTargetAtTime(0, t, 0.05); // el sintetizado, callado
       return;
@@ -205,8 +209,8 @@
     if (v.ng) { v.nf.frequency.setTargetAtTime(1800 + rpm * 0.25, t, 0.05); v.ng.gain.setTargetAtTime(on ? (thr ? 0.05 : 0.012) : 0, t, 0.05); }
     if (v.pan && pan !== undefined) v.pan.pan.setTargetAtTime(pan, t, 0.1);
   }
-  // ---------- Sonidos grabados (v0.61, generados con ElevenLabs): 3 bucles de motor por tipo (ralentí, medio, a tope)
-  // que se mezclan según las revoluciones y suben de tono juntos; y golpes sueltos. Si no han cargado, suena el sintetizado.
+  // ---------- Sonidos grabados (v0.63, generados con ElevenLabs): 3 bucles de motor de scooter y 4 de marchas, elegidos
+  // entre varios por tener el tono más estable, con su tono medido; y golpes sueltos. Si no han cargado, suena el sintetizado.
   const SBUF = {};
   function sbuf(name) {
     if (SBUF[name] !== undefined) return SBUF[name] || null;
@@ -219,15 +223,17 @@
     }).catch(() => { SBUF[name] = false; });
     return null;
   }
-  const LAYERS = ['ralenti', 'medio', 'alto'];
-  function preload() { for (const k of ['s', 'm']) for (const l of LAYERS) sbuf(k + '_' + l); for (const n of ['cambio', 'caida', 'aterriza', 'sirena']) sbuf(n); }
+  const ENG = { s: { f: [75.4, 125.2, 240.9], lo: 70, hi: 252 }, m: { f: [51.8, 87.5, 215.3, 289.4], lo: 50, hi: 300 } }; // Hz de cada bucle
+  const layerNames = k => ENG[k].f.map((_, i) => k + '_' + (i + 1));
+  function preload() { for (const k of ['s', 'm']) layerNames(k).forEach(sbuf); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque']) sbuf(n); }
   function sampleVoice(id, kind) {
-    const c = Snd.ctx, bufs = LAYERS.map(l => sbuf(kind + '_' + l)); if (!c || bufs.some(b => !b)) return null;
+    const c = Snd.ctx, bufs = layerNames(kind).map(sbuf); if (!c || bufs.some(b => !b)) return null;
     let v = voices['smp_' + id];
     if (v && v.kind !== kind) { try { v.layers.forEach(L => L.src.stop()); v.out.disconnect(); } catch (e) {} v = null; }
     if (v) return v;
     v = { kind, layers: [] }; v.out = c.createGain(); v.out.gain.value = 0; v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
-    if (v.pan) { v.out.connect(v.pan); v.pan.connect(Snd.master); } else v.out.connect(Snd.master);
+    v.lp = c.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 4000; v.lp.Q.value = 0.5; v.out.connect(v.lp);
+    if (v.pan) { v.lp.connect(v.pan); v.pan.connect(Snd.master); } else v.lp.connect(Snd.master);
     bufs.forEach((b, i) => { const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = b._ls; src.loopEnd = b._le; const g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(v.out); src.start(0, b._ls + Math.random() * (b._le - b._ls) * 0.5); v.layers.push({ src, g }); });
     return (voices['smp_' + id] = v);
   }
@@ -843,6 +849,7 @@
   }
   function allCar() { const out = []; for (const k in TRAMOS) TRAMOS[k].car.forEach((c, i) => out.push({ id: k, at: c.at, c, key: k + i })); return out; }
 
+  function honk() { const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; sfx(own.claxon || 'claxon_a', 0.7); }
   function startCity(st) {
     preload();
     st = st && st.id ? st : { id: 'centro', x: 5 };
@@ -978,6 +985,8 @@
     for (const cr of T.car) { if (Math.abs(me.x - cr.at) < 10) {
       const ok = me.vx < 7 && !r.cop;
       G.button(222, y, 196, 40, r.cop ? '¡TE SIGUE LA POLICÍA!' : ok ? '▶ ' + cr.n.toUpperCase() : 'FRENA PARA ECHARLA', ok ? 'primary' : 'off', () => { if (ok) cityRace(cr); }, 11); y += 48; } }
+    // claxon (o timbre, según lo que lleve la moto)
+    G.button(540, 172, 82, 40, '📢 PITA', 'ghost', () => honk(), 12);
     // persecución
     if (r.cop) { const d = Math.max(0, me.x - r.cop.x); c.fillStyle = 'rgba(0,0,0,.6)'; G.rr(240, 8, 112, 40, 8); c.fill();
       G.text('🚨 POLICÍA', 248, 24, 12, Math.floor(G.clock * 5) % 2 ? '#ff5a6e' : '#7fb0ff', 'left', 900);
@@ -1027,6 +1036,7 @@
     if (!R0) return;
     const map = { ArrowRight: 'gas', d: 'gas', D: 'gas', ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up', ArrowLeft: 'down', ArrowDown: 'down', a: 'down', A: 'down', s: 'down', S: 'down' };
     if (down && (k === 'e' || k === 'E' || k === 'Shift')) { doShift(); return; }
+    if (down && (k === 'h' || k === 'H')) { honk(); return; }
     const m = map[k]; if (!m) return;
     if (R0.res && down) return;
     const id = 'k' + m; if (down) { inp.ids[id] = m; inp[m] = 1; } else release(id);
