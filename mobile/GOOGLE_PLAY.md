@@ -12,8 +12,8 @@
 ## Datos de la app
 - Nombre: **Redline Rush** · paquete: `com.ricjuram.redlinerush` (no se puede cambiar después de la primera subida).
 - Categoría: Juegos → Carreras. Gratis. Sin anuncios. Sin compras (por ahora).
-- Política de privacidad: https://ghostproloco.github.io/cochees/privacidad.html
-- Borrar la cuenta (enlace que pide Google): https://ghostproloco.github.io/cochees/borrar-cuenta.html
+- Política de privacidad: https://legendcourt.com/redline-rush/privacidad.html
+- Borrar la cuenta (enlace que pide Google): https://legendcourt.com/redline-rush/borrar-cuenta.html
 - Icono 512×512: `mobile/store/icon-512.png` · gráfico destacado 1024×500: `mobile/store/feature-graphic-1024x500.png` · capturas: `mobile/store/screenshots/`.
 
 ## Ficha de la tienda
