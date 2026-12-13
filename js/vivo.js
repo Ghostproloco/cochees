@@ -129,7 +129,7 @@
 
   // ---------- pantalla ----------
   function share() {
-    const t = 'Te reto en Redline Rush: entra en ONLINE › UNIRME y pon el código ' + V.code + '\nhttps://ghostproloco.github.io/cochees/';
+    const t = 'Te reto en Redline Rush: entra en ONLINE › UNIRME y pon el código ' + V.code + '\nhttps://legendcourt.com/';
     if (navigator.share) navigator.share({ text: t }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => G.toast('Copiado: pásaselo a tu amigo', G.COL.GREEN), () => {});
   }

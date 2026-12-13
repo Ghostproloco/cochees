@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## Fuera menciones visibles a GitHub (13-12-2026)
+- **Qué:** el texto de compartir código de amigo y de reto en vivo (`js/online.js`, `js/vivo.js`) lleva ahora a `https://legendcourt.com/`; `privacidad.html` ya no nombra la dirección de GitHub (dice «Android y navegador» y enlaza a legendcourt.com); `probar.html` redirige a `https://legendcourt.com/#apuntate`; `mobile/GOOGLE_PLAY.md` apunta privacidad y borrado de cuenta a `legendcourt.com/redline-rush/…`.
+- **No se cambia:** `mobile/capacitor.config.json` (`hostname: ghostproloco.github.io`). Es el nombre interno del origen de la app (no se ve) y cambiarlo haría perder las partidas guardadas en el móvil y rompería el inicio de sesión de Firebase.
+- **La app Android** recibe el texto nuevo de compartir en el próximo AAB (1.0.6 lleva aún el enlace antiguo).
+- **Pendiente en Play Console:** política de privacidad → `https://legendcourt.com/redline-rush/privacidad.html`; borrar cuenta → `https://legendcourt.com/redline-rush/borrar-cuenta.html`.
+- **Probado:** `probar.html` navega a legendcourt.com en Playwright; búsqueda sin más menciones visibles. **No probado:** compartir en un móvil real.
+
 ## Página para apuntarse a la prueba de Android (`probar.html`)
 - **Qué:** página nueva en https://ghostproloco.github.io/cochees/probar.html con 3 pasos y botones grandes: unirse al Grupo de Google `redline-rush-testers`, aceptar la prueba cerrada (`play.google.com/apps/testing/com.ricjuram.redlinerush`) y abrir el juego en Google Play. Explica que hay que seguir apuntado 14 días y que, si un enlace no funciona, Google aún está revisando.
 - **Por qué:** para Google Play hacen falta 12 testers durante 14 días seguidos (prueba cerrada «Alpha», enviada a revisión el 13-12-2026). Se comparte un solo enlace por TikTok o WhatsApp. Va en la web de Redline Rush y no en la de Legend Court, porque es otro juego.
