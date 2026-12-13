@@ -60,6 +60,7 @@
       const o = m.own[id], up = o.up = o.up && typeof o.up === 'object' ? o.up : {};
       for (const k in up) if (!UPS[k]) delete up[k]; else up[k] = Math.round(num(up[k], 0, UPS[k].max));
       o.col = Math.round(num(o.col, 0, MOTOS[id].imgs.length - 1));
+      sanStyle(o);
     }
     if (!m.own[m.cur]) m.cur = Object.keys(m.own)[0] || 'zip';
     const b = m.best = m.best && typeof m.best === 'object' ? m.best : {};
@@ -265,17 +266,112 @@
     c.globalAlpha = a0;
     if (P.ruedas[wk][1]) c.drawImage(at, sx, T, T, T, cx - T / 2 * k, cy - T / 2 * k, T * k, T * k); // pinza, no gira
   }
-  function drawEscape(c, mt, rc, s, lvl) {
+  function drawEscape(c, mt, rc, s, lvl, design) {
     const P = PZ(), at = img('escapes'); if (!P || !at || !mt.e) return;
-    const base = P.escapes[mt.et === 'm' ? 4 : 0], e = P.escapes[(mt.et === 'm' ? 4 : 0) + Math.max(0, Math.min(3, lvl | 0))], k = mt.e[2];
-    // se apoya abajo a la derecha (donde se une al motor), así todos los niveles salen del mismo sitio
-    const x = mt.e[0] + (base[2] - e[2]) * k, y = mt.e[1] + (base[3] - e[3]) * k;
+    const fam = mt.et === 'm' ? 1 : 0, base = P.escapes[fam ? 4 : 0], k = mt.e[2];
+    const nd = design && P.escapes.length > 8 ? 8 + (design - 1) * 2 + fam : -1, e = nd >= 0 && P.escapes[nd] ? P.escapes[nd] : P.escapes[(fam ? 4 : 0) + Math.max(0, Math.min(3, lvl | 0))];
+    // los de serie se apoyan abajo a la derecha (donde se une al motor); los de expansión (v0.64), por la brida de arriba a la derecha
+    const x = mt.e[0] + (base[2] - e[2]) * k, y = nd >= 0 && P.escapes[nd] ? mt.e[1] - (fam ? 6 : 4) : mt.e[1] + (base[3] - e[3]) * k;
     c.drawImage(at, e[0], e[1], e[2], e[3], (x - rc[0]) * s, (y - rc[1]) * s, e[2] * k * s, e[3] * k * s);
+  }
+  // ---------- Estilo (v0.64): pintura en 2 colores, vinilos, casco, color y modelo de llanta, escape de expansión ----------
+  // Cada dibujo tiene su máscara <key>_m.png (tools/pintura.py): R = color principal, G = secundario, B = casco (255 carcasa, 128 rayas).
+  // Se pinta conservando las sombras del dibujo y se guarda en caché (un lienzo por combinación).
+  const COLORES = ['#f4f4f6', '#16161a', '#9aa1ab', '#e0242f', '#ff7a1a', '#ffd21a', '#9be22b', '#1fae4b', '#14b5a5', '#25c2ee', '#1e5bff', '#16245c', '#8a3ffc', '#ff4fa3', '#d4a635', '#7a4a26'];
+  const VINILOS = [['rayas', 'Rayas de carreras', 250], ['llamas', 'Llamas', 400], ['cuadros', 'Cuadros de meta', 300], ['rayo', 'Rayo', 300], ['tribal', 'Tribal', 350],
+    ['numero', 'Dorsal 49', 200], ['camo', 'Camuflaje', 350], ['puntos', 'Lunares', 250], ['fade', 'Degradado', 300]];
+  const ESCN = { yasuni_r: 'Yasuni R', yasuni_z: 'Yasuni Z', malossi: 'Malossi MHR', polini: 'Polini Corsa', giannelli: 'Giannelli Extra', stage6: 'Stage6 R/T' };
+  const RUEDAN = { r5: '5 radios', y6: 'Y de 6', estrella: 'Estrella', cuchillas: 'Cuchillas', gemelos: 'Gemelos', helice: 'Hélice', trebol: 'Trébol', tornado: 'Tornado',
+    directa: 'Direccional', cruz: 'Cruz', forjada: 'Forjada', satelite: 'Satélite', hilos_t: 'Radios de campo', y6_t: 'Supermotard' };
+  const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const PCACHE = {}, PORDER = [];
+  function rnd(seed) { let s = seed | 0 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function vinyl(x, kind, b, col) { // dibuja el vinilo dentro del recuadro b = [x0, y0, x1, y1] de la pintura principal
+    const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, R = rnd(kind.length * 977 + 13); x.fillStyle = col; x.strokeStyle = col;
+    if (kind === 'rayas') { x.save(); x.translate(x0, y0 + h * 0.46); x.rotate(-0.06); x.fillRect(-10, -h * 0.07, w + 20, h * 0.06); x.fillRect(-10, h * 0.02, w + 20, h * 0.06); x.restore(); }
+    else if (kind === 'llamas') { for (let i = 0; i < 7; i++) { const yc = y0 + h * (0.3 + i * 0.07), L = w * (0.45 + R() * 0.4), th = h * (0.05 + R() * 0.04);
+        x.beginPath(); x.moveTo(x1 + 4, yc - th); for (let t = 0; t <= 1.001; t += 0.1) x.lineTo(x1 - L * t, yc - th * (1 - t) + Math.sin(t * 9 + i) * th * 0.5 * t);
+        for (let t = 1; t >= 0; t -= 0.1) x.lineTo(x1 - L * t * 0.92, yc + th * (1 - t) + Math.sin(t * 7 + i) * th * 0.4 * t); x.closePath(); x.fill(); } }
+    else if (kind === 'cuadros') { const q = Math.max(8, h * 0.06); for (let yy = y0 + h * 0.36; yy < y0 + h * 0.6; yy += q) for (let xx = x0; xx < x1; xx += q) if (((xx - x0) / q + (yy - y0) / q | 0) % 2 === 0) x.fillRect(xx, yy, q, q); }
+    else if (kind === 'rayo') { const ym = y0 + h * 0.45; x.beginPath(); x.moveTo(x1, ym - h * 0.05); x.lineTo(x0 + w * 0.62, ym - h * 0.02); x.lineTo(x0 + w * 0.6, ym - h * 0.09); x.lineTo(x0 + w * 0.3, ym + h * 0.02);
+      x.lineTo(x0, ym + h * 0.05); x.lineTo(x0 + w * 0.32, ym + h * 0.08); x.lineTo(x0 + w * 0.34, ym + h * 0.14); x.lineTo(x0 + w * 0.66, ym + h * 0.04); x.closePath(); x.fill(); }
+    else if (kind === 'tribal') { for (let i = 0; i < 5; i++) { const xc = x0 + w * (0.12 + i * 0.19), yc = y0 + h * (0.4 + (i % 2) * 0.12), s2 = h * 0.16;
+        x.beginPath(); x.moveTo(xc - s2, yc); x.quadraticCurveTo(xc, yc - s2 * 1.2, xc + s2 * 1.4, yc - s2 * 0.6); x.quadraticCurveTo(xc + s2 * 0.2, yc - s2 * 0.3, xc + s2 * 0.4, yc + s2 * 0.5); x.quadraticCurveTo(xc - s2 * 0.1, yc, xc - s2, yc); x.fill(); } }
+    else if (kind === 'numero') { const cx = x0 + w * 0.72, cy = y0 + h * 0.42, r = h * 0.11; x.beginPath(); x.ellipse(cx, cy, r * 1.3, r, 0, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = '900 ' + Math.round(r * 1.3) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('49', cx, cy + 1); }
+    else if (kind === 'camo') { for (let i = 0; i < 26; i++) { x.globalAlpha = i % 2 ? 1 : 0.6; x.beginPath(); x.ellipse(x0 + R() * w, y0 + h * 0.2 + R() * h * 0.6, 8 + R() * w * 0.06, 5 + R() * h * 0.05, R() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; }
+    else if (kind === 'puntos') { const q = Math.max(12, h * 0.08); for (let yy = y0 + q / 2; yy < y1; yy += q) for (let xx = x0 + ((yy / q | 0) % 2) * q / 2; xx < x1; xx += q) { x.beginPath(); x.arc(xx, yy, q * 0.22, 0, 7); x.fill(); } }
+    else if (kind === 'fade') { const g = x.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, col); g.addColorStop(0.65, col + '00'); x.fillStyle = g; x.fillRect(x0, y0, w, h); }
+  }
+  const styled = st => st && (isHex(st.c1) || isHex(st.c2) || isHex(st.casco) || isHex(st.cascoR) || st.vinilo);
+  function painted(key, st) {
+    const im = img(key), mk = img(key + '_m'); if (!im || !mk || !root.document) return null;
+    const ck = key + '|' + [st.c1, st.c2, st.casco, st.cascoR, st.vinilo, st.vcol].join(',');
+    if (PCACHE[ck] !== undefined) return PCACHE[ck];
+    let cv = null;
+    try {
+      const w = im.naturalWidth, h = im.naturalHeight; cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+      x.drawImage(mk, 0, 0, w, h); const M = x.getImageData(0, 0, w, h).data;
+      // recuadro de la pintura principal y brillo de referencia de cada grupo (percentil 92)
+      let bx0 = w, by0 = h, bx1 = 0, by1 = 0; const H1 = new Uint32Array(256), H2 = new Uint32Array(256);
+      x.clearRect(0, 0, w, h); x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, w, h), d = D.data;
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) { const L = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) | 0;
+        if (M[i] > 128) { H1[L]++; const px = p % w, py = (p / w) | 0; if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py; }
+        if (M[i + 1] > 128) H2[L]++; }
+      const pct = (Hh, q) => { let n = 0; for (let i = 0; i < 256; i++) n += Hh[i]; let a = 0; for (let i = 0; i < 256; i++) { a += Hh[i]; if (a >= n * q) return Math.max(40, i); } return 200; };
+      const l1 = pct(H1, 0.92), l2 = pct(H2, 0.92);
+      let V = null; if (st.vinilo && bx1 > bx0) { const vc = document.createElement('canvas'); vc.width = w; vc.height = h; const vx = vc.getContext('2d'); vinyl(vx, st.vinilo, [bx0, by0, bx1, by1], isHex(st.vcol) ? st.vcol : '#ffffff'); V = vx.getImageData(0, 0, w, h).data; }
+      const C1 = isHex(st.c1) && hex(st.c1), C2 = isHex(st.c2) && hex(st.c2), CH = isHex(st.casco) && hex(st.casco), CR = isHex(st.cascoR) && hex(st.cascoR);
+      const shade = (C, k, o, i) => { const g = Math.pow(Math.min(1.25, k), 1.1), hi = Math.max(0, g - 1) * 2.2; for (let c = 0; c < 3; c++) o[c] = Math.min(255, C[c] * Math.min(1, g) + (255 - C[c]) * Math.min(0.6, hi)); };
+      const o = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 8) continue;
+        const L = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+        let w1 = M[i] / 255, w2 = M[i + 1] / 255;
+        if (C1 && w1 > 0) { shade(C1, L / l1, o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w1) + o[c] * w1; }
+        if (V && V[i + 3] && w1 > 0) { const a = V[i + 3] / 255 * w1; shade([V[i], V[i + 1], V[i + 2]], L / (C1 ? l1 : Math.max(l1, 160)), o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - a) + o[c] * a; }
+        if (C2 && w2 > 0) { shade(C2, L / l2, o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w2) + o[c] * w2; }
+        const B = M[i + 2];
+        if (B > 200 && CH) { shade(CH, L / 70, o); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; }
+        else if (B > 90 && B < 170 && CR) { shade(CR, L / 150, o); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; }
+      }
+      x.putImageData(D, 0, 0);
+    } catch (e) { cv = null; }
+    PCACHE[ck] = cv; PORDER.push(ck); if (PORDER.length > 30) delete PCACHE[PORDER.shift()];
+    return cv;
+  }
+  const RCACHE = {};
+  function rimAtlas(col) { // atlas de ruedas con las llantas (no la goma) teñidas del color elegido
+    if (RCACHE[col] !== undefined) return RCACHE[col];
+    const at = img('ruedas'), P = PZ(); if (!at || !P || !root.document) return null;
+    let cv = null;
+    try {
+      const w = at.naturalWidth, h = at.naturalHeight, T = P.T; cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.drawImage(at, 0, 0);
+      const D = x.getImageData(0, 0, w, T), d = D.data, C = hex(col), rr = P.R0 * 0.7;
+      for (let yy = 0; yy < T; yy++) for (let xx = 0; xx < w; xx++) {
+        const i = (yy * w + xx) * 4; if (d[i + 3] < 8) continue; const dx = xx % T - T / 2, dy = yy - T / 2; if (dx * dx + dy * dy > rr * rr) continue;
+        const L = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255; if (L < 0.2) continue;
+        const k = Math.min(1.25, L / 0.72), hi = Math.max(0, k - 1) * 2;
+        for (let c = 0; c < 3; c++) d[i + c] = Math.min(255, C[c] * Math.min(1, k) + (255 - C[c]) * Math.min(0.6, hi));
+      }
+      x.putImageData(D, 0, 0);
+    } catch (e) { cv = null; }
+    return (RCACHE[col] = cv);
+  }
+  function sanStyle(o) { // antitrampas: el estilo guardado solo puede tener valores del juego
+    const st = o.st = o.st && typeof o.st === 'object' ? o.st : {};
+    for (const k of ['c1', 'c2', 'casco', 'cascoR', 'llanta', 'vcol']) if (st[k] !== undefined && !isHex(st[k])) delete st[k];
+    if (st.vinilo && !VINILOS.some(v => v[0] === st.vinilo)) delete st.vinilo;
+    const P = root.MOTOPIEZAS || {}; const nr = Object.keys(P.ruedas || {}).length || 24, ne = (P.escapesN || []).length || 6;
+    st.rueda = Math.max(0, Math.min(nr, Math.round(Number(st.rueda) || 0))); st.esc = Math.max(0, Math.min(ne, Math.round(Number(st.esc) || 0)));
+    if (st.claxon && !['claxon_a', 'claxon_b', 'timbre'].includes(st.claxon)) delete st.claxon;
+    return st;
   }
   // Dibuja la moto con la rueda trasera apoyada en (x, y), inclinada ang (positivo = morro arriba) y escala s (px de pantalla por px de imagen)
   // o.spin / o.spinF: giro de las ruedas (rad); o.dr / o.df: cuánto giraron en el último fotograma (para el desenfoque)
   function drawBike(c, key, x, y, ang, s, o) {
-    o = o || {}; const mt = META()[key], im = img(key);
+    o = o || {}; const mt = META()[key], st = o.st; let im = img(key);
+    if (im && styled(st)) im = painted(key, st) || im;
     if (!mt) return;
     const rc = [mt.r[0], mt.r[1] + mt.r[2]], fc = [mt.f[0], mt.f[1] + mt.f[2]], a0 = Math.atan2(fc[1] - rc[1], fc[0] - rc[0]);
     c.save(); c.translate(x, y); c.rotate(-ang - a0);
@@ -283,14 +379,16 @@
     if (o.sq) c.scale(1 + o.sq * 0.05, 1 - o.sq * 0.1);
     if (o.shake) c.translate(0, o.shake);
     if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
-    const at = img('ruedas');
+    let at = img('ruedas');
+    if (at && st && isHex(st.llanta)) at = rimAtlas(st.llanta) || at;
     if (im && at && PZ() && mt.wr) {
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
       const sr = o.spin || 0, sf = o.spinF !== undefined ? o.spinF : sr * mt.r[2] / mt.f[2];
-      drawWheel(c, at, mt, mt.r, mt.wr, rc, s, sr, o.dr || 0);
-      drawWheel(c, at, mt, mt.f, mt.wf, rc, s, sf, o.df || 0);
+      const rw = st && st.rueda && PZ().ruedas[st.rueda] ? st.rueda : 0;
+      drawWheel(c, at, mt, mt.r, rw || mt.wr, rc, s, sr, o.dr || 0);
+      drawWheel(c, at, mt, mt.f, rw || mt.wf, rc, s, sf, o.df || 0);
       c.drawImage(im, -rc[0] * s, -rc[1] * s, mt.w * s, mt.h * s);
-      drawEscape(c, mt, rc, s, o.esc);
+      drawEscape(c, mt, rc, s, o.esc, st && st.esc);
     } // si aún cargan las imágenes, no se dibuja nada
     c.restore();
   }
@@ -301,14 +399,14 @@
   const L = { W, top: 0, horizon: 176, roadTop: 228, bottom: H, laneY: 296, curbY: 351 };
   let R0 = null; // estado de la carrera/sesión
   const inp = { gas: 0, up: 0, down: 0, ids: {} };
-  function newBike(id, up, col, x) {
+  function newBike(id, up, col, x, st) {
     const sp = spec(id, up);
-    return { id, key: keyOf(id, col), sp, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
+    return { id, key: keyOf(id, col), sp, st: st || null, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
   }
   function start(mode, opt) {
     preload();
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
-    const me = newBike(d.cur, own.up, own.col, 0);
+    const me = newBike(d.cur, own.up, own.col, 0, own.st);
     let course, scene = 'ciudad', rival = null;
     if (mode === 'arr') { course = build([['llano', 600]]); scene = opt.scene || 'pista'; const r = RIVALES[opt.rival]; rival = newBike(r.moto, r.up, r.col, 0); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
     else if (mode === 'cab') { const p = [['llano', 45]]; for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; }
@@ -656,7 +754,7 @@
     const hg = r.course.h(x), up = Math.max(0, y - (k ? 0.5 : 0) - Math.max(0, hg)), sw = b.sp.wb * PPM * (1.25 - Math.min(0.6, up * 0.12));
     if (hg > -1) { c.save(); c.globalAlpha = Math.max(0.12, 0.45 - up * 0.07); c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx + b.sp.wb * PPM * 0.5, Y(Math.max(0, hg)) + gy + 1, sw * 0.6, 4.5, 0, 0, 7); c.fill(); c.restore(); }
     const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0;
-    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc });
+    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st });
   }
   function drawParts(c, r, back) {
     for (const p of r.parts) {
@@ -849,12 +947,12 @@
   }
   function allCar() { const out = []; for (const k in TRAMOS) TRAMOS[k].car.forEach((c, i) => out.push({ id: k, at: c.at, c, key: k + i })); return out; }
 
-  function honk() { const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; sfx(own.claxon || 'claxon_a', 0.7); }
+  function honk() { const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; sfx((own.st && own.st.claxon) || 'claxon_a', 0.7); }
   function startCity(st) {
     preload();
     st = st && st.id ? st : { id: 'centro', x: 5 };
     const d = data(), own = d.own[d.cur] || { up: {}, col: 0 }, T = tramo(st.id);
-    const me = newBike(d.cur, own.up, own.col, st.x); me.y = T.C.h(st.x); me.vx = st.v || 0;
+    const me = newBike(d.cur, own.up, own.col, st.x, own.st); me.y = T.C.h(st.x); me.vx = st.v || 0;
     R0 = { mode: 'ciudad', opt: {}, me, rival: null, course: T.C, scene: T.scene, tr: T, t: 0, phase: 'go', camX: st.x - 3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: !((G.save.tut || {}).moto_ciudad), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false };
     inp.gas = inp.up = inp.down = 0; inp.ids = {};
@@ -1063,7 +1161,7 @@
     const pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4); c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(205, 262, 6, 205, 262, 150); gl.addColorStop(0, `rgba(255,120,40,${0.12 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = gl; c.save(); c.translate(205, 262); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore(); c.restore();
     const key = keyOf(id, col), mt = META()[key];
     if (mt) { const s = 196 / mt.w * (mt.w / 480), wb = (mt.f[0] - mt.r[0]) * s; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(205, 263, wb * 0.75, 6, 0, 0, 7); c.fill();
-      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0 }); }
+      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0, st: own && own.st }); }
     G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i--; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i++; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
@@ -1160,18 +1258,86 @@
     if (!own) { go('motos'); return; }
     showroom(c, 0, 43, 300, H);
     const key = keyOf(id, own.col), mt = META()[key];
-    if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0 }); }
+    if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0, st: own.st }); }
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · carburador ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
+    const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' };
+    [['motor', '🔧 MOTOR'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 160, 50, 152, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 13));
+    if (TS.tab === 'estilo') { tallerEstilo(c, d, id, own, TS); return; }
     Object.keys(UPS).forEach((k, i) => {
-      const U = UPS[k], lvl = own.up[k] | 0, y = 54 + i * 60, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
-      G.rr(x, y, w, 54, 10); c.fillStyle = 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
-      G.text(U.n, x + 12, y + 20, 14, '#ffffff', 'left', 900, true); G.text(U.d + (k === 'carbu' ? ' · ' + CARBU[lvl] : ''), x + 12, y + 35, 10, G.COL.MUTED, 'left', 700);
-      for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + 12 + l * 22, y + 42, 18, 5, 2.5); c.fill(); }
-      G.button(x + w - 118, y + 10, 108, 34, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.toast(U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 14);
+      const U = UPS[k], lvl = own.up[k] | 0, y = 88 + i * 54, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
+      G.rr(x, y, w, 50, 10); c.fillStyle = 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
+      G.text(U.n, x + 12, y + 18, 14, '#ffffff', 'left', 900, true); G.text(U.d + (k === 'carbu' ? ' · ' + CARBU[lvl] : ''), x + 12, y + 32, 10, G.COL.MUTED, 'left', 700);
+      for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + 12 + l * 22, y + 39, 18, 5, 2.5); c.fill(); }
+      G.button(x + w - 118, y + 8, 108, 34, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.toast(U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 14);
     });
   };
+
+
+  // pestaña de estilo del taller: elegir es gratis si ya lo tienes; cada cambio cuesta poco y se ve al momento
+  function buyStyle(own, k, v, price, label) {
+    const st = sanStyle(own); if (st[k] === v) return;
+    if (price && !Save.spend(price)) { G.toast('Te faltan ' + G.money(price - G.save.money), G.COL.RED); return; }
+    if (v === null || v === 0 || v === '') delete st[k]; else st[k] = v; Save.write();
+    Snd.fx && Snd.fx('pieza', 0.5); if (label) G.toast(label + (price ? ' · −' + G.money(price) : ''), G.COL.GREEN);
+  }
+  function swatches(c, x, y, cur, price, pick, allowNone) {
+    const list = allowNone ? [null].concat(COLORES) : COLORES;
+    list.forEach((col, i) => { const xx = x + (i % 9) * 34, yy = y + Math.floor(i / 9) * 34, on = (cur || null) === col;
+      G.rr(xx, yy, 28, 28, 7); c.fillStyle = col || 'rgba(255,255,255,.06)'; c.fill(); c.lineWidth = on ? 3 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke();
+      if (!col) G.text('DE SERIE', xx + 14, yy + 17, 6.5, '#ffffff', 'center', 900);
+      G.hit(xx, yy, 28, 28, () => pick(col)); });
+    G.text('Cada color: ' + G.money(price), x, y + 78, 9.5, G.COL.MUTED, 'left', 700);
+  }
+  function tallerEstilo(c, d, id, own, TS) {
+    const st = sanStyle(own), P = PZ() || {};
+    const SUBS = [['pintura', 'PINTURA'], ['vinilo', 'VINILOS'], ['casco', 'CASCO'], ['ruedas', 'LLANTAS'], ['escape', 'ESCAPE'], ['claxon', 'CLAXON']];
+    SUBS.forEach(([k, t], i) => { const x = 312 + (i % 3) * 106, y = 86 + Math.floor(i / 3) * 30; G.button(x, y, 100, 26, t, TS.sub === k ? 'green' : 'ghost', () => { TS.sub = k; Snd.click(); }, 10.5); });
+    const X0 = 312, Y0 = 156;
+    if (TS.sub === 'pintura') {
+      G.text('COLOR PRINCIPAL', X0, Y0, 11, G.COL.GOLD, 'left', 900);
+      swatches(c, X0, Y0 + 8, st.c1, 120, col => buyStyle(own, 'c1', col, col ? 120 : 0, 'Pintura principal'), true);
+      G.text('COLOR SECUNDARIO', X0, Y0 + 104, 11, G.COL.GOLD, 'left', 900);
+      swatches(c, X0, Y0 + 112, st.c2, 120, col => buyStyle(own, 'c2', col, col ? 120 : 0, 'Pintura secundaria'), true);
+    } else if (TS.sub === 'vinilo') {
+      const L = [['', 'Sin vinilo', 0]].concat(VINILOS);
+      L.forEach(([k, n, p], i) => { const x = X0 + (i % 2) * 160, y = Y0 - 4 + Math.floor(i / 2) * 30, on = (st.vinilo || '') === k;
+        G.button(x, y, 154, 26, n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => buyStyle(own, 'vinilo', k, p, n), 10); });
+      G.text('COLOR DEL VINILO', X0, Y0 + 150, 10, G.COL.GOLD, 'left', 900);
+      COLORES.forEach((col, i) => { const xx = X0 + i * 19.5, yy = Y0 + 156, on = (st.vcol || '#f4f4f6') === col; G.rr(xx, yy, 16, 16, 4); c.fillStyle = col; c.fill(); c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); G.hit(xx, yy, 16, 18, () => buyStyle(own, 'vcol', col, 0)); });
+    } else if (TS.sub === 'casco') {
+      G.text('CASCO', X0, Y0, 11, G.COL.GOLD, 'left', 900);
+      swatches(c, X0, Y0 + 8, st.casco, 60, col => buyStyle(own, 'casco', col, col ? 60 : 0, 'Casco'), true);
+      G.text('RAYAS DEL CASCO', X0, Y0 + 104, 11, G.COL.GOLD, 'left', 900);
+      swatches(c, X0, Y0 + 112, st.cascoR, 60, col => buyStyle(own, 'cascoR', col, col ? 60 : 0, 'Rayas del casco'), true);
+    } else if (TS.sub === 'ruedas') {
+      const names = P.ruedasN || [], at = img('ruedas'), T = P.T || 169, page = TS.rpage | 0, per = 8;
+      const opts = [0].concat(names.map((_, i) => 11 + i)), shown = opts.slice(page * per, page * per + per);
+      shown.forEach((rw, i) => { const x = X0 + (i % 4) * 78, y = Y0 - 6 + Math.floor(i / 4) * 66, on = (st.rueda || 0) === rw, price = rw ? 300 + (rw % 5) * 120 : 0;
+        G.rr(x, y, 72, 60, 8); c.fillStyle = on ? 'rgba(255,122,47,.25)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.stroke();
+        if (at && rw) c.drawImage(at, (rw - 1) * T, 0, T, T, x + 18, y + 3, 36, 36); else G.text('DE SERIE', x + 36, y + 24, 9, '#fff', 'center', 900);
+        G.text(rw ? (RUEDAN[names[rw - 11]] || names[rw - 11]) : 'La suya', x + 36, y + 47, 8, '#ffffff', 'center', 800); G.text(on ? 'PUESTA' : price ? G.money(price) : 'GRATIS', x + 36, y + 57, 7.5, on ? G.COL.GREEN : G.COL.GOLD, 'center', 800);
+        G.hit(x, y, 72, 60, () => buyStyle(own, 'rueda', rw, price, rw ? 'Llantas ' + (RUEDAN[names[rw - 11]] || '') : 'Llantas de serie')); });
+      const pages = Math.ceil(opts.length / per); if (pages > 1) { G.button(X0, Y0 + 128, 40, 24, '‹', 'ghost', () => { TS.rpage = (page + pages - 1) % pages; }, 14); G.button(X0 + 272, Y0 + 128, 40, 24, '›', 'ghost', () => { TS.rpage = (page + 1) % pages; }, 14); G.text((page + 1) + '/' + pages, X0 + 156, Y0 + 144, 10, G.COL.MUTED, 'center', 800); }
+      G.text('COLOR DE LLANTA', X0, Y0 + 168, 10, G.COL.GOLD, 'left', 900);
+      [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.3, yy = Y0 + 174, on = (st.llanta || null) === col; G.rr(xx, yy, 15, 15, 4); c.fillStyle = col || '#555'; c.fill(); c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); G.hit(xx, yy, 16, 18, () => buyStyle(own, 'llanta', col, col ? 150 : 0, 'Color de llanta')); });
+    } else if (TS.sub === 'escape') {
+      const names = P.escapesN || [], at = img('escapes'), fam = (META()[keyOf(id, own.col)] || {}).et === 'm' ? 1 : 0;
+      [0].concat(names.map((_, i) => i + 1)).forEach((e, i) => { const x = X0 + (i % 2) * 158, y = Y0 - 6 + Math.floor(i / 2) * 50, on = (st.esc || 0) === e, price = e ? 500 + e * 120 : 0;
+        G.rr(x, y, 152, 44, 8); c.fillStyle = on ? 'rgba(255,122,47,.25)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.stroke();
+        const r = e ? P.escapes[8 + (e - 1) * 2 + fam] : null; if (at && r) { const k = Math.min(70 / r[2], 34 / r[3]); c.drawImage(at, r[0], r[1], r[2], r[3], x + 4, y + 5, r[2] * k, r[3] * k); }
+        G.text(e ? ESCN[names[e - 1]] || names[e - 1] : 'Según el taller', x + (e ? 80 : 10), y + 19, 9.5, '#ffffff', 'left', 900);
+        G.text(on ? 'PUESTO' : price ? G.money(price) : 'Nivel del escape', x + (e ? 80 : 10), y + 33, 8.5, on ? G.COL.GREEN : G.COL.GOLD, 'left', 800);
+        G.hit(x, y, 152, 44, () => buyStyle(own, 'esc', e, price, e ? 'Escape ' + (ESCN[names[e - 1]] || '') : 'Escape de serie')); });
+      G.text('Solo cambia cómo se ve; la potencia la da el nivel del escape (pestaña MOTOR).', X0, Y0 + 200, 8.5, G.COL.MUTED, 'left', 700);
+    } else if (TS.sub === 'claxon') {
+      [['claxon_a', 'Claxon doble', 0], ['claxon_b', 'Bocina', 80], ['timbre', 'Timbre de bici', 50]].forEach(([k, n, p], i) => { const y = Y0 + i * 44, on = (st.claxon || 'claxon_a') === k;
+        G.button(X0, y, 200, 36, (on ? '✓ ' : '') + n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => { if (!on) buyStyle(own, 'claxon', k === 'claxon_a' ? null : k, p, n); }, 12);
+        G.button(X0 + 210, y, 100, 36, '🔊 OÍR', 'ghost', () => { Snd.init && Snd.init(); preload(); sfx(k, 0.7); }, 12); });
+      G.text('En la ciudad suena con el botón 📢 PITA (o la tecla H).', X0, Y0 + 150, 9.5, G.COL.MUTED, 'left', 700);
+    }
+  }
 
   // ---------- Botón en el inicio ----------
   function homeButton(x, y) { // al lado de la tarjeta de objetivo

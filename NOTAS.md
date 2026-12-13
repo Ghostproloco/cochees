@@ -1,5 +1,31 @@
 # Notas del proyecto
 
+## v0.64 · TALLER DE ESTILO: PINTURA, VINILOS, CASCO, LLANTAS Y ESCAPES NUEVOS (BLENDER)
+- **Qué:** el taller de motos tiene ahora dos pestañas, 🔧 MOTOR (lo de antes) y 🎨 ESTILO. Dentro de ESTILO hay 6 apartados:
+  - **Pintura:** color principal y secundario (16 colores o el de serie). 120 € cada uno.
+  - **Vinilos:** 9 diseños (rayas, llamas, cuadros, rayo, tribal, dorsal 49, camuflaje, lunares y degradado), con color a elegir. De 200 a 400 €.
+  - **Casco:** color de la carcasa y de las rayas. 60 € cada uno.
+  - **Llantas:** 14 modelos nuevos hechos en Blender (12 de carretera, de radios de campo y supermotard), 300–780 €. El color de llanta cuesta 150 €.
+  - **Escape:** 6 escapes de expansión hechos en Blender: Yasuni R, Yasuni Z, Malossi MHR, Polini Corsa, Giannelli Extra y Stage6 R/T. Cada uno tiene versión de scooter y de marchas. De 620 a 1.220 €. Solo cambian el aspecto; la potencia sigue siendo la del nivel de escape.
+  - **Claxon:** claxon doble, bocina o timbre de bici, con botón para oírlos.
+  - El estilo se ve en el garaje, el taller, las carreras y la ciudad, y se guarda por moto (`own.st`; el antitrampas solo deja valores del juego).
+- **Cómo se pinta:**
+  - `tools/pintura.py` hace una máscara por dibujo (`assets/motos/<key>_m.png`): R = paneles principales (blancos o de color), G = secundarios, B = casco (carcasa / rayas).
+  - Quita las zapatillas: lo claro al final de los vaqueros.
+  - El casco es un círculo bajo el punto más alto del dibujo.
+  - En el juego se pinta píxel a píxel conservando las sombras del dibujo, con brillos, y se guarda en caché. Las llantas se tiñen en una copia del atlas.
+- **Blender:** `tools/blender/motopiezas.py ruedas|escapes <salida>` reutiliza las llantas de los coches (`accesorios.py`) con un neumático de moto (de carretera o de tacos) y un disco de freno. Los escapes llevan panza de expansión, silencioso, abrazaderas y brida, en cromo, titanio, negro, carbono o aluminio, con un entorno de estudio para que el cromo brille. `tools/motopiezas_unir.py` les pone contorno y contraste y los añade a `ruedas.png` (casillas 11–24), `escapes.png` (índices 8–19) y `js/motometa.js`.
+- **Probado** en Playwright:
+  - comprar pintura, vinilo, casco, llantas y color de llanta, escape y claxon en aerox y en rr;
+  - se ve en el taller y en la ciudad;
+  - se guarda tras recargar;
+  - sin errores;
+  - vista previa de las máscaras de las 20 motos (las zapatillas y la chaqueta no se pintan).
+- **No probado:**
+  - en un móvil real (por ejemplo, la velocidad al pintar el lienzo la primera vez);
+  - algunos blancos con mucha sombra no se pintan;
+  - los escapes nuevos pueden quedar algo grandes en alguna moto.
+
 ## v0.63 · SONIDOS DE MOTO REHECHOS Y CLAXON
 - **Por qué:** la persona dueña dijo que los de la v0.61 sonaban feos. Allí, los 3 bucles sonaban a la vez y subían de tono hasta ×1,5, y eso los deformaba.
 - **Qué:**

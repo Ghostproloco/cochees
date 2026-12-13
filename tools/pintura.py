@@ -1,0 +1,83 @@
+# Máscaras de pintura de las motos (v0.64): para cada dibujo de assets/motos/<key>.png escribe <key>_m.png con
+#   R = color principal (los paneles más grandes: blancos o del color de la moto), G = color secundario,
+#   B = casco (255 = carcasa negra, 128 = rayas de color).
+# Uso: python3 -I tools/pintura.py [carpeta_para_capturas]
+import sys, json, glob, os, numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+
+def hsv(a):
+    r, g, b = [a[..., i] / 255.0 for i in range(3)]
+    mx = np.max(a[..., :3], 2) / 255.0; mn = np.min(a[..., :3], 2) / 255.0; d = mx - mn + 1e-9
+    h = np.where(mx == r, (g - b) / d % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    s = np.where(mx > 0, d / (mx + 1e-9), 0); return h, s, mx
+
+def clean(m, mn=40):
+    lab, n = nd.label(m); sz = nd.sum(m, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = sz >= mn; return keep[lab]
+
+def masks(path):
+    a = np.array(Image.open(path).convert('RGBA')).astype(float); A = a[..., 3] > 128
+    h, s, v = hsv(a); H, W = A.shape
+    ys = np.where(A.any(1))[0]; top = ys[0]
+    jeans = A & (h > 195) & (h < 240) & (s > 0.12) & (s < 0.6) & (v > 0.2) & (v < 0.9)
+    lab, n = nd.label(jeans)
+    if n:  # las piernas: la mancha azul vaquero más grande (y las que se le parezcan en tamaño)
+        sz = nd.sum(jeans, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = sz >= 0.35 * sz.max(); jeans = keep[lab]
+    orange = A & (h > 8) & (h < 45) & (s > 0.45) & (v > 0.35)                   # rayas de la chaqueta y del casco
+    pink = A & ((h > 290) | (h < 8)) & (s > 0.35) & (v > 0.35) & (np.arange(H)[:, None] < top + 0.3 * H)
+    light = A & (s < 0.24) & (v > 0.6)
+    sat = A & (s > 0.42) & (v > 0.22) & ~orange & ~jeans
+    # zapatillas: lo claro que hay justo debajo y delante del final de los vaqueros
+    shoe = np.zeros_like(light)
+    jy = np.where(jeans.any(1))[0]
+    if len(jy):
+        jb = jy[-1]; band = jeans[max(0, jb - 18): jb + 1]; xs = np.where(band.any(0))[0]
+        x0, x1 = xs[0] - 0.06 * W, xs[-1] + 0.14 * W; y0, y1 = jb - 0.1 * H, jb + 0.12 * H
+        cols = np.arange(W)[None, :]; rows = np.arange(H)[:, None]
+        box = (cols > x0) & (cols < x1) & (rows > y0) & (rows < y1)
+        cand = light & box; lab, n = nd.label(light)
+        for i in set(lab[cand].tolist()) - {0}:
+            c = lab == i
+            shoe |= c if c.sum() < 0.005 * H * W else (c & box)
+    # el casco: un círculo bajo el punto más alto del dibujo (la cabeza siempre es lo más alto)
+    rows = np.arange(H)[:, None]; cols = np.arange(W)[None, :]
+    xt = int(np.mean(np.where(A[top])[0])); r = 0.068 * W
+    hb = A & ((cols - xt) ** 2 + (rows - (top + r * 0.98)) ** 2 < (r * 1.08) ** 2)
+    shell = hb & (v < 0.34) & ~orange & ~pink
+    accent = hb & (orange | pink)
+    light = light & ~shoe & ~hb; sat = sat & ~hb & ~pink
+    light = clean(light, 60); sat = clean(sat, 60)
+    pri, sec = (light, sat) if light.sum() >= sat.sum() else (sat, light)
+    def soft(m): return np.clip(nd.gaussian_filter(m.astype(float), 0.6) * 1.15, 0, 1)
+    out = np.zeros((H, W, 3), np.uint8)
+    out[..., 0] = (soft(pri) * A * 255).astype(np.uint8); out[..., 1] = (soft(sec) * A * 255).astype(np.uint8)
+    out[..., 2] = np.where(shell, 255, np.where(accent, 128, 0)).astype(np.uint8)
+    return out, a.astype(np.uint8)
+
+def demo(a, m, cols):
+    # vista previa: principal, secundario y casco pintados como en el juego
+    rgb = a[..., :3].astype(float) / 255; L = rgb @ [0.3, 0.59, 0.11]; out = rgb.copy()
+    for ch, col in zip((0, 1), cols[:2]):
+        w = m[..., ch] / 255.0
+        if w.max() == 0: continue
+        lm = np.percentile(L[w > 0.5], 92) if (w > 0.5).any() else 1
+        sh = np.clip(L / lm, 0, 1.15)[..., None] ** 1.1 * np.array(col) / 255
+        sh = np.where(sh > 1, 1, sh); out = out * (1 - w[..., None]) + sh * w[..., None]
+    sw = (m[..., 2] == 255)[..., None]; sh = np.clip(L / 0.3, 0, 1.3)[..., None] * np.array(cols[2]) / 255
+    out = np.where(sw, np.clip(sh, 0, 1), out)
+    return np.dstack([np.clip(out * 255, 0, 255).astype(np.uint8), a[..., 3]])
+
+if __name__ == '__main__':
+    ver = sys.argv[1] if len(sys.argv) > 1 else None; prev = []
+    for f in sorted(glob.glob('assets/motos/*.png')):
+        k = os.path.basename(f)[:-4]
+        if k in ('ruedas', 'escapes') or k.endswith('_m'): continue
+        m, a = masks(f); Image.fromarray(m).save(f'assets/motos/{k}_m.png', optimize=True)
+        if ver: prev.append((k, a, m))
+    if ver:
+        os.makedirs(ver, exist_ok=True)
+        S = Image.new('RGBA', (4 * 240, len(prev) * 200), (40, 40, 40, 255))
+        for i, (k, a, m) in enumerate(prev):
+            for j, im in enumerate([a, np.dstack([m, a[..., 3]]), demo(a, m, [(30, 200, 80), (250, 200, 20), (220, 30, 40)]), demo(a, m, [(230, 40, 140), (20, 20, 25), (240, 240, 245)])]):
+                t = Image.fromarray(im.astype(np.uint8)); t.thumbnail((230, 190)); S.alpha_composite(t, (j * 240, i * 200))
+        S.save(f'{ver}/pintura.png')
