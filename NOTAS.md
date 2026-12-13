@@ -1,5 +1,11 @@
 # Notas del proyecto
 
+## Página para apuntarse a la prueba de Android (`probar.html`)
+- **Qué:** página nueva en https://ghostproloco.github.io/cochees/probar.html con 3 pasos y botones grandes: unirse al Grupo de Google `redline-rush-testers`, aceptar la prueba cerrada (`play.google.com/apps/testing/com.ricjuram.redlinerush`) y abrir el juego en Google Play. Explica que hay que seguir apuntado 14 días y que, si un enlace no funciona, Google aún está revisando.
+- **Por qué:** para Google Play hacen falta 12 testers durante 14 días seguidos (prueba cerrada «Alpha», enviada a revisión el 13-12-2026). Se comparte un solo enlace por TikTok o WhatsApp. Va en la web de Redline Rush y no en la de Legend Court, porque es otro juego.
+- **Datos:** la página no recoge correos ni nada; la inscripción la gestiona Google (grupo + Play).
+- **Probado:** con Playwright como iPhone 13, sin errores; enlaces correctos. **No probado:** los enlaces de Google de verdad, porque la prueba cerrada aún está en revisión.
+
 ## v0.58 · CUENTA ATASCADA EN «LA PARTIDA CAMBIÓ EN OTRO DISPOSITIVO»
 - **Qué pasaba:** en el iPhone, Safari puede cortar un guardado justo cuando la app pasa al fondo. La nube sí lo guarda, pero el móvil no se entera. Al volver, el móvil cree que hay dos copias distintas:
   - la cuenta se quedaba bloqueada con «CARGAR PARTIDA DE LA NUBE»;
