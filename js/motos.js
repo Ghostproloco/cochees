@@ -202,7 +202,30 @@
     let i = IMG[k]; if (!i) { i = IMG[k] = new Image(); i.src = (root.SCENEIMG || {})['motos/' + k + '.png'] || 'assets/motos/' + k + '.png'; }
     return i.complete && i.naturalWidth ? i : null;
   }
+  // Motos por piezas (v0.60, tools/montar.py): cuerpo sin ruedas ni escape + ruedas que giran (ruedas.png, con la
+  // pinza de freno aparte, quieta) + escape según el nivel del Taller (escapes.png: 4 de scooter y 4 de marchas).
+  const PZ = () => root.MOTOPIEZAS || null;
+  function drawWheel(c, at, mt, w, wk, rc, s, ang, dAng) {
+    const P = PZ(), T = P.T, k = w[2] / P.R0 * s, cx = (w[0] - rc[0]) * s, cy = (w[1] - rc[1]) * s, sx = (wk - 1) * T;
+    const sec = 2 * Math.PI / P.ruedas[wk][0], blur = Math.min(Math.abs(dAng), sec), n = blur > sec * 0.12 ? 3 : 1, a0 = c.globalAlpha;
+    for (let i = 0; i < n; i++) { // a mucha velocidad: varias copias repartidas en el giro de un fotograma (desenfoque)
+      c.save(); c.translate(cx, cy); c.rotate(ang - (n > 1 ? blur * i / (n - 1) * Math.sign(dAng) : 0));
+      if (n > 1) c.globalAlpha = a0 * (i === 0 ? 1 : 0.45);
+      c.drawImage(at, sx, 0, T, T, -T / 2 * k, -T / 2 * k, T * k, T * k);
+      c.restore();
+    }
+    c.globalAlpha = a0;
+    if (P.ruedas[wk][1]) c.drawImage(at, sx, T, T, T, cx - T / 2 * k, cy - T / 2 * k, T * k, T * k); // pinza, no gira
+  }
+  function drawEscape(c, mt, rc, s, lvl) {
+    const P = PZ(), at = img('escapes'); if (!P || !at || !mt.e) return;
+    const base = P.escapes[mt.et === 'm' ? 4 : 0], e = P.escapes[(mt.et === 'm' ? 4 : 0) + Math.max(0, Math.min(3, lvl | 0))], k = mt.e[2];
+    // se apoya abajo a la derecha (donde se une al motor), así todos los niveles salen del mismo sitio
+    const x = mt.e[0] + (base[2] - e[2]) * k, y = mt.e[1] + (base[3] - e[3]) * k;
+    c.drawImage(at, e[0], e[1], e[2], e[3], (x - rc[0]) * s, (y - rc[1]) * s, e[2] * k * s, e[3] * k * s);
+  }
   // Dibuja la moto con la rueda trasera apoyada en (x, y), inclinada ang (positivo = morro arriba) y escala s (px de pantalla por px de imagen)
+  // o.spin / o.spinF: giro de las ruedas (rad); o.dr / o.df: cuánto giraron en el último fotograma (para el desenfoque)
   function drawBike(c, key, x, y, ang, s, o) {
     o = o || {}; const mt = META()[key], im = img(key);
     if (!mt) return;
@@ -211,23 +234,16 @@
     if (o.center) c.translate(-((rc[0] + fc[0]) / 2 - rc[0]) * s, (rc[1] - mt.h * 0.55) * s); // gira sobre el centro (caídas)
     if (o.sq) c.scale(1 + o.sq * 0.05, 1 - o.sq * 0.1);
     if (o.shake) c.translate(0, o.shake);
-    if (im) {
+    if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
+    const at = img('ruedas');
+    if (im && at && PZ() && mt.wr) {
       c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-      if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
+      const sr = o.spin || 0, sf = o.spinF !== undefined ? o.spinF : sr * mt.r[2] / mt.f[2];
+      drawWheel(c, at, mt, mt.r, mt.wr, rc, s, sr, o.dr || 0);
+      drawWheel(c, at, mt, mt.f, mt.wf, rc, s, sf, o.df || 0);
       c.drawImage(im, -rc[0] * s, -rc[1] * s, mt.w * s, mt.h * s);
-      // banda de rodadura que gira (marcas de la cubierta) y desenfoque de los radios a mucha velocidad
-      const spin = o.spin || 0, vel = Math.min(1, (o.vel || 0) / 14);
-      for (const wh of [mt.r, mt.f]) {
-        const cx = (wh[0] - rc[0]) * s, cy = (wh[1] - rc[1]) * s, Rw = wh[2] * s;
-        if (vel > 0.25) { c.fillStyle = `rgba(30,32,36,${0.22 * vel})`; c.beginPath(); c.arc(cx, cy, Rw * 0.72, 0, 7); c.arc(cx, cy, Rw * 0.2, 0, 7, true); c.fill(); }
-        c.lineWidth = Math.max(0.6, Rw * 0.07); c.strokeStyle = `rgba(150,155,165,${0.35 - 0.2 * vel})`;
-        for (let i = 0; i < 12; i++) {
-          const a = spin * (wh === mt.r ? 1 : (mt.r[2] / mt.f[2])) + i * Math.PI / 6, aa = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-          if (aa < 0.15 || aa > Math.PI - 0.15) continue; // solo la mitad de abajo (arriba suelen tapar guardabarros y horquilla)
-          c.beginPath(); c.arc(cx, cy, Rw * 0.9, a, a + 0.12 + 0.3 * vel); c.stroke();
-        }
-      }
-    } else { c.fillStyle = '#ff7a2f'; c.fillRect(-10, -40, 90, 30); }
+      drawEscape(c, mt, rc, s, o.esc);
+    } // si aún cargan las imágenes, no se dibuja nada
     c.restore();
   }
   const keyOf = (id, col) => MOTOS[id].imgs[Math.min(col | 0, MOTOS[id].imgs.length - 1)];
@@ -239,7 +255,7 @@
   const inp = { gas: 0, up: 0, down: 0, ids: {} };
   function newBike(id, up, col, x) {
     const sp = spec(id, up);
-    return { id, key: keyOf(id, col), sp, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, spin: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
+    return { id, key: keyOf(id, col), sp, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
   }
   function start(mode, opt) {
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
@@ -322,7 +338,12 @@
       if (b.y <= hr || yf <= hf) land(b, C, isMe);
       if (b.y < -0.8) { crash(b, 'foso'); return; }
     }
-    b.spin += b.vx * dt / sp.Rr * (b.slip ? 1 + b.slip * 2 : 1);
+    const wr = b.vx / sp.Rr * (b.slip ? 1 + b.slip * 2 : 1);
+    if (!b.air) b.wR = wr;
+    else if (b.thr) b.wR += (120 - b.wR) * Math.min(1, 0.8 * dt); // en el aire, con gas la trasera se embala
+    else b.wR *= Math.exp(-0.4 * dt);
+    b.dr = b.wR * dt; b.spin += b.dr;
+    b.df = b.air ? b.df * Math.exp(-0.3 * dt) : b.vx / sp.Rf * dt; b.spinF += b.df;
     b.sq = Math.max(0, b.sq - dt * 3);
   }
   function land(b, C, isMe) {
@@ -582,7 +603,7 @@
     const hg = r.course.h(x), up = Math.max(0, y - (k ? 0.5 : 0) - Math.max(0, hg)), sw = b.sp.wb * PPM * (1.25 - Math.min(0.6, up * 0.12));
     if (hg > -1) { c.save(); c.globalAlpha = Math.max(0.12, 0.45 - up * 0.07); c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx + b.sp.wb * PPM * 0.5, Y(Math.max(0, hg)) + gy + 1, sw * 0.6, 4.5, 0, 0, 7); c.fill(); c.restore(); }
     const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0;
-    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, vel: k ? 0 : b.vx, sq: b.sq, center: !!k });
+    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc });
   }
   function drawParts(c, r, back) {
     for (const p of r.parts) {
@@ -753,7 +774,7 @@
     const pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4); c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(205, 262, 6, 205, 262, 150); gl.addColorStop(0, `rgba(255,120,40,${0.12 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = gl; c.save(); c.translate(205, 262); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore(); c.restore();
     const key = keyOf(id, col), mt = META()[key];
     if (mt) { const s = 196 / mt.w * (mt.w / 480), wb = (mt.f[0] - mt.r[0]) * s; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(205, 263, wb * 0.75, 6, 0, 0, 7); c.fill();
-      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, {}); }
+      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0 }); }
     G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i--; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i++; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
@@ -808,7 +829,7 @@
       const anim = G.enter(c, x, y, w, h);
       G.rr(x, y, w, h, 12); c.fillStyle = next ? 'rgba(255,122,47,.18)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
       const key = keyOf(rv.moto, rv.col), mt = META()[key];
-      if (mt) { c.save(); if (lock) c.globalAlpha = 0.35; const s = 0.15; drawBike(c, key, x + w / 2 - (mt.f[0] - mt.r[0]) * s / 2, y + 78, 0, s, {}); c.restore(); }
+      if (mt) { c.save(); if (lock) c.globalAlpha = 0.35; const s = 0.15; drawBike(c, key, x + w / 2 - (mt.f[0] - mt.r[0]) * s / 2, y + 78, 0, s, { esc: (rv.up && rv.up.escape) | 0 }); c.restore(); }
       G.text((i + 1) + '. ' + rv.n, x + 10, y + 96, 14, '#ffffff', 'left', 900, true);
       G.text(fullName(rv.moto), x + w - 10, y + 96, 9.5, G.COL.MUTED, 'right', 700);
       G.text(beat ? '✔ Vencido · revancha ' + G.money(Math.round(rv.premio * 0.3 / 10) * 10) : lock ? '🔒 Gana al anterior' : 'Premio ' + G.money(rv.premio), x + 10, y + 110, 10, beat ? G.COL.GREEN : lock ? G.COL.MUTED : G.COL.GOLD, 'left', 800);
@@ -849,7 +870,7 @@
     if (!own) { go('motos'); return; }
     showroom(c, 0, 43, 300, H);
     const key = keyOf(id, own.col), mt = META()[key];
-    if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, {}); }
+    if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0 }); }
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · carburador ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
