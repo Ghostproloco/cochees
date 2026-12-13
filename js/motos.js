@@ -254,6 +254,47 @@
   // Motos por piezas (v0.60, tools/montar.py): cuerpo sin ruedas ni escape + ruedas que giran (ruedas.png, con la
   // pinza de freno aparte, quieta) + escape según el nivel del Taller (escapes.png: 4 de scooter y 4 de marchas).
   const PZ = () => root.MOTOPIEZAS || null;
+  // Piloto aparte (v0.66, tools/piloto.py): 6 posturas en piloto.png y en cada moto dónde se sienta (MOTOPILOTO).
+  // Posturas: 0 sentado, 1 agachado, 2 de pie, 3 echado atrás (caballito), 4 saludando, 5 celebrando.
+  const PL = () => root.MOTOPILOTO || null;
+  const RIDC = {}, RIDO = [];
+  const riderStyled = st => st && (isHex(st.casco) || isHex(st.cascoR) || isHex(st.chq) || isHex(st.pan));
+  function riderAtlas(st) { // piloto.png con casco, rayas, chaqueta y pantalón pintados (máscara piloto_m.png: R casco, G chaqueta, B vaqueros)
+    const im = img('piloto'); if (!im || !riderStyled(st)) return im;
+    const mk = img('piloto_m'); if (!mk || !root.document) return im;
+    const ck = [st.casco, st.cascoR, st.chq, st.pan].join(','); if (RIDC[ck] !== undefined) return RIDC[ck] || im;
+    let cv = null;
+    try {
+      const w = im.naturalWidth, h = im.naturalHeight; cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+      x.drawImage(mk, 0, 0, w, h); const M = x.getImageData(0, 0, w, h).data; x.clearRect(0, 0, w, h); x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, w, h), d = D.data;
+      const CH = isHex(st.casco) && hex(st.casco), CR = isHex(st.cascoR) && hex(st.cascoR), CJ = isHex(st.chq) && hex(st.chq), CP = isHex(st.pan) && hex(st.pan), o = [0, 0, 0];
+      const shade = (C, k) => { const g = Math.pow(Math.min(1.25, k), 1.1), hi = Math.max(0, g - 1) * 2.2; for (let c = 0; c < 3; c++) o[c] = Math.min(255, C[c] * Math.min(1, g) + (255 - C[c]) * Math.min(0.6, hi)); };
+      const mix = (i, wgt) => { for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - wgt) + o[c] * wgt; };
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 8) continue; const L = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11, R = M[i];
+        if (R > 200 && CH) { shade(CH, L / 72); mix(i, 1); } else if (R > 90 && R < 170 && CR) { shade(CR, L / 150); mix(i, 1); }
+        if (M[i + 1] > 8 && CJ) { shade(CJ, L / 165); mix(i, M[i + 1] / 255); }
+        if (M[i + 2] > 8 && CP) { shade(CP, L / 118); mix(i, M[i + 2] / 255); }
+      }
+      x.putImageData(D, 0, 0);
+    } catch (e) { cv = null; }
+    RIDC[ck] = cv; RIDO.push(ck); if (RIDO.length > 12) delete RIDC[RIDO.shift()];
+    return cv || im;
+  }
+  // postura de serie de la moto o la elegida en el Taller (st.post: 0 sentado, 1 agachado, 2 de pie)
+  const basePose = (key, st) => st && st.post !== undefined ? st.post : ((PL() || { motos: {} }).motos[key] || {}).p | 0;
+  function drawRider(c, key, rc, s, o) { // dentro del sistema de la moto (ya girado); o.pose, o.lean (rad, + adelante), o.bob (px)
+    const P = PL(); if (!P || o.noRider) return; const m = P.motos[key]; if (!m) return;
+    const at = riderAtlas(o.rst || o.st); if (!at) return;
+    const q = P.poses[o.pose !== undefined ? o.pose : basePose(key, o.st)] || P.poses[0];
+    const [qx, qy, qw, qh, bx, by, fx, fy, an] = q, A = an ? m.foot : m.seat, px = an ? fx : bx, py = an ? fy : by;
+    c.save(); c.translate((A[0] - rc[0]) * s, (A[1] - rc[1]) * s + (o.bob || 0)); if (o.lean) c.rotate(o.lean);
+    c.drawImage(at, qx, qy, qw, qh, -px * s, -py * s, qw * s, qh * s); c.restore();
+  }
+  function drawRiderFree(c, x, y, ang, s, pose, st) { // el piloto suelto (caídas): centrado en (x, y)
+    const P = PL(), at = riderAtlas(st); if (!P || !at) return; const [qx, qy, qw, qh] = P.poses[pose] || P.poses[0];
+    c.save(); c.translate(x, y); c.rotate(-ang); c.drawImage(at, qx, qy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s); c.restore();
+  }
   function drawWheel(c, at, mt, w, wk, rc, s, ang, dAng) {
     const P = PZ(), T = P.T, k = w[2] / P.R0 * s, cx = (w[0] - rc[0]) * s, cy = (w[1] - rc[1]) * s, sx = (wk - 1) * T;
     const sec = 2 * Math.PI / P.ruedas[wk][0], blur = Math.min(Math.abs(dAng), sec), n = blur > sec * 0.12 ? 3 : 1, a0 = c.globalAlpha;
@@ -360,7 +401,8 @@
   }
   function sanStyle(o) { // antitrampas: el estilo guardado solo puede tener valores del juego
     const st = o.st = o.st && typeof o.st === 'object' ? o.st : {};
-    for (const k of ['c1', 'c2', 'casco', 'cascoR', 'llanta', 'vcol']) if (st[k] !== undefined && !isHex(st[k])) delete st[k];
+    for (const k of ['c1', 'c2', 'casco', 'cascoR', 'llanta', 'vcol', 'chq', 'pan']) if (st[k] !== undefined && !isHex(st[k])) delete st[k];
+    if (st.post !== undefined && ![0, 1, 2].includes(st.post)) delete st.post;
     if (st.vinilo && !VINILOS.some(v => v[0] === st.vinilo)) delete st.vinilo;
     const P = root.MOTOPIEZAS || {}; const nr = Object.keys(P.ruedas || {}).length || 24, ne = (P.escapesN || []).length || 6;
     st.rueda = Math.max(0, Math.min(nr, Math.round(Number(st.rueda) || 0))); st.esc = Math.max(0, Math.min(ne, Math.round(Number(st.esc) || 0)));
@@ -371,7 +413,7 @@
   // o.spin / o.spinF: giro de las ruedas (rad); o.dr / o.df: cuánto giraron en el último fotograma (para el desenfoque)
   function drawBike(c, key, x, y, ang, s, o) {
     o = o || {}; const mt = META()[key], st = o.st; let im = img(key);
-    if (im && styled(st)) im = painted(key, st) || im;
+    if (im && styled(st) && key !== 'policia') im = painted(key, st) || im;
     if (!mt) return;
     const rc = [mt.r[0], mt.r[1] + mt.r[2]], fc = [mt.f[0], mt.f[1] + mt.f[2]], a0 = Math.atan2(fc[1] - rc[1], fc[0] - rc[0]);
     c.save(); c.translate(x, y); c.rotate(-ang - a0);
@@ -389,6 +431,7 @@
       drawWheel(c, at, mt, mt.f, rw || mt.wf, rc, s, sf, o.df || 0);
       c.drawImage(im, -rc[0] * s, -rc[1] * s, mt.w * s, mt.h * s);
       drawEscape(c, mt, rc, s, o.esc, st && st.esc);
+      drawRider(c, key, rc, s, o);
     } // si aún cargan las imágenes, no se dibuja nada
     c.restore();
   }
@@ -423,7 +466,11 @@
   function part(k, x, y, vx, vy, life, size, col) { if (!R0 || R0.parts.length > 260) return; R0.parts.push({ k, x, y, vx, vy, life, max: life, size, col }); }
 
   // Paso de física de una moto (b) sobre el terreno C. ctl = { gas, up, down, shift } ; ai: sin caballitos
-  function step(b, C, ctl, dt, isMe) {
+  function step(b, C, ctl, dt, isMe) { // + aceleración suavizada, para que el piloto se eche atrás al acelerar y adelante al frenar
+    const v0 = b.vx; step0(b, C, ctl, dt, isMe);
+    if (dt > 0) b.accS = (b.accS || 0) + ((b.vx - v0) / dt - (b.accS || 0)) * Math.min(1, dt * 5);
+  }
+  function step0(b, C, ctl, dt, isMe) {
     const sp = b.sp;
     if (b.crash) { crashStep(b, C, dt); return; }
     b.thr = ctl.gas ? 1 : 0;
@@ -512,6 +559,10 @@
     const sp = b.sp;
     b.crash = { t: 0, why, x: b.x + sp.wb * 0.5 * Math.cos(b.a), y: Math.max(b.y, 0) + 0.55, vx: b.vx * 0.7, vy: Math.max(2, b.vy * 0.4 + 3), a: b.a, w: (why === 'loop' || why === 'atras' ? 1 : -1) * (5 + Math.random() * 4) };
     b.thr = 0; b.air = false; b.slip = 0;
+    // el piloto sale despedido por su cuenta (v0.66): hacia delante si cae de morro, hacia arriba y atrás si es de espaldas
+    const back = why === 'atras' || why === 'loop';
+    b.crash.rid = { x: b.x + sp.wb * 0.45 * Math.cos(b.a), y: Math.max(b.y, 0) + 1.0, vx: b.vx * (back ? 0.55 : 0.95) + (back ? -0.5 : 1), vy: Math.max(2.2, b.vy * 0.5 + (back ? 4.5 : 3.2)),
+      a: 0, w: (back ? 1 : -1) * (5 + Math.random() * 3), still: 0 };
     if (R0 && b === R0.me) {
       R0.crashes++; R0.combo = 0; R0.mult = 1; R0.comboT = 0; R0.cabNow = 0;
       shake(9); if (why === 'foso') Snd.fx && Snd.fx('lavado', 0.8); else sfx('caida', 0.85, 'choque'); G.vib && G.vib([40, 30, 80]);
@@ -526,6 +577,15 @@
     const h = C.h(k.x) + 0.5; // k es el centro de la moto: rebota cuando el centro está a medio metro del suelo
     if (k.y < h && h > -1.5) { k.y = h; if (k.vy < -1.5) { k.vy = -k.vy * 0.32; k.w *= 0.6; if (R0 && b === R0.me) { shake(4); Snd.fx && Snd.fx('golpe', 0.4); for (let i = 0; i < 6; i++) part('chispa', k.x, h + 0.1, k.vx * 0.5 + Math.random() * 2, Math.random() * 3, 0.4, 1.5); } } else { k.vy = 0; k.w *= Math.exp(-4 * dt); k.vx *= Math.exp(-2.2 * dt); if (k.vx > 2 && R0 && b === R0.me && Math.random() < 0.5) part('chispa', k.x, h + 0.05, -k.vx * 0.3, Math.random() * 1.5, 0.3, 1.2); } }
     if (k.y < h && h <= -1.5) { k.vx *= 0.9; }
+    const p = k.rid;
+    if (p) { // el piloto: rueda y se arrastra hasta pararse tumbado
+      p.vy -= GRAV * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
+      const hp = C.h(p.x) + 0.42;
+      if (p.y < hp && hp > -1.5) { p.y = hp;
+        if (p.vy < -1.5) { p.vy = -p.vy * 0.35; p.vx *= 0.75; p.w *= 0.55; if (R0 && b === R0.me) for (let i = 0; i < 4; i++) part('polvo', p.x, hp - 0.3, p.vx * 0.3, Math.random(), 0.6, 5 + Math.random() * 5); }
+        else { p.vy = 0; p.vx *= Math.exp(-3 * dt); const lie = Math.PI / 2; p.w *= Math.exp(-9 * dt); p.a += wrapA(lie - p.a) * Math.min(1, dt * 6); } }
+      if (p.y < hp && hp <= -1.5) p.vx *= 0.9;
+    }
     b.x = k.x; b.vx = k.vx; b.rpm = 1500;
   }
   function respawn(b) {
@@ -753,8 +813,27 @@
     // sombra en el suelo
     const hg = r.course.h(x), up = Math.max(0, y - (k ? 0.5 : 0) - Math.max(0, hg)), sw = b.sp.wb * PPM * (1.25 - Math.min(0.6, up * 0.12));
     if (hg > -1) { c.save(); c.globalAlpha = Math.max(0.12, 0.45 - up * 0.07); c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx + b.sp.wb * PPM * 0.5, Y(Math.max(0, hg)) + gy + 1, sw * 0.6, 4.5, 0, 0, 7); c.fill(); c.restore(); }
-    const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0;
-    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st });
+    const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0, rp = k ? null : riderPose(r, b);
+    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st,
+      noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob });
+    if (k && k.rid) { const p = k.rid, P = PL(), q = P && P.poses[3]; // tumbado boca arriba al pararse (cabeza hacia atrás)
+      if (q) drawRiderFree(c, BX + (p.x - r.camX) * PPM, Y(p.y) + gy, p.a, s, 3, b.st); }
+  }
+  // Postura del piloto según lo que pasa (v0.66): de pie en el aire, echado atrás en el caballito, agachado a fondo,
+  // saluda al pitar y lo celebra al ganar. Se inclina con la aceleración y rebota con la suspensión.
+  function riderPose(r, b) {
+    const base = basePose(b.key, b.st), rel = wrapA(b.a - r.course.slope(b.x)), res = r.res;
+    let pose = base;
+    const won = res && ((res.k === 'arr' && (b === r.me ? res.win : !res.win)) || (b === r.me && ((res.k === 'salto' && res.ok) || (res.k === 'cab' && res.best > 0))));
+    if (won) pose = 5;
+    else if ((b.waveT || 0) > r.t) pose = 4;
+    else if (b.air && (b.airT || 0) > 0.12) pose = 2;
+    else if (rel > 0.3) pose = 3;
+    else if (rel < -0.18) pose = 1;
+    else if (base === 0 && b.thr && b.vx > 0.62 * b.sp.vtop) pose = 1; // a fondo se agacha solo
+    const lean = pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0);
+    const bob = (b.sq || 0) * 3 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0);
+    return { pose, lean, bob };
   }
   function drawParts(c, r, back) {
     for (const p of r.parts) {
@@ -851,7 +930,9 @@
     }
   }
   function results(c, r) {
-    const R2 = r.res, a = Math.min(1, (r.t - (r.resAt || (r.resAt = r.t))) / 0.3);
+    const R2 = r.res, won = (R2.k === 'arr' && R2.win) || (R2.k === 'salto' && R2.ok) || (R2.k === 'cab' && R2.best > 0);
+    const a = Math.min(1, (r.t - (r.resAt || (r.resAt = r.t)) - (won ? 1.4 : 0)) / 0.3); // si ganas, primero se ve al piloto celebrarlo
+    if (a <= 0) return;
     c.fillStyle = `rgba(3,6,10,${0.7 * a})`; c.fillRect(0, 0, W, H);
     c.save(); c.globalAlpha = a; G.panel(150, 50, 340, 262);
     let title, col, lines = [];
@@ -996,7 +1077,7 @@
     Save.write(); r.cop = null; r.copCool = 8; sirenOff();
   }
   function honk() {
-    const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; sfx((own.st && own.st.claxon) || 'claxon_a', 0.7);
+    const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; sfx((own.st && own.st.claxon) || 'claxon_a', 0.7); R.me.waveT = R.t + 1.3;
     if (R.peds) for (const p of R.peds) if (Math.abs(p.x - R.me.x) < 28) { p.react = 1.2; p.v = Math.sign(p.x - R.me.x || 1) * (2.2 + Math.random()); }
   }
   function cityLogic(dt) {
@@ -1096,16 +1177,18 @@
     if (T.lim) for (let m = Math.ceil(x0 / 120) * 120; m < x1; m += 120) if (m > 15 && m < T.len - 15) { const a = X(m), y0 = Y(0); c.fillStyle = '#9aa3ad'; c.fillRect(a - 1.5, y0 - 70, 3, 70); c.fillStyle = '#fff'; c.beginPath(); c.arc(a, y0 - 80, 13, 0, 7); c.fill(); c.lineWidth = 3.5; c.strokeStyle = '#d62b2b'; c.stroke(); G.text(String(T.lim), a, y0 - 76, 11, '#111', 'center', 900); }
     if (!r.cop) for (const px of T.poli) if (px > x0 && px < x1) copBike(c, r, px, T.C.h(px), false);
   }
-  function copBike(c, r, x, y, on, sx0, sy0, k0) {
-    const mt = META().runner; if (!mt) return;
-    const s = PPM / PXM * (k0 || 1), sx = sx0 !== undefined ? sx0 : X(x), sy = sy0 !== undefined ? sy0 : Y(y);
-    drawBike(c, 'runner', sx, sy, 0, s, { spin: (x || G.clock * 20) / 0.27, esc: 0, st: COPST });
-    const lx = sx + (mt.f[0] - mt.r[0]) * s * 0.55, top = sy - mt.h * s * 0.92, p = Math.floor(G.clock * (on ? 8 : 2)) % 2;
-    c.fillStyle = p ? '#2f7bff' : '#ff3048'; c.fillRect(lx - 7 * (k0 || 1), top - 4, 6 * (k0 || 1), 5); c.fillStyle = p ? '#ff3048' : '#2f7bff'; c.fillRect(lx + 1, top - 4, 6 * (k0 || 1), 5);
-    if (on) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(lx, top, 2, lx, top, 46); g.addColorStop(0, p ? 'rgba(47,123,255,.65)' : 'rgba(255,48,72,.65)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(lx - 46, top - 46, 92, 92); c.restore(); }
-    if (!k0) { c.fillStyle = 'rgba(10,30,80,.85)'; G.rr(lx - 24, sy - mt.h * s * 0.38, 48, 12, 3); c.fill(); G.text('POLICÍA', lx, sy - mt.h * s * 0.38 + 9.5, 8, '#ffffff', 'center', 900); }
+  function copBike(c, r, x, y, on, sx0, sy0, k0) { // la moto de la patrulla (v0.66): dibujo propio con sus luces y el agente
+    const mt = META().policia; if (!mt) return;
+    const k1 = k0 || 1, s = PPM / PXM * k1, sx = sx0 !== undefined ? sx0 : X(x), sy = sy0 !== undefined ? sy0 : Y(y), rc = [mt.r[0], mt.r[1] + mt.r[2]];
+    drawBike(c, 'policia', sx, sy, 0, s, { spin: (x || G.clock * 20) / 0.3, esc: 0, st: COPST, pose: on && Math.abs(Math.sin(G.clock * 0.7)) > 0.97 ? 4 : on ? 1 : 0 });
+    const p = Math.floor(G.clock * (on ? 8 : 2)) % 2, L = mt.luces || [];
+    L.forEach((l, i) => { if (!l) return; const lit = on ? (i === p) : (i === p && Math.floor(G.clock * 2) % 3 === 0), lx = sx + (l[0] - rc[0]) * s, ly = sy + (l[1] - rc[1]) * s;
+      if (!lit) return; c.save(); c.globalCompositeOperation = 'lighter'; const R = (on ? 34 : 14) * k1, g = c.createRadialGradient(lx, ly, 1, lx, ly, R);
+      g.addColorStop(0, i ? 'rgba(255,60,80,.95)' : 'rgba(70,140,255,.95)'); g.addColorStop(0.25, i ? 'rgba(255,48,72,.45)' : 'rgba(47,123,255,.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(lx - R, ly - R, 2 * R, 2 * R); c.restore(); });
+    if (!k0) { const lx = sx + (mt.f[0] - mt.r[0]) * s * 0.5; c.fillStyle = 'rgba(10,30,80,.85)'; G.rr(lx - 24, sy - mt.h * s * 1.32, 48, 12, 3); c.fill(); G.text('POLICÍA', lx, sy - mt.h * s * 1.32 + 9.5, 8, '#ffffff', 'center', 900); }
   }
-  const COPST = { c1: '#f4f4f6', c2: '#1e5bff', casco: '#f4f4f6', cascoR: '#1e5bff', vinilo: 'rayas', vcol: '#1e5bff' }; // patrulla blanca y azul
+  const COPST = { casco: '#f4f4f6', cascoR: '#1e5bff', chq: '#d8ff2a', pan: '#1c2a4a' }; // agente: casco blanco, chaleco amarillo flúor
   function minimap(c, r, x, y, w, h, big) {
     c.fillStyle = 'rgba(5,9,14,.78)'; G.rr(x, y, w, h, 8); c.fill(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.stroke();
     const sx = (w - 16) / 100, sy = (h - 14) / 62, P = p => [x + 8 + p[0] * sx, y + 6 + p[1] * sy];
@@ -1232,7 +1315,7 @@
     const pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4); c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(205, 262, 6, 205, 262, 150); gl.addColorStop(0, `rgba(255,120,40,${0.12 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = gl; c.save(); c.translate(205, 262); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore(); c.restore();
     const key = keyOf(id, col), mt = META()[key];
     if (mt) { const s = 196 / mt.w * (mt.w / 480), wb = (mt.f[0] - mt.r[0]) * s; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(205, 263, wb * 0.75, 6, 0, 0, 7); c.fill();
-      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0, st: own && own.st }); }
+      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0, st: own && own.st, pose: own && G.clock % 8 < 1.4 ? 4 : undefined }); }
     G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i--; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i++; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
@@ -1363,8 +1446,8 @@
   }
   function tallerEstilo(c, d, id, own, TS) {
     const st = sanStyle(own), P = PZ() || {};
-    const SUBS = [['pintura', 'PINTURA'], ['vinilo', 'VINILOS'], ['casco', 'CASCO'], ['ruedas', 'LLANTAS'], ['escape', 'ESCAPE'], ['claxon', 'CLAXON']];
-    SUBS.forEach(([k, t], i) => { const x = 312 + (i % 3) * 106, y = 86 + Math.floor(i / 3) * 30; G.button(x, y, 100, 26, t, TS.sub === k ? 'green' : 'ghost', () => { TS.sub = k; Snd.click(); }, 10.5); });
+    const SUBS = [['pintura', 'PINTURA'], ['vinilo', 'VINILOS'], ['casco', 'CASCO'], ['piloto', 'PILOTO'], ['ruedas', 'LLANTAS'], ['escape', 'ESCAPE'], ['claxon', 'CLAXON']];
+    SUBS.forEach(([k, t], i) => { const x = 312 + (i % 4) * 80, y = 86 + Math.floor(i / 4) * 30; G.button(x, y, 76, 26, t, TS.sub === k ? 'green' : 'ghost', () => { TS.sub = k; Snd.click(); }, 10); });
     const X0 = 312, Y0 = 156;
     if (TS.sub === 'pintura') {
       G.text('COLOR PRINCIPAL', X0, Y0, 11, G.COL.GOLD, 'left', 900);
@@ -1382,6 +1465,18 @@
       swatches(c, X0, Y0 + 8, st.casco, 60, col => buyStyle(own, 'casco', col, col ? 60 : 0, 'Casco'), true);
       G.text('RAYAS DEL CASCO', X0, Y0 + 104, 11, G.COL.GOLD, 'left', 900);
       swatches(c, X0, Y0 + 112, st.cascoR, 60, col => buyStyle(own, 'cascoR', col, col ? 60 : 0, 'Rayas del casco'), true);
+    } else if (TS.sub === 'piloto') {
+      G.text('POSTURA AL IR', X0, Y0, 11, G.COL.GOLD, 'left', 900);
+      [[undefined, 'DE SERIE'], [0, 'SENTADO'], [1, 'AGACHADO'], [2, 'DE PIE']].forEach(([v, n], i) => { const on = st.post === v;
+        G.button(X0 + i * 80, Y0 + 8, 76, 28, n, on ? 'primary' : 'ghost', () => { if (on) return; if (v === undefined) delete st.post; else st.post = v; Save.write(); Snd.fx && Snd.fx('pieza', 0.4); G.toast('Postura: ' + n.toLowerCase(), G.COL.GREEN); }, 10); });
+      const row = (y, t, k, label) => { G.text(t + ' · ' + G.money(60), X0, y, 10, G.COL.GOLD, 'left', 900);
+        [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.3, yy = y + 6, on = (st[k] || null) === col; G.rr(xx, yy, 15, 15, 4); c.fillStyle = col || '#555'; c.fill(); c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke();
+          if (!col) G.text('×', xx + 7.5, yy + 11.5, 10, '#fff', 'center', 900); G.hit(xx, yy, 16, 18, () => buyStyle(own, k, col, col ? 60 : 0, label)); }); };
+      row(Y0 + 58, 'RAYAS DE LA CHAQUETA', 'chq', 'Chaqueta');
+      row(Y0 + 96, 'PANTALÓN', 'pan', 'Pantalón');
+      G.text('El casco se pinta en la pestaña CASCO.', X0, Y0 + 138, 9, G.COL.MUTED, 'left', 700);
+      G.text('Solo: en el aire se pone de pie, en el caballito se echa atrás,', X0, Y0 + 154, 9, G.COL.MUTED, 'left', 700);
+      G.text('a fondo se agacha, saluda al pitar y lo celebra al ganar.', X0, Y0 + 167, 9, G.COL.MUTED, 'left', 700);
     } else if (TS.sub === 'ruedas') {
       const names = P.ruedasN || [], at = img('ruedas'), T = P.T || 169, page = TS.rpage | 0, per = 8;
       const opts = [0].concat(names.map((_, i) => 11 + i)), shown = opts.slice(page * per, page * per + per);

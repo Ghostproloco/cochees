@@ -1,6 +1,8 @@
 # Máscaras de pintura de las motos (v0.64): para cada dibujo de assets/motos/<key>.png escribe <key>_m.png con
 #   R = color principal (los paneles más grandes: blancos o del color de la moto), G = color secundario,
 #   B = casco (255 = carcasa negra, 128 = rayas de color).
+# Desde v0.66 los dibujos no traen piloto (va aparte: tools/piloto.py hace piloto_m.png), así que con PILOTO = False
+# no se buscan vaqueros, zapatillas ni casco.
 # Uso: python3 -I tools/pintura.py [carpeta_para_capturas]
 import sys, json, glob, os, numpy as np
 from PIL import Image
@@ -15,10 +17,13 @@ def hsv(a):
 def clean(m, mn=40):
     lab, n = nd.label(m); sz = nd.sum(m, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = sz >= mn; return keep[lab]
 
+PILOTO = False
+
 def masks(path):
     a = np.array(Image.open(path).convert('RGBA')).astype(float); A = a[..., 3] > 128
     h, s, v = hsv(a); H, W = A.shape
     ys = np.where(A.any(1))[0]; top = ys[0]
+    if not PILOTO: return masks_body(a, A, h, s, v)
     jeans = A & (h > 195) & (h < 240) & (s > 0.12) & (s < 0.6) & (v > 0.2) & (v < 0.9)
     lab, n = nd.label(jeans)
     if n:  # las piernas: la mancha azul vaquero más grande (y las que se le parezcan en tamaño)
@@ -54,6 +59,18 @@ def masks(path):
     out[..., 2] = np.where(shell, 255, np.where(accent, 128, 0)).astype(np.uint8)
     return out, a.astype(np.uint8)
 
+def masks_body(a, A, h, s, v):
+    H, W = A.shape
+    light = clean(A & (s < 0.24) & (v > 0.6), 60); sat = clean(A & (s > 0.42) & (v > 0.22), 60)
+    lab, n = nd.label(light)  # fuera lo metálico (basculante, motor, horquilla): gris, nunca tan claro como el plástico blanco
+    if n:
+        med = nd.median(v, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = np.array(med) >= 0.83; light = keep[lab]
+    pri, sec = (light, sat) if light.sum() >= sat.sum() else (sat, light)
+    def soft(m): return np.clip(nd.gaussian_filter(m.astype(float), 0.6) * 1.15, 0, 1)
+    out = np.zeros((H, W, 3), np.uint8)
+    out[..., 0] = (soft(pri) * A * 255).astype(np.uint8); out[..., 1] = (soft(sec) * A * 255).astype(np.uint8)
+    return out, a.astype(np.uint8)
+
 def demo(a, m, cols):
     # vista previa: principal, secundario y casco pintados como en el juego
     rgb = a[..., :3].astype(float) / 255; L = rgb @ [0.3, 0.59, 0.11]; out = rgb.copy()
@@ -71,7 +88,7 @@ if __name__ == '__main__':
     ver = sys.argv[1] if len(sys.argv) > 1 else None; prev = []
     for f in sorted(glob.glob('assets/motos/*.png')):
         k = os.path.basename(f)[:-4]
-        if k in ('ruedas', 'escapes') or k.endswith('_m'): continue
+        if k in ('ruedas', 'escapes', 'piloto', 'policia') or k.endswith('_m'): continue
         m, a = masks(f); Image.fromarray(m).save(f'assets/motos/{k}_m.png', optimize=True)
         if ver: prev.append((k, a, m))
     if ver:

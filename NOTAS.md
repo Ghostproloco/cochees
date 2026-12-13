@@ -1,5 +1,38 @@
 # Notas del proyecto
 
+## v0.66 · PILOTO APARTE: 6 POSTURAS, ANIMACIONES, ROPA A ELEGIR Y MOTO DE POLICÍA PROPIA
+- **Qué:** las 20 motos son dibujos nuevos sin piloto (hoja de ChatGPT), y el piloto va aparte con 6 posturas: sentado, agachado, de pie, echado atrás, saludando y celebrando.
+- **Posturas automáticas** (`riderPose` en `js/motos.js`):
+  - de pie en el aire;
+  - echado atrás en el caballito, y agachado si la rueda de delante va abajo;
+  - a fondo y con la postura normal, se agacha solo;
+  - saluda al pitar (📢 / H) y en el escaparate de vez en cuando;
+  - celebra al ganar (arrancón, saltos con medalla, caballitos). Si ganas, el cuadro de resultados sale 1,4 s después para que se vea.
+- **Animación:** se inclina con la aceleración (atrás al acelerar, adelante al frenar) y rebota con la suspensión.
+- **Caídas:** el piloto sale despedido por su cuenta, da vueltas, rebota y se queda tumbado. La moto cae por su lado.
+- **Taller → ESTILO → PILOTO:**
+  - postura al ir: de serie (las deportivas gpr y rs50 van agachadas), sentado, agachado o de pie;
+  - color de las rayas de la chaqueta y del pantalón (60 € cada uno);
+  - el casco sigue en su pestaña. Ahora pinta el casco del piloto aparte, y la visera queda oscura.
+- **Patrulla:** moto propia (`assets/motos/policia.png`), con sus luces azul y roja que destellan donde están dibujadas y un agente con casco blanco, chaleco flúor y pantalón azul marino. Va agachado en la persecución y a veces saluda. Ya no es la Runner pintada.
+- **Cómo se hizo** (`tools/piloto.py`; las hojas originales están en la rama `claude/piloto-originales`):
+  - cada cuerpo se coloca para que la punta del basculante y la de la horquilla caigan en los ejes de siempre (`MOTOMETA` r y f no cambian: misma física, mismas ruedas y escapes);
+  - el sitio del piloto sale del piloto que traía el dibujo anterior (commit c5775ac): se ajusta la postura a esa silueta y se baja hasta tocar el asiento;
+  - `MOTOPILOTO` en `js/motometa.js` guarda, por postura, dónde están el culo y los pies, y, por moto, dónde va el culo y los pies;
+  - máscara `piloto_m.png`: R casco (255 carcasa, 128 rayas), G rayas de la chaqueta, B vaqueros;
+  - `tools/pintura.py` ya no busca piloto (`PILOTO = False`) y quita lo metálico (basculante, motor) de la pintura.
+- **Probado** en Playwright, sin errores:
+  - pestaña PILOTO (agachado, chaqueta, pantalón, casco: se guarda);
+  - saludo al pitar, caballito echado atrás, agachado a fondo, de pie en el aire;
+  - caída con el piloto suelto hasta quedar tumbado;
+  - celebración al ganar el arrancón;
+  - patrulla parada y entre el tráfico, con luces;
+  - el flujo de iPhone (m7), la ciudad (c4) y el bot de saltos siguen bien.
+- **No probado:**
+  - en un móvil real;
+  - las manos no siempre caen justo en el manillar (la hoja trae una sola altura de brazos);
+  - las motos de los rivales llevan el piloto con la ropa de serie.
+
 ## v0.65 · CIUDAD GRANDE: CRUCES DE 4 CAMINOS, SEMÁFOROS, TRÁFICO Y GENTE
 - **Qué:** la ciudad abierta es ahora una cuadrícula de 12 cruces y 17 calles, y cada calle se recorre en los dos sentidos:
   - Paseo marítimo, Puerto, Muelle del faro, Gran Vía, Avenida Neón, Ronda Este, Polígono, Calle del Óxido, La Fundición;
