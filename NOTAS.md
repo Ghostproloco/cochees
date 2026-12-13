@@ -1,5 +1,19 @@
 # Notas del proyecto
 
+## v0.61 · SONIDOS DE MOTO GRABADOS (ELEVENLABS)
+- **Qué:** 11 sonidos generados con ElevenLabs (efectos de sonido), en `assets/sonidos/motos/` (341 KB):
+  - motor de scooter y de marchas a 3 regímenes (ralentí, medio y a tope);
+  - cambio de marcha, caída, aterrizaje, derrape y sirena (la sirena es para la policía de la ciudad).
+- **Cómo suenan:** los 3 bucles de cada tipo suben de tono juntos con las revoluciones y se mezclan: abajo manda el ralentí y arriba el chillido, que baja si sueltas el gas. El rival suena a su lado (panorámica). Si los sonidos no han cargado, suena el motor sintetizado de antes.
+- **Preparación:**
+  - se recortan principio y final, y el final se funde con el principio para que el bucle no salte;
+  - se iguala el volumen;
+  - en el juego se quita el silencio que añade el mp3.
+  - Los textos que se le pidieron a ElevenLabs están en el historial de la sesión (motor 49cc de 2 tiempos a régimen constante, grabado de cerca, sin música).
+- **Licencia:** la clave de ElevenLabs de este entorno no deja ver el plan de la cuenta. Con plan gratuito, ElevenLabs pide atribución y no deja usarlos en algo comercial; con plan de pago, sí. **Pendiente:** confirmar el plan.
+- **Probado:** en Playwright, con un analizador de audio: el volumen sube al acelerar (0,04 → 0,09) y el sonido se vuelve más agudo con las revoluciones (centroide de 2400 a 7100 Hz). Sin errores.
+- **No probado:** escucharlos. Nadie los ha oído todavía; hay que probarlos en el móvil.
+
 ## v0.60 · MOTOS POR PIEZAS: RUEDAS QUE GIRAN Y ESCAPES DEL TALLER
 - **Qué:** las motos se dibujan ahora por piezas:
   - el cuerpo va sin ruedas ni escape;
