@@ -9,28 +9,29 @@
 
   // ---------- Motos ----------
   // Las MARCAS van todas aquí: si una tienda pide quitar nombres reales, se cambian en este sitio y en ninguno más.
-  const MARCAS = { yamaha: 'Yamaha', mbk: 'MBK', piaggio: 'Piaggio', beta: 'Beta', derbi: 'Derbi', rieju: 'Rieju', sherco: 'Sherco', aprilia: 'Aprilia', peugeot: 'Peugeot', gilera: 'Gilera' };
+  // v0.69: marcas y modelos inventados (las claves internas no cambian para no romper las partidas guardadas).
+  const MARCAS = { yamaha: 'Kanzaki', mbk: 'Mobix', piaggio: 'Ponzio', beta: 'Zenda', derbi: 'Darro', rieju: 'Ribalta', sherco: 'Escorpa', aprilia: 'Lírica', peugeot: 'Fausto', gilera: 'Corsario' };
   // tipo: scooter (automática, variador) o marchas (6 velocidades). cv: potencia libre de serie. susp: aguante al caer (0-1).
   // lift: facilidad para levantarla (0-1). grip: agarre. cda: resistencia al aire. imgs: colores (la primera, de serie).
   const M = (m, n, tipo, cv, kg, susp, lift, grip, cda, price, imgs, txt) => ({ m, n, tipo, cv, kg, susp, lift, grip, cda, price, imgs, txt });
   const MOTOS = {
-    zip: M('piaggio', 'Zip', 'scooter', 4.4, 80, 0.35, 0.45, 1, 0.6, 0, ['zip'], 'Pequeña y ligera. La primera de casi todos.'),
-    neos: M('yamaha', 'Neos', 'scooter', 4.6, 88, 0.4, 0.5, 1, 0.6, 1200, ['neos', 'neos2'], 'Cómoda y fiable, con ruedas grandes.'),
-    booster: M('mbk', 'Booster', 'scooter', 4.8, 92, 0.7, 0.55, 1.08, 0.64, 1600, ['booster'], 'Ruedas gordas de taco: aguanta cualquier caída.'),
-    ark: M('beta', 'Ark', 'scooter', 5, 85, 0.45, 0.55, 1, 0.6, 1800, ['ark'], 'Deportiva de barrio, ágil en ciudad.'),
-    jogrr: M('yamaha', 'Jog RR', 'scooter', 5.2, 82, 0.45, 0.62, 1, 0.58, 2100, ['jogrr', 'jogrr2'], 'Muy ligera: sale disparada de los semáforos.'),
-    speedfight: M('peugeot', 'Speedfight', 'scooter', 5.4, 90, 0.5, 0.6, 1.02, 0.58, 2500, ['speedfight'], 'Un clásico de las carreras de barrio.'),
-    sr50: M('aprilia', 'SR 50', 'scooter', 5.8, 92, 0.5, 0.66, 1.04, 0.56, 3000, ['sr50'], 'Frenos y ruedas de carreras.'),
-    runner: M('gilera', 'Runner', 'scooter', 6, 95, 0.5, 0.66, 1.04, 0.56, 3400, ['runner'], 'La scooter más rápida de la calle.'),
-    aerox: M('yamaha', 'Aerox', 'scooter', 6.2, 94, 0.55, 0.7, 1.05, 0.55, 3800, ['aerox', 'aerox2'], 'La reina de las scooters de 50.'),
-    sendasm: M('derbi', 'Senda SM', 'marchas', 6.6, 98, 0.6, 0.76, 1.1, 0.58, 4200, ['sendasm'], 'Supermotard de 6 marchas: caballitos fáciles.'),
-    mrt: M('rieju', 'MRT', 'marchas', 6.8, 97, 0.75, 0.8, 1.08, 0.6, 4600, ['mrt'], 'Motard con suspensión larga.'),
-    shercosm: M('sherco', 'SM', 'marchas', 7, 96, 0.65, 0.8, 1.12, 0.57, 5000, ['shercosm'], 'Motard de competición, muy precisa.'),
-    sendar: M('derbi', 'Senda R', 'marchas', 6.6, 95, 0.85, 0.86, 1.02, 0.62, 4500, ['sendar'], 'Enduro: hecha para volar y caer de pie.'),
-    rr: M('rieju', 'RR', 'marchas', 7, 94, 0.9, 0.9, 1.02, 0.62, 5400, ['rr'], 'Enduro ligera: la mejor para los saltos.'),
-    shercose: M('sherco', 'SE', 'marchas', 7.2, 93, 0.95, 0.9, 1.04, 0.62, 6000, ['shercose'], 'Enduro de carreras: vuela y aterriza como nadie.'),
-    rs50: M('aprilia', 'RS 50', 'marchas', 7.6, 104, 0.35, 0.5, 1.12, 0.46, 6600, ['rs50'], 'Deportiva carenada: la más rápida en recta.'),
-    gpr: M('derbi', 'GPR', 'marchas', 7.8, 102, 0.35, 0.5, 1.14, 0.45, 7200, ['gpr'], 'Réplica de carreras. Punta máxima de 50.'),
+    zip: M('piaggio', 'Pipo', 'scooter', 4.4, 80, 0.35, 0.45, 1, 0.6, 0, ['zip'], 'Pequeña y ligera. La primera de casi todos.'),
+    neos: M('yamaha', 'Nube', 'scooter', 4.6, 88, 0.4, 0.5, 1, 0.6, 1200, ['neos', 'neos2'], 'Cómoda y fiable, con ruedas grandes.'),
+    booster: M('mbk', 'Búfalo', 'scooter', 4.8, 92, 0.7, 0.55, 1.08, 0.64, 1600, ['booster'], 'Ruedas gordas de taco: aguanta cualquier caída.'),
+    ark: M('beta', 'Arpa', 'scooter', 5, 85, 0.45, 0.55, 1, 0.6, 1800, ['ark'], 'Deportiva de barrio, ágil en ciudad.'),
+    jogrr: M('yamaha', 'Chispa RR', 'scooter', 5.2, 82, 0.45, 0.62, 1, 0.58, 2100, ['jogrr', 'jogrr2'], 'Muy ligera: sale disparada de los semáforos.'),
+    speedfight: M('peugeot', 'Rayo X', 'scooter', 5.4, 90, 0.5, 0.6, 1.02, 0.58, 2500, ['speedfight'], 'Un clásico de las carreras de barrio.'),
+    sr50: M('aprilia', 'Saeta 50', 'scooter', 5.8, 92, 0.5, 0.66, 1.04, 0.56, 3000, ['sr50'], 'Frenos y ruedas de carreras.'),
+    runner: M('gilera', 'Galgo', 'scooter', 6, 95, 0.5, 0.66, 1.04, 0.56, 3400, ['runner'], 'La scooter más rápida de la calle.'),
+    aerox: M('yamaha', 'Aeris', 'scooter', 6.2, 94, 0.55, 0.7, 1.05, 0.55, 3800, ['aerox', 'aerox2'], 'La reina de las scooters de 50.'),
+    sendasm: M('derbi', 'Ruta SM', 'marchas', 6.6, 98, 0.6, 0.76, 1.1, 0.58, 4200, ['sendasm'], 'Supermotard de 6 marchas: caballitos fáciles.'),
+    mrt: M('rieju', 'Montaraz', 'marchas', 6.8, 97, 0.75, 0.8, 1.08, 0.6, 4600, ['mrt'], 'Motard con suspensión larga.'),
+    shercosm: M('sherco', 'Dardo SM', 'marchas', 7, 96, 0.65, 0.8, 1.12, 0.57, 5000, ['shercosm'], 'Motard de competición, muy precisa.'),
+    sendar: M('derbi', 'Ruta X', 'marchas', 6.6, 95, 0.85, 0.86, 1.02, 0.62, 4500, ['sendar'], 'Enduro: hecha para volar y caer de pie.'),
+    rr: M('rieju', 'Cabra RR', 'marchas', 7, 94, 0.9, 0.9, 1.02, 0.62, 5400, ['rr'], 'Enduro ligera: la mejor para los saltos.'),
+    shercose: M('sherco', 'Dardo EN', 'marchas', 7.2, 93, 0.95, 0.9, 1.04, 0.62, 6000, ['shercose'], 'Enduro de carreras: vuela y aterriza como nadie.'),
+    rs50: M('aprilia', 'Bala 50', 'marchas', 7.6, 104, 0.35, 0.5, 1.12, 0.46, 6600, ['rs50'], 'Deportiva carenada: la más rápida en recta.'),
+    gpr: M('derbi', 'Furia GP', 'marchas', 7.8, 102, 0.35, 0.5, 1.14, 0.45, 7200, ['gpr'], 'Réplica de carreras. Punta máxima de 50.'),
   };
   const IDS = Object.keys(MOTOS);
   const fullName = id => MARCAS[MOTOS[id].m] + ' ' + MOTOS[id].n;
@@ -1568,7 +1569,7 @@
   function stat(c, x, y, w, k, label, val) { G.bar(x, y, w, k, G.COL.ORANGE, label, val); }
   const topKmh = id => Math.round(spec(id, (data().own[id] || {}).up).vtop * 3.6);
   S.motos = () => {
-    const c = G.ctx, d = data(); if (giveStarter()) G.toast('🎁 Te regalamos una Piaggio Zip para empezar', G.COL.GOLD);
+    const c = G.ctx, d = data(); if (giveStarter()) G.toast('🎁 Te regalamos una '+fullName('zip')+' para empezar', G.COL.GOLD);
     if (ui.i === undefined || ui.first === undefined) { ui.i = Math.max(0, IDS.indexOf(d.cur)); ui.first = 1; }
     const id = IDS[(ui.i + IDS.length) % IDS.length], B = MOTOS[id], own = d.own[id], col = own ? own.col : Math.min(ui.col, B.imgs.length - 1);
     c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
@@ -1667,7 +1668,7 @@
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('salto', { circ: i }));
     });
-    const M2 = MOTOS[d.cur]; G.text('Para saltar, mejor una de campo (Senda R, RR, SE): aguantan caídas más duras. Mejora la suspensión en el taller.', 16, 336, 10, M2.susp > 0.8 ? G.COL.MUTED : G.COL.GOLD, 'left', 700);
+    const M2 = MOTOS[d.cur]; G.text('Para saltar, mejor una de campo (Ruta X, Cabra RR, Dardo EN): aguantan caídas más duras. Mejora la suspensión en el taller.', 16, 336, 10, M2.susp > 0.8 ? G.COL.MUTED : G.COL.GOLD, 'left', 700);
   };
   S.motoTaller = () => {
     const c = G.ctx, d = data(), id = d.cur, own = d.own[id]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('TALLER DE MOTOS', () => go('motos'));
