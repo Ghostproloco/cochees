@@ -21,8 +21,15 @@
     { id: 'trafico1', k: 'trafico', n: 1, t: 'Gana una carrera entre el tráfico' },
     { id: 'amigo1', k: 'amigo', n: 1, t: 'Reta a un amigo o acepta un reto' },
     { id: 'burn2', k: 'burn', n: 2, t: 'Haz 2 burnouts con las gomas en su punto' }, // v0.40
+    // v0.72: misiones de moto
+    { id: 'mstop3', k: 'm_stoppie', n: 3, t: 'Haz 3 stoppies en moto' },
+    { id: 'mcab150', k: 'm_cab', n: 150, t: 'Haz 150 m de caballito en moto' },
+    { id: 'mrep2', k: 'm_reparto', n: 2, t: 'Reparte 2 pizzas en moto (ciudad)' },
+    { id: 'mnear10', k: 'm_near', n: 10, t: 'Pasa 10 coches por los pelos en moto' },
+    { id: 'mesc1', k: 'm_escape', n: 1, t: 'Despista a la policía en moto' },
+    { id: 'mpal2', k: 'm_paloma', n: 2, t: 'Espanta 2 bandadas de palomas en moto' },
   ];
-  const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, burn: 10, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10, contrato: 40 };
+  const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, burn: 10, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10, contrato: 40, m_stoppie: 10, m_cab: 0.2, m_reparto: 40, m_near: 3, m_escape: 40, m_paloma: 10 };
   const PER_LVL = 250, MAX = 30;
   // Premios de la temporada, nivel 1..30
   const REW = [null,

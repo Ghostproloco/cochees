@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.72 · EL BARRIO: PALOMAS, LA ABUELA, EL PERRO, EL VECINO, REPARTO DE PIZZAS, CARNET POR PUNTOS Y PACO
+- **Personajes del barrio** en la ciudad (1-3 por calle, al azar; `funEvents`, `funStep`, `drawFun` en `js/motos.js`):
+  - **palomas** en un carril: al pasar salen volando («¡PALOMAZO!»); a veces te dejan un «regalito» en la visera (mancha blanca 4 s);
+  - **una abuela con el carrito** cruza la calle despacio: si vas por su carril, frenazo en seco, levanta el bastón («¡GAMBERRO! ¡Se lo digo a tu madre!») y −2 puntos del carnet; si pasas cerca y rápido, te riñe;
+  - **el perro del vecino** te persigue si pasas despacio (ladra «¡GUAU!»); si te alcanza, te muerde el pantalón; si te escapas, +10 €;
+  - **el vecino regando** desde el balcón: te empapa (gotas en la pantalla) y enfría el motor.
+- **🍕 REPARTO** (botón en la ciudad): pedido de un cliente con nombre gracioso a otra calle (marcado en el mapa con 🍕 y con GPS). Hay tiempo límite; la pizza se estropea con caídas (−35 %), baches, saltos, stoppies y caballitos. Al llegar, para junto a la puerta: cobras según el estado de la pizza, más propina si llegas rápido y entera, con frase del cliente («Esto parece una tortilla»). Caja roja de reparto en la moto.
+- **Carnet por puntos** (12): −4 si te pilla la policía, −2 por la abuela. Recuperas 1 al día. A cero: depósito y curso (−300 €) y vuelves con 6. Se ve en la ciudad (🪪). Guardado en `moto.pts` y `moto.ptsDay` (antitrampas: 0-12).
+- **Daños y Paco el mecánico** (taller → pestaña 🧰 PACO, antes CARBURAR): cada caída suma daños (7-12 %); cada 1 % quita 0,12 % de potencia. Paco la repara por dinero y suelta frases según cómo esté la moto o el chiclé. Guardado en `own[id].dmg` (0-100).
+- **Misiones de moto** en METAS (salen mezcladas con las de coches): stoppies, metros de caballito, pizzas, adelantamientos por los pelos, despistar a la policía y palomas (`js/metas.js`).
+- **Probado** en Playwright, sin errores: palomas (vuelan y avisa), abuela (te riñe al pasar cerca), perro (te persigue y muerde), vecino (enfría el motor), pedido de pizza (sale en el mapa, panel y caja en la moto), pestaña de Paco con daños, pantalla de METAS.
+- **No probado:** la entrega completa de una pizza de punta a punta por las calles (solo la lógica de llegada), el atropello de la abuela de frente y el carnet a cero; en un móvil real.
+
 ## v0.71 · MOTOS MÁS REALES: TEMPERATURA, GRIPAJE, CHICLÉ, PATADAS, BURNOUT, STOPPIE, BACHES Y ACEITE
 - **Temperatura del motor** (termómetro junto a las revoluciones): sube con el motor muy arriba y gas (sobre todo en el corte), la enfría el aire (cuanto más rápido, más). Con calor sube antes.
 - **Gripaje:** con el motor al rojo y gas, se clava el pistón: «¡SE GRIPA!». Tienes medio segundo para apretar ⬇ (embrague). Si llegas, se para el motor; si no, al suelo (en el arrancón, pierdes). Una moto gripada hay que arrancarla otra vez.
