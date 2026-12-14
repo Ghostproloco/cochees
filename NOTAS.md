@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## v0.69 · MOTOS CON MARCAS Y MODELOS INVENTADOS
+- **Qué:** las 17 motos ya no llevan nombres reales. Marcas: Kanzaki, Mobix, Ponzio, Zenda, Darro, Ribalta, Escorpa, Lírica, Fausto y Corsario. Modelos: Pipo, Nube, Búfalo, Arpa, Chispa RR, Rayo X, Saeta 50, Galgo, Aeris, Ruta SM, Montaraz, Dardo SM, Ruta X, Cabra RR, Dardo EN, Bala 50 y Furia GP.
+- **Por qué:** Google Play puede rechazar una app que use marcas registradas sin permiso (lo mismo que se hizo con los coches en v0.47).
+- **Cómo:** solo cambian los textos de `MARCAS` y de `MOTOS` en `js/motos.js`. Las claves internas (`zip`, `gpr`…) siguen igual, así que las partidas guardadas, las imágenes y la nube no cambian. También el regalo de bienvenida y el consejo de los saltos.
+- **Dibujos:** revisados los 21; no llevan logotipos ni letras.
+- **Probado:** en Playwright, garaje de motos y taller sin errores; los 17 nombres salen bien. **No probado:** en un móvil real.
+
 ## v0.68 · CIUDAD DE 4 CARRILES, CASCO A TU GUSTO, NEÓN Y TRUCOS SIN MANOS
 - **Ciudad con 4 carriles en tu sentido** (`js/motos.js`):
   - los coches van hacia delante como tú: más deprisa por los de arriba y más despacio por el de abajo;
