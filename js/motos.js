@@ -559,7 +559,8 @@
     Snd.init && Snd.init();
     G.mode = 'moto'; Snd.music && Snd.music(false);
   }
-  function pop(t, sub, col) { if (!R0) return; if (R0.hint && R0.t > 1.2) R0.hint = false; R0.pops.push({ t, sub, col: col || '#ffffff', at: R0.t }); if (R0.pops.length > 3) R0.pops.shift(); }
+  function pop(t, sub, col) { if (!R0) return; if (G.Clip && /^¡/.test(t)) G.Clip.caption(t); // v0.70: la última hazaña es el texto del clip
+    if (R0.hint && R0.t > 1.2) R0.hint = false; R0.pops.push({ t, sub, col: col || '#ffffff', at: R0.t }); if (R0.pops.length > 3) R0.pops.shift(); }
   function part(k, x, y, vx, vy, life, size, col) { if (!R0 || R0.parts.length > 260) return; R0.parts.push({ k, x, y, vx, vy, life, max: life, size, col, dy: lanesOn(R0) && R0.me.laneF !== undefined ? laneDY(R0.me.laneF) : 0 }); }
 
   // Paso de física de una moto (b) sobre el terreno C. ctl = { gas, up, down, shift } ; ai: sin caballitos
@@ -1002,6 +1003,7 @@
     const me = r.me;
     if (!r.res) {
       G.button(8, 6, 38, 30, '‹', 'ghost', () => { silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = 'motos'; }, 24);
+      if (G.Clip) G.Clip.button(W - 22, 22, 14); // v0.70: guardar los últimos segundos como clip
       const manual = r.mode === 'arr' && me.sp.gears;
       pad(c, 'up', '⤴', me.air ? 'GIRAR ATRÁS' : 'LEVANTAR', inp.up, 'rgba(61,139,255,.85)');
       pad(c, 'down', '⬇', me.air ? 'GIRAR ADELANTE' : me.wheelie > 0.02 ? 'BAJAR' : 'FRENAR', inp.down, 'rgba(255,90,110,.85)');

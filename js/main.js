@@ -37,7 +37,7 @@
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
       if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = !['home', 'settings'].includes(G.mode); /* v0.28: la barra de la cuenta solo en inicio y ajustes */ G.Coleccion && G.save && G.Coleccion.alb(); G.Secretos && G.Secretos.check(); Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); } // v0.22: no tapa los pedales
-      G.transition(); G.drawTap(); G.drawToast();
+      G.transition(); G.drawTap(); G.drawToast(); G.Clip && G.Clip.tick(); // v0.70: últimos segundos para el clip
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }

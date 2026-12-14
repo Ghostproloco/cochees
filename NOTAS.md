@@ -1,5 +1,20 @@
 # Notas del proyecto
 
+## v0.70 · CLIPS PARA TIKTOK, RETOS CON ENLACE Y BOTÓN DE DISCORD
+- **🎬 Clip** (`js/share.js`, `G.Clip`):
+  - mientras juegas (carrera, ciudad y motos) se guardan los últimos 15 s: fotos JPEG pequeñas (768×432) a 15 por segundo y el sonido del juego (copia de `Snd.master` en un anillo);
+  - al pulsar 🎬 (arriba a la derecha en las motos; en el resultado de las carreras) se monta un vídeo vertical 720×1280: logo REDLINE RUSH, la última hazaña («¡SIN MANOS!», «¡GANADA! 9,840 s»), la partida en grande y «JUEGA GRATIS · Busca Redline Rush»;
+  - se comparte con las apps del móvil (TikTok, WhatsApp, galería…). En el ordenador se descarga. Formato: MP4 si el móvil lo graba, si no WebM;
+  - en Ajustes: «🎬 CLIPS: SÍ/NO» (con NO no se graba nada).
+- **🔗 Retar con enlace:** en el resultado de un ¼ de milla. Tu carrera (coche, aspecto, mejoras, reacción y recorrido en centímetros, comprimido) va en el enlace (`#reto=...`, unos 900 caracteres). Quien lo abre, al llegar al menú ve «X te reta» y corre contra tu fantasma sin necesitar cuenta; luego puede devolverte el reto. Los datos del enlace se limpian (coche que exista, mejoras de 0 a 10, textos cortos, recorrido limitado). No da dinero.
+- **💬 Discord:** botón en Ajustes (y en el menú nuevo). Abre `api.legendcourt.com/rr/discord`, que redirige a la invitación permanente que crea el bot (cambio en el repositorio de Legend Court).
+- **App de Android:** `@capacitor/share`, `@capacitor/filesystem` y `@capacitor/browser` (sin permisos nuevos). `window.RRNative` en `mobile/scripts/native-runtime.js`: compartir archivos y textos, y abrir webs fuera de la app.
+- **Probado** en Playwright, sin errores:
+  - 5 s en la ciudad en moto y el botón 🎬: se descarga un vídeo de 720×1280 con sonido (5,2 s);
+  - el enlace del reto se crea (943 caracteres), se abre en otra pestaña, sale la pantalla del reto y ACEPTAR lleva a la presentación de la carrera;
+  - `mobile` `npm test`.
+- **No probado:** compartir de verdad en un móvil (la hoja de compartir de Android e iPhone), si TikTok acepta el WebM de algunos móviles, el reto completo hasta el final y el botón de Discord en producción.
+
 ## v0.69 · MOTOS CON MARCAS Y MODELOS INVENTADOS
 - **Qué:** las 17 motos ya no llevan nombres reales. Marcas: Kanzaki, Mobix, Ponzio, Zenda, Darro, Ribalta, Escorpa, Lírica, Fausto y Corsario. Modelos: Pipo, Nube, Búfalo, Arpa, Chispa RR, Rayo X, Saeta 50, Galgo, Aeris, Ruta SM, Montaraz, Dardo SM, Ruta X, Cabra RR, Dardo EN, Bala 50 y Furia GP.
 - **Por qué:** Google Play puede rechazar una app que use marcas registradas sin permiso (lo mismo que se hizo con los coches en v0.47).
