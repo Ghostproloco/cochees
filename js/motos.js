@@ -201,7 +201,7 @@
     v.lt = c.currentTime; v.dip = 0;
     return (voices[id] = v);
   }
-  function engine(id, rpm, thr, on, gainK, pan, kind) {
+  function engine(id, rpm, thr, on, gainK, pan, kind, cil) {
     const sv = kind && sampleVoice(id, kind);
     if (sv) {
       // cada bucle tiene su tono medido (ENG.f): se busca el tono que toca a estas revoluciones, suenan los dos bucles
@@ -213,6 +213,7 @@
         L.src.playbackRate.setTargetAtTime(Math.max(0.6, Math.min(1.7, F / f[j])), t, 0.03); L.g.gain.setTargetAtTime(g, t, 0.06); });
       sv.out.gain.setTargetAtTime(on ? (0.6 + (thr ? 0.4 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.05);
       sv.lp.frequency.setTargetAtTime(thr ? 11000 : 2600 + rpm * 0.25, t, 0.08); // sin gas suena más apagado
+      if (sv.bg) sv.bg.gain.setTargetAtTime(on && cil ? (thr ? 0.13 : 0.06) * cil : 0, t, 0.06);
       if (sv.pan && pan !== undefined) sv.pan.pan.setTargetAtTime(pan, t, 0.1);
       if (voices[id]) voices[id].vol.gain.setTargetAtTime(0, t, 0.05); // el sintetizado, callado
       return;
@@ -245,7 +246,7 @@
   }
   const ENG = { s: { f: [75.4, 125.2, 240.9], lo: 70, hi: 252 }, m: { f: [51.8, 87.5, 215.3, 289.4], lo: 50, hi: 300 } }; // Hz de cada bucle
   const layerNames = k => ENG[k].f.map((_, i) => k + '_' + (i + 1));
-  function preload() { for (const k of ['s', 'm']) layerNames(k).forEach(sbuf); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque', 'patada', 'gripa', 'bache', 'perro', 'palomas', 'splat', 'agua', 'propina', 'trueno', 'trombon', 'boing', 'ciudad']) sbuf(n); } // v0.75: sonidos nuevos
+  function preload() { for (const k of ['s', 'm']) layerNames(k).forEach(sbuf); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque', 'patada', 'gripa', 'bache', 'perro', 'palomas', 'splat', 'agua', 'propina', 'trueno', 'trombon', 'boing', 'ciudad', 'viento', 'intermitente']) sbuf(n); } // v0.75: sonidos nuevos
   function sampleVoice(id, kind) {
     const c = Snd.ctx, bufs = layerNames(kind).map(sbuf); if (!c || bufs.some(b => !b)) return null;
     let v = voices['smp_' + id];
@@ -253,6 +254,10 @@
     if (v) return v;
     v = { kind, layers: [] }; v.out = c.createGain(); v.out.gain.value = 0; v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
     v.lp = c.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 4000; v.lp.Q.value = 0.5; v.out.connect(v.lp);
+    // v0.78: «ladrido» de los cilindros grandes: el mismo motor saturado y realzado en medios, mezclado según los cc
+    v.sh = c.createWaveShaper(); const cu = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 127.5 - 1; cu[i] = Math.tanh(x * 4); } v.sh.curve = cu;
+    v.bk = c.createBiquadFilter(); v.bk.type = 'peaking'; v.bk.frequency.value = 900; v.bk.Q.value = 1.1; v.bk.gain.value = 8; v.bg = c.createGain(); v.bg.gain.value = 0;
+    v.out.connect(v.sh); v.sh.connect(v.bk); v.bk.connect(v.bg); v.bg.connect(v.lp);
     if (v.pan) { v.lp.connect(v.pan); v.pan.connect(Snd.master); } else v.lp.connect(Snd.master);
     bufs.forEach((b, i) => { const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = b._ls; src.loopEnd = b._le; const g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(v.out); src.start(0, b._ls + Math.random() * (b._le - b._ls) * 0.5); v.layers.push({ src, g }); });
     return (voices['smp_' + id] = v);
@@ -274,8 +279,18 @@
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; g.gain.setTargetAtTime(vol, c.currentTime, 0.8);
     s.connect(g); g.connect(Snd.master); s.start(); ambSrc = { s, g };
   }
+  // v0.78: viento al ir rápido (bucle sintetizado: tools/sonidos_sinte.py); más fuerte y más agudo cuanto más corres
+  let wind = null;
+  function windStep(v, air) {
+    const c = Snd.ctx; if (!c) return; const k = Math.max(0, Math.min(1, (v - 11) / 33)), g = 0.32 * Math.pow(k, 1.4) * (air ? 1.25 : 1);
+    if (!wind) { if (g < 0.01) return; const b = sbuf('viento'); if (!b) return;
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le;
+      f.type = 'lowpass'; f.Q.value = 0.7; gn.gain.value = 0; s.connect(f); f.connect(gn); gn.connect(Snd.master); s.start(); wind = { s, f, gn }; }
+    const t = c.currentTime; wind.gn.gain.setTargetAtTime(g, t, 0.25); wind.f.frequency.setTargetAtTime(500 + 5000 * k, t, 0.3); wind.s.playbackRate.setTargetAtTime(0.85 + 0.35 * k, t, 0.3);
+  }
+  function windOff() { if (!wind) return; const w = wind; wind = null; try { const t = Snd.ctx.currentTime; w.gn.gain.setTargetAtTime(0, t, 0.12); w.s.stop(t + 0.7); } catch (e) { } }
   function ambOff() { if (!ambSrc) return; const { s, g } = ambSrc; ambSrc = null; try { const t = Snd.ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.8); } catch (e) { } }
-  function silence() { ambOff(); sirenOff(); for (const k in voices) { const v = voices[k]; if (v.layers) { if (Snd.ctx) v.out.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.05); } else engine(k, 1500, 0, false); } }
+  function silence() { ambOff(); sirenOff(); windOff(); for (const k in voices) { const v = voices[k]; if (v.layers) { if (Snd.ctx) v.out.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.05); } else engine(k, 1500, 0, false); } }
 
   // ---------- Imágenes ----------
   const IMG = {};
@@ -661,6 +676,23 @@
   }
   // Dibuja la moto con la rueda trasera apoyada en (x, y), inclinada ang (positivo = morro arriba) y escala s (px de pantalla por px de imagen)
   // o.spin / o.spinF: giro de las ruedas (rad); o.dr / o.df: cuánto giraron en el último fotograma (para el desenfoque)
+  // v0.78: dónde está la luz de freno de cada moto (máscara: B = 64 son luces; las rojas de la mitad de atrás)
+  const LAMPS = {};
+  function brakeLamp(key) {
+    if (LAMPS[key] !== undefined) return LAMPS[key];
+    const im = img(key), mk = img(key + '_m'); if (!im || !mk || !root.document) return null;
+    let out = null;
+    try {
+      const w = im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+      x.drawImage(mk, 0, 0, w, h); const M = x.getImageData(0, 0, w, h).data; x.clearRect(0, 0, w, h); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, w, h).data;
+      let n = 0, sx = 0, sy = 0, nf = 0, fx = 0, fy = 0;
+      for (let p = 0, i = 0; p < w * h; p++, i += 4) { const px = p % w; if (M[i + 2] < 40 || M[i + 2] > 90 || d[i + 3] < 100) continue;
+        if (px < w * 0.4 && d[i] > 120 && d[i] > d[i + 1] * 1.8 && d[i] > d[i + 2] * 1.6) { n++; sx += px; sy += (p / w) | 0; }
+        else if (px > w * 0.6 && d[i] + d[i + 1] + d[i + 2] > 540 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 70) { nf++; fx += px; fy += (p / w) | 0; } } // faro: blanco delante
+      out = { b: n > 15 ? { x: sx / n, y: sy / n, r: Math.sqrt(n / Math.PI) } : null, f: nf > 15 ? { x: fx / nf, y: fy / nf, r: Math.sqrt(nf / Math.PI) } : null };
+    } catch (e) { out = null; }
+    return (LAMPS[key] = out);
+  }
   function drawBike(c, key, x, y, ang, s, o) {
     o = o || {}; const mt = META()[key], st = o.st; let im = img(key);
     if (im && styled(st) && key !== 'policia') im = painted(key, st) || im;
@@ -686,6 +718,13 @@
       drawWheel(c, at, mt, mt.f, rw || mt.wf, rc, s, sf, o.df || 0, wx);
       if (st && st.masc && !o.noRider && !o.center) { c.save(); c.rotate(a0); drawPet(c, st.masc, PXM * s, o.box, G.clock); c.restore(); }
       c.drawImage(im, -rc[0] * s, -rc[1] * s, mt.w * s, mt.h * s);
+      if (o.beam) { const L = brakeLamp(key), F = L && L.f; if (F) { const lx = (F.x - rc[0]) * s, ly = (F.y - rc[1]) * s, len = mt.w * s * 2.6; // v0.78: faro de noche
+        c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(lx, ly, lx + len, ly); g.addColorStop(0, 'rgba(255,246,210,.34)'); g.addColorStop(0.5, 'rgba(255,240,200,.11)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+          c.fillStyle = g; c.beginPath(); c.moveTo(lx, ly - 2 * s * 4); c.lineTo(lx + len, ly - len * 0.08); c.lineTo(lx + len, ly + len * 0.42); c.lineTo(lx, ly + 2 * s * 4); c.closePath(); c.fill();
+          const h = c.createRadialGradient(lx, ly, 0, lx, ly, Math.max(5, F.r * s * 3)); h.addColorStop(0, 'rgba(255,255,235,.9)'); h.addColorStop(1, 'rgba(255,255,235,0)'); c.fillStyle = h; c.beginPath(); c.arc(lx, ly, Math.max(5, F.r * s * 3), 0, 7); c.fill(); c.restore(); } }
+      if (o.brake) { const L0 = brakeLamp(key), L = L0 && L0.b; if (L) { const lx = (L.x - rc[0]) * s, ly = (L.y - rc[1]) * s, R = Math.max(6, L.r * s * 4.5); // v0.78: luz de freno
+        c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(lx, ly, 0, lx, ly, R); g.addColorStop(0, 'rgba(255,60,40,.95)'); g.addColorStop(0.4, 'rgba(255,30,20,.5)'); g.addColorStop(1, 'rgba(255,0,0,0)');
+          c.fillStyle = g; c.beginPath(); c.arc(lx, ly, R, 0, 7); c.fill(); c.restore(); } }
       drawEscape(c, mt, rc, s, o.esc, st && st.esc);
       drawRider(c, key, rc, s, o);
     } // si aún cargan las imágenes, no se dibuja nada
@@ -1053,8 +1092,9 @@
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
-    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1, 0, me.sp.tipo === 'marchas' ? 'm' : 's');
-    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's'); }
+    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1 + 0.08 * (me.sp.cil || 0), 0, me.sp.tipo === 'marchas' ? 'm' : 's', me.sp.cil || 0);
+    windStep(me.crash ? 0 : Math.hypot(me.vx, me.vy || 0), me.air);
+    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's', r.rival.sp.cil || 0); }
   }
   function stoppieScore(r, me, dt) { // v0.71
     if (me.stop > 0.12 && !me.crash) { me.stopD = (me.stopD || 0) + me.vx * dt; if (r.mode === 'salto') r.combo += me.vx * dt * 60;
@@ -1230,7 +1270,7 @@
     if (hg > -1) { c.save(); c.globalAlpha = Math.max(0.12, 0.45 - up * 0.07); c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx + b.sp.wb * PPM * ls * 0.5, Y(Math.max(0, hg)) + gy + 1, sw * 0.6, 4.5 * ls, 0, 0, 7); c.fill(); c.restore(); }
     const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0, rp = k ? null : riderPose(r, b);
     drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st,
-      noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob, box: !!(r.job && b === r.me) });
+      noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob, box: !!(r.job && b === r.me), brake: !k && b === r.me && inp.down && !inp.gas, beam: !k && r.mode === 'ciudad' && b.eng !== false });
     if (!k && r.job && b === r.me) drawBox(c, sx, sy + vib, a, PPM * ls);
     if (k && k.rid) { const p = k.rid, P = PL(), q = P && P.poses[3]; // tumbado boca arriba al pararse (cabeza hacia atrás)
       if (q) drawRiderFree(c, BX + (p.x - r.camX) * PPM, Y(p.y) + gy, p.a, s, 3, b.st); }
@@ -1758,7 +1798,7 @@
   }
   function laneTo(d) { // ▲ (d = -1) al carril de arriba, ▼ (d = 1) al de abajo
     const r = R0; if (!lanesOn(r) || r.me.crash || r.res || r.map) return; const n = Math.max(0, Math.min(3, r.me.lane + d));
-    inp.laneFlash = G.clock + 0.15; inp.laneK = d; if (n === r.me.lane) return; r.me.lane = n; G.vib && G.vib(8);
+    inp.laneFlash = G.clock + 0.15; inp.laneK = d; if (n === r.me.lane) return; r.me.lane = n; G.vib && G.vib(8); sfx('intermitente', 0.35); // v0.78
   }
   let siren = null;
   function sirenOn(vol) {
@@ -2177,7 +2217,7 @@
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · ' + CIL[sp.cil].replace(' de serie', '') + ' · carbu ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
-    const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' };
+    const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' }; ['carraca', 'spray', 'pegatina'].forEach(sbuf); // v0.78
     [['motor', '🔧 MOTOR'], ['carbu', '🧰 PACO'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
     if (TS.tab === 'estilo') { tallerEstilo(c, d, id, own, TS); return; }
     if (TS.tab === 'carbu') { tallerCarbu(c, id, own); return; }
@@ -2187,7 +2227,7 @@
       G.text(U.n, x + 10, y + 13, 11.5, '#ffffff', 'left', 900, true);
       G.text(k === 'carbu' ? CARBU[lvl] + (max ? '' : ' → ' + CARBU[lvl + 1]) : k === 'cilindro' ? CIL[lvl] + (max ? '' : ' → ' + CIL[lvl + 1]) : U.d, x + 10, y + 25, 9, G.COL.MUTED, 'left', 700);
       for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + w - 128 + l * 9, y + 12, 7, 7, 2); c.fill(); }
-      G.button(x + w - 96, y + 4, 90, 23, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.toast(k === 'cilindro' ? 'Cilindro de ' + CIL[lvl + 1] + ' montado' : U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 11);
+      G.button(x + w - 96, y + 4, 90, 23, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); if (['susp', 'gomas'].includes(k)) Snd.fx && Snd.fx('pieza', 0.6); else sfx('carraca', 0.6, 'pieza'); G.toast(k === 'cilindro' ? 'Cilindro de ' + CIL[lvl + 1] + ' montado' : U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 11);
     });
   };
 
@@ -2232,7 +2272,8 @@
     const st = sanStyle(own); if (st[k] === v) return;
     if (price && !Save.spend(price)) { G.toast('Te faltan ' + G.money(price - G.save.money), G.COL.RED); return; }
     if (v === null || v === 0 || v === '') delete st[k]; else st[k] = v; Save.write();
-    Snd.fx && Snd.fx('pieza', 0.5); if (label) G.toast(label + (price ? ' · −' + G.money(price) : ''), G.COL.GREEN);
+    const snd = { c1: 'spray', c2: 'spray', fin: 'spray', llanta: 'spray', vinilo: 'pegatina', vcol: 'spray', pg: 'pegatina' }[k]; // v0.78
+    if (snd) sfx(snd, 0.55, 'pieza'); else Snd.fx && Snd.fx('pieza', 0.5); if (label) G.toast(label + (price ? ' · −' + G.money(price) : ''), G.COL.GREEN);
   }
   function swatches(c, x, y, cur, price, pick, allowNone) {
     const list = allowNone ? [null].concat(COLORES) : COLORES;

@@ -61,15 +61,53 @@ def masks(path):
 
 # v0.77: scooters de carrocería NEGRA (antes no se podían pintar: solo se buscaba plástico blanco o de color).
 # Lo pintable es el plástico negro grande; fuera el asiento y el manillar (recuadros en píxeles del dibujo).
-DARK = {'neos2': [(75, 222, 285, 290), (262, 160, 372, 214)],
-        'booster': [(60, 250, 266, 314), (258, 150, 382, 250)]}
+DARK = {'neos2': [(75, 222, 285, 290), (262, 160, 372, 214), (95, 335, 200, 395)],      # asiento, manillar, tapa del variador (v0.78)
+        'booster': [(60, 250, 266, 314), (258, 150, 382, 250), (85, 375, 200, 432)]}
+DARKSEC = {'neos2': [(395, 305, 432, 380)], 'booster': [(378, 355, 418, 420)]}  # v0.78: la horquilla no es chapa
+
+# v0.78: las LUCES (faros, pilotos y intermitentes) no se pintan nunca. Se buscan las zonas que el contorno negro separa
+# y se quedan como luz las pequeñas que son: naranja (intermitente), rojo atrás (piloto) o claras delante (faro).
+MARCHAS = {'sendasm', 'mrt', 'shercosm', 'sendar', 'rr', 'shercose', 'rs50', 'gpr'}
+def lamps(a, A, h, s, v, key=''):
+    H, W = A.shape; xs = np.where(A.any(0))[0]; x0, x1 = xs[0], xs[-1]; bw = x1 - x0
+    ys = np.where(A.any(1))[0]; y0, y1 = ys[0], ys[-1]
+    reg, n = nd.label(A & (v > 0.3)); out = np.zeros_like(A)
+    if not n: return out
+    idx = range(1, n + 1); area = np.array(nd.sum(np.ones_like(v), reg, idx)); cy, cx = np.array(nd.center_of_mass(np.ones_like(v), reg, idx)).T
+    mh = np.array(nd.mean(np.cos(np.radians(h)), reg, idx)), np.array(nd.mean(np.sin(np.radians(h)), reg, idx))
+    hue = np.degrees(np.arctan2(mh[1], mh[0])) % 360; ms = np.array(nd.mean(s, reg, idx)); mv = np.array(nd.mean(v, reg, idx))
+    fx = (cx - x0) / bw; fy = (cy - y0) / (y1 - y0)
+    small = (area >= 12) & (area < 0.0032 * H * W)
+    amber = (hue > 18) & (hue < 52) & (ms > 0.5) & (mv > 0.55)
+    red = ((hue < 14) | (hue > 340)) & (ms > 0.5) & (fx < 0.2) & (fy < 0.62)
+    head = (mv > 0.62) & (ms < 0.35) & (fx > 0.74) & (fy > 0.12) & (fy < 0.62)
+    keep = np.zeros(n + 1, bool); keep[1:] = small & (amber | red | head); out = keep[reg]
+    # y píxel a píxel, para luces sin contorno propio: manchas naranjas pequeñas, y manchas blancas pequeñas delante
+    # y píxel a píxel, para luces sin contorno propio: manchas naranjas pequeñas, y manchas blancas pequeñas delante
+    # (se mide la mancha entera y se mira dónde cae su centro; en las de marchas el dorsal blanco es chapa)
+    for m, zone in ((A & (h > 18) & (h < 48) & (s > 0.55) & (v > 0.55), None),
+                    (A & (s < 0.2) & (v > 0.72), key not in MARCHAS)):
+        if zone is False: continue
+        lab, k = nd.label(m)
+        if not k: continue
+        ii = range(1, k + 1); sz = np.array(nd.sum(m, lab, ii)); ok = np.zeros(k + 1, bool); ok[1:] = (sz >= 12) & (sz < 0.0032 * H * W)
+        if zone:
+            yy, xx = np.array(nd.center_of_mass(m, lab, ii)).T; ok[1:] &= ((xx - x0) / bw > 0.72) & ((yy - y0) / (y1 - y0) > 0.12) & ((yy - y0) / (y1 - y0) < 0.62)
+        out |= ok[lab]
+    return nd.binary_dilation(out, iterations=2) & A
 
 def masks_body(a, A, h, s, v, key=''):
     H, W = A.shape
     light = clean(A & (s < 0.24) & (v > 0.6), 60); sat = clean(A & (s > 0.42) & (v > 0.22), 60)
     lab, n = nd.label(light)  # fuera lo metálico (basculante, motor, horquilla): gris, nunca tan claro como el plástico blanco
     if n:
-        med = nd.median(v, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = np.array(med) >= (0.62 if key in DARK else 0.83); light = keep[lab]
+        med = nd.median(v, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = np.array(med) >= (0.62 if key in DARK else 0.83)
+        # v0.78: fuera también las piezas finas y con huecos (metal del motor): la chapa es maciza
+        for i, sl in enumerate(nd.find_objects(lab)):
+            if sl is None or not keep[i + 1]: continue
+            ar = (lab[sl] == i + 1).sum(); bb = (sl[0].stop - sl[0].start) * (sl[1].stop - sl[1].start)
+            if ar < 1500 and ar / bb < 0.3: keep[i + 1] = False
+        light = keep[lab]
     pri, sec = (light, sat) if light.sum() >= sat.sum() else (sat, light)
     if key in DARK:
         dark = A & (v < 0.36) & (s < 0.35)
@@ -77,9 +115,12 @@ def masks_body(a, A, h, s, v, key=''):
         dark = nd.binary_opening(dark, np.ones((5, 5)))   # fuera los contornos y las piezas finas
         dark = clean(dark, 300)
         pri, sec = dark, light | sat
-    def soft(m): return np.clip(nd.gaussian_filter(m.astype(float), 0.6) * 1.15, 0, 1)
+        for x0, y0, x1, y1 in DARKSEC[key]: sec[y0:y1, x0:x1] = False
+    L = lamps(a, A, h, s, v, key); pri = pri & ~L; sec = sec & ~L
+    def soft(m): return np.clip(nd.gaussian_filter(m.astype(float), 0.6) * 1.15, 0, 1) * ~L
     out = np.zeros((H, W, 3), np.uint8)
     out[..., 0] = (soft(pri) * A * 255).astype(np.uint8); out[..., 1] = (soft(sec) * A * 255).astype(np.uint8)
+    out[..., 2] = np.where(L, 64, 0).astype(np.uint8)  # B = 64: luz (el juego no la tiñe nunca)
     return out, a.astype(np.uint8)
 
 def demo(a, m, cols):

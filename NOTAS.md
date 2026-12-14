@@ -1,5 +1,19 @@
 # Notas del proyecto
 
+## v0.78 · LAS LUCES YA NO SE PINTAN, FAROS Y LUZ DE FRENO, Y SONIDOS NUEVOS
+Petición: «a veces con la pintura cambias los faros (donde va la luz); mejora todo, arregla bugs y más sonidos guapos».
+- **Luces fuera de la pintura** (`tools/pintura.py`, función `lamps`): al pintar se teñían intermitentes naranjas, pilotos rojos y faros blancos (Neos, Ark, Booster, Furia GP, Bala 50, Zip…). Ahora se buscan las luces: zonas pequeñas que el contorno negro separa y que son naranjas (intermitente), rojas en la cola (piloto) o claras delante (faro), y además, píxel a píxel, manchas naranjas pequeñas y manchas blancas pequeñas delante (solo en scooters; en las de marchas el dorsal blanco es chapa). Se quitan de las dos pinturas y quedan marcadas con B = 64 en la máscara.
+  - De paso: ya no se pintan las piezas finas de metal del motor (las piezas claras con huecos), ni la tapa del variador y la horquilla de la Neos negra y la Booster.
+- **Luz de freno**: al frenar (⬇ sin gas) el piloto trasero se enciende con un halo rojo. **Faro de noche**: en la ciudad la moto alumbra la carretera con un haz. Las dos salen de las luces de la máscara (`brakeLamp` en `js/motos.js`); la Bala 50 de calle (sr50) no tiene piloto detectado y no brilla.
+- **Sonidos nuevos** (síntesis propia, `tools/sonidos_sinte.py`, sin licencias de terceros):
+  - **viento** en bucle que sube y se vuelve más agudo con la velocidad (a 160 km/h se nota; un poco más en el aire);
+  - **carraca neumática** al montar piezas de motor (escape, carburador, variador, cilindro, encendido, carenado);
+  - **spray** al pintar (principal, secundario, acabado, llantas, color del vinilo) y **pegatina** al poner un vinilo;
+  - **intermitente** (tic-tac) al cambiar de carril en la ciudad;
+  - el motor con **cilindro de 70/86 cc suena más rasposo y fuerte** (rama saturada y realzada en medios mezclada según los cc).
+- **Fallos**: prueba automática de todos los modos de moto (arrancón, caballitos, 3 circuitos de saltos, ciudad) con 4 motos y teclas al azar, y de las 48 pantallas del juego con toques al azar: sin errores del juego.
+- Probado (Playwright): hojas ampliadas de faros y pilotos de las 20 motos pintadas en verde/magenta, luz de freno de todas, faro en la ciudad con 2 motos, carga de los 5 sonidos y que el audio sigue funcionando sin errores. **No escuchado** (aquí no hay altavoces: se revisaron los espectrogramas) y **no probado en móvil real**; la app Android necesita compilar otra versión.
+
 ## v0.77 · CILINDROS DE 70 Y 86 CC (HASTA 160 KM/H), ESCAPES DE MARCHAS DE ANTES Y PINTURA DE SCOOTERS
 Petición de un probador: «más mejoras para que lleguen a 160, cilindros de 70 y 86 cc; los escapes de marchas estaban bien, en scooter quedaban raros; algunas scooters no dejan cambiar la pintura».
 - **3 mejoras nuevas en el taller** (`UPS` en `js/motos.js`): **Kit de cilindro** (50 de serie → 70 cc → 86 cc → 86 cc carreras; potencia ×1,55 / ×2,3 / ×2,72 y se calienta más: `sp.heat = 1 + 0,18·nivel`), **Encendido de carreras** (+6 % por nivel, 2 niveles) y **Carenado y postura** (−9 % de resistencia al aire por nivel, 2 niveles). Precios con `upPrice` (kit de la Furia GP: 1.270 / 2.540 / 3.810 €).
