@@ -1,5 +1,20 @@
 # Notas del proyecto
 
+## v0.76 · ESCAPES DE MOTO CON FORMA DE VERDAD Y VINILOS BONITOS
+- **Escapes nuevos** (Blender, `tools/blender/motopiezas.py escapes`): antes eran tramos rectos unidos en ángulo («como doblados»). Ahora cada uno es **un solo tubo continuo** cuyo grosor cambia poco a poco: codo que baja desde la brida, cono que se abre, panza, contracono, cordones de soldadura y acero con el codo dorado/azulado por el calor.
+  - Scooter (como la foto de referencia): **curva en «U» por detrás** que sube y vuelve, **silencioso encima de la panza**, abrazaderas, pletina al chasis y puente panza-silencioso.
+  - Marchas: panza bajo el motor y silencioso subiendo hacia atrás bajo el colín.
+  - 6 modelos con **nombres inventados** (antes llevaban nombres de marcas reales): Avispa R (aluminio rojo), Halcón Z (negro), Tifón Corsa (cerámica + carbono), Mamba X (cromo), Lince Extra (titanio quemado), Trueno R/T (dorado). Los guardados siguen valiendo (se guarda el número 1-6).
+  - `tools/motopiezas_unir.py` ya solo rehace las ruedas si hay renders de ruedas.
+- **Vinilos rehechos**: antes se pintaban en un recuadro de toda la moto y casi todo quedaba debajo del piloto (o blanco sobre blanco). Ahora:
+  - se buscan las **zonas de chapa que se ven** (colín y frontal) y cada diseño se dibuja en las dos;
+  - van en la pintura principal **y en los paneles grandes del segundo color** (los faros y piezas pequeñas no);
+  - **contorno oscuro de pegatina** y un segundo color que contrasta; se pintan encima del acabado (no los cambia el camaleón);
+  - color **AUTO** (por defecto): elige uno que contraste con la chapa;
+  - 14 diseños: Rayas GP, Llamas (con núcleo amarillo), Bandera, Rayo (doble), Tribal, Dorsal 49, Camuflaje digital, Trama, Degradado y 5 nuevos: **Tiburón** (boca con dientes y ojo), **Flechas**, **Salpicadura**, **Panal** y **Ola**.
+- **Fallo arreglado**: la moto pintada (pintura, vinilo, acabado…) no se guardaba en caché y se recalculaba píxel a píxel en **cada fotograma**. Ahora se calcula una vez (0,04 ms por moto dibujada).
+- **Probado** en Playwright: hoja de 15 motos con todos los vinilos y 9 con los escapes nuevos; en el Taller (844×390) se compra «Rayo» tocando el botón (−300 €), se cambia su color y se pone el escape Avispa R, sin errores. **No probado** en móvil real. En las motos de campo (poca chapa) los vinilos se ven menos.
+
 ## v0.75b · AVISOS DE LA MOTO SIN PISARSE
 - Los avisos grandes de la moto (¡PATADA!, ¡ENTREGADA!, ¡STOPPIE!, −2 PUNTOS…) se montaban unos encima de otros (sobre todo los subtítulos). Ahora el más nuevo va arriba y grande, los anteriores debajo, más pequeños y con hueco para su subtítulo; en ciudad se ven como mucho 2 a la vez.
 - El mismo aviso seguido ya no se repite tres veces: se renueva con «×2», «×3» (p. ej. las patadas).
@@ -213,7 +228,7 @@
   - **Vinilos:** 9 diseños (rayas, llamas, cuadros, rayo, tribal, dorsal 49, camuflaje, lunares y degradado), con color a elegir. De 200 a 400 €.
   - **Casco:** color de la carcasa y de las rayas. 60 € cada uno.
   - **Llantas:** 14 modelos nuevos hechos en Blender (12 de carretera, de radios de campo y supermotard), 300–780 €. El color de llanta cuesta 150 €.
-  - **Escape:** 6 escapes de expansión hechos en Blender: Yasuni R, Yasuni Z, Malossi MHR, Polini Corsa, Giannelli Extra y Stage6 R/T. Cada uno tiene versión de scooter y de marchas. De 620 a 1.220 €. Solo cambian el aspecto; la potencia sigue siendo la del nivel de escape.
+  - **Escape:** 6 escapes de expansión hechos en Blender (en v0.76 rehechos y con nombres inventados). Cada uno tiene versión de scooter y de marchas. De 620 a 1.220 €. Solo cambian el aspecto; la potencia sigue siendo la del nivel de escape.
   - **Claxon:** claxon doble, bocina o timbre de bici, con botón para oírlos.
   - El estilo se ve en el garaje, el taller, las carreras y la ciudad, y se guarda por moto (`own.st`; el antitrampas solo deja valores del juego).
 - **Cómo se pinta:**
