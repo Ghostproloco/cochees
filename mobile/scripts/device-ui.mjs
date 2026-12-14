@@ -9,7 +9,7 @@ await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
 ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wait[m.id]) { wait[m.id](m); delete wait[m.id]; } };
 const ev = expr => new Promise(ok => { const i = ++id; wait[i] = m => ok(m.result && m.result.result ? m.result.result.value : undefined); ws.send(JSON.stringify({ id: i, method: 'Runtime.evaluate', params: { expression: expr, returnByValue: true, awaitPromise: true } })); });
 async function until(expr, what, ms = 60000) { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr)) return; await sleep(500); } throw Error('No pasó: ' + what + ' · estado ' + await ev('JSON.stringify({mode: window.G && G.mode, app: window.RR_APP, acc: document.getElementById("account").open})')); }
-const tapCenter = `(()=>{const c=document.querySelector('canvas'),r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width/2,clientY:r.top+r.height*0.55,bubbles:true,pointerId:1}));c.dispatchEvent(new PointerEvent('pointerup',{clientX:r.left+r.width/2,clientY:r.top+r.height*0.55,bubbles:true,pointerId:1}));return 1})()`;
+const tapCenter = `(()=>{const c=document.getElementById('game'),r=c.getBoundingClientRect();c.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+r.width/2,clientY:r.top+r.height*0.55,bubbles:true,pointerId:1}));c.dispatchEvent(new PointerEvent('pointerup',{clientX:r.left+r.width/2,clientY:r.top+r.height*0.55,bubbles:true,pointerId:1}));return 1})()`;
 if (step === 'boot') {
   await until('window.RR_APP === "android" && !!window.G && !!window.Cars', 'el juego cargó en modo app');
   await until('getComputedStyle(document.getElementById("google-login")).display === "none"', 'Google oculto');
