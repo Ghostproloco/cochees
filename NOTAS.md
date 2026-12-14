@@ -12,6 +12,8 @@ Petición: «haz el AAB y la APK con todo lo nuevo de las motos, bien currada y 
 - Permisos finales: internet, estado de la red, notificaciones, vibración, y del plugin: arranque (reprogramar tras reiniciar) y bloqueo de activación. `check-android.mjs` lo comprueba y falla si aparece la alarma exacta.
 - Prueba del emulador (GitHub): además de lo de antes, da el permiso con `pm grant`, programa los 3 avisos, comprueba que están pendientes, muestra uno y hace captura de la barra (`qa/android-avisos.png`).
 - Privacidad (`privacidad.html`) y notas de versión de Play (`mobile/GOOGLE_PLAY.md`) actualizadas.
+- **Compilada** en GitHub (Legend Court, ejecución 10): Release `redline-rush-10` con el `.aab` y la `.apk` de pruebas. Firmada con la misma clave que la 9 (mismo SHA-256 del certificado). El emulador pasó lo de los avisos.
+- **Subida a Play** (14-12-2026, la hizo ChatGPT en modo agente): Prueba cerrada — Alpha, 1.0.10 (código 10), en revisión. Play avisa de que no hay «archivo de desofuscación»: es normal (la app no usa R8/ProGuard) y no bloquea. Ojo: el navegador del agente guardó el `.aab` sin extensión y Play dijo «Sube un app bundle válido»; con el enlace directo y el nombre `redline-rush-10.aab` entró bien.
 - Probado aquí: `npm test`, `npm run android` (manifiesto y comprobación de permisos), y en el navegador con el puente simulado: cartel, permiso, los 3 avisos con sus textos y horas, botón de Ajustes, y que el cartel no tapa la bienvenida ni el premio diario. La compilación y el emulador se prueban en GitHub Actions. **No probado en un móvil real.**
 
 ## v0.79 · CHISPAS A MATRÍCULA, CARRERA 4 CONTRA 4 Y SONIDOS NUEVOS
