@@ -7,7 +7,7 @@
   const G = root.G, S = G.screens, W = 640, H = 360;
   const go = m => { G.mode = m; Snd.click(); };
   const eur = v => v.toFixed(2).replace('.', ',') + ' €';
-  const hoy = () => new Date().toISOString().slice(0, 10);
+  const hoy = () => Save.dayOf(Date.now()); // v0.74: día local
 
   // ---------- Productos ----------
   // Diamantes: 0,99 € ≈ 12 ♦; los paquetes grandes llevan más de regalo. La primera compra de cada uno (menos el mayor) va doble.

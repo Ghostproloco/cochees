@@ -16,7 +16,7 @@
     G.rr(x, y, w, h, 14); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = col; c.stroke();
     c.fillStyle = col; G.rr(x, y, 6, h, 3); c.fill();
     G.text(icon, x + w - 22, y + 38, 30, col, 'center', 900);
-    G.text(title, x + 18, y + 30, 17, '#ffffff', 'left', 900, true);
+    G.textFit(title, x + 18, y + 30, 17, w - 66, '#ffffff', 'left', 900, true); // v0.74: no se mete bajo el icono
     G.wrap(sub, x + 18, y + 50, w - 70, 10.5, G.COL.INK, 14);
     G.shine && G.shine(x, y, w, h, 14, 0.18);
     if (anim) c.restore();

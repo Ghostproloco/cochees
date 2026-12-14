@@ -1,5 +1,22 @@
 # Notas del proyecto
 
+## v0.74 · INICIO NUEVO PARA CADA MÓVIL + ARREGLOS
+- **Inicio rehecho** (`S.home` en `js/screens.js`):
+  - logo más pequeño; RUMORES/DISTRITOS/CLUB/OBRA justo debajo; tarjeta de objetivo más arriba; ficha del coche más compacta;
+  - a la derecha, HISTORIA y una rejilla 2 × 3 de casillas más altas (LIGA, RÁPIDA, LIBRE, EVENTOS, ONLINE y 🏍 MOTOS, que antes flotaba suelto);
+  - **barra de abajo** con 7 botones grandes para el pulgar: COCHES, TALLER, MI GARAJE, METAS (punto rojo si hay premios), 👤 CUENTA (abre el mismo diálogo de la cuenta y enseña su estado), AJUSTES (o TUTORIAL al principio) y 💬 DISCORD.
+- **La barra flotante de la cuenta tapaba botones en todas las pantallas**: el CSS `display:flex` anulaba el atributo `hidden`. Ahora solo sale en AJUSTES (`#cloud-tools[hidden]{display:none}`).
+- **Bandas laterales** (móviles alargados 20:9, o tabletas): en vez de negro, los colores de la pantalla difuminados (`#amb`, 16 × 9 px estirado, se refresca cada 10 fotogramas; apagado en modo ahorro). En carrera, libre y motos, un toque en la banda cuenta como el pedal o botón del borde.
+- **Arreglos** (de la revisión de fallos):
+  - resultados de carrera: SALIR ya no se pulsa sin querer bajo el resumen; con 3-4 bonus ya no se montan con el XP; 0-100 del fantasma sale «—» si no hay dato; trofeos más pequeños;
+  - premio diario, misiones diarias, tienda y segunda mano cambian de día a la hora **local** del móvil (antes UTC: en España a la 1-2 de la noche);
+  - SEGUNDA MANO: «🌐 JUGADORES» ya no tapa el dinero; TALLER: el precio en diamantes ya no tapa el nombre de las opciones bloqueadas; títulos de EVENTOS y nombres de KIT se encogen si no caben (`G.textFit`);
+  - la música del menú no sonaba al primer toque (el código estaba dentro de un comentario);
+  - al salir de la app (bloquear, cambiar de app) se calla el sonido y se sueltan los pedales; `releaseAll` también suelta el two-step y el burnout;
+  - resolución máxima ×2 (antes ×3: más calor y batería sin verse mejor).
+- **Probado** en Playwright: inicio a 844×390, 915×412 y 1024×768 (sin errores en consola); calendario diario encima del inicio; toque en la banda derecha en el semáforo = acelerador (pre-carga); AJUSTES con la barra de cuenta y SEGUNDA MANO, EVENTOS y TALLER sin ella.
+- **No probado:** en un móvil real (sobre todo el botón CUENTA, el de DISCORD dentro de la app de Android y el difuminado de las bandas en un móvil lento).
+
 ## v0.73 · TUNEO DE MOTOS: ACABADOS, PEGATINAS, LLANTAS QUE BRILLAN, LETRAS, MASCOTAS Y CLÁXONES DE BROMA
 - **Taller → ESTILO**: ahora 10 pestañas en dos filas (antes 8). Nuevas:
   - **ACABADO**: la pintura principal en mate (300 €), metalizado con purpurina (400 €), perlado (500 €) o camaleón (900 €, el tono cambia a lo largo de la moto). Se aplica también a la pintura de serie.

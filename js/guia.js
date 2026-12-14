@@ -33,7 +33,7 @@
     return { t: 'Reta a tus amigos', d: 'ONLINE: carreras en directo', go: () => { G.mode = 'vivo'; }, col: '#7fe8ff' };
   }
   function tarjeta() {
-    const c = G.ctx, p = paso(), x = 14, y = 108, w = 300, h = 44, pul = 0.5 + 0.5 * Math.sin(G.clock * 4);
+    const c = G.ctx, p = paso(), x = 14, y = 80, w = 300, h = 44, pul = 0.5 + 0.5 * Math.sin(G.clock * 4);
     let t, d, col, done = false, fn, n = 0;
     if (p) { done = p.ok(); t = p.t; d = done ? '¡Hecho! Toca para recoger +' + p.g + ' ♦' : p.d; col = done ? G.COL.GREEN : G.COL.GOLD; fn = done ? () => recoger(p) : () => { Snd.click(); p.go(); }; n = PASOS.indexOf(p); }
     else { const s = sugerencia(); t = s.t; d = s.d; col = s.col; fn = () => { Snd.click(); s.go(); }; }

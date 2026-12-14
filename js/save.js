@@ -148,11 +148,13 @@
     unlocked(k) { return !!G.save.unlocks[k]; },
     unlockGems(k, v) { if (G.save.unlocks[k]) return true; if (!this.gemsSpend(v)) return false; G.save.unlocks[k] = 1; this.write(); return true; },
     // Premio diario: 5 diamantes (+1 por cada día seguido, hasta 12)
+    // v0.74: el día va por la hora LOCAL del móvil (antes UTC: en España el premio cambiaba a la 1 o las 2 de la noche)
+    dayOf(t) { const x = new Date(t), z = n => String(n).padStart(2, '0'); return x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate()); },
     daily() {
-      const d = new Date().toISOString().slice(0, 10), D = G.save.daily;
+      const d = Save.dayOf(Date.now()), D = G.save.daily;
       if (D.day === d) return 0;
       if (!this.clockOK()) { G.toast && G.toast('⏰ La hora del móvil no cuadra: el premio diario espera a la hora real', '#ffb347'); return 0; } // v0.43
-      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      const y = Save.dayOf(Date.now() - 864e5);
       D.streak = D.day === y ? D.streak + 1 : 1; D.day = d;
       const n = Math.min(12, 4 + D.streak); this.gemsEarn(n); return n;
     },

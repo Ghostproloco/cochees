@@ -37,7 +37,7 @@
     { g: 5 }, { horn: 'claxon_tren' }, { m: 20000 }, { g: 6 }, { plate: 'neon' }, { g: 6 }, { gauge: 'retro' }, { horn: 'claxon_barco' }, { g: 7 }, { gauge: 'pro' },
     { m: 50000 }, { g: 8 }, { plate: 'carbono' }, { g: 8 }, { horn: 'claxon_fanfarria' }, { g: 10 }, { m: 100000 }, { g: 10 }, { gauge: 'digital' }, { gauge: 'oro', g: 20 }];
   const PLATES = { normal: 'Normal', negra: 'Clásica negra', oro: 'Dorada', neon: 'Neón', carbono: 'Carbono' };
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => Save.dayOf(Date.now()); // v0.74: día local
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
 
   function st() {

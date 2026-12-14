@@ -298,7 +298,7 @@
   function homeChips() {
     const c = G.ctx, rp = rumPending(), items = [['📱 RUMORES', 'movil', rp], ['🏙 DISTRITOS', 'distritos', 0], ['👥 CLUB', 'club', 0], ['🏗 OBRA', 'obra', 0]];
     items.forEach(([t, m, n], i) => {
-      const x = 14 + i * 98, y = 76; G.button(x, y, 92, 26, t, 'ghost', () => go(m), 10);
+      const x = 14 + i * 98, y = 46; /* v0.74: justo bajo el logo */ G.button(x, y, 92, 26, t, 'ghost', () => go(m), 10);
       if (n) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(x + 88, y + 3, 5, 0, 7); c.fill(); }
     });
   }

@@ -18,6 +18,9 @@
   html,body{margin:0;height:100%;background:#05090e;overflow:hidden;overscroll-behavior:none}
   body{display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   canvas{display:block;flex:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+  /* v0.74: en móviles alargados, las bandas de los lados muestran los colores de la pantalla en difuminado (y se pueden tocar en carrera) */
+  #amb{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;opacity:.55}
+  #game{position:relative;z-index:1}
   /* v0.22: pantalla de cuenta con el estilo del juego */
   dialog#account{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#05090e;color:#edf3fa;font:15px system-ui,-apple-system,sans-serif;overflow:hidden;user-select:text}
   dialog#account::backdrop{background:#05090e}
@@ -62,6 +65,7 @@
   @media (max-height:380px){.acc-tag{display:none}.acc-logo{font-size:44px}}
   @media (max-width:640px) and (orientation:portrait){.acc-wrap{flex-direction:column;justify-content:flex-start;gap:14px;padding-top:max(28px,env(safe-area-inset-top))}.acc-brand,.acc-card{flex:none;width:100%;max-width:420px}.acc-perks{display:none}.acc-bg::after{background:linear-gradient(180deg,#05090ee0,#05090ec0 50%,#05090ef0)}}
   #cloud-tools{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;z-index:2;font:600 11px system-ui,sans-serif;color:#d0dfeb}
+  #cloud-tools[hidden]{display:none} /* v0.74: display:flex anulaba el atributo hidden y la barra tapaba botones en todas las pantallas */
   #cloud-status{max-width:52vw;padding:5px 9px;border-radius:20px;background:#05090ecc;border:1px solid #ffffff1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #account-button{border:1px solid #ff7a2f88;background:#101923ee;color:#fff;border-radius:20px;padding:5px 12px;font:italic 800 13px "Saira Condensed",system-ui,sans-serif}
   /* v0.33: pantalla de carga del estudio (al abrir la app; un toque la salta) */
@@ -117,6 +121,7 @@
 })();</script>
 <div id="girar" role="alert"><div class="gr-ph" aria-hidden="true"></div><div class="gr-t">GIRA EL MÓVIL</div><div class="gr-s">Redline Rush se juega en horizontal. El juego está en pausa hasta que lo gires.</div><div class="gr-hint"></div></div>
 <script src="js/device.js"></script>
+<canvas id="amb" aria-hidden="true" width="16" height="9"></canvas>
 <canvas id="game" aria-label="Redline Rush: juego de arrancones"></canvas>
 <div id="cloud-tools"><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>
 <dialog id="account" aria-labelledby="account-title">

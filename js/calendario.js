@@ -6,10 +6,10 @@
   const DIAS = [{ g: 5 }, { m: 3000 }, { g: 8 }, { m: 6000 }, { g: 12 }, { m: 10000 }, { g: 25, m: 15000, top: 1 }];
   const txt = r => [r.g ? r.g + ' ♦' : '', r.m ? G.money(r.m) : ''].filter(Boolean).join(' + ');
   Save.daily = function () {
-    const d = new Date().toISOString().slice(0, 10), D = G.save.daily;
+    const d = Save.dayOf(Date.now()), D = G.save.daily;
     if (D.day === d) return 0;
     if (!this.clockOK()) { G.toast && G.toast('⏰ La hora del móvil no cuadra: el premio diario espera a la hora real', '#ffb347'); return 0; }
-    const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const y = Save.dayOf(Date.now() - 864e5);
     D.streak = D.day === y ? D.streak + 1 : 1; D.day = d; D.pend = (D.streak - 1) % 7; this.write();
     return 0; // el aviso lo da el calendario
   };
