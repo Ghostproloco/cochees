@@ -10,6 +10,7 @@
   - **truenos** con lluvia: cada 18-43 s un relámpago (dos destellos en pantalla) y el trueno un poco después.
 - No se usa ningún sonido CC-BY ni de juegos o películas. Los coches ya tenían sus 35 efectos y 30 motores propios: no se tocan.
 - **Probado** en Playwright: los 12 archivos se descargan y se decodifican (duraciones correctas), la ciudad con lluvia lanza el relámpago, y la prueba de palomas/abuela/perro/vecino sigue sin errores.
+- **Arreglo de la app:** la prueba del emulador de Android tocaba el primer `<canvas>` de la página, que tras la v0.74 era el fondo de las bandas (`#amb`). Ahora `#amb` va después de `#game` y la prueba usa `#game`.
 - **No probado:** cómo suenan de verdad (no se ha escuchado nada, solo se ha medido el volumen) ni en un móvil real.
 
 ## v0.74 · INICIO NUEVO PARA CADA MÓVIL + ARREGLOS
