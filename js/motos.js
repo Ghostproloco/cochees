@@ -61,6 +61,7 @@
       const o = m.own[id], up = o.up = o.up && typeof o.up === 'object' ? o.up : {};
       for (const k in up) if (!UPS[k]) delete up[k]; else up[k] = Math.round(num(up[k], 0, UPS[k].max));
       o.col = Math.round(num(o.col, 0, MOTOS[id].imgs.length - 1));
+      if (o.dmg !== undefined) o.dmg = Math.round(num(o.dmg, 0, 100)); // v0.72: daños (los arregla Paco)
       if (o.ch !== undefined) o.ch = Math.round(num(o.ch, JET[0], JET[1]) / 2) * 2; // v0.71: chiclé del carburador
       sanStyle(o);
     }
@@ -70,6 +71,9 @@
     b.salt = b.salt && typeof b.salt === 'object' ? b.salt : {};
     for (const k in b.salt) { const v = b.salt[k]; if (!v || typeof v !== 'object') { delete b.salt[k]; continue; } v.p = Math.round(num(v.p, 0, 1e6)); v.med = Math.round(num(v.med, 0, 3)); }
     m.liga = Math.round(num(m.liga, 0, RIVALES.length));
+    if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
+    if (m.ptsDay !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(m.ptsDay))) delete m.ptsDay;
+    m.jobs = Math.round(num(m.jobs, 0, 1e6));
   }
   const owned = id => !!(data() && data().own[id]);
   function giveStarter() { const d = data(); if (!Object.keys(d.own).length) { d.own.zip = { up: {}, col: 0 }; d.cur = 'zip'; Save.write(); return true; } return false; }
@@ -556,7 +560,7 @@
   function start(mode, opt) {
     preload();
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
-    const me = newBike(d.cur, own.up, own.col, 0, own.st, own.ch);
+    const me = newBike(d.cur, own.up, own.col, 0, own.st, own.ch); me.sp.W *= 1 - (own.dmg || 0) * 0.0012;
     let course, scene = 'ciudad', rival = null;
     if (mode === 'arr') { course = build([['llano', 600]]); scene = opt.scene || 'pista'; const r = RIVALES[opt.rival]; rival = newBike(r.moto, r.up, r.col, 0); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
     else if (mode === 'cab') { const p = [['llano', 45]]; for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; }
@@ -748,6 +752,7 @@
     b.crash.rid = { x: b.x + sp.wb * 0.45 * Math.cos(b.a), y: Math.max(b.y, 0) + 1.0, vx: b.vx * (back ? 0.55 : 0.95) + (back ? -0.5 : 1), vy: Math.max(2.2, b.vy * 0.5 + (back ? 4.5 : 3.2)),
       a: 0, w: (back ? 1 : -1) * (5 + Math.random() * 3), still: 0 };
     if (R0 && b === R0.me) {
+      hurt(why === 'duro' || why === 'coche' ? 12 : 7); if (R0.job) pizzaHit(35, '¡LA PIZZA POR LOS AIRES!');
       R0.crashes++; R0.combo = 0; R0.mult = 1; R0.comboT = 0; R0.cabNow = 0;
       shake(9); if (why === 'foso') Snd.fx && Snd.fx('lavado', 0.8); else sfx('caida', 0.85, 'choque'); G.vib && G.vib([40, 30, 80]);
       const EXTRA = { gripada: ['¡GRIPADA!', 'Motor muy caliente: chiclé más grande o menos corte'], stoppie: ['¡POR ENCIMA DEL MANILLAR!', 'En el stoppie suelta ⬇ antes'], aceite: ['¡ACEITE EN LA CARRETERA!', 'Suelta el gas al pisar una mancha'], bache: ['¡MENUDO BACHE!', 'Con más suspensión no pasa (o levanta la rueda)'] }[why];
@@ -806,6 +811,7 @@
     const air = b.airT, flips = b.flips || 0; b.flips = 0;
     for (let i = 0; i < 12; i++) part(R0.scene === 'barro' ? 'barro' : 'polvo', b.x + Math.random() * b.sp.wb, R0.course.h(b.x), (Math.random() - 0.5) * 4 + b.vx * 0.2, Math.random() * 1.6, 0.6 + Math.random() * 0.5, 4 + Math.random() * 6 * Math.min(1, vn / 6));
     sfx('aterriza', Math.min(0.9, 0.25 + vn / 10), 'golpe'); shake(Math.min(7, vn * 0.8)); G.vib && G.vib(Math.min(60, 10 + vn * 6));
+    if (R0.job && air > 0.4) pizzaHit(12, '¡LA PIZZA HA SALTADO EN LA CAJA!');
     if (R0.mode !== 'salto' || air < 0.35) return;
     const big = b.maxY > 4 ? 300 : 0, ap = Math.round(air * 120) + big;
     R0.combo += ap;
@@ -898,7 +904,7 @@
       if (!me.stopHint) { me.stopHint = 1; if (!(G.save.tut || {}).moto_stoppie) { (G.save.tut = G.save.tut || {}).moto_stoppie = 1; pop('¡STOPPIE!', 'Rueda de atrás arriba: suelta ⬇ para bajarla', '#9fe8ff'); } } }
     else if (me.stop <= 0 && me.stopD) {
       const m = me.stopD; me.stopD = 0; me.stopHint = 0;
-      if (m > 2 && !me.crash) { const money = r.mode === 'ciudad' ? Math.min(60, Math.round(m * 4)) : 0; if (money) Save.earn(money);
+      if (m > 2 && !me.crash) { G.Metas && G.Metas.ev('m_stoppie'); if (r.job) pizzaHit(15, '¡LA PIZZA SE HA IDO AL FONDO!'); const money = r.mode === 'ciudad' ? Math.min(60, Math.round(m * 4)) : 0; if (money) Save.earn(money);
         pop('¡STOPPIE!', G.fmt(m, 1) + ' m' + (money ? ' · +' + G.money(money) : r.mode === 'salto' ? ' · +' + Math.round(m * 60) : ''), '#9fe8ff'); Snd.fx && Snd.fx('publico', 0.25); }
     }
   }
@@ -925,9 +931,9 @@
     const on = !me.crash && !me.air && me.wheelie > 0.1;
     if (on) { r.cabNow += me.vx * dt; r.cabTot += me.vx * dt; r.offT = 0;
       for (const m of [25, 50, 100, 200, 300, 500, 1000]) if (r.cabNow >= m && r.cabNow - me.vx * dt < m) { pop(m + ' METROS', m >= 100 ? '¡Leyenda del barrio!' : '¡Sigue así!', G.COL.GOLD); Snd.fx && Snd.fx('publico', 0.25 + Math.min(0.4, m / 500)); }
-    } else if (r.cabNow > 0) { r.offT = (r.offT || 0) + dt; if (r.offT > 0.2 || me.crash) { if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 8) pop(Math.round(r.cabNow) + ' m', 'de caballito', '#ffffff'); r.cabNow = 0; } }
+    } else if (r.cabNow > 0) { r.offT = (r.offT || 0) + dt; if (r.offT > 0.2 || me.crash) { if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 8) pop(Math.round(r.cabNow) + ' m', 'de caballito', '#ffffff'); if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0; } }
     if (r.timeLeft <= 0) {
-      if (r.cabNow > r.cabBest) r.cabBest = r.cabNow;
+      if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0;
       const d = data(), rec = r.cabBest > (d.best.cab || 0), money = Math.min(2500, Math.round(r.cabTot * 3 + r.cabBest * 4));
       if (rec) d.best.cab = Math.round(r.cabBest * 10) / 10; d.best.tot = (d.best.tot || 0) + r.cabTot;
       Save.earn(money); Save.write(); if (rec) Snd.fx && Snd.fx('fanfarria', 0.5);
@@ -1066,6 +1072,7 @@
     const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0, rp = k ? null : riderPose(r, b);
     drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st,
       noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob });
+    if (!k && r.job && b === r.me) drawBox(c, sx, sy + vib, a, PPM * ls);
     if (k && k.rid) { const p = k.rid, P = PL(), q = P && P.poses[3]; // tumbado boca arriba al pararse (cabeza hacia atrás)
       if (q) drawRiderFree(c, BX + (p.x - r.camX) * PPM, Y(p.y) + gy, p.a, s, 3, b.st); }
   }
@@ -1293,7 +1300,7 @@
     preload();
     st = st && st.e ? st : { e: 'h10', dir: 1, x: 5 };
     const d = data(), own = d.own[d.cur] || { up: {}, col: 0 }, T = tramo(st.e, st.dir || 1);
-    const me = newBike(d.cur, own.up, own.col, st.x, own.st, own.ch); me.y = T.C.h(st.x); me.vx = st.v || 0; me.lane = me.laneF = st.lane !== undefined ? st.lane : 3;
+    const me = newBike(d.cur, own.up, own.col, st.x, own.st, own.ch); me.sp.W *= 1 - (own.dmg || 0) * 0.0012; me.y = T.C.h(st.x); me.vx = st.v || 0; me.lane = me.laneF = st.lane !== undefined ? st.lane : 3;
     R0 = { mode: 'ciudad', opt: {}, me, rival: null, course: T.C, scene: T.scene, tr: T, t: 0, phase: 'go', camX: st.x - 3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: !((G.save.tut || {}).moto_ciudad2), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false,
       traffic: [], peds: [], spawnT: 0, near: 0, ncombo: 0, nbank: 0, nT: 0 };
@@ -1335,7 +1342,7 @@
   // v0.71: baches y manchas de aceite en la calzada. El bache te sacude (si llevas la rueda levantada la delantera lo salta);
   // el aceite quita agarre un segundo: si no sueltas el gas, al suelo.
   function hazards(r) {
-    const T = r.tr; r.haz = []; if (T.tierra) return;
+    const T = r.tr; r.haz = []; funEvents(r); if (T.tierra) return;
     const R = Math.random, n = Math.floor(T.len / 55);
     for (let i = 0; i < n; i++) { const x = 25 + R() * (T.len - 50); if (r.haz.some(h => Math.abs(h.x - x) < 12)) continue;
       r.haz.push({ x, ln: (R() * 4) | 0, k: R() < 0.68 ? 'bache' : 'aceite', w: 0.9 + R() * 0.7, s: (R() * 1e6) | 0 }); }
@@ -1359,6 +1366,7 @@
     me.sqv = Math.max(me.sqv || 0, 3 + me.vx * 0.35 * k); shake(2 + me.vx * 0.15 * k); Snd.fx && Snd.fx('golpe', Math.min(0.5, 0.15 + me.vx * 0.02)); G.vib && G.vib(25);
     if (me.vx > 8) me.vx *= 1 - 0.05 * k;
     if (k >= 1 && me.vx > 18 && me.sp.susp < 0.65 && Math.random() < 0.4) { crash(me, 'bache'); return; }
+    if (r.job) pizzaHit(k >= 1 ? 8 : 4);
     if (k >= 1 && (r.ouchT || 0) < r.t) { r.ouchT = r.t + 6; pop('¡BACHE!', OUCH[(Math.random() * OUCH.length) | 0], '#ffb347'); }
   }
   function drawHazard(c, r, h) {
@@ -1378,6 +1386,143 @@
       c.fillStyle = g; c.beginPath(); c.ellipse(cx, gy - 0.5, len / 2.3, ry * 0.6, 0, 0, 7); c.fill();
       c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(cx - len * 0.15, gy - ry * 0.35, len * 0.08, 1.2, 0, 0, 7); c.fill();
     }
+    c.restore();
+  }
+
+  // ---------- v0.72: LA VIDA DEL BARRIO (humor), REPARTO DE PIZZAS, CARNET POR PUNTOS Y DAÑOS ----------
+  const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function pts() { // 12 puntos; se recupera 1 al día
+    const d = data(), t = dayKey(); if (d.pts === undefined) d.pts = 12;
+    if (d.ptsDay && d.ptsDay !== t && d.pts < 12) { const days = Math.max(1, Math.round((Date.parse(t) - Date.parse(d.ptsDay)) / 864e5) || 1); d.pts = Math.min(12, d.pts + days); }
+    d.ptsDay = t; return d.pts;
+  }
+  function losePts(n, why) {
+    const d = data(); d.pts = Math.max(0, pts() - n); pop('−' + n + ' PUNTOS DEL CARNET', why + ' · te quedan ' + d.pts, '#ff8a5a');
+    if (d.pts === 0) { const fine = Math.min(G.save.money, 300); if (fine) Save.spend(fine); d.pts = 6; setTimeout(() => pop('¡CARNET A CERO!', 'Depósito y curso de reciclaje: −' + G.money(fine) + ' · vuelves con 6', G.COL.RED), 900); }
+    Save.write();
+  }
+  function hurt(n) { // daños de la moto: menos potencia hasta que Paco la arregla
+    const d = data(), o = d && d.own[d.cur]; if (!o) return; const was = o.dmg || 0; o.dmg = Math.min(100, was + n);
+    if (was < 50 && o.dmg >= 50) setTimeout(() => pop('PACO: «TRÁEMELA AL TALLER»', 'La moto tiene muchos golpes: corre menos', '#ffb347'), 1200);
+  }
+  // --- personajes del barrio: palomas en la calzada, una abuela que cruza, el perro del vecino y el vecino que riega
+  const FUN = ['palomas', 'abuela', 'perro', 'riego'];
+  function funEvents(r) {
+    const T = r.tr; r.fun = []; if (T.tierra) return; const R = Math.random, n = 1 + (R() < 0.6 ? 1 : 0) + (T.len > 260 ? 1 : 0);
+    for (let i = 0; i < n; i++) { const x = 45 + R() * (T.len - 90); if (r.fun.some(f => Math.abs(f.x - x) < 40)) continue;
+      const k = FUN[(R() * FUN.length) | 0]; r.fun.push({ k, x, ln: (R() * 4) | 0, lnF: 3.7, st: 0, t: 0, ph: R() * 6 }); }
+  }
+  const laneYX = f => f < 0 ? LG[0] + f * 24 : f > 3 ? LG[3] + (f - 3) * 25 : lerpL(LG, f), laneSX = f => laneS(Math.max(0, Math.min(3, f)));
+  const ABU = ['«¡GAMBERRO! ¡Se lo digo a tu madre!»', '«¡En mis tiempos se iba andando!»', '«¡Que te conozco, Manolito!»', '«¡Sinvergüenza, que llevo huevos!»'];
+  function funStep(r, dt) {
+    const me = r.me; if (!r.fun) return;
+    for (const f of r.fun) {
+      f.t += dt; f.ph += dt * 6;
+      if (f.k === 'abuela') {
+        if (f.st === 0 && me.x > f.x - 55) f.st = 1;
+        if (f.st === 1) { f.lnF -= 0.36 * dt; if (f.lnF < -0.8) f.st = 2; }
+        f.mad = Math.max(0, (f.mad || 0) - dt);
+        if (f.st === 1 && !f.hit && !me.crash && f.lnF < 3.4 && f.lnF > -0.4) {
+          const dl = Math.abs(me.laneF - f.lnF), front = me.x + me.sp.wb * laneS(me.laneF);
+          if (dl < 0.55 && front > f.x - 0.3 && me.x < f.x + 0.5) { f.hit = 1; f.mad = 3;
+            if (me.vx > 2) { me.vx = 0; shake(6); Snd.fx && Snd.fx('golpe', 0.4); G.vib && G.vib([30, 30, 30]); pop('¡LA ABUELA!', ABU[(Math.random() * ABU.length) | 0], '#ff8a5a'); losePts(2, 'Casi atropellas a una abuela'); if (r.job) pizzaHit(10); }
+            f.lnF += me.laneF > f.lnF ? -0.6 : 0.6; }
+          else if (!f.near && dl < 1.3 && Math.abs(front - f.x) < 1 && me.vx > 8) { f.near = 1; f.mad = 2; pop('ABUELA:', '«¡Más despacio, sinvergüenza!»', '#ffd0a0'); }
+        }
+      } else if (f.k === 'palomas') {
+        if (!f.birds) { f.birds = []; for (let i = 0; i < 6; i++) f.birds.push({ dx: (i % 3) * 0.55 + Math.random() * 0.3, dy: (i / 3 | 0) * 0.3, vx: 0, vy: 0, ox: 0, oy: 0 }); }
+        if (f.st === 0 && f.x - (me.x + me.sp.wb) < 5 && f.x - me.x > -1 && Math.abs(me.laneF - f.ln) < 1.4 && !me.crash) {
+          f.st = 1; f.birds.forEach(b => { b.vx = (Math.random() - 0.3) * 90; b.vy = -60 - Math.random() * 70; });
+          if (Math.abs(me.laneF - f.ln) < 0.6 && me.vx > 4) { pop('¡PALOMAZO!', 'Todas volando', '#e0e6ee'); G.Metas && G.Metas.ev('m_paloma');
+            if (Math.random() < 0.3) { r.splat = r.t + 4; setTimeout(() => pop('¡REGALITO DE PALOMA!', 'Justo en la visera…', '#ffffff'), 700); } }
+        }
+        if (f.st === 1) f.birds.forEach(b => { b.ox += b.vx * dt; b.oy += b.vy * dt; b.vy -= 25 * dt; });
+      } else if (f.k === 'perro') {
+        if (f.st === 0 && me.x > f.x && me.x < f.x + 4 && !me.crash) { if (me.vx < 9) { f.st = 1; f.dx = f.x; f.bite = 0; pop('¡EL PERRO DEL VECINO!', 'Acelera para librarte', '#ffb347'); } else f.st = 2; }
+        if (f.st === 1) {
+          f.dx = Math.min(me.x - 0.4, f.dx + 8.4 * dt); const gap = me.x - f.dx;
+          if (gap < 1.1) { f.bite += dt; if (f.bite > 1.2 && !f.bitten) { f.bitten = 1; pop('¡ÑAM!', 'Te ha mordido el pantalón', '#ff8a5a'); if (r.job) pizzaHit(10); G.vib && G.vib(30); } }
+          if (gap > 28) { f.st = 2; Save.earn(10); pop('¡TE LIBRAS DEL CHUCHO!', '+' + G.money(10), G.COL.GREEN); }
+          else if (f.t > 40 || me.crash || f.dx < me.x - 60) f.st = 2;
+        }
+      } else if (f.k === 'riego') {
+        if (!f.done && !me.crash && me.x + me.sp.wb > f.x && me.x < f.x + 1) { f.done = 1; me.temp = Math.max(0, me.temp - 0.3); r.wet = r.t + 3;
+          pop('¡EL VECINO REGANDO!', 'Motor fresquito… y tú, empapado', '#9fe8ff'); for (let i = 0; i < 18; i++) part('agua', me.x + Math.random(), 1.2 + Math.random(), (Math.random() - 0.5) * 3, Math.random() * 2, 0.6, 1.5 + Math.random()); }
+      }
+    }
+  }
+  function drawFun(c, r, f) {
+    const sx = X(f.k === 'perro' && f.st === 1 ? f.dx : f.x); if (sx < -120 || sx > W + 120) return;
+    c.save();
+    if (f.k === 'abuela') {
+      const y = laneYX(f.lnF), k = laneSX(f.lnF);
+      c.translate(sx, y); c.scale(k, k);
+      c.fillStyle = '#3b6fb6'; G.rr(6, -16, 9, 12, 2); c.fill(); c.fillStyle = '#c93030'; c.fillRect(6, -12, 9, 2); c.fillRect(10, -16, 2, 12); // carrito de la compra
+      c.fillStyle = '#222'; c.beginPath(); c.arc(8, -2, 2, 0, 7); c.arc(13, -2, 2, 0, 7); c.fill(); c.strokeStyle = '#888'; c.lineWidth = 1; c.beginPath(); c.moveTo(14, -16); c.lineTo(17, -22); c.stroke();
+      person(c, 0, 0, { skin: '#f1c7a5', hair: '#e9e9ee', top: '#8a4f9e', legs: '#4a3a5a', ph: f.st === 1 ? f.ph * 0.6 : 0, v: 1, react: 0 }, r.t);
+      if (f.mad > 0) { const w = Math.sin(r.t * 18) * 0.6; c.strokeStyle = '#7a5230'; c.lineWidth = 2; c.beginPath(); c.moveTo(-2, -28); c.lineTo(-2 + Math.sin(w) * 14, -28 - Math.cos(w) * 14); c.stroke(); // el bastón en alto
+        G.text('¡!', 0, -50, 12, '#ff5a3a', 'center', 900); }
+    } else if (f.k === 'palomas') {
+      const y = LG[f.ln] - 2, k = laneS(f.ln);
+      for (const b of f.birds || []) { const bx = sx + b.dx * PPM * k + b.ox, by = y - b.dy * 8 + b.oy; if (by < -20) continue;
+        c.fillStyle = '#8b93a0'; c.beginPath(); c.ellipse(bx, by - 4 * k, 5 * k, 3.4 * k, 0, 0, 7); c.fill();
+        c.fillStyle = '#5d6672'; c.beginPath(); c.arc(bx + 4.5 * k, by - 6.5 * k - (f.st ? 0 : Math.max(0, Math.sin(f.ph + b.dx * 9)) * 2.5 * k), 2.3 * k, 0, 7); c.fill();
+        c.fillStyle = '#e0a040'; c.fillRect(bx + 6.5 * k, by - 6.8 * k, 2 * k, 1 * k);
+        if (f.st) { const fl = Math.sin(r.t * 30 + b.dx * 7) * 6 * k; c.strokeStyle = '#a7aeb9'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(bx - 4 * k, by - 4 * k - fl); c.lineTo(bx, by - 4 * k); c.lineTo(bx + 3 * k, by - 4 * k - fl); c.stroke(); } }
+    } else if (f.k === 'perro') {
+      const run = f.st === 1, y = run ? laneYX(r.me.laneF) + 2 : 233, k = run ? laneS(r.me.laneF) * 1.3 : 1, leg = run ? Math.sin(r.t * 26) * 3 : 0;
+      c.translate(sx, y); c.scale(k, k); c.fillStyle = '#8a5a2b';
+      G.rr(-9, -10, 16, 7, 3); c.fill(); c.beginPath(); c.arc(8, -11, 4, 0, 7); c.fill(); c.fillStyle = '#5a3a1b'; c.fillRect(9, -16, 3, 5); // cuerpo, cabeza, oreja
+      c.fillStyle = '#8a5a2b'; c.fillRect(-8 + leg, -4, 2.5, 4); c.fillRect(4 - leg, -4, 2.5, 4); c.strokeStyle = '#8a5a2b'; c.lineWidth = 2; c.beginPath(); c.moveTo(-9, -9); c.lineTo(-13, -13 + Math.sin(r.t * 20) * 2); c.stroke();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(11.5, -11, 1.2, 0, 7); c.fill();
+      if (run && Math.floor(r.t * 2.5) % 2 === 0) G.text('¡GUAU!', 4, -22, 10, '#ffffff', 'center', 900, true);
+    } else if (f.k === 'riego') {
+      const top = 150; c.fillStyle = '#3a3f48'; c.fillRect(sx - 18, top, 36, 5); c.strokeStyle = '#6b717c'; c.lineWidth = 1; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(sx - 16 + i * 8, top); c.lineTo(sx - 16 + i * 8, top - 12); c.stroke(); }
+      c.fillStyle = '#e0b090'; c.beginPath(); c.arc(sx - 4, top - 17, 5, 0, 7); c.fill(); c.fillStyle = '#4a6a3a'; c.fillRect(sx - 9, top - 12, 10, 12);
+      if (!f.done || r.t < (r.wet || 0)) { c.strokeStyle = 'rgba(150,200,255,.55)'; c.lineWidth = 3; c.beginPath(); c.moveTo(sx + 2, top - 6); c.quadraticCurveTo(sx + 30, top + 10, sx + 26, LG[3] - 10); c.stroke();
+        c.fillStyle = 'rgba(170,215,255,.7)'; for (let i = 0; i < 6; i++) { const t = (r.t * 1.6 + i / 6) % 1; c.beginPath(); c.arc(sx + 2 + 26 * t + Math.sin(i) * 3, top - 6 + (LG[3] - top) * t * t, 1.6, 0, 7); c.fill(); } }
+      c.fillStyle = 'rgba(150,200,255,.25)'; c.beginPath(); c.ellipse(sx + 26, LG[3] - 2, 26, 5, 0, 0, 7); c.fill(); // charco
+    }
+    c.restore();
+  }
+  // --- REPARTO: pide una pizza, llévala a la puerta del cliente antes de que se enfríe. Golpes, caídas, saltos y stoppies la estropean.
+  const CLIENTES = ['Doña Paqui', 'El Tito', 'Los del 3.º B', 'Manoli', 'Un tal Kevin', 'La abuela Remedios', 'El del gimnasio', 'Toñi, la del bar', 'Un youtuber', 'Don Anselmo', 'La vecina cotilla', 'Un estudiante sin blanca'];
+  const PIZZAS = ['barbacoa', 'cuatro quesos', 'con piña (polémica)', 'margarita', 'carbonara', 'de atún', 'kebab-pizza', 'familiar con extra de queso'];
+  function newJob(r) {
+    const me = r.me, list = CALLES.filter(E => !E.tierra && E.id !== r.tr.e), E = list[(Math.random() * list.length) | 0];
+    const job = { e: E.id, at: 30 + Math.random() * (E.len - 60), key: 'job', name: CLIENTES[(Math.random() * CLIENTES.length) | 0], pizza: PIZZAS[(Math.random() * PIZZAS.length) | 0], pz: 100, t0: r.t };
+    const rt = route(r.tr, me.x, job), d = rt ? rt.d : 500; job.d = d; job.lim = Math.round(d / 8.5 + 25); job.pay = Math.round((30 + d * 0.12) / 5) * 5;
+    r.job = job; r.dest = job; Snd.click && Snd.click();
+    pop('🍕 PEDIDO: ' + job.name.toUpperCase(), 'Pizza ' + job.pizza + ' · ' + Math.round(d) + ' m · ' + job.lim + ' s', '#ffb347');
+  }
+  function pizzaHit(n, t) { const j = R0 && R0.job; if (!j) return; j.pz = Math.max(0, j.pz - n); if (t) setTimeout(() => pop(t, 'Pizza al ' + j.pz + ' %', '#ffb347'), 500); }
+  function jobAt(r) { const j = r.job; return r.tr.e === j.e ? (r.tr.dir > 0 ? j.at : r.tr.len - j.at) : null; }
+  function jobStep(r, dt) {
+    const j = r.job, me = r.me; if (!j) return;
+    if (me.wheelie > 0.3 && !me.air) j.pz = Math.max(0, j.pz - 4 * dt);
+    const left = j.lim - (r.t - j.t0);
+    if (left <= 0) { pop('PEDIDO CANCELADO', '«' + j.name + ': ya he cenado, gracias»', G.COL.RED); r.job = null; if (r.dest === j) r.dest = null; return; }
+    const at = jobAt(r);
+    if (at !== null && Math.abs(me.x - at) < 7 && me.vx < 4 && !me.crash) {
+      const k = j.pz / 100, base = Math.round(j.pay * (0.4 + 0.6 * k)), fast = left / j.lim, tip = j.pz >= 85 && fast > 0.3 ? Math.round(j.pay * 0.5 * fast / 5) * 5 : 0;
+      const say = j.pz < 40 ? '«Esto parece una tortilla»' : j.pz < 75 ? '«Bueno… se come igual»' : tip ? '«¡Qué rápido, majo! Toma, para ti»' : '«Gracias, guapo»';
+      Save.earn(base + tip); const d = data(); d.jobs = (d.jobs || 0) + 1; Save.write(); G.Metas && G.Metas.ev('m_reparto'); Snd.cash && Snd.cash();
+      pop('¡ENTREGADA! +' + G.money(base + tip), j.name + ': ' + say + (tip ? ' · propina ' + G.money(tip) : ''), tip ? G.COL.GOLD : G.COL.GREEN);
+      r.job = null; if (r.dest === j) r.dest = null;
+    }
+  }
+  function drawJob(c, r) { // el cliente en su puerta, con el cartel
+    const j = r.job; if (!j) return; const at = jobAt(r); if (at === null) return; const sx = X(at); if (sx < -60 || sx > W + 60) return;
+    const b = Math.abs(Math.sin(G.clock * 4)) * 4;
+    c.fillStyle = '#5a3a24'; G.rr(sx - 14, 186, 28, 44, 3); c.fill(); c.fillStyle = '#ffd27a'; c.fillRect(sx - 10, 190, 20, 4); // la puerta
+    person(c, sx + 18, 229, { skin: SKIN[j.name.length % SKIN.length], hair: HAIR[j.name.length % HAIR.length], top: ROPA[j.name.length % ROPA.length], legs: '#2a3a5c', ph: 0, v: -1, react: 1 }, r.t);
+    c.fillStyle = 'rgba(255,170,40,.95)'; G.rr(sx - 34, 150 - b, 68, 24, 8); c.fill(); G.text('🍕 ' + j.name.split(' ').slice(-1)[0], sx, 166 - b, 10, '#fff', 'center', 900);
+    const pl = 0.5 + 0.5 * Math.sin(G.clock * 5); c.fillStyle = `rgba(255,190,60,${0.15 + 0.25 * pl})`; c.fillRect(sx - 30, LG[0] - 6, 60, LG[3] - LG[0] + 12);
+  }
+  function drawBox(c, sx, sy, a, u) { // caja de reparto en el portabultos
+    c.save(); c.translate(sx, sy); c.rotate(-a);
+    c.fillStyle = '#d8312a'; G.rr(-0.3 * u, -1.32 * u, 0.5 * u, 0.42 * u, 3); c.fill(); c.strokeStyle = '#7a1410'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#ffd23a'; c.font = '900 ' + Math.round(0.2 * u) + 'px sans-serif'; c.textAlign = 'center'; c.fillText('🍕', -0.05 * u, -1.04 * u);
     c.restore();
   }
   function newCar(ln, x, v, T) { const R = Math.random;
@@ -1438,7 +1583,7 @@
     if (r.nbank) pop('RACHA PERDIDA', '−' + G.money(r.nbank), G.COL.RED); r.nbank = 0; r.ncombo = 0; r.nT = 0;
   }
   function nearMiss(r, c) {
-    r.near++; r.ncombo++; const mult = Math.min(5, 1 + Math.floor((r.ncombo - 1) / 2)), wh = r.me.wheelie > 0.25, p = 12 * mult * (wh ? 2 : 1);
+    r.near++; r.ncombo++; G.Metas && G.Metas.ev('m_near'); const mult = Math.min(5, 1 + Math.floor((r.ncombo - 1) / 2)), wh = r.me.wheelie > 0.25, p = 12 * mult * (wh ? 2 : 1);
     r.nbank += p; r.nT = 3.5;
     pop(wh ? '¡CABALLITO ENTRE COCHES!' : '¡POR LOS PELOS!', '+' + G.money(p) + (mult > 1 ? ' · x' + mult : ''), wh ? '#ff4fa3' : G.COL.GOLD);
     Snd.fx && Snd.fx('roce', 0.4, 1 + Math.min(0.4, r.ncombo * 0.05)); Snd.beep && Snd.beep(900 + Math.min(8, r.ncombo) * 110, 0.05); G.vib && G.vib(12);
@@ -1464,8 +1609,8 @@
   }
   function endChase(caught) {
     const r = R0; if (!r.cop) return;
-    if (caught) { const fine = Math.min(G.save.money, 150 + Math.round(r.me.sp.cv * 10)); if (fine > 0) Save.spend(fine); pop('¡TE HAN PILLADO!', 'Multa de ' + G.money(fine), G.COL.RED); r.me.vx = Math.min(r.me.vx, 2); }
-    else { Save.earn(150); pop('¡LA HAS DESPISTADO!', '+' + G.money(150), G.COL.GREEN); Snd.fx && Snd.fx('monedas', 0.4); }
+    if (caught) { const fine = Math.min(G.save.money, 150 + Math.round(r.me.sp.cv * 10)); if (fine > 0) Save.spend(fine); pop('¡TE HAN PILLADO!', 'Multa de ' + G.money(fine), G.COL.RED); r.me.vx = Math.min(r.me.vx, 2); losePts(4, 'Te ha pillado la policía'); }
+    else { Save.earn(150); G.Metas && G.Metas.ev('m_escape'); pop('¡LA HAS DESPISTADO!', '+' + G.money(150), G.COL.GREEN); Snd.fx && Snd.fx('monedas', 0.4); }
     Save.write(); r.cop = null; r.copCool = 8; sirenOff();
   }
   function honk() {
@@ -1511,7 +1656,7 @@
     }
     // tráfico y peatones
     me.laneF += Math.max(-dt * 4.5, Math.min(dt * 4.5, me.lane - me.laneF)); // cambiar de carril tarda un cuarto de segundo
-    trafficStep(r, dt); cityTraffic(r, dt); hazardStep(r, dt);
+    trafficStep(r, dt); cityTraffic(r, dt); hazardStep(r, dt); funStep(r, dt); jobStep(r, dt);
     // v0.71: quemar rueda delante de la policía no es buena idea
     if (!r.cop && !r.copCool && me.burnT > 1 && (T.poli.some(px => Math.abs(me.x - px) < 22) || r.traffic.some(c => c.poli && Math.abs(c.x - me.x) < 16))) startChase('Quemando rueda delante de la policía');
     for (const p of r.peds) { p.x += p.v * dt; p.ph += Math.abs(p.v) * dt * 3.2; if (p.react > 0) { p.react -= dt; if (p.react <= 0) p.v = Math.sign(p.v) * (0.7 + Math.random() * 0.5); } }
@@ -1572,6 +1717,7 @@
     });
     if (T.lim) for (let m = Math.ceil(x0 / 120) * 120; m < x1; m += 120) if (m > 15 && m < T.len - 15) { const a = X(m), y0 = 232; /* en la acera de arriba */ c.fillStyle = '#9aa3ad'; c.fillRect(a - 1.5, y0 - 70, 3, 70); c.fillStyle = '#fff'; c.beginPath(); c.arc(a, y0 - 80, 13, 0, 7); c.fill(); c.lineWidth = 3.5; c.strokeStyle = '#d62b2b'; c.stroke(); G.text(String(T.lim), a, y0 - 76, 11, '#111', 'center', 900); }
     if (!r.cop) for (const px of T.poli) if (px > x0 && px < x1) copBike(c, r, px, 0, false, X(px), 236, 0.72); // aparcada en la acera de arriba
+    drawJob(c, r);
   }
   function drawCar(c, r, cr) { // coche del tráfico en su carril, con luces de freno e intermitentes
     const sx = X(cr.x); if (sx < -260 || sx > W + 80) return;
@@ -1594,6 +1740,7 @@
   function cityActors(c, r) { // coches, policía y tú, del carril de lejos al de cerca (lo de delante tapa lo de detrás)
     const list = r.traffic.map(cr => [cr.lnF, () => drawCar(c, r, cr)]), cp = r.cop;
     (r.haz || []).forEach(h => list.push([h.ln - 0.4, () => drawHazard(c, r, h)]));
+    (r.fun || []).forEach(f => list.push([f.k === 'abuela' ? f.lnF - 0.05 : f.k === 'perro' && f.st === 1 ? r.me.laneF + 0.2 : f.ln - 0.3, () => drawFun(c, r, f)]));
     if (cp) { const lf = cp.laneF !== undefined ? cp.laneF : r.me.laneF; list.push([lf, () => copBike(c, r, cp.x, cp.y || 0, true, X(cp.x), Y(cp.y || 0) + laneDY(lf), laneS(lf))]); }
     list.push([r.me.laneF + 0.01, () => bike(c, r, r.me, false)]);
     list.sort((p, q) => p[0] - q[0]).forEach(e => e[1]());
@@ -1631,6 +1778,7 @@
       G.text(a.c.t === 'arr' ? '🏁' : a.c.t === 'cab' ? '🔥' : '🚀', q[0], q[1] + 4, big ? 15 : 10, '#fff', 'center', 900);
       if (dest) { c.strokeStyle = G.COL.GREEN; c.lineWidth = 2; c.beginPath(); c.arc(q[0], q[1], big ? 12 : 8, 0, 7); c.stroke(); }
       if (big) G.hit(q[0] - 16, q[1] - 16, 32, 32, () => { r.dest = r.dest && r.dest.key === a.key ? null : a; Snd.click && Snd.click(); }); }
+    if (r.job) { const E = CALLE[r.job.e], A = P(NPOS(E.a)), B = P(NPOS(E.b)), k = r.job.at / E.len; G.text('🍕', A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k + 4, big ? 15 : 10, '#fff', 'center', 900); }
     if (r.cop) { const q = P(mapAt(r.tr, r.cop.x)); c.fillStyle = Math.floor(G.clock * 6) % 2 ? '#2f7bff' : '#ff3048'; c.beginPath(); c.arc(q[0], q[1], 3.5, 0, 7); c.fill(); }
     const me = P(mapAt(r.tr, r.me.x)), hv = vec(r.tr.from, r.tr.to), pl = 0.5 + 0.5 * Math.sin(G.clock * 6), R = big ? 7 : 5;
     c.save(); c.translate(me[0], me[1]); c.rotate(Math.atan2(hv[1], hv[0])); c.fillStyle = G.COL.ORANGE; c.beginPath(); c.moveTo(R, 0); c.lineTo(-R * 0.7, R * 0.7); c.lineTo(-R * 0.35, 0); c.lineTo(-R * 0.7, -R * 0.7); c.closePath(); c.fill();
@@ -1649,7 +1797,7 @@
     let gps = null;
     if (r.dest) {
       const rt = route(T, me.x, r.dest);
-      if (rt && !rt.first && rt.d < 10) G.text('🏁 Has llegado: frena en el arco', MX + 6, 112, 10, G.COL.GREEN, 'left', 900);
+      if (rt && !rt.first && rt.d < 10) G.text(r.dest.key === 'job' ? '🍕 Has llegado: para junto al cliente' : '🏁 Has llegado: frena en el arco', MX + 6, 112, 10, G.COL.GREEN, 'left', 900);
       else if (rt) { gps = rt.first; G.text(gps ? 'GPS: en el cruce, ' + GIRO[gps.giro] + ' ' + CALLE[gps.e].n + ' · ' + Math.round(rt.d) + ' m' : 'GPS: sigue recto · ' + Math.round(rt.d) + ' m', MX + 6, 112, 9.5, G.COL.GREEN, 'left', 900); }
     } else G.text('Toca el mapa para elegir carrera', MX + 6, 112, 9, G.COL.MUTED, 'left', 700);
     // cruce: botones de giro al acercarte
@@ -1666,6 +1814,15 @@
       const ok = me.vx < 7 && !r.cop;
       G.button(222, y, 196, 40, r.cop ? '¡TE SIGUE LA POLICÍA!' : ok ? '▶ ' + cr.n.toUpperCase() : 'FRENA PARA ECHARLA', ok ? 'primary' : 'off', () => { if (ok) cityRace(cr); }, 11); y += 48; } }
     G.button(540, 172, 82, 40, '📢 PITA', 'ghost', () => honk(), 12);
+    // v0.72: reparto de pizzas y carnet por puntos
+    { const pp = pts(); c.fillStyle = 'rgba(5,9,14,.62)'; G.rr(MX + 180, 87, 40, 30, 7); c.fill(); G.text('🪪', MX + 200, 99, 10, '#fff', 'center', 700); G.text(pp + ' pts', MX + 200, 112, 9, pp <= 4 ? G.COL.RED : '#ffffff', 'center', 900); }
+    if (r.job) { const j = r.job, left = Math.max(0, Math.ceil(j.lim - (r.t - j.t0))); c.fillStyle = 'rgba(5,9,14,.7)'; G.rr(W - 150, 122, 142, 44, 8); c.fill(); c.strokeStyle = '#ffb347'; c.lineWidth = 1.2; c.stroke();
+      G.text('🍕 ' + j.name, W - 144, 137, 10, '#ffb347', 'left', 900); G.text('⏱ ' + left + ' s · pizza ' + Math.round(j.pz) + ' %', W - 144, 153, 10, left < 10 ? G.COL.RED : '#ffffff', 'left', 800);
+      c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(W - 144, 158, 130, 3); c.fillStyle = j.pz > 70 ? G.COL.GREEN : j.pz > 40 ? G.COL.ORANGE : G.COL.RED; c.fillRect(W - 144, 158, 1.3 * j.pz, 3); }
+    else if (!r.cop) G.button(540, 124, 82, 40, '🍕 REPARTO', 'primary', () => newJob(r), 11);
+    if (r.splat > r.t) { const a = Math.min(1, (r.splat - r.t) / 1.2); c.save(); c.globalAlpha = 0.92 * a; c.fillStyle = '#f4f4ee'; const rr = rnd(7);
+      for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(470 + rr() * 60, 190 + rr() * 40 + i * 3, 6 + rr() * 14, 0, 7); c.fill(); } c.fillStyle = '#d9d6c4'; c.beginPath(); c.arc(500, 215, 9, 0, 7); c.fill(); c.restore(); }
+    if (r.wet > r.t) { c.save(); c.globalAlpha = Math.min(1, (r.wet - r.t) / 1.5) * 0.6; c.fillStyle = '#bfe0ff'; const rr = rnd(3); for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(rr() * W, rr() * H + (r.t * 30 * rr()) % 40, 2 + rr() * 4, 0, 7); c.fill(); } c.restore(); }
     // aviso de los coches que vienen por delante en cada carril (aún fuera de la vista): rojo si vas a alcanzarlo en tu carril
     if (!me.crash) for (let ln = 0; ln < 4; ln++) { let n = null; for (const cr of r.traffic) if (Math.abs(cr.lnF - ln) < 0.5 && X(cr.x) > 404 && cr.x - me.x < 55 && (!n || cr.x < n.x)) n = cr; if (!n) continue;
       const d = n.x - me.x, mine = Math.abs(me.laneF - ln) < 0.5, close = mine && me.vx - n.v > 2, y = LG[ln] - 16 * laneS(ln), k = 1 - d / 55, bl = close && d < 25 && Math.floor(G.clock * 8) % 2;
@@ -1857,7 +2014,7 @@
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · carburador ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
     const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' };
-    [['motor', '🔧 MOTOR'], ['carbu', '⚙️ CARBURAR'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
+    [['motor', '🔧 MOTOR'], ['carbu', '🧰 PACO'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
     if (TS.tab === 'estilo') { tallerEstilo(c, d, id, own, TS); return; }
     if (TS.tab === 'carbu') { tallerCarbu(c, id, own); return; }
     Object.keys(UPS).forEach((k, i) => {
@@ -1873,24 +2030,36 @@
   // v0.71: carburación: el chiclé y la lectura de la bujía. Cambiarlo es gratis (es apretar un tornillo).
   const PLUG = { blanca: ['#f2f2ee', 'BLANCA', 'Va muy pobre: más potencia… y mucho riesgo de GRIPAR'], gris: ['#c9c4b8', 'GRIS CLARA', 'Un pelo pobre: corre más pero se calienta'],
     marron: ['#b8794a', 'MARRÓN CLARA', '¡Perfecta! Así la quiere el motor'], oscura: ['#5a3a26', 'MARRÓN OSCURA', 'Algo rica: motor fresco, menos potencia'], negra: ['#1d1a18', 'NEGRA', 'Muy rica: humo, poca potencia, motor frío'] };
-  function tallerCarbu(c, id, own) {
-    const carbu = own.up.carbu | 0, opt = jetOpt(carbu), ch = own.ch === undefined ? opt : own.ch, fx = jetFx(carbu, ch), P = PLUG[fx.plug], X0 = 316;
+  const PACO = { roto: ['Esto no es una moto, es un sonajero.', 'Has traído la moto o los restos?', 'Madre mía… ¿la has tirado por un barranco?'],
+    golpes: ['¿Otra vez por el suelo? El caballito no se hace mirando el móvil.', 'Te la dejo nueva, pero conduce con cabeza.', 'Esos arañazos no los ha hecho una paloma.'],
+    pobre: ['¿Chiclé tan pequeño? Tú quieres gripar, chaval.', 'Así corre más… hasta que deja de correr.'], rico: ['Echa más humo que la barbacoa de mi cuñado.', 'Tan rica la llevas que se ahoga.'],
+    ok: ['Una 49 bien carburada es una joya.', 'Aquí se arregla todo menos el corazón.', 'Escucha ese 2 tiempos… música.', 'Lo que no arregla Paco no lo arregla nadie.', 'El secreto: mezcla buena y bujía limpia.'] };
+  function tallerCarbu(c, id, own) { // v0.72: PACO, el mecánico: daños, chiclé y bujía
+    const carbu = own.up.carbu | 0, opt = jetOpt(carbu), ch = own.ch === undefined ? opt : own.ch, fx = jetFx(carbu, ch), P = PLUG[fx.plug], X0 = 316, dmg = own.dmg || 0;
     const set = v => { v = Math.max(JET[0], Math.min(JET[1], v)); if (v === ch) return; own.ch = v; Save.write(); Snd.click(); };
-    G.text('CHICLÉ DEL CARBURADOR', X0, 102, 12, G.COL.GOLD, 'left', 900);
-    G.button(X0, 110, 44, 44, '−', 'ghost', () => set(ch - 2), 24); G.button(X0 + 128, 110, 44, 44, '+', 'ghost', () => set(ch + 2), 24);
-    G.outlined(String(ch), X0 + 86, 144, 34, '#ffffff', 'center', 5);
-    G.text('Recomendado para el carburador ' + CARBU[carbu] + ': ' + opt, X0, 170, 10, G.COL.MUTED, 'left', 700);
-    if (ch !== opt) G.button(X0 + 182, 116, 126, 32, 'PONER ' + opt, 'green', () => set(opt), 12);
-    // la bujía
-    const bx = X0 + 6, by = 186; c.fillStyle = '#e8e8ea'; G.rr(bx, by, 74, 16, 4); c.fill(); c.fillStyle = '#9aa1ab'; c.fillRect(bx + 74, by + 3, 26, 10);
-    for (let i = 0; i < 5; i++) { c.fillStyle = '#7d848e'; c.fillRect(bx + 76 + i * 5, by + 2, 2, 12); }
-    c.fillStyle = P[0]; c.beginPath(); c.arc(bx + 104, by + 8, 7, 0, 7); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 1; c.stroke();
-    G.text('Bujía ' + P[1], X0 + 130, by + 8, 12, '#ffffff', 'left', 900, true); G.wrap(P[2], X0 + 130, by + 22, 180, 10, G.COL.INK, 12, 'left', 700);
+    const mood = dmg >= 60 ? 'roto' : dmg >= 20 ? 'golpes' : fx.dj <= -3 ? 'pobre' : fx.dj >= 3 ? 'rico' : 'ok', L = PACO[mood], q = L[(Math.floor(G.clock / 6) + id.length) % L.length];
+    G.text('🧔 PACO', X0, 102, 13, G.COL.GOLD, 'left', 900, true); G.text('el mecánico del barrio', X0 + 66, 102, 9.5, G.COL.MUTED, 'left', 700);
+    G.wrap('«' + q + '»', X0, 117, 306, 10, '#ffffff', 12, 'left', 700);
+    // estado y reparación
+    const price = Math.round(dmg * (2 + MOTOS[id].price / 2000) / 10) * 10;
+    G.text('Estado de la moto: ' + (100 - dmg) + ' %' + (dmg ? ' · −' + Math.round(dmg * 0.12) + ' % potencia' : ''), X0, 148, 10.5, dmg >= 50 ? G.COL.RED : dmg ? G.COL.ORANGE : G.COL.GREEN, 'left', 800);
+    c.fillStyle = 'rgba(255,255,255,.12)'; G.rr(X0, 154, 170, 6, 3); c.fill(); c.fillStyle = dmg >= 50 ? G.COL.RED : dmg ? G.COL.ORANGE : G.COL.GREEN; G.rr(X0, 154, 170 * (100 - dmg) / 100, 6, 3); c.fill();
+    G.button(X0 + 182, 136, 126, 30, dmg ? 'REPARAR · ' + G.money(price) : '✓ COMO NUEVA', dmg && G.save.money >= price ? 'green' : 'off', () => { if (dmg && Save.spend(price)) { own.dmg = 0; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.Metas && G.Metas.ev('reparar'); G.toast('Paco: «Como nueva. No me la rompas»', G.COL.GREEN); } }, 11);
+    // chiclé
+    G.text('CHICLÉ DEL CARBURADOR', X0, 186, 11, G.COL.GOLD, 'left', 900);
+    G.button(X0, 192, 38, 34, '−', 'ghost', () => set(ch - 2), 20); G.button(X0 + 96, 192, 38, 34, '+', 'ghost', () => set(ch + 2), 20);
+    G.outlined(String(ch), X0 + 67, 219, 26, '#ffffff', 'center', 4);
+    G.text('Bueno para ' + CARBU[carbu] + ': ' + opt, X0 + 144, 204, 9.5, G.COL.MUTED, 'left', 700);
+    if (ch !== opt) G.button(X0 + 144, 210, 100, 22, 'PONER ' + opt, 'green', () => set(opt), 10);
+    // bujía
+    const bx = X0, by = 240; c.fillStyle = '#e8e8ea'; G.rr(bx, by, 60, 14, 4); c.fill(); c.fillStyle = '#9aa1ab'; c.fillRect(bx + 60, by + 3, 22, 8);
+    for (let i = 0; i < 4; i++) { c.fillStyle = '#7d848e'; c.fillRect(bx + 62 + i * 5, by + 2, 2, 10); }
+    c.fillStyle = P[0]; c.beginPath(); c.arc(bx + 86, by + 7, 6, 0, 7); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 1; c.stroke();
+    G.text('Bujía ' + P[1], X0 + 102, by + 6, 11, '#ffffff', 'left', 900, true); G.wrap(P[2], X0 + 102, by + 19, 204, 9.5, G.COL.INK, 11, 'left', 700);
     const pct = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %';
-    G.text('Potencia ' + pct(fx.pw - 1) + ' · Calor ' + pct(fx.heat - 1) + ' · Humo ' + pct(fx.smoke - 1), X0, 252, 11, fx.dj < -2 ? G.COL.RED : '#ffffff', 'left', 800);
+    G.text('Potencia ' + pct(fx.pw - 1) + ' · Calor ' + pct(fx.heat - 1) + ' · Humo ' + pct(fx.smoke - 1), X0, 288, 10.5, fx.dj < -2 ? G.COL.RED : '#ffffff', 'left', 800);
     const wk = (G.Clima && G.Clima.at('ciudad')) || 'seco', WT = (G.Clima && G.Clima.T[wk]) || {};
-    G.wrap('Hoy en la ciudad: ' + (WT.ico || '') + ' ' + (WT.name || 'Despejado') + '. ' + (wk === 'calor' ? 'Con calor el motor se calienta antes: no lo pongas pobre.' : wk === 'frio' ? 'Con frío cuesta arrancar: un chiclé algo rico ayuda.' : wk === 'lluvia' ? 'Con lluvia hay menos agarre: cuidado al salir.' : 'Buen día para apurar la carburación.'), X0, 274, 306, 10, G.COL.MUTED, 12, 'left', 700);
-    G.wrap('Si el motor se calienta demasiado se GRIPA: aprieta ⬇ (embrague) en medio segundo o te caes. Luego hay que arrancarla a patadas.', X0, 314, 306, 9.5, G.COL.MUTED, 12, 'left', 700);
+    G.wrap('Hoy: ' + (WT.ico || '') + ' ' + (WT.name || 'Despejado') + '. ' + (wk === 'calor' ? 'Con calor se calienta antes: no la pongas pobre.' : wk === 'frio' ? 'Con frío cuesta arrancar: un chiclé algo rico ayuda.' : wk === 'lluvia' ? 'Con lluvia hay menos agarre.' : 'Buen día para apurar la carburación.') + ' Si se calienta demasiado, GRIPA: aprieta ⬇ (embrague) en medio segundo.', X0, 306, 306, 9.5, G.COL.MUTED, 12, 'left', 700);
   }
 
   // pestaña de estilo del taller: elegir es gratis si ya lo tienes; cada cambio cuesta poco y se ve al momento
