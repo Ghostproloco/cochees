@@ -526,7 +526,7 @@
     const c = G.ctx, m = R.me;
     c.fillStyle = 'rgba(6,10,16,.78)'; c.fillRect(0, 0, W, 38); c.fillStyle = 'rgba(44,58,74,.8)'; c.fillRect(0, 38, W, 1);
     G.rr(6, 8, 52, 22, 8); c.fillStyle = '#1a2430'; c.fill(); G.text('SALIR', 32, 23, 12, G.COL.INK, 'center', 800);
-    G.hit(4, 4, 58, 30, () => { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); const f = R.o.after && R.phase !== 'done' ? R.o.after : null; G.mode = R.o.back || 'home'; R = null; if (f) f(false); });
+    if (R.phase !== 'done') G.hit(4, 4, 58, 30, () => { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); const f = R.o.after && R.phase !== 'done' ? R.o.after : null; G.mode = R.o.back || 'home'; R = null; if (f) f(false); });
     const et = m.launched ? (m.finished ? m.finishT : m.t) : 0;
     G.text('ET', 68, 25, 10, G.COL.MUTED, 'left', 700); G.text(G.fmt(et), 84, 26, 18, '#ffffff', 'left', 800, true);
     G.text('RT', 146, 25, 10, G.COL.MUTED, 'left', 700); G.text(m.rt !== undefined ? G.fmt(m.rt) : '-.---', 162, 26, 18, G.COL.GOLD, 'left', 800, true);
@@ -610,8 +610,8 @@
     G.outlined(four ? (res.win ? '¡1º! ¡GANASTE!' : res.pos + 'º PUESTO') : res.win ? '¡GANASTE!' : 'PERDISTE', W / 2, 52, 34, res.win ? G.COL.GREEN : four && res.pos <= 3 ? G.COL.GOLD : G.COL.RED, 'center');
     const tro = res.win && Scenes.img(R.o.boss ? 'trofeo_oro' : R.o.career >= 0 ? 'trofeo_plata' : 'trofeo_bronce');
     if (tro) { // copa que aparece con un rebote
-      const k = Math.min(1, (t - 0.8) / 0.35), sc = k < 1 ? k * 1.15 : 1, h = 56 * sc, w = h * tro.width / tro.height;
-      c.drawImage(tro, X + 46 - w / 2, 48 - h * 0.62, w, h); c.drawImage(tro, X + Wd - 46 - w / 2, 48 - h * 0.62, w, h);
+      const k = Math.min(1, (t - 0.8) / 0.35), sc = k < 1 ? k * 1.15 : 1, h = 40 * sc, w = h * tro.width / tro.height;
+      c.drawImage(tro, X + 40 - w / 2, 66 - h * 0.62, w, h); c.drawImage(tro, X + Wd - 40 - w / 2, 66 - h * 0.62, w, h);
     }
     if (R.photo && t > 1.2) G.button(X + Wd - 64, 20, 56, 22, 'FOTO', 'ghost', () => { R.showPhoto = true; }, 11);
     if (R.tape.length > 20 && t > 1.2) G.button(X + 8, 20, 86, 22, '▶ REPETIR', 'ghost', () => replayStart(), 11);
@@ -641,7 +641,7 @@
       ['Reacción (RT)', G.fmt(m.rt) + ' s', G.fmt(R.ai.rt) + ' s'],
       ['Total', G.fmt(res.mine) + ' s', r.finishT < 90 ? G.fmt(res.theirs) + ' s' : '—'],
       ['Vel. final', G.speed(m.finishV) + ' ' + G.unit(), r.finishV ? G.speed(r.finishV) + ' ' + G.unit() : '—'],
-      ['0–100 km/h', G.fmt(m.t100, 2) + ' s', G.fmt(r.t100, 2) + ' s'],
+      ['0–100 km/h', G.fmt(m.t100, 2) + ' s', r.t100 ? G.fmt(r.t100, 2) + ' s' : '—'],
       ['Cambios perfectos', R.shifts.p + ' de ' + R.shifts.t, '']];
     if (!four) rows.forEach((row, i) => {
       const yy = 100 + i * 19, head = i === 0;
@@ -651,10 +651,12 @@
     });
     c.fillStyle = G.COL.LINE; c.fillRect(X + 18, 228, Wd - 36, 1);
     G.text(res.win ? 'Premio' : four && res.pos <= 3 ? 'Premio del ' + res.pos + 'º' : 'Por participar', X + 18, 246, 12, '#9fb2c6', 'left', 700); G.text(G.money(res.base), X + Wd - 18, 246, 13, '#ffffff', 'right', 800);
-    res.bonus.forEach((b, i) => { G.text(b[0], X + 18, 262 + i * 15, 11, '#9fb2c6', 'left', 600); G.text('+' + G.money(b[1]), X + Wd - 18, 262 + i * 15, 12, G.COL.GREEN, 'right', 800); });
+    { const nb = res.bonus.length, two = nb > 3, lh = nb > 2 && !two ? 11 : 13, fs = nb > 2 ? 9.5 : 11; // v0.74: que no se monten con el XP y los botones
+      res.bonus.forEach((b, i) => { const col = two ? i % 2 : 0, row = two ? i >> 1 : i, x0 = X + 18 + col * (Wd - 36) / 2, x1 = two ? x0 + (Wd - 36) / 2 - 10 : X + Wd - 18;
+        G.text(b[0], x0, 260 + row * lh, fs, '#9fb2c6', 'left', 600); G.text('+' + G.money(b[1]), x1, 260 + row * lh, fs + 1, G.COL.GREEN, 'right', 800); }); }
     const shown = Math.min(res.total, Math.round(res.total * Math.min(1, (t - 0.8) / 0.8)));
     G.outlined('+' + G.money(shown), W / 2, 302, 26, G.COL.GOLD, 'center');
-    if (res.xp) G.text('+' + res.xp.xp + ' XP' + (res.xp.up ? ' · ¡NIVEL ' + res.xp.L + '!' : ''), X + Wd - 18, 300, 12, '#ffd36b', 'right', 900); // v0.53
+    if (res.xp) G.text('+' + res.xp.xp + ' XP' + (res.xp.up ? ' · ¡NIVEL ' + res.xp.L + '!' : ''), X + 18, 302, 11, '#ffd36b', 'left', 900); // v0.53 (v0.74: a la izquierda del total)
     const ST = R.o.story;
     if (ST && (res.win || ST.pierde)) G.button(X + 18, 310, Wd - 36, 30, 'CONTINUAR LA HISTORIA', 'primary', () => { const w = res.win; R = null; G.Story.after(w); }, 15);
     else if (ST) { G.button(X + 18, 310, 166, 30, 'REINTENTAR', 'primary', () => start(R.o), 15); G.button(X + Wd - 184, 310, 166, 30, 'TALLER', 'ghost', () => { G.backTo = 'talk'; G.mode = 'garage'; R = null; }, 15); }
@@ -817,5 +819,5 @@
     for (const p of R.conf) { if (p.y > H + 10) continue; const c = G.ctx; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-3, -1.5, 6 * Math.abs(Math.cos(p.r * 1.7)) + 1, 3); c.restore(); }
   }
   G.setRaceView = value => { R = value; };
-  G.Race = { start, update, draw, press, release, key, get R() { return R; }, input, gasDown, upShift, nos, releaseAll: () => { input.gas = false; } };
+  G.Race = { start, update, draw, press, release, key, get R() { return R; }, input, gasDown, upShift, nos, releaseAll: () => { input.gas = false; input.pre = false; input.burn = false; input.gasId = null; } };
 })(window);

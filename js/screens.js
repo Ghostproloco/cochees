@@ -68,55 +68,83 @@
     if (anim) c.restore();
     G.hit(x, y, w, h, go);
   }
+  // v0.74: barra de abajo (estilo juego de móvil): accesos fijos, grandes y fáciles de tocar con el pulgar
+  function navItem(x, y, w, h, icon, label, sub, fn, o) {
+    const c = G.ctx; o = o || {};
+    const pressed = G.press && G.press.x === x && G.press.y === y && G.clock - G.press.at < 0.15;
+    G.rr(x + 2, y + 2, w - 4, h - 4, 10);
+    const g = c.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, o.col ? o.col[0] : 'rgba(26,36,48,.95)'); g.addColorStop(1, o.col ? o.col[1] : 'rgba(12,18,26,.95)');
+    c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = o.ring || 'rgba(255,255,255,.08)'; c.stroke();
+    if (pressed) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fill(); }
+    G.text(icon, x + w / 2, y + 23, 17, '#ffffff', 'center', 900);
+    G.textFit(label, x + w / 2, y + 37, 10.5, w - 8, '#ffffff', 'center', 900, true);
+    if (sub) G.textFit(sub, x + w / 2, y + 47, 8, w - 8, o.subCol || G.COL.MUTED, 'center', 700);
+    if (o.dot) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(x + w - 10, y + 9, 5, 0, 7); c.fill(); }
+    if (o.glow) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); G.rr(x + 2, y + 2, w - 4, h - 4, 10); c.lineWidth = 2; c.strokeStyle = `rgba(109,255,168,${0.4 + 0.6 * p})`; c.stroke(); }
+    G.hit(x, y, w, h, fn);
+  }
+  // CUENTA: lo que antes era la barra flotante de abajo a la derecha (tapaba botones). Abre el mismo diálogo.
+  function cuenta() {
+    const st = root.document && document.getElementById('cloud-status'), t = st ? st.textContent.replace(/^[☁👤]\s*/u, '') : '';
+    const on = /guardad[ao] en la nube|sincroniz|✓/i.test(t) || (G.save && G.save.uid);
+    return { sub: t.length > 22 ? t.slice(0, 21) + '…' : t, col: /sin cuenta|inicia/i.test(t) ? '#ffb347' : on ? G.COL.GREEN : G.COL.MUTED };
+  }
   S.home = () => {
     const c = G.ctx, bg = Scenes.img('menu3d'), own = Save.car(), b = Cars.BODIES[G.save.cur];
     if (bg) c.drawImage(bg, 0, 0, W, H); else { c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
     // anillo de luz que late bajo el coche
-    const cx = 205, gy = 250, pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4);
+    const cx = 200, gy = 238, pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4);
     c.save(); c.globalCompositeOperation = 'lighter';
     const gl = c.createRadialGradient(cx, gy, 10, cx, gy, 150); gl.addColorStop(0, `rgba(255,120,40,${0.1 + 0.12 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)');
     c.fillStyle = gl; c.save(); c.translate(cx, gy); c.scale(1, 0.22); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore();
     c.restore();
-    const P = Math.min(1.6, 250 / (b.L * Cars.K)), Lp = b.L * Cars.K * P, ang = 0; // aparcado: las ruedas no giran
-    c.save(); c.beginPath(); c.rect(0, gy, W, 40); c.clip(); c.globalAlpha = 0.3; c.translate(0, 2 * gy + 2); c.scale(1, -1); Cars.draw(c, own.look, cx + Lp / 2, gy, P, ang, {}); c.restore();
+    const P = Math.min(1.5, 240 / (b.L * Cars.K)), Lp = b.L * Cars.K * P, ang = 0; // aparcado: las ruedas no giran
+    c.save(); c.beginPath(); c.rect(0, gy, W, 30); c.clip(); c.globalAlpha = 0.3; c.translate(0, 2 * gy + 2); c.scale(1, -1); Cars.draw(c, own.look, cx + Lp / 2, gy, P, ang, {}); c.restore();
     Cars.draw(c, own.look, cx + Lp / 2, gy, P, ang, { beam: true, pitch: Math.sin(G.clock * 3) * 0.003 });
-    // título
-    const vg = c.createLinearGradient(0, 0, 0, 120); vg.addColorStop(0, 'rgba(3,6,10,.75)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 120);
-    G.outlined('REDLINE', 16, 46, 40, '#ffffff', 'left', 6);
-    G.outlined('RUSH', 158, 46, 40, G.COL.ORANGE, 'left', 6);
-    G.text('Historia · Arrancones · Conducción libre · Tuning', 18, 66, 11, '#d5e0ea', 'left', 700);
+    // cabecera: logo más pequeño (deja sitio al coche) y la tienda
+    const vg = c.createLinearGradient(0, 0, 0, 92); vg.addColorStop(0, 'rgba(3,6,10,.85)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 92);
+    G.outlined('REDLINE', 14, 33, 28, '#ffffff', 'left', 5);
+    c.font = 'italic 900 28px ' + (G.FONT || 'sans-serif'); G.outlined('RUSH', 14 + c.measureText('REDLINE').width + 8, 33, 28, G.COL.ORANGE, 'left', 5);
     if (G.Piloto) G.Piloto.chip(252, 9); // v0.53
-    if (root.Motos) root.Motos.homeButton(320, 108); // v0.59
     { const bw = G.moneyBadge(W - 10, 10) || 180, p = 0.5 + 0.5 * Math.sin(G.clock * 3); // v0.38: TIENDA
       if (G.abrirTienda) { G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13);
         if (!(G.save.compras || {}).inicio) { c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(W - 10 - bw - 14, 8, 5, 0, 7); c.fill(); } } }
-    // ficha del coche
-    const sp = Cars.spec(G.save.cur, own.up);
-    G.rr(14, 288, 380, 60, 10); c.fillStyle = 'rgba(5,9,14,.78)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
-    Cars.logo(c, b.brand, 32, 308, 9);
-    G.text(Cars.fullName(G.save.cur), 48, 313, 15, '#ffffff', 'left', 800, true);
-    G.text(motorName(G.save.cur, own.up) + (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : ''), 48, 329, 10.5, G.COL.MUTED, 'left', 700);
-    G.outlined(String(Cars.power(G.save.cur, own.up)), 330, 322, 24, G.COL.ORANGE, 'right'); G.text('CV', 334, 322, 11, G.COL.INK, 'left', 800);
-    G.text('¼ milla ' + G.fmt(Cars.estimate(G.save.cur, own.up), 2) + ' s', 382, 340, 10, G.COL.MUTED, 'right', 700);
-    // menú a la derecha (v0.14): historia arriba y el resto en dos columnas
+    // ficha del coche (más baja y compacta)
+    const sp = Cars.spec(G.save.cur, own.up), fy = 252;
+    G.rr(14, fy, 386, 40, 10); c.fillStyle = 'rgba(5,9,14,.8)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
+    Cars.logo(c, b.brand, 31, fy + 20, 9);
+    G.textFit(Cars.fullName(G.save.cur), 47, fy + 18, 14, 250, '#ffffff', 'left', 800, true);
+    G.textFit(motorName(G.save.cur, own.up) + (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : '') + ' · ¼ milla ' + G.fmt(Cars.estimate(G.save.cur, own.up), 2) + ' s', 47, fy + 32, 9.5, 270, G.COL.MUTED, 'left', 700);
+    G.outlined(String(Cars.power(G.save.cur, own.up)), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.COL.INK, 'left', 800);
     if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
-    const X = 418, BW = 208, sw = 101, s = G.save.story;
-    tile(X, 50, BW, 64, 'HISTORIA', s && s.fin ? 'Final: ' + (HISTORIA.FINALES[s.fin] || {}).t : s ? (HISTORIA.CAPS[(HISTORIA.E[s.esc] || {}).cap || 0] || '').split(' · ')[0] + ' · sigue donde lo dejaste' : 'Puerto Rojo te espera · 5 finales', () => go('story'), true);
-    const mini = [
+    // columna derecha: HISTORIA y los modos de juego (2 × 3, más altos que antes: mejor para el dedo)
+    const X = 418, BW = 208, sw = 101, th = 56, s = G.save.story;
+    tile(X, 48, BW, 56, 'HISTORIA', s && s.fin ? 'Final: ' + (HISTORIA.FINALES[s.fin] || {}).t : s ? (HISTORIA.CAPS[(HISTORIA.E[s.esc] || {}).cap || 0] || '').split(' · ')[0] + ' · sigue donde lo dejaste' : 'Puerto Rojo te espera · 5 finales', () => go('story'), true);
+    const modes = [
       ['LIGA', G.save.career >= CAREER.length ? 'Completa' : (G.save.career + 1) + '/' + CAREER.length, () => { ui.tier = null; go('career'); }],
       ['RÁPIDA', '1v1 o 1v4', () => go('quick')],
       ['LIBRE', 'Tráfico y retos', () => go('libreMenu')],
       ['EVENTOS', 'Torneo · cara o cruz', () => go('eventos')],
-      ['METAS', G.Metas ? (G.Metas.pending() ? G.Metas.pending() + ' premios' : 'Nivel ' + G.Metas.lvl()) : '', () => go('metas')],
       ['ONLINE', G.Online && G.Online.badge() ? G.Online.badge() + ' avisos' : 'En directo · amigos', () => go('vivo')],
-      ['MI GARAJE', 'Decora y comparte', () => { go('nave'); Snd.fx('persiana', 0.6); }],
-      ['TALLER', 'Tuning y piezas', () => { G.backTo = 'home'; go('garage'); }],
-      ['COCHES', Object.keys(G.save.cars).length + '/' + Object.keys(Cars.BODIES).length, () => go('dealer')],
-      G.save.tut.race ? ['AJUSTES', 'Sonido y datos', () => go('settings')] : ['TUTORIAL', '¡Empieza aquí!', tutorialRace],
     ];
-    mini.forEach(([t, sub, fn], i) => tile(X + (i % 2) * (sw + 6), 120 + Math.floor(i / 2) * 46, sw, 40, t, sub, fn));
-    if (G.Metas && G.Metas.pending()) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(X + sw - 5, 120 + 2 * 46 + 5, 5, 0, 7); c.fill(); }
-    if (!G.save.tut.race) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); G.rr(X + sw + 6, 120 + 4 * 46, sw, 40, 10); c.lineWidth = 2; c.strokeStyle = `rgba(109,255,168,${0.4 + 0.6 * p})`; c.stroke(); }
+    const gy0 = 110, gp = 6;
+    modes.forEach(([t, sub, fn], i) => tile(X + (i % 2) * (sw + gp), gy0 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn));
+    if (root.Motos) root.Motos.homeButton(X + sw + gp, gy0 + 2 * (th + gp), sw, th); // v0.59 (v0.74: dentro de la rejilla)
+    // barra de abajo
+    const ny = 298, nh = 58, nx = 6, nw = (W - 12) / 7, pend = G.Metas && G.Metas.pending(), acc = cuenta();
+    const bar = c.createLinearGradient(0, ny - 6, 0, H); bar.addColorStop(0, 'rgba(3,6,10,0)'); bar.addColorStop(0.15, 'rgba(3,6,10,.88)'); bar.addColorStop(1, 'rgba(3,6,10,.97)');
+    c.fillStyle = bar; c.fillRect(0, ny - 6, W, H - ny + 6);
+    const nav = [
+      ['🚗', 'COCHES', Object.keys(G.save.cars).length + '/' + Object.keys(Cars.BODIES).length, () => go('dealer')],
+      ['🔧', 'TALLER', 'Tuning y piezas', () => { G.backTo = 'home'; go('garage'); }],
+      ['🏠', 'MI GARAJE', 'Decora y comparte', () => { go('nave'); Snd.fx('persiana', 0.6); }],
+      ['🎯', 'METAS', pend ? pend + ' premios' : G.Metas ? 'Nivel ' + G.Metas.lvl() : '', () => go('metas'), { dot: !!pend, subCol: pend ? '#ff8a9a' : null }],
+      ['👤', 'CUENTA', acc.sub, () => { const bt = root.document && document.getElementById('account-button'); if (bt) bt.click(); }, { subCol: acc.col }],
+      G.save.tut.race ? ['⚙', 'AJUSTES', 'Sonido y datos', () => go('settings')] : ['🏁', 'TUTORIAL', '¡Empieza aquí!', tutorialRace, { glow: true }],
+      ['💬', 'DISCORD', 'Únete', () => { if (G.Share) { G.Share.open(G.Share.DISCORD); G.Metas && G.Metas.ev && G.Metas.ev('discord'); } }, { col: ['rgba(88,101,242,.95)', 'rgba(60,70,190,.95)'], ring: 'rgba(200,210,255,.5)', subCol: '#e0e4ff' }],
+    ];
+    nav.forEach(([ic, t, sub, fn, o], i) => navItem(nx + i * nw, ny, nw, nh, ic, t, sub, fn, o));
   };
 
   // ---------- Garaje ----------
@@ -175,12 +203,15 @@
     ks.forEach((k, i) => {
       const bx = x + (i % n) * (bw + 5), by = y + Math.floor(i / n) * (h + 5), price = gems[k], lock = price && !Save.unlocked(key + ':' + k);
       if (price === 'pack') { // v0.38: solo con el pack de inicio (TIENDA)
-        G.button(bx, by, bw, h, opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
+        G.button(bx, by, bw, h, lock ? '' : opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
+        if (lock) G.text(opts[k], bx + (bw - 16) / 2, by + h / 2 + 4, Math.min(size || 11, 10), '#8796a8', 'center', 800);
         if (lock) G.text('🛒', bx + bw - 8, by + h / 2 + 4, 10, '#ffd36b', 'right', 800);
         G.hit(bx, by, bw, h, () => { if (lock) { G.toast('Exclusivo del PACK DE INICIO', G.COL.GOLD); G.abrirTienda && G.abrirTienda('vip', G.mode); } else choose(key, k); });
         return;
       }
-      G.button(bx, by, bw, h, opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
+      // v0.74: si está bloqueado, el nombre va a la izquierda del precio (antes el precio lo tapaba)
+      G.button(bx, by, bw, h, lock ? '' : opts[k], String(look[key]) === k ? 'on' : lock ? 'off' : 'ghost', () => {}, size || 11);
+      if (lock) G.text(opts[k], bx + (bw - 26) / 2, by + h / 2 + 4, Math.min(size || 11, 10), '#8796a8', 'center', 800);
       if (lock) { G.gemIcon(bx + bw - 22, by + h / 2, 5); G.text(String(price), bx + bw - 6, by + h / 2 + 4, 10, '#bff1ff', 'right', 800); }
       G.hit(bx, by, bw, h, () => {
         if (lock) { if (Save.unlockGems(key + ':' + k, price)) { Snd.cash(); choose(key, k); } else { G.toast('Te faltan diamantes'); Snd.click(); } }
@@ -289,7 +320,7 @@
         const K2 = Cars.KITS[k], bw = (RW - 10) / 3, bx = RX + (i % 3) * (bw + 5), by = y + Math.floor(i / 3) * 37, cur = (look.kit || 'serie') === k;
         const has = k === 'serie' || (own.owned && own.owned['kit:' + k]);
         G.button(bx, by, bw, 32, '', cur ? 'on' : 'ghost', () => {}, 10);
-        G.text(K2.name, bx + bw / 2, by + 14, 12, cur ? '#1a0d05' : '#ffffff', 'center', 800, true);
+        G.textFit(K2.name, bx + bw / 2, by + 14, 12, bw - 8, cur ? '#1a0d05' : '#ffffff', 'center', 800, true);
         if (has) G.text(cur ? 'PUESTO' : 'TUYO', bx + bw / 2, by + 27, 9, cur ? '#3a1d05' : G.COL.MUTED, 'center', 800);
         else if (K2.gems) { G.gemIcon(bx + bw / 2 - 12, by + 24, 4.5); G.text(String(K2.gems), bx + bw / 2 - 5, by + 28, 10, '#bff1ff', 'left', 800); }
         else G.text(G.money(Save.kitPrice(k)), bx + bw / 2, by + 28, 10, G.COL.GOLD, 'center', 800);

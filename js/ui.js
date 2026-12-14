@@ -4,11 +4,16 @@
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {} };
   const ORANGE = '#ff7a2f', INK = '#c5d2df', MUTED = '#7f90a3';
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
-  const FONT = '"Saira Condensed", "Arial Narrow", sans-serif';
+  const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
   G.rr = (x, y, w, h, r) => { const c = G.ctx; c.beginPath(); c.roundRect(x, y, w, h, r); };
   G.text = (s, x, y, size, color, align, weight, italic) => {
     const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`;
     c.textAlign = align || 'left'; c.fillStyle = color; c.fillText(s, x, y);
+  };
+  // v0.74: texto que se encoge si no cabe en maxW (títulos de tarjetas, nombres de kits…)
+  G.textFit = (s, x, y, size, maxW, color, align, weight, italic) => {
+    const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`;
+    const w = c.measureText(s).width; G.text(s, x, y, w > maxW ? Math.max(7, size * maxW / w) : size, color, align, weight, italic);
   };
   G.outlined = (s, x, y, size, color, align, stroke) => {
     const c = G.ctx; c.font = `italic 900 ${size}px ${FONT}`; c.textAlign = align || 'left'; c.lineJoin = 'round';

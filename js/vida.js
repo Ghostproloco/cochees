@@ -4,7 +4,7 @@
   const G = root.G, S = G.screens, W = 640, H = 360;
   const go = m => { G.mode = m; Snd.click(); };
   const ui = { tab: 'comprar', sel: null, sure: null };
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => Save.dayOf(Date.now()); // v0.74: día local
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const rng = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const SELLERS = [['Manolo', 'abuelo', '«Solo lo sacaba los domingos para ir a misa.»'], ['Yeray', 'novato', '«Corre que se mata, te lo juro.»'], ['Puri', 'rica', '«Me lo compré por el color, pero no me pega.»'],
@@ -56,14 +56,14 @@
   function mini(c, cfg, cx, gy, maxW) { const b = Cars.BODIES[cfg.body], P = Math.min(1.2, maxW / (b.L * Cars.K)); Cars.draw(c, cfg, cx + b.L * Cars.K * P / 2, gy, P, 0, {}); }
   function tabs(c) {
     [['comprar', 'COMPRAR'], ['vender', 'VENDER']].forEach(([k, t], i) => G.button(250 + i * 98, 8, 92, 26, t, ui.tab === k ? 'on' : 'ghost', () => { ui.tab = k; ui.sure = null; }, 12));
-    if (G.Mercado) G.button(446, 8, 120, 26, '🌐 JUGADORES', 'primary', () => go('mercado'), 11); // v0.57: mercado entre jugadores
+    if (G.Mercado) G.button(W - 134, 45, 124, 20, '🌐 JUGADORES', 'primary', () => go('mercado'), 10); // v0.57: mercado entre jugadores · v0.74: bajo la cabecera (tapaba el dinero)
   }
   S.usados = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('SEGUNDA MANO', () => go(G.backUsados || 'eventos')); tabs(c);
     if (ui.tab === 'vender') return vender(c);
     const L = offers(), sold = G.save.usados.sold;
-    G.text('Ofertas de hoy (cambian cada día). Ojo: alguno esconde kilómetros y golpes.', 14, 60, 11, G.COL.MUTED, 'left', 700);
+    G.text('Ofertas de hoy (cambian cada día). Ojo: alguno esconde kilómetros y golpes.', 14, 60, 10.5, G.COL.MUTED, 'left', 700);
     L.forEach((o, i) => {
       const x = 10 + (i % 3) * 210, y = 68 + Math.floor(i / 3) * 142, w = 202, h = 136, b = Cars.BODIES[o.id], have = !!G.save.cars[o.id], gone = sold[o.i];
       G.rr(x, y, w, h, 12); c.fillStyle = '#101923'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#26364a'; c.stroke();
@@ -80,7 +80,7 @@
   };
   function vender(c) {
     const ids = Object.keys(G.save.cars).filter(id => !G.save.cars[id].cliente).sort((a, b) => Cars.BODIES[b].price - Cars.BODIES[a].price);
-    G.text('Te pagan la mitad de lo que vale nuevo más parte de lo que le hayas puesto. Los golpes bajan el precio.', 14, 60, 11, G.COL.MUTED, 'left', 700);
+    G.text('Te pagan la mitad del precio nuevo + parte de lo invertido. Los golpes bajan el precio.', 14, 60, 10.5, G.COL.MUTED, 'left', 700);
     ui.off = Math.max(0, Math.min(ui.off || 0, Math.max(0, ids.length - 6)));
     ids.slice(ui.off, ui.off + 6).forEach((id, i) => {
       const x = 10 + (i % 3) * 210, y = 68 + Math.floor(i / 3) * 132, w = 202, h = 126, car = G.save.cars[id], p = sellPrice(id), cur = G.save.cur === id;

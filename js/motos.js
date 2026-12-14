@@ -2227,12 +2227,12 @@
   }
 
   // ---------- Botón en el inicio ----------
-  function homeButton(x, y) { // al lado de la tarjeta de objetivo
-    const c = G.ctx, w = 92, h = 44, p = 0.5 + 0.5 * Math.sin(G.clock * 3), anim = G.enter(c, x, y, w, h);
+  function homeButton(x, y, w, h) { // v0.74: casilla de la rejilla de modos del inicio
+    w = w || 92; h = h || 44; const c = G.ctx, p = 0.5 + 0.5 * Math.sin(G.clock * 3), anim = G.enter(c, x, y, w, h);
     G.rr(x, y, w, h, 11); const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#1e6bff'); g.addColorStop(1, '#25c2ee'); c.fillStyle = g; c.fill();
     c.save(); c.shadowColor = 'rgba(47,214,255,.9)'; c.shadowBlur = 5 + 8 * p; c.lineWidth = 1.5; c.strokeStyle = 'rgba(220,250,255,.85)'; G.rr(x, y, w, h, 11); c.stroke(); c.restore();
-    G.text('🏍 MOTOS', x + 9, y + 20, 15, '#ffffff', 'left', 900, true);
-    G.text('49cc · trucos', x + 9, y + 35, 9.5, '#e2f6ff', 'left', 800);
+    G.text('🏍 MOTOS', x + 9, y + h / 2 - 1, 15, '#ffffff', 'left', 900, true);
+    G.textFit('49cc · ciudad · pizzas', x + 9, y + h / 2 + 13, 9.5, w - 14, '#e2f6ff', 'left', 800);
     if (!(G.save.moto && Object.keys(G.save.moto.own || {}).length)) { G.rr(x + w - 34, y - 7, 40, 15, 7.5); c.fillStyle = '#ff4058'; c.fill(); G.text('NUEVO', x + w - 14, y + 4, 9, '#fff', 'center', 900); }
     G.shine(x, y, w, h, 11, 0.35);
     if (anim) c.restore();

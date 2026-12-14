@@ -13,6 +13,18 @@
   Snd.on = G.save.sound;
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Cars.clear());
 
+  // v0.74: al salir de la app (bloquear el móvil, cambiar de app) se calla todo y vuelve al volver; también suelta el acelerador
+  let bgHeld = false;
+  document.addEventListener('visibilitychange', () => {
+    try {
+      if (document.hidden) {
+        G.Race && G.Race.releaseAll && G.Race.releaseAll(); G.Moto && G.Moto.silence && G.Moto.silence();
+        if (G.Moto && G.Moto.input) { const m = G.Moto.input; m.gas = m.up = m.down = m.trick = 0; m.ids = {}; }
+        if (G.Libre && G.Libre.input && G.Libre.input.ids) { const l = G.Libre.input; for (const id in l.ids) l[l.ids[id]] = false; l.ids = {}; l.sw = {}; }
+        if (Snd.ctx && Snd.ctx.state === 'running') { Snd.ctx.suspend(); bgHeld = true; }
+      } else if (bgHeld && Snd.ctx) { bgHeld = false; Snd.ctx.resume(); }
+    } catch (e) {}
+  });
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // v0.35: en vertical (móvil o tableta) el juego se para y no suena hasta que lo gires
@@ -36,21 +48,31 @@
         if (!G.engineHold) Snd.engine('me', 0, false, 0, false); // el banco de potencia usa el motor fuera de la carrera
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
-      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = !['home', 'settings'].includes(G.mode); /* v0.28: la barra de la cuenta solo en inicio y ajustes */ G.Coleccion && G.save && G.Coleccion.alb(); G.Secretos && G.Secretos.check(); Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); } // v0.22: no tapa los pedales
-      G.transition(); G.drawTap(); G.drawToast(); G.Clip && G.Clip.tick(); // v0.70: últimos segundos para el clip
+      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode !== 'settings'; /* v0.28/v0.74: la barra de la cuenta solo en ajustes (en inicio va el botón CUENTA) */ G.Coleccion && G.save && G.Coleccion.alb(); G.Secretos && G.Secretos.check(); Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); } // v0.22: no tapa los pedales
+      G.transition(); G.drawTap(); G.drawToast(); G.Clip && G.Clip.tick(); ambient(); // v0.70: últimos segundos para el clip
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }
   // v0.35: solo horizontal (antes, en vertical, el juego se giraba 90°). En vertical sale «Gira el móvil» (js/device.js).
   const toLogical = e => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    return [x / scale, y / scale];
+    return [Math.max(1, Math.min(G.W - 1, x / scale)), Math.max(1, Math.min(G.H - 1, y / scale))]; // v0.74: un toque en la banda lateral cuenta como el borde
   };
-  cv.addEventListener('pointerdown', e => {
+  const PLAY = () => G.mode === 'race' || G.mode === 'libre' || G.mode === 'moto';
+  const amb = document.getElementById('amb'), actx = amb && amb.getContext('2d');
+  let ambN = 0;
+  function ambient() { // v0.74: cada 10 fotogramas, la imagen del juego en 16×9 píxeles estirada por detrás (bandas de color en vez de negro)
+    if (!actx || ++ambN % 10) return;
+    const D = window.DEVICE, bars = Math.abs(innerWidth / innerHeight - G.W / G.H) > 0.04;
+    amb.hidden = !bars || !!(D && D.low); if (amb.hidden) return;
+    try { actx.drawImage(cv, 0, 0, 16, 9); actx.fillStyle = 'rgba(5,9,14,.25)'; actx.fillRect(0, 0, 16, 9); } catch (e) { }
+  }
+  const down = (e, bar) => {
     if (!account || account.blocked) return;
     e.preventDefault(); Snd.init();
-    if (!locked && window.DEVICE) { locked = true; window.DEVICE.lock(); } // Android: pantalla completa y bloqueo en horizontal if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre'].includes(G.mode)); }
-    const [x, y] = toLogical(e);
+    if (!locked && window.DEVICE) { locked = true; window.DEVICE.lock(); } // Android: pantalla completa y bloqueo en horizontal
+    if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); }
+    let [x, y] = toLogical(e); if (bar) x = Math.max(14, Math.min(G.W - 14, x)); // desde la banda: al pedal o botón del borde
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       G.tap = { x, y, at: G.clock, hit: 1 };
       if (b.drag) { drag = b.drag; drag(x); } else { G.press = { x: b.x, y: b.y, w: b.w, at: G.clock }; if (G.mode !== 'race' && G.mode !== 'libre' && G.mode !== 'moto') Snd.click(); G.snapshot(); b.go(); G.dropSnap(); } return; } }
@@ -58,7 +80,13 @@
     if (G.mode === 'race') G.Race.press(x, y, e.pointerId);
     else if (G.mode === 'libre') G.Libre.press(x, y, e.pointerId);
     else if (G.mode === 'moto') G.Moto.press(x, y, e.pointerId);
-  });
+  };
+  cv.addEventListener('pointerdown', down);
+  if (amb) { // v0.74: en carrera, el pulgar puede caer en la banda lateral: se toma como el borde de la pantalla
+    amb.addEventListener('pointerdown', e => { if (PLAY()) down(e, true); });
+    amb.addEventListener('pointermove', e => { if (PLAY() && G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
+    amb.addEventListener('pointerup', e => up(e)); amb.addEventListener('pointercancel', e => up(e));
+  }
   let drag = null; // deslizador que se está arrastrando
   cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } else if (G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
   const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); else if (G.Moto) G.Moto.release(e.pointerId); };
@@ -67,7 +95,7 @@
   addEventListener('keydown', e => { if (e.repeat || !account || account.blocked) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } else if (G.mode === 'moto') { if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); G.Moto.key(e.key, true); } });
   addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); else if (G.mode === 'libre') G.Libre.key(e.key, false); else if (G.Moto) G.Moto.key(e.key, false); });
   function resize() {
-    const D = window.DEVICE, dpr = Math.min(D && D.low ? 2 : 3, window.devicePixelRatio || 1); // modo ahorro: menos resolución
+    const D = window.DEVICE, dpr = Math.min(D && D.low ? 1.5 : 2, window.devicePixelRatio || 1); // v0.74: 2 de tope (con 3 el móvil se calentaba sin verse mejor) // modo ahorro: menos resolución
     scale = Math.min(innerWidth / G.W, innerHeight / G.H);
     cv.style.width = G.W * scale + 'px'; cv.style.height = G.H * scale + 'px';
     cv.style.transform = 'none';
