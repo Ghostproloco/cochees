@@ -1,5 +1,22 @@
 # Notas del proyecto
 
+## v0.71 · MOTOS MÁS REALES: TEMPERATURA, GRIPAJE, CHICLÉ, PATADAS, BURNOUT, STOPPIE, BACHES Y ACEITE
+- **Temperatura del motor** (termómetro junto a las revoluciones): sube con el motor muy arriba y gas (sobre todo en el corte), la enfría el aire (cuanto más rápido, más). Con calor sube antes.
+- **Gripaje:** con el motor al rojo y gas, se clava el pistón: «¡SE GRIPA!». Tienes medio segundo para apretar ⬇ (embrague). Si llegas, se para el motor; si no, al suelo (en el arrancón, pierdes). Una moto gripada hay que arrancarla otra vez.
+- **Arranque a patadas:** en caballitos, saltos y al entrar a la ciudad parado, el motor empieza apagado: cada toque de GAS es una patada (botón 🦵 PATADA). La 4.ª siempre arranca. En frío cuesta más (salvo con chiclé rico) y con el motor caliente también. Si vas rodando a más de 15 km/h arranca en marcha. Frases de humor al fallar. El reloj del modo no corre hasta que arranca.
+- **Chiclé del carburador** (taller → pestaña nueva ⚙️ CARBURAR, gratis): de 60 a 90. Cada carburador tiene su chiclé bueno (66, 72, 78, 84). Pobre = algo más de potencia pero más calor; rico = menos potencia, más humo, motor fresco. Se lee la **bujía** (blanca, gris, marrón, oscura, negra). Se guarda en `own[id].ch` y la antitrampas lo limita a 60-90.
+- **Burnout:** parado, ⬇ + GAS: la rueda patina, echa humo y se calienta (hasta +12 % de agarre). En el arrancón se puede hacer en la línea sin salida nula; se sale soltando ⬇ («¡SALIDA CON LA RUEDA CALIENTE!»). En los saltos da puntos; en la ciudad, delante de la policía, te persigue.
+- **Stoppie:** frenando fuerte (⬇ sin gas) a más de unos 30 km/h se levanta la rueda de atrás (la moto gira sobre la delantera). Suelta ⬇ para bajarla; si pasa de unos 57°, sales por encima del manillar. Da dinero en la ciudad (4 €/m, máx. 60) y puntos en los saltos.
+- **Tiempo:** el mismo de los coches (`G.Clima`). Con lluvia se ve llover, la rueda salpica y hay 14 % menos agarre.
+- **Baches y manchas de aceite** en la ciudad (una cada ~55 m, en un carril). El bache te sacuda y frena un poco (con caballito la delantera lo salta: +15 €; a más de 65 km/h con poca suspensión te puede tirar). El aceite quita agarre un segundo: si no sueltas el gas, al suelo.
+- **Fallos arreglados** (de la revisión automática):
+  - el arrancón de motos no acababa nunca si no pulsabas GAS (ahora «NO SALISTE» a los 3 s de llegar el rival);
+  - el cartel de ayuda tapaba el semáforo del arrancón (ahora el aviso va más abajo);
+  - «SIGUIENTE ›» tras un arrancón de la ciudad perdía la vuelta a la ciudad;
+  - salir de la ciudad con ‹ durante una persecución libraba de la multa.
+- **Probado** en Playwright, sin errores: patadas (arranca), burnout 8 s (rueda 100 %, motor 0,68), stoppie (sube y baja), gripaje sin embrague (se para el motor), arrancón con burnout y salida (gana), arrancón sin tocar nada (acaba), bache y aceite (caída si no sueltas gas), pestaña CARBURAR con chiclé 60 (bujía blanca).
+- **No probado:** en un móvil real; el equilibrio (si gripa demasiado o demasiado poco) con jugadores de verdad.
+
 ## v0.70 · CLIPS PARA TIKTOK, RETOS CON ENLACE Y BOTÓN DE DISCORD
 - **🎬 Clip** (`js/share.js`, `G.Clip`):
   - mientras juegas (carrera, ciudad y motos) se guardan los últimos 15 s: fotos JPEG pequeñas (768×432) a 15 por segundo y el sonido del juego (copia de `Snd.master` en un anillo);

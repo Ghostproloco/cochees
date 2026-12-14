@@ -61,6 +61,7 @@
       const o = m.own[id], up = o.up = o.up && typeof o.up === 'object' ? o.up : {};
       for (const k in up) if (!UPS[k]) delete up[k]; else up[k] = Math.round(num(up[k], 0, UPS[k].max));
       o.col = Math.round(num(o.col, 0, MOTOS[id].imgs.length - 1));
+      if (o.ch !== undefined) o.ch = Math.round(num(o.ch, JET[0], JET[1]) / 2) * 2; // v0.71: chiclé del carburador
       sanStyle(o);
     }
     if (!m.own[m.cur]) m.cur = Object.keys(m.own)[0] || 'zip';
@@ -75,14 +76,22 @@
 
   // ---------- Física ----------
   const GRAV = 9.81, PXM = 260;
-  function spec(id, up) {
-    const B = MOTOS[id], u = up || {}, mt = META()[B.imgs[0]] || { r: [70, 370, 70], f: [400, 370, 72] };
-    const cv = B.cv * (1 + 0.08 * (u.escape | 0) + 0.06 * (u.carbu | 0));
+  // v0.71: chiclé (paso de gasolina del carburador). Cada carburador tiene su chiclé bueno; con menos va «pobre»
+  // (un poco más de potencia pero se calienta y puede gripar) y con más va «rico» (menos potencia, más humo, motor fresco).
+  const JET = [60, 90], jetOpt = carbu => 66 + 6 * (carbu | 0);
+  function jetFx(carbu, ch) {
+    const dj = ch === undefined ? 0 : (ch - jetOpt(carbu)) / 2, lean = Math.max(0, -dj), rich = Math.max(0, dj);
+    const pw = 1 + Math.min(lean, 3) * 0.012 - Math.max(0, lean - 3) * 0.03 - rich * 0.015;
+    return { dj, pw, heat: 1 + lean * 0.2 - rich * 0.07, smoke: 1 + rich * 0.25 - lean * 0.08, plug: dj <= -3 ? 'blanca' : dj < -1 ? 'gris' : dj <= 1 ? 'marron' : dj <= 3 ? 'oscura' : 'negra' };
+  }
+  function spec(id, up, ch) {
+    const B = MOTOS[id], u = up || {}, mt = META()[B.imgs[0]] || { r: [70, 370, 70], f: [400, 370, 72] }, jet = jetFx(u.carbu, ch);
+    const cv = B.cv * (1 + 0.08 * (u.escape | 0) + 0.06 * (u.carbu | 0)) * jet.pw;
     const m = B.kg + 72, Wt = cv * 735.5 * 0.86, cda = B.cda, crr = 0.015 * m * GRAV;
     let v = 15; for (let i = 0; i < 30; i++) { const f = 0.6 * cda * v * v * v + crr * v - Wt, df = 1.8 * cda * v * v + crr; v -= f / df; } // punta sin límite de régimen
     const wb = (mt.f[0] - mt.r[0]) / PXM, Rr = mt.r[2] / PXM, Rf = mt.f[2] / PXM;
     return { id, tipo: B.tipo, cv, W: Wt, m, cda, crr, vtop: v, wb, Rr, Rf, acc: 1 + 0.06 * (u.vari | 0), susp: Math.min(1, B.susp + 0.07 * (u.susp | 0)),
-      lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0,
+      lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0, jet,
       gears: B.tipo === 'marchas' ? [3, 2.1, 1.62, 1.32, 1.13, 1].map(k => k * 11400 / (v * 1.03)) : null };
   }
   // curva de un 2 tiempos: poca fuerza abajo y patada al entrar en la «banda» (9.000-11.500 rpm)
@@ -92,6 +101,7 @@
   // fuerza del motor en la rueda (N) y régimen, para una moto en el estado b
   function drive(sp, b, dt) {
     const v = Math.max(0, b.vx);
+    if (b.eng === false) { b.rpm += (0 - b.rpm) * Math.min(1, dt * 3); return 0; } // v0.71: motor parado (gripado o sin arrancar)
     if (sp.tipo === 'scooter') {
       // variador: el motor se queda arriba (~8.500 rpm) y la relación cambia sola; el embrague centrífugo patina al salir
       const tgt = b.thr ? 8200 + 1400 * Math.min(1, v / sp.vtop) + sp.carbu * 150 : 1600 + Math.min(4000, v * 160);
@@ -539,14 +549,14 @@
   const lanesOn = r => !!r && r.mode === 'ciudad';
   let R0 = null; // estado de la carrera/sesión
   const inp = { gas: 0, up: 0, down: 0, trick: 0, ids: {} };
-  function newBike(id, up, col, x, st) {
-    const sp = spec(id, up);
-    return { id, key: keyOf(id, col), sp, st: st || null, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
+  function newBike(id, up, col, x, st, ch) {
+    const sp = spec(id, up, ch);
+    return { temp: 0.3, tyre: 0, stop: 0, sw: 0, seizeT: 0, eng: true, kicks: 0, id, key: keyOf(id, col), sp, st: st || null, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
   }
   function start(mode, opt) {
     preload();
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
-    const me = newBike(d.cur, own.up, own.col, 0, own.st);
+    const me = newBike(d.cur, own.up, own.col, 0, own.st, own.ch);
     let course, scene = 'ciudad', rival = null;
     if (mode === 'arr') { course = build([['llano', 600]]); scene = opt.scene || 'pista'; const r = RIVALES[opt.rival]; rival = newBike(r.moto, r.up, r.col, 0); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
     else if (mode === 'cab') { const p = [['llano', 45]]; for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; }
@@ -555,6 +565,7 @@
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, cabBest: 0, cabTot: 0, cp: 0, crashes: 0, timeLeft: mode === 'cab' ? 60 : mode === 'salto' ? CIRCUITOS[opt.circ].t : 0,
       res: null, cars: [], hint: !((G.save.tut || {})['moto_' + mode]) };
     if (mode === 'salto') R0.cars = [];
+    weather(R0); if (mode !== 'arr') coldStart(me); // v0.71: en frío hay que arrancarla a patadas
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
     Snd.init && Snd.init();
     G.mode = 'moto'; Snd.music && Snd.music(false);
@@ -562,6 +573,62 @@
   function pop(t, sub, col) { if (!R0) return; if (G.Clip && /^¡/.test(t)) G.Clip.caption(t); // v0.70: la última hazaña es el texto del clip
     if (R0.hint && R0.t > 1.2) R0.hint = false; R0.pops.push({ t, sub, col: col || '#ffffff', at: R0.t }); if (R0.pops.length > 3) R0.pops.shift(); }
   function part(k, x, y, vx, vy, life, size, col) { if (!R0 || R0.parts.length > 260) return; R0.parts.push({ k, x, y, vx, vy, life, max: life, size, col, dy: lanesOn(R0) && R0.me.laneF !== undefined ? laneDY(R0.me.laneF) : 0 }); }
+
+  // ---------- v0.71: realismo del motor ----------
+  // Tiempo del día (el mismo que en los coches): el calor calienta el motor, el frío cuesta arrancar y la lluvia quita agarre.
+  const WX = { seco: 0.25, calor: 0.42, frio: 0.1, lluvia: 0.17 };
+  function weather(r) {
+    const k = (G.Clima && G.Clima.at(r.scene === 'pista' ? 'ciudad' : r.scene)) || 'seco', T = (G.Clima && G.Clima.T[k]) || { mu: 1, pw: 1, ico: '', name: '' };
+    r.wxk = WX[k] !== undefined ? k : 'seco'; r.wx = { amb: WX[r.wxk], mu: r.wxk === 'lluvia' ? 0.86 : 1, pw: T.pw || 1, ico: T.ico || '', name: T.name || '' };
+  }
+  function coldStart(b) { b.eng = false; b.kicks = 0; b.rpm = 0; b.cold = 1; }
+  // temperatura: sube con el motor arriba y gas; la enfría el aire (cuanto más rápido, más); el chiclé pobre la sube
+  function heatStep(b, dt) {
+    const sp = b.sp, amb = R0 && R0.wx ? R0.wx.amb : 0.25, x = Math.max(0, (b.rpm - 7800) / 4500);
+    const q = b.eng !== false && b.thr ? (0.02 + 0.12 * x * x) * sp.jet.heat : 0;
+    b.temp = Math.max(0, Math.min(1.1, b.temp + (q - (b.temp - amb) * (0.06 + 0.012 * Math.max(0, b.vx))) * dt));
+  }
+  // gripaje: con el motor al rojo se clava el pistón; tienes medio segundo para apretar el embrague (⬇) o te vas al suelo
+  function engineFx(b, F, ctl, dt) {
+    heatStep(b, dt);
+    F *= (R0 && R0.wx ? R0.wx.pw : 1) * (b.temp > 0.85 ? 1 - (b.temp - 0.85) * 0.6 : 1);
+    if (b.seizeT > 0) {
+      b.seizeT -= dt;
+      if (ctl.down) { b.seizeT = 0; b.eng = false; b.kicks = 0; b.seized = 1; b.temp = Math.max(b.temp, 0.88); pop('¡EMBRAGUE A TIEMPO!', 'Motor parado: pulsa GAS para darle patadas', G.COL.GREEN); G.vib && G.vib(20); }
+      else if (b.seizeT <= 0) { b.eng = false; b.kicks = 0; b.seized = 1; b.temp = 0.92; if (b.vx > 6 && !b.air) crash(b, 'gripada'); else pop('MOTOR GRIPADO', 'Pulsa GAS para darle patadas', G.COL.RED); }
+      return 0;
+    }
+    if (b.eng !== false && b.temp >= 1 && b.thr && b.rpm > 8000 && !b.crash) {
+      b.seizeT = 0.5; pop('¡SE GRIPA!', '¡Pulsa ⬇ (embrague) YA!', G.COL.RED); bang(0.8); shake(5); G.vib && G.vib([60, 40, 60]);
+      if (!(G.save.tut || {}).moto_gripa) { (G.save.tut = G.save.tut || {}).moto_gripa = 1; }
+      return 0;
+    }
+    return F;
+  }
+  // arranque a patadas: cada toque de GAS es una patada; en frío o con el motor caliente cuesta más
+  const KICKS = ['Tose pero no arranca…', 'Dale con cariño', 'Huele a gasolina…', '¡Casi!', 'Paco diría: «con más fe»', 'Hace «put put» y nada', 'El vecino mira…'];
+  function kick(b) {
+    const r = R0; if ((b.kickT || 0) > r.t) return;
+    b.kickT = r.t + 0.36; b.kicks++; b.kickAt = r.t;
+    const rolling = b.vx > 4, cold = r.wxk === 'frio' && b.sp.jet.dj <= 0 ? 0.2 : 0, hot = b.temp > 0.85 ? 0.3 : 0, p = rolling || b.kicks >= 4 ? 1 : [0, 0.5, 0.72, 0.9][b.kicks] - cold - hot;
+    Snd.fx && Snd.fx('golpe', 0.22); G.vib && G.vib(18); shake(1.5);
+    const ex = b.x - 0.25, ey = b.y + 0.32;
+    if (Math.random() < p) {
+      b.eng = true; b.rpm = 4500; b.seized = 0; b.cold = 0; sfx('arranque', 0.8, 'motor');
+      pop('¡ARRANCA!', rolling ? 'Arranque en marcha (soltando el embrague)' : b.kicks === 1 ? 'A la primera' : b.kicks + ' patadas', G.COL.GREEN);
+      for (let i = 0; i < 16; i++) part('humo2t', ex, ey, -1.5 - Math.random() * 2, Math.random() * 0.6, 1 + Math.random(), 3 + Math.random() * 4);
+    } else {
+      pop('¡PATADA!', hot ? 'Está muy caliente… espera un poco' : cold ? 'Hace frío: le cuesta' : KICKS[(Math.random() * KICKS.length) | 0], '#ffb347');
+      for (let i = 0; i < 3; i++) part('humo2t', ex, ey, -1 - Math.random(), Math.random() * 0.4, 0.6, 2 + Math.random() * 2);
+    }
+  }
+  // burnout: freno (⬇) + GAS parado. La rueda patina, echa humo y se calienta (más agarre al salir), pero el motor también
+  function burnStep(b, dt) {
+    b.burnR = (b.burnR || b.rpm) + (11300 - (b.burnR || b.rpm)) * Math.min(1, dt * 4);
+    b.rpm = b.burnR + Math.sin(R0.t * 37) * 260; b.thr = 1; b.slip = 1; b.tyre = Math.min(1, (b.tyre || 0) + dt * 0.4); b.burnT = (b.burnT || 0) + dt;
+    if (b.burnT > 0.6 && !b.burnPop && R0.phase !== 'luces') { b.burnPop = 1; pop('¡BURNOUT!', 'Rueda caliente: más agarre al salir', '#ffb347'); }
+    if (R0.mode === 'salto') R0.combo += 120 * dt;
+  }
 
   // Paso de física de una moto (b) sobre el terreno C. ctl = { gas, up, down, shift } ; ai: sin caballitos
   function step(b, C, ctl, dt, isMe) { // + aceleración suavizada, para que el piloto se eche atrás al acelerar y adelante al frenar
@@ -579,16 +646,23 @@
       else if (b.rpm < 6500 && b.gear > 1 && b.shiftT <= 0) { b.gear--; }
     }
     let F = drive(sp, b, dt);
+    if (isMe) F = engineFx(b, F, ctl, dt);
     const g0 = C.slope(b.x);
     if (!b.air) {
       // ---- en el suelo: ángulo del terreno bajo las dos ruedas
       const xf = b.x + sp.wb * Math.cos(b.a);
       let gA = Math.atan2(C.h(xf) - C.h(b.x), sp.wb); if (gA < g0 - 0.25) gA = g0; // la delantera ya pasó el borde de la rampa
       let rel = b.a - gA;
-      // tracción: en caballito todo el peso va atrás
-      const load = 0.55 + 0.45 * Math.min(1, Math.max(0, rel) / 0.3), trac = 1.05 * sp.grip * sp.m * GRAV * load * Math.cos(g0);
-      b.slip = F > trac ? Math.min(1, (F - trac) / trac + 0.3) : Math.max(0, b.slip - dt * 3);
+      // v0.71: burnout parado (freno + gas)
+      const burn = isMe && ctl.down && ctl.gas && b.eng !== false && b.vx < 1.5 && rel < 0.05 && !(b.seizeT > 0) && !b.stop;
+      if (burn) { burnStep(b, dt); F = 0; b.vx = Math.max(0, b.vx - 4 * dt); } else { b.burnT = 0; b.burnPop = 0; b.burnR = 0; }
+      // tracción: en caballito todo el peso va atrás; la goma caliente agarra más; lluvia y aceite, menos
+      const wet = R0 && R0.wx ? R0.wx.mu : 1, oil = b.oilT > 0 ? 0.35 : 1;
+      const load = 0.55 + 0.45 * Math.min(1, Math.max(0, rel) / 0.3), trac = 1.05 * sp.grip * sp.m * GRAV * load * Math.cos(g0) * (1 + 0.12 * (b.tyre || 0)) * wet * oil;
+      if (!burn) b.slip = F > trac ? Math.min(1, (F - trac) / trac + 0.3) : Math.max(0, b.slip - dt * 3);
+      if (b.seizeT > 0) b.slip = 0.7; // rueda trasera clavada
       if (F > trac) F = trac;
+      if (!burn) b.tyre = Math.max(0, Math.min(1, (b.tyre || 0) + (b.slip > 0.3 ? 0.1 : -0.03) * dt));
       const acc = F / sp.m;
       // giro sobre la rueda trasera (caballito)
       if (!b.ai) {
@@ -604,19 +678,27 @@
         rel += b.w * dt;
         if (rel <= 0) { if (b.w < -1.6 && isMe) { b.sqv = Math.max(b.sqv || 0, -b.w * 2.2); Snd.fx && Snd.fx('golpe', Math.min(0.5, -b.w / 8)); shake(-b.w * 0.7); } rel = 0; b.w = Math.max(0, b.w); }
         if (rel > 1.35 + 0.08 * sp.lift) { crash(b, 'loop'); return; }
+        // v0.71: STOPPIE: frenando fuerte (⬇ sin gas) a más de unos 40 km/h se levanta la rueda de atrás. Suelta ⬇ para bajarla.
+        const hardB = ctl.down && !b.thr && rel <= 0.02 && b.vx > 1 && !(b.seizeT > 0);
+        let sal = (hardB ? 7.5 * Math.max(0, Math.min(1, (b.vx - 4) / 7)) * (1 - b.stop / 1.05) : 0) - 4 * Math.cos(b.stop + 0.35);
+        if (b.stop <= 0 && sal < 0) sal = 0;
+        b.sw += sal * dt; b.sw *= Math.exp(-2.6 * dt); b.stop += b.sw * dt;
+        if (b.stop <= 0) { if (b.sw < -1.4 && isMe) { b.sqv = Math.max(b.sqv || 0, -b.sw * 2); Snd.fx && Snd.fx('golpe', Math.min(0.4, -b.sw / 8)); shake(-b.sw * 0.6); } b.stop = 0; b.sw = Math.max(0, b.sw); }
+        if (b.stop > 1.0) { b.stop = 0; b.sw = 0; crash(b, 'stoppie'); return; }
       } else { rel = 0; b.w = 0; }
       b.upWas = ctl.up;
       b.a = gA + rel; b.wheelie = rel;
       // resistencia, pendiente y freno
       let Fr = 0.6 * sp.cda * b.vx * b.vx * (1 - 0.4 * (b.draft || 0)) + sp.crr + sp.m * GRAV * Math.sin(g0); // rebufo (v0.68): detrás de un coche hay menos aire
-      if (ctl.down && rel <= 0.02) Fr += sp.m * 7;
+      if (ctl.down && rel <= 0.02 && !burn) Fr += sp.m * (7 + 2 * Math.min(1, b.stop * 3));
+      if (b.seizeT > 0) Fr += sp.m * 5;
       b.vx += (acc - Fr / sp.m) * dt; if (b.vx < 0) b.vx = 0;
       const nx = b.x + b.vx * Math.cos(g0) * dt, nh = C.h(nx), yb = b.y + b.vy * dt - GRAV * dt * dt;
-      if (yb > nh + 0.015 && b.vx > 1) { b.air = true; b.x = nx; b.y = yb; b.vy -= GRAV * dt; b.airT = 0; b.rot = 0; b.maxY = b.y; b.w = b.w * 0.6 + 0; if (isMe) takeoff(b); }
+      if (yb > nh + 0.015 && b.vx > 1) { b.stop = 0; b.sw = 0; b.air = true; b.x = nx; b.y = yb; b.vy -= GRAV * dt; b.airT = 0; b.rot = 0; b.maxY = b.y; b.w = b.w * 0.6 + 0; if (isMe) takeoff(b); }
       else { b.vy = (nh - b.y) / dt; b.x = nx; b.y = nh; }
     } else {
       // ---- en el aire: balística; ⤴ gira hacia atrás y ⬇ hacia delante; el acelerador también levanta un poco (la rueda gira)
-      b.vx -= 0.6 * sp.cda * b.vx * b.vx / sp.m * dt; b.vy -= GRAV * dt;
+      b.vx -= 0.6 * sp.cda * b.vx * b.vx / sp.m * dt; b.vy -= GRAV * dt; b.stop = 0;
       let al = b.noHands ? (b.thr ? 1.2 : 0) : (ctl.up ? 14 : 0) - (ctl.down ? 14 : 0) + (b.thr ? 1.2 : 0); // sin manos no se puede girar
       if (b.ai) al = -b.a * 6;
       b.w += al * dt; b.w *= Math.exp(-0.6 * dt); b.w = Math.max(-9, Math.min(9, b.w));
@@ -631,7 +713,7 @@
       if (b.y <= hr || yf <= hf) land(b, C, isMe);
       if (b.y < -0.8) { crash(b, 'foso'); return; }
     }
-    const wr = b.vx / sp.Rr * (b.slip ? 1 + b.slip * 2 : 1);
+    const wr = b.burnT > 0 ? 80 : b.seizeT > 0 ? 0 : b.vx / sp.Rr * (b.slip ? 1 + b.slip * 2 : 1);
     if (!b.air) b.wR = wr;
     else if (b.thr) b.wR += (120 - b.wR) * Math.min(1, 0.8 * dt); // en el aire, con gas la trasera se embala
     else b.wR *= Math.exp(-0.4 * dt);
@@ -660,7 +742,7 @@
   function crash(b, why) {
     const sp = b.sp;
     b.crash = { t: 0, why, x: b.x + sp.wb * 0.5 * Math.cos(b.a), y: Math.max(b.y, 0) + 0.55, vx: b.vx * 0.7, vy: Math.max(2, b.vy * 0.4 + 3), a: b.a, w: (why === 'loop' || why === 'atras' ? 1 : -1) * (5 + Math.random() * 4) };
-    b.thr = 0; b.air = false; b.slip = 0;
+    b.thr = 0; b.air = false; b.slip = 0; b.stop = 0; b.sw = 0; b.seizeT = 0; b.oilT = 0;
     // el piloto sale despedido por su cuenta (v0.66): hacia delante si cae de morro, hacia arriba y atrás si es de espaldas
     const back = why === 'atras' || why === 'loop';
     b.crash.rid = { x: b.x + sp.wb * 0.45 * Math.cos(b.a), y: Math.max(b.y, 0) + 1.0, vx: b.vx * (back ? 0.55 : 0.95) + (back ? -0.5 : 1), vy: Math.max(2.2, b.vy * 0.5 + (back ? 4.5 : 3.2)),
@@ -668,7 +750,9 @@
     if (R0 && b === R0.me) {
       R0.crashes++; R0.combo = 0; R0.mult = 1; R0.comboT = 0; R0.cabNow = 0;
       shake(9); if (why === 'foso') Snd.fx && Snd.fx('lavado', 0.8); else sfx('caida', 0.85, 'choque'); G.vib && G.vib([40, 30, 80]);
-      if (why === 'coche') pop('¡CONTRA UN COCHE!', 'Cambia de carril con ▲ ▼ para esquivarlos', G.COL.RED);
+      const EXTRA = { gripada: ['¡GRIPADA!', 'Motor muy caliente: chiclé más grande o menos corte'], stoppie: ['¡POR ENCIMA DEL MANILLAR!', 'En el stoppie suelta ⬇ antes'], aceite: ['¡ACEITE EN LA CARRETERA!', 'Suelta el gas al pisar una mancha'], bache: ['¡MENUDO BACHE!', 'Con más suspensión no pasa (o levanta la rueda)'] }[why];
+      if (EXTRA) pop(EXTRA[0], EXTRA[1], G.COL.RED);
+      else if (why === 'coche') pop('¡CONTRA UN COCHE!', 'Cambia de carril con ▲ ▼ para esquivarlos', G.COL.RED);
       else if (why === 'manos') pop('¡SIN MANOS AL CAER!', 'Suelta 🙌 antes de tocar el suelo', G.COL.RED);
       else pop(why === 'foso' ? '¡AL FOSO!' : why === 'muro' ? '¡TE FALTÓ VELOCIDAD!' : why === 'loop' ? '¡TE HAS PASADO!' : '¡TE HAS CAÍDO!', why === 'loop' ? 'Suelta gas o pulsa ⬇ antes de llegar arriba' : why === 'muro' ? 'Coge más carrerilla antes de la rampa' : why === 'duro' ? 'Caída muy dura: mejora la suspensión' : why === 'morro' ? 'Has caído de morro: gira con ⤴' : 'Has caído de espaldas: gira con ⬇', G.COL.RED);
       for (let i = 0; i < 26; i++) part(why === 'foso' ? 'agua' : 'chispa', b.x + 0.5, Math.max(0.05, b.y), -2 + Math.random() * 8, Math.random() * 5, 0.5 + Math.random() * 0.6, 1 + Math.random() * 2);
@@ -695,6 +779,7 @@
   function respawn(b) {
     const C = R0.course; let x = 0; for (const c of C.cps) if (c < b.crash.x - 17) x = c; // con carrerilla para volver a intentarlo
     const v = Math.min(11, b.sp.vtop * 0.72);
+    if (b.seized) { b.eng = false; b.kicks = 0; } // gripada: al volver hay que arrancarla
     Object.assign(b, { x, y: C.h(x), vx: v, vy: 0, a: 0, w: 0, air: false, crash: null, gear: b.sp.gears ? 3 : 1, rpm: 9000, sq: 0, sqv: 0, slip: 0, flips: 0, noHands: 0, lane: b.lane, laneF: b.lane });
     R0.camX = x + 1.5;
     if (R0.mode === 'ciudad') { R0.traffic = R0.traffic.filter(c => Math.abs(c.x - x) > 28); if (R0.cop) R0.cop.x = Math.min(R0.cop.x, x - 20); } // sitio libre al volver
@@ -750,31 +835,39 @@
     // salida: semáforo (arrancón) o cuenta atrás corta
     if (r.phase === 'luces') {
       r.lightT += dt0;
-      if (inp.gas && r.lightT < 2.2 && r.lightT > 0.2) { finishArr(false, 'nula'); return; } // salió antes del verde
-      me.thr = 0; drive(me.sp, me, dt0); if (r.rival) drive(r.rival.sp, r.rival, dt0);
+      if (inp.gas && !inp.down && r.lightT < 2.2 && r.lightT > 0.2) { finishArr(false, 'nula'); return; } // salió antes del verde
+      if (inp.gas && inp.down) { burnStep(me, dt0); heatStep(me, dt0); } // v0.71: burnout en la línea (freno + gas)
+      else { me.thr = 0; me.slip = 0; me.burnR = 0; drive(me.sp, me, dt0); heatStep(me, dt0); }
+      if (r.rival) drive(r.rival.sp, r.rival, dt0);
       if (r.lightT >= 2.2) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); }
       else if (Math.floor(r.lightT / 0.55) !== Math.floor((r.lightT - dt0) / 0.55) && r.lightT > 0.5) Snd.beep && Snd.beep(700, 0.12);
     }
     if (r.phase === 'go') {
-      if (r.mode === 'arr' && me.react === undefined && inp.gas) { me.react = r.t - r.goAt; me.w += (me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift; } // al soltar el embrague se levanta un poco la rueda
+      if (r.mode === 'arr' && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; me.w += (me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift; } // al soltar el embrague se levanta un poco la rueda
       if (r.mode === 'salto') trickInput(me, dt);
+      if (me.eng === false && !me.crash && inp.gas && !r.gasWas) kick(me); // v0.71: motor parado: GAS = patada
+      const gasOn = inp.gas && me.eng !== false;
       const sub = Math.ceil(dt / (1 / 120)), h = dt / sub;
       for (let i = 0; i < sub; i++) {
-        step(me, C, { gas: inp.gas, up: inp.up, down: inp.down, auto: r.mode !== 'arr' }, h, true);
+        step(me, C, { gas: gasOn, up: inp.up, down: inp.down, auto: r.mode !== 'arr' }, h, true);
         if (r.rival) step(r.rival, C, { gas: r.t - r.goAt > r.rival.rt }, h, false);
       }
       if (r.mode === 'arr') arrLogic(dt);
       else if (r.mode === 'cab') cabLogic(dt);
       else if (r.mode === 'ciudad') cityLogic(dt);
       else saltoLogic(dt);
-      if (me.crash && me.crash.t > 1.7) { if (r.mode === 'arr') finishArr(false, 'caida'); else respawn(me); }
+      stoppieScore(r, me, dt);
+      if (me.crash && me.crash.t > 1.7) { if (r.mode === 'arr') finishArr(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else respawn(me); }
     }
+    r.gasWas = inp.gas;
     // efectos: humo del 2 tiempos, rueda patinando, chispas del corte
     for (const b of [me, r.rival]) {
       if (!b || b.crash) continue;
       const ex = b.x - 0.25 * Math.cos(b.a), ey = b.y + 0.32 + 0.25 * Math.sin(b.a);
       const hc = b.st && isHex(b.st.humo) ? b.st.humo : undefined; // v0.68: humo de colores
-      if (Math.random() < (b.thr ? 0.55 : 0.12) * Math.min(1, dt0 * 60)) part('humo2t', ex, ey, -0.8 - Math.random() + b.vx * 0.15, 0.2 + Math.random() * 0.3, 0.9 + Math.random() * 0.6, 2 + Math.random() * 2.5, hc);
+      if (b.eng === false) continue;
+      if (Math.random() < (b.thr ? 0.55 : 0.12) * b.sp.jet.smoke * Math.min(1, dt0 * 60)) part('humo2t', ex, ey, -0.8 - Math.random() + b.vx * 0.15, 0.2 + Math.random() * 0.3, 0.9 + Math.random() * 0.6, 2 + Math.random() * 2.5, hc);
+      if (r.wxk === 'lluvia' && !b.air && b.vx > 4 && Math.random() < 0.5) part('agua', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.6 + Math.random(), 0.4, 1 + Math.random());
       if (b.slip > 0.2 && !b.air && Math.random() < 0.7) part('goma', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.4 + Math.random(), 0.8 + Math.random() * 0.5, 5 + Math.random() * 6, hc);
       // v0.68: petardeo: llamarada y estallido al soltar el gas con el motor arriba
       if (b === me && b.st && b.st.pet) {
@@ -797,11 +890,22 @@
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
-    engine('me', me.crash ? 1500 : me.rpm, me.thr, !me.crash || me.crash.t < 0.3, 1, 0, me.sp.tipo === 'marchas' ? 'm' : 's');
+    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1, 0, me.sp.tipo === 'marchas' ? 'm' : 's');
     if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's'); }
+  }
+  function stoppieScore(r, me, dt) { // v0.71
+    if (me.stop > 0.12 && !me.crash) { me.stopD = (me.stopD || 0) + me.vx * dt; if (r.mode === 'salto') r.combo += me.vx * dt * 60;
+      if (!me.stopHint) { me.stopHint = 1; if (!(G.save.tut || {}).moto_stoppie) { (G.save.tut = G.save.tut || {}).moto_stoppie = 1; pop('¡STOPPIE!', 'Rueda de atrás arriba: suelta ⬇ para bajarla', '#9fe8ff'); } } }
+    else if (me.stop <= 0 && me.stopD) {
+      const m = me.stopD; me.stopD = 0; me.stopHint = 0;
+      if (m > 2 && !me.crash) { const money = r.mode === 'ciudad' ? Math.min(60, Math.round(m * 4)) : 0; if (money) Save.earn(money);
+        pop('¡STOPPIE!', G.fmt(m, 1) + ' m' + (money ? ' · +' + G.money(money) : r.mode === 'salto' ? ' · +' + Math.round(m * 60) : ''), '#9fe8ff'); Snd.fx && Snd.fx('publico', 0.25); }
+    }
   }
   function arrLogic() {
     const r = R0, me = r.me, rv = r.rival, D = 201.168;
+    if (me.eng === false && !me.crash && me.fin === undefined) { finishArr(false, 'gripada'); return; }
+    if (rv.fin !== undefined && me.fin === undefined && r.t - r.goAt - rv.fin > 3) { finishArr(false, 'lento'); return; } // no salió nunca
     for (const b of [me, rv]) if (b.fin === undefined && b.x >= D) { b.fin = r.t - r.goAt; b.vfin = b.vx; if (b === me) Snd.fx && Snd.fx('flash', 0.4); }
     me.vmax = Math.max(me.vmax || 0, me.vx);
     if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(rv.fin === undefined || me.fin + (me.react || 0) * 0 < rv.fin, 'fin');
@@ -817,7 +921,7 @@
   }
   function cabLogic(dt) {
     const r = R0, me = r.me;
-    r.timeLeft -= dt;
+    if (!me.cold) r.timeLeft -= dt;
     const on = !me.crash && !me.air && me.wheelie > 0.1;
     if (on) { r.cabNow += me.vx * dt; r.cabTot += me.vx * dt; r.offT = 0;
       for (const m of [25, 50, 100, 200, 300, 500, 1000]) if (r.cabNow >= m && r.cabNow - me.vx * dt < m) { pop(m + ' METROS', m >= 100 ? '¡Leyenda del barrio!' : '¡Sigue así!', G.COL.GOLD); Snd.fx && Snd.fx('publico', 0.25 + Math.min(0.4, m / 500)); }
@@ -832,7 +936,7 @@
   }
   function saltoLogic(dt) {
     const r = R0, me = r.me, C = CIRCUITOS[r.opt.circ];
-    r.timeLeft -= dt;
+    if (!me.cold) r.timeLeft -= dt;
     if (!me.air && !me.crash) {
       if (me.wheelie > 0.12) { const p = me.vx * dt * 40; r.combo += p; r.wh = (r.wh || 0) + me.vx * dt; if (r.wh > 10 && !r.whPop) { r.whPop = 1; pop('CABALLITO', '+40 por metro', '#9fe8ff'); } r.comboT = 0; }
       else { r.wh = 0; r.whPop = 0; r.comboT += dt; if (r.comboT > 1.6 && r.combo > 0) bank(); }
@@ -864,6 +968,11 @@
     c.save(); c.translate(sx, sy); c.translate(BX, GY); c.scale(z, z); c.translate(-BX, -GY + r.camY * PPM + (1 - z) * 40 / z);
     drawWorld(c, r);
     c.restore();
+    if (r.wxk === 'lluvia') { // v0.71: lluvia
+      c.save(); c.strokeStyle = 'rgba(190,215,255,.35)'; c.lineWidth = 1.2; c.beginPath();
+      for (let i = 0; i < 90; i++) { const x = ((i * 97.3 + G.clock * 140 - r.camX * PPM * 0.15) % (W + 40) + W + 40) % (W + 40) - 20, y = ((i * 53.7 + G.clock * 620) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
+      c.stroke(); c.fillStyle = 'rgba(40,60,90,.12)'; c.fillRect(0, 0, W, H); c.restore();
+    }
     hud(c, r);
     if (r.map) cityMap(c, r);
     if (r.res) results(c, r);
@@ -947,7 +1056,9 @@
     }
   }
   function bike(c, r, b, far) {
-    const k = b.crash, x = k ? k.x : b.x, y = k ? k.y : b.y, a = k ? k.a : b.a, ln = lanesOn(r) && b.laneF !== undefined, ls = ln ? laneS(b.laneF) : 1, s = PPM / PXM * (far ? 0.86 : 1) * ls;
+    const k = b.crash; let x = k ? k.x : b.x, y = k ? k.y : b.y, a = k ? k.a : b.a;
+    if (!k && b.stop > 0) { const xf = x + b.sp.wb * Math.cos(a), yf = y + b.sp.wb * Math.sin(a); a -= b.stop; x = xf - b.sp.wb * Math.cos(a); y = yf - b.sp.wb * Math.sin(a); } // v0.71: stoppie
+    const ln = lanesOn(r) && b.laneF !== undefined, ls = ln ? laneS(b.laneF) : 1, s = PPM / PXM * (far ? 0.86 : 1) * ls;
     const gy = far ? RGY - GY : ln ? laneDY(b.laneF) : 0, sx = BX + (x - r.camX) * PPM, sy = Y(y) + gy;
     // sombra en el suelo
     const hg = r.course.h(x), up = Math.max(0, y - (k ? 0.5 : 0) - Math.max(0, hg)), sw = b.sp.wb * PPM * ls * (1.25 - Math.min(0.6, up * 0.12));
@@ -969,7 +1080,7 @@
     else if ((b.waveT || 0) > r.t) pose = 4;
     else if (b.air && (b.airT || 0) > 0.12) pose = 2;
     else if (rel > 0.3) pose = 3;
-    else if (rel < -0.18) pose = 1;
+    else if (rel < -0.18 || b.stop > 0.15) pose = 1;
     else if (base === 0 && b.thr && b.vx > 0.62 * b.sp.vtop) pose = 1; // a fondo se agacha solo
     const lean = pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0);
     const bob = (b.sq || 0) * 3 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0);
@@ -1002,12 +1113,13 @@
   function hud(c, r) {
     const me = r.me;
     if (!r.res) {
-      G.button(8, 6, 38, 30, '‹', 'ghost', () => { silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = 'motos'; }, 24);
+      G.button(8, 6, 38, 30, '‹', 'ghost', () => { if (r.cop) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = 'motos'; }, 24);
       if (G.Clip) G.Clip.button(W - 22, 22, 14); // v0.70: guardar los últimos segundos como clip
       const manual = r.mode === 'arr' && me.sp.gears;
       pad(c, 'up', '⤴', me.air ? 'GIRAR ATRÁS' : 'LEVANTAR', inp.up, 'rgba(61,139,255,.85)');
       pad(c, 'down', '⬇', me.air ? 'GIRAR ADELANTE' : me.wheelie > 0.02 ? 'BAJAR' : 'FRENAR', inp.down, 'rgba(255,90,110,.85)');
-      pad(c, 'gas', 'GAS', 'ACELERAR', inp.gas, 'rgba(43,184,109,.9)');
+      const off = me.eng === false && !me.crash;
+      pad(c, 'gas', off ? '🦵' : 'GAS', off ? 'PATADA' : me.burnT > 0 ? 'BURNOUT' : 'ACELERAR', inp.gas, off ? 'rgba(255,170,40,.95)' : 'rgba(43,184,109,.9)');
       if (manual) pad(c, 'shift', '▲', 'MARCHA', inp.shiftFlash > G.clock, 'rgba(255,122,47,.9)');
       if (r.mode === 'ciudad') { const fl = inp.laneFlash > G.clock; pad(c, 'lup', '▲', 'CARRIL', fl && inp.laneK < 0, 'rgba(255,210,60,.9)'); pad(c, 'ldn', '▼', 'CARRIL', fl && inp.laneK > 0, 'rgba(255,210,60,.9)'); }
       if (r.mode === 'salto') pad(c, 'trick', '🙌', me.noHands ? '¡SIN MANOS!' : 'SIN MANOS', inp.trick, 'rgba(255,79,163,.9)');
@@ -1018,6 +1130,16 @@
       c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(bx, by, 150, 7, 3.5); c.fill();
       const band = me.rpm > 9000 && me.rpm < 11800; c.fillStyle = me.rpm > 12000 ? G.COL.RED : band ? G.COL.GREEN : G.COL.ORANGE; G.rr(bx, by, 150 * rk, 7, 3.5); c.fill();
       G.text((me.sp.gears ? 'Marcha ' + me.gear + ' · ' : 'Automática · ') + Math.round(me.rpm / 100) * 100 + ' rpm', bx, by + 19, 10, band ? G.COL.GREEN : G.COL.MUTED, 'left', 800);
+      // v0.71: temperatura del motor (y el tiempo que hace)
+      const tk = Math.min(1, me.temp), tc = me.temp > 0.85 ? G.COL.RED : me.temp > 0.65 ? G.COL.ORANGE : '#6dd3ff', tx = 516, ty = 40;
+      c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(tx, ty, 8, 30, 4); c.fill(); c.fillStyle = tc; G.rr(tx, ty + 30 * (1 - tk), 8, 30 * tk, 4); c.fill();
+      c.beginPath(); c.arc(tx + 4, ty + 33, 5.5, 0, 7); c.fill();
+      if (r.wx && r.wx.ico) G.text(r.wx.ico, tx + 4, ty - 4, 10, '#fff', 'center', 700);
+      if (me.temp > 0.85 && !me.crash && me.eng !== false) { const p = 0.5 + 0.5 * Math.sin(G.clock * 14); G.text('🌡 ¡CALIENTE! Suelta gas', 512, 92, 11, `rgba(255,${90 + 100 * p | 0},90,1)`, 'right', 900, true); }
+      if (me.seizeT > 0) { const p = 0.5 + 0.5 * Math.sin(G.clock * 30); G.outlined('¡⬇ EMBRAGUE!', W / 2, 236, 30, `rgba(255,${60 + 120 * p | 0},60,1)`, 'center', 6); }
+      if (off && r.phase === 'go') { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); G.outlined(me.seized ? 'MOTOR GRIPADO' : 'MOTOR APAGADO', W / 2, 186, 24, '#ffffff', 'center', 5);
+        G.text(me.vx > 4 ? 'Pulsa GAS: arranque en marcha' : 'Pulsa 🦵 GAS para darle una patada' + (me.kicks ? ' (' + me.kicks + ')' : ''), W / 2, 206, 13, `rgba(255,${200 + 55 * p | 0},120,1)`, 'center', 900, true); }
+      if (me.oilT > 0 && !me.crash) G.text('🛢 SIN AGARRE', W / 2, 166, 13, '#ffd84a', 'center', 900, true);
       if (manual && me.rpm > 11300 && me.gear < 6 && !me.crash) { const p = 0.5 + 0.5 * Math.sin(G.clock * 20); G.outlined('¡CAMBIA!', 462, 250, 18, `rgba(255,${180 + 70 * p | 0},80,1)`, 'center', 4); }
       // indicador de caballito: arco con la zona buena
       if (me.wheelie > 0.03 && !me.air && !me.crash) {
@@ -1036,8 +1158,9 @@
       for (const [b, col, yy] of [[r.rival, '#ff5a6e', y + 2], [me, G.COL.ORANGE, y + 12]]) { c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x0, yy, w, 3); c.fillStyle = col; c.fillRect(x0, yy, w * Math.min(1, b.x / D), 3); c.beginPath(); c.arc(x0 + w * Math.min(1, b.x / D), yy + 1.5, 3.5, 0, 7); c.fill(); }
       G.text(RIVALES[r.opt.rival].n, x0 + w + 10, y + 7, 10, '#ff8a9a', 'left', 800); G.text('Tú', x0 + w + 10, y + 18, 10, G.COL.ORANGE, 'left', 800);
       if (r.phase === 'go') G.text(G.fmt(Math.max(0, r.t - r.goAt), 2) + ' s', x0 - 12, y + 16, 13, '#ffffff', 'right', 900);
-      if (r.phase === 'luces') { G.outlined(r.lightT < 0.55 ? 'PREPARADO…' : 'ATENTO AL VERDE', W / 2, 120, 26, '#ffffff', 'center', 5); G.text('Pulsa GAS cuando se encienda el verde (si aceleras antes, salida nula)', W / 2, 140, 11, G.COL.INK, 'center', 700); }
-      else if (r.t - r.goAt < 0.8 && !r.res) G.outlined('¡YA!', W / 2, 130, 44, G.COL.GREEN, 'center', 6);
+      if (r.phase === 'luces') { const hy = r.hint ? 170 : 120; G.outlined(r.lightT < 0.55 ? 'PREPARADO…' : 'ATENTO AL VERDE', W / 2, hy, 26, '#ffffff', 'center', 5); G.text('Pulsa GAS cuando se encienda el verde (si aceleras antes, salida nula)', W / 2, hy + 20, 11, G.COL.INK, 'center', 700);
+        G.text(me.burnT > 0 ? '🔥 Rueda ' + Math.round(me.tyre * 100) + ' % · suelta ⬇ al verde' : 'Truco: mantén ⬇ + GAS para quemar rueda (más agarre)', W / 2, hy + 36, 10.5, me.burnT > 0 ? '#ffb347' : G.COL.MUTED, 'center', 800); }
+      else if (r.t - r.goAt < 0.8 && !r.res) G.outlined('¡YA!', W / 2, r.hint ? 180 : 130, 44, G.COL.GREEN, 'center', 6);
     } else if (r.mode === 'cab') {
       G.text('⏱ ' + Math.max(0, Math.ceil(r.timeLeft)) + ' s', 60, 27, 15, r.timeLeft < 10 ? G.COL.RED : '#ffffff', 'left', 900);
       G.text('Récord ' + Math.round(data().best.cab || 0) + ' m · Mejor hoy ' + Math.round(Math.max(r.cabBest, r.cabNow)) + ' m', 130, 27, 11, G.COL.INK, 'left', 800);
@@ -1081,9 +1204,9 @@
     c.save(); c.globalAlpha = a; G.panel(150, 50, 340, 262);
     let title, col, lines = [];
     if (R2.k === 'arr') {
-      title = R2.why === 'nula' ? 'SALIDA NULA' : R2.why === 'caida' ? 'TE HAS CAÍDO' : R2.win ? '¡GANAS!' : 'PIERDES'; col = R2.win ? G.COL.GREEN : G.COL.RED;
+      title = R2.why === 'nula' ? 'SALIDA NULA' : R2.why === 'caida' ? 'TE HAS CAÍDO' : R2.why === 'gripada' ? '¡GRIPADA!' : R2.why === 'lento' ? 'NO SALISTE' : R2.win ? '¡GANAS!' : 'PIERDES'; col = R2.win ? G.COL.GREEN : G.COL.RED;
       if (R2.why === 'fin') lines = ['Tu tiempo: ' + G.fmt(R2.me, 3) + ' s', R2.rname + ': ' + (R2.rv ? G.fmt(R2.rv, 3) + ' s' : '—'), 'Reacción ' + (R2.react !== undefined ? G.fmt(R2.react, 3) + ' s' : '—') + ' · Punta ' + G.speed(R2.vmax) + ' ' + G.unit()];
-      else lines = [R2.why === 'nula' ? 'Has acelerado antes del verde.' : 'La rueda subió demasiado. Pulsa ⬇ para bajarla.'];
+      else lines = [R2.why === 'nula' ? 'Has acelerado antes del verde.' : R2.why === 'gripada' ? 'Motor gripado: pon un chiclé más grande en el taller.' : R2.why === 'lento' ? 'No llegaste a salir: pulsa GAS al verde.' : 'La rueda subió demasiado. Pulsa ⬇ para bajarla.'];
       if (R2.win) lines.push((R2.first ? '🏆 Rival vencido · ' : 'Revancha · ') + '+' + G.money(R2.money));
     } else if (R2.k === 'cab') {
       title = R2.rec ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec ? G.COL.GOLD : '#ffffff';
@@ -1099,7 +1222,7 @@
     const again = () => { const m = r.mode, o = r.opt; start(m, o); }, back = () => { if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode); };
     if (R2.k === 'arr' && R2.win && r.opt.rival + 1 < RIVALES.length) {
       G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'REVANCHA', 'ghost', again, 15);
-      G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('arr', { rival: r.opt.rival + 1 }), 15);
+      G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('arr', Object.assign({}, r.opt, { rival: r.opt.rival + 1 })), 15);
     } else { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 264, 136, 36, 'OTRA VEZ', 'primary', again, 16); }
   }
   const m2back = m => m === 'arr' ? 'motoArr' : m === 'salto' ? 'motoSaltos' : 'motos';
@@ -1170,20 +1293,21 @@
     preload();
     st = st && st.e ? st : { e: 'h10', dir: 1, x: 5 };
     const d = data(), own = d.own[d.cur] || { up: {}, col: 0 }, T = tramo(st.e, st.dir || 1);
-    const me = newBike(d.cur, own.up, own.col, st.x, own.st); me.y = T.C.h(st.x); me.vx = st.v || 0; me.lane = me.laneF = st.lane !== undefined ? st.lane : 3;
+    const me = newBike(d.cur, own.up, own.col, st.x, own.st, own.ch); me.y = T.C.h(st.x); me.vx = st.v || 0; me.lane = me.laneF = st.lane !== undefined ? st.lane : 3;
     R0 = { mode: 'ciudad', opt: {}, me, rival: null, course: T.C, scene: T.scene, tr: T, t: 0, phase: 'go', camX: st.x - 3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: !((G.save.tut || {}).moto_ciudad2), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false,
       traffic: [], peds: [], spawnT: 0, near: 0, ncombo: 0, nbank: 0, nT: 0 };
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
     Snd.init && Snd.init(); G.mode = 'moto'; Snd.music && Snd.music(false);
-    populate(R0, true);
+    weather(R0); if (!st.v) coldStart(me);
+    populate(R0, true); hazards(R0);
   }
   function goTramo(T, x) { // cambiar de calle sin parar
     const r = R0, me = r.me, dx = x - me.x;
     if (r.cop) r.cop.x += dx;
     for (const p of r.parts) p.x += dx;
     me.x = x; me.y = Math.max(me.y, T.C.h(x)); r.camX += dx; r.course = T.C; r.tr = T; r.scene = T.scene; r.want = null; r.fade = 0.35; r.redRun = false;
-    r.traffic = []; r.peds = []; populate(r, true);
+    r.traffic = []; r.peds = []; populate(r, true); hazards(r); weather(r);
     pop(T.n.toUpperCase(), T.lim ? 'Límite ' + T.lim + ' km/h' : 'Sin límite', '#ffffff');
   }
   // tráfico (coches del juego en los dos carriles de enfrente) y gente por la acera
@@ -1207,6 +1331,54 @@
     const n = Math.round((all ? 14 : 2) * urbano);
     for (let i = 0; i < n; i++) r.peds.push({ x: (all ? me.x - 40 + R() * 160 : me.x + 70 + R() * 40), v: (R() < 0.5 ? -1 : 1) * (0.7 + R() * 0.7), kid: R() < 0.15, dog: R() < 0.08,
       skin: SKIN[(R() * SKIN.length) | 0], hair: HAIR[(R() * HAIR.length) | 0], top: ROPA[(R() * ROPA.length) | 0], legs: R() < 0.6 ? '#2a3a5c' : ROPA[(R() * ROPA.length) | 0], ph: R() * 6, react: 0 });
+  }
+  // v0.71: baches y manchas de aceite en la calzada. El bache te sacude (si llevas la rueda levantada la delantera lo salta);
+  // el aceite quita agarre un segundo: si no sueltas el gas, al suelo.
+  function hazards(r) {
+    const T = r.tr; r.haz = []; if (T.tierra) return;
+    const R = Math.random, n = Math.floor(T.len / 55);
+    for (let i = 0; i < n; i++) { const x = 25 + R() * (T.len - 50); if (r.haz.some(h => Math.abs(h.x - x) < 12)) continue;
+      r.haz.push({ x, ln: (R() * 4) | 0, k: R() < 0.68 ? 'bache' : 'aceite', w: 0.9 + R() * 0.7, s: (R() * 1e6) | 0 }); }
+  }
+  function hazardStep(r, dt) {
+    const me = r.me; me.oilT = Math.max(0, (me.oilT || 0) - dt);
+    if (me.oilT > 0 && me.thr && me.vx > 7 && !me.air) { me.oilW = (me.oilW || 0) + dt; if (me.oilW > 0.55) { crash(me, 'aceite'); return; } } else me.oilW = Math.max(0, (me.oilW || 0) - dt * 2);
+    if (me.crash || me.air || !r.haz) return;
+    const xf = me.x + me.sp.wb, ls = laneS(me.laneF);
+    for (const h of r.haz) {
+      if (Math.abs(me.laneF - h.ln) > 0.45) continue;
+      const len = h.w * (h.k === 'aceite' ? 2 : 1) * ls;
+      if (h.k === 'bache') {
+        if (!h.f && xf > h.x && xf < h.x + len + 0.6) { h.f = 1; if (me.wheelie > 0.1) { h.skip = 1; } else bump(r, me, 1); }
+        if (!h.r && me.x > h.x && me.x < h.x + len + 0.6) { h.r = 1; if (h.skip) { Save.earn(15); pop('¡BACHE SALTADO!', 'Con la rueda arriba · +' + G.money(15), '#9fe8ff'); bump(r, me, 0.5); } else bump(r, me, 0.8); if (me.crash) return; }
+      } else if (!h.r && me.x > h.x && me.x < h.x + len) { h.r = 1; me.oilT = 1; me.oilW = 0; pop('¡ACEITE!', '¡Suelta el gas!', '#ffd84a'); G.vib && G.vib([20, 20, 20]); }
+    }
+  }
+  const OUCH = ['¡Mis riñones!', 'El ayuntamiento, gracias', '¡Ay, la espalda!', 'Eso ha dolido', '¿Esto es un cráter?'];
+  function bump(r, me, k) {
+    me.sqv = Math.max(me.sqv || 0, 3 + me.vx * 0.35 * k); shake(2 + me.vx * 0.15 * k); Snd.fx && Snd.fx('golpe', Math.min(0.5, 0.15 + me.vx * 0.02)); G.vib && G.vib(25);
+    if (me.vx > 8) me.vx *= 1 - 0.05 * k;
+    if (k >= 1 && me.vx > 18 && me.sp.susp < 0.65 && Math.random() < 0.4) { crash(me, 'bache'); return; }
+    if (k >= 1 && (r.ouchT || 0) < r.t) { r.ouchT = r.t + 6; pop('¡BACHE!', OUCH[(Math.random() * OUCH.length) | 0], '#ffb347'); }
+  }
+  function drawHazard(c, r, h) {
+    const sx = X(h.x); if (sx < -80 || sx > W + 80) return;
+    const ls = laneS(h.ln), gy = lerpL(LG, h.ln) - 4 * ls, len = h.w * (h.k === 'aceite' ? 2 : 1) * PPM * ls, cx = sx + len / 2, ry = 6.5 * ls;
+    c.save();
+    if (h.k === 'bache') { // bache: parche de asfalto claro con el agujero oscuro y grietas
+      c.fillStyle = 'rgba(128,128,136,.75)'; c.beginPath(); c.ellipse(cx, gy, len / 2 + 5, ry + 2.5, 0, 0, 7); c.fill();
+      c.fillStyle = '#0b0b0e'; c.beginPath(); c.ellipse(cx, gy + 0.5, len / 2, ry, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.ellipse(cx, gy + ry * 0.45, len / 2.4, ry * 0.35, 0, 0, 7); c.fill();
+      const rr = rnd(h.s); c.strokeStyle = 'rgba(30,30,34,.9)'; c.lineWidth = 1.4;
+      for (let i = 0; i < 4; i++) { const a = i < 2 ? sx - 3 : sx + len + 3, d = i < 2 ? -1 : 1; c.beginPath(); c.moveTo(a, gy); c.lineTo(a + d * (5 + rr() * 9), gy + (rr() - 0.5) * 9); c.stroke(); }
+    } else { // aceite: mancha negra brillante con reflejos de arcoíris
+      c.fillStyle = 'rgba(6,6,10,.88)'; c.beginPath(); c.ellipse(cx, gy, len / 2, ry, 0, 0, 7); c.fill();
+      c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(sx, gy, sx + len, gy);
+      g.addColorStop(0, 'rgba(255,60,200,.45)'); g.addColorStop(0.35, 'rgba(60,200,255,.5)'); g.addColorStop(0.7, 'rgba(255,230,60,.4)'); g.addColorStop(1, 'rgba(120,255,120,.35)');
+      c.fillStyle = g; c.beginPath(); c.ellipse(cx, gy - 0.5, len / 2.3, ry * 0.6, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(cx - len * 0.15, gy - ry * 0.35, len * 0.08, 1.2, 0, 0, 7); c.fill();
+    }
+    c.restore();
   }
   function newCar(ln, x, v, T) { const R = Math.random;
     return { ln, lnF: ln, x, v, vw: v, car: TCARS[(R() * TCARS.length) | 0], col: TCOL[(R() * TCOL.length) | 0], poli: R() < 0.07 && T.lim > 0, sig: 0, sigT: 0, chT: 2 + R() * 3, br: 0 }; }
@@ -1339,7 +1511,9 @@
     }
     // tráfico y peatones
     me.laneF += Math.max(-dt * 4.5, Math.min(dt * 4.5, me.lane - me.laneF)); // cambiar de carril tarda un cuarto de segundo
-    trafficStep(r, dt); cityTraffic(r, dt);
+    trafficStep(r, dt); cityTraffic(r, dt); hazardStep(r, dt);
+    // v0.71: quemar rueda delante de la policía no es buena idea
+    if (!r.cop && !r.copCool && me.burnT > 1 && (T.poli.some(px => Math.abs(me.x - px) < 22) || r.traffic.some(c => c.poli && Math.abs(c.x - me.x) < 16))) startChase('Quemando rueda delante de la policía');
     for (const p of r.peds) { p.x += p.v * dt; p.ph += Math.abs(p.v) * dt * 3.2; if (p.react > 0) { p.react -= dt; if (p.react <= 0) p.v = Math.sign(p.v) * (0.7 + Math.random() * 0.5); } }
     r.peds = r.peds.filter(p => Math.abs(p.x - me.x) < 120);
     r.spawnT -= dt; if (r.spawnT <= 0) { r.spawnT = 1.2; populate(r, false); }
@@ -1419,6 +1593,7 @@
   }
   function cityActors(c, r) { // coches, policía y tú, del carril de lejos al de cerca (lo de delante tapa lo de detrás)
     const list = r.traffic.map(cr => [cr.lnF, () => drawCar(c, r, cr)]), cp = r.cop;
+    (r.haz || []).forEach(h => list.push([h.ln - 0.4, () => drawHazard(c, r, h)]));
     if (cp) { const lf = cp.laneF !== undefined ? cp.laneF : r.me.laneF; list.push([lf, () => copBike(c, r, cp.x, cp.y || 0, true, X(cp.x), Y(cp.y || 0) + laneDY(lf), laneS(lf))]); }
     list.push([r.me.laneF + 0.01, () => bike(c, r, r.me, false)]);
     list.sort((p, q) => p[0] - q[0]).forEach(e => e[1]());
@@ -1682,8 +1857,9 @@
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · carburador ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
     const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' };
-    [['motor', '🔧 MOTOR'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 160, 50, 152, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 13));
+    [['motor', '🔧 MOTOR'], ['carbu', '⚙️ CARBURAR'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
     if (TS.tab === 'estilo') { tallerEstilo(c, d, id, own, TS); return; }
+    if (TS.tab === 'carbu') { tallerCarbu(c, id, own); return; }
     Object.keys(UPS).forEach((k, i) => {
       const U = UPS[k], lvl = own.up[k] | 0, y = 88 + i * 54, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
       G.rr(x, y, w, 50, 10); c.fillStyle = 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
@@ -1693,6 +1869,29 @@
     });
   };
 
+
+  // v0.71: carburación: el chiclé y la lectura de la bujía. Cambiarlo es gratis (es apretar un tornillo).
+  const PLUG = { blanca: ['#f2f2ee', 'BLANCA', 'Va muy pobre: más potencia… y mucho riesgo de GRIPAR'], gris: ['#c9c4b8', 'GRIS CLARA', 'Un pelo pobre: corre más pero se calienta'],
+    marron: ['#b8794a', 'MARRÓN CLARA', '¡Perfecta! Así la quiere el motor'], oscura: ['#5a3a26', 'MARRÓN OSCURA', 'Algo rica: motor fresco, menos potencia'], negra: ['#1d1a18', 'NEGRA', 'Muy rica: humo, poca potencia, motor frío'] };
+  function tallerCarbu(c, id, own) {
+    const carbu = own.up.carbu | 0, opt = jetOpt(carbu), ch = own.ch === undefined ? opt : own.ch, fx = jetFx(carbu, ch), P = PLUG[fx.plug], X0 = 316;
+    const set = v => { v = Math.max(JET[0], Math.min(JET[1], v)); if (v === ch) return; own.ch = v; Save.write(); Snd.click(); };
+    G.text('CHICLÉ DEL CARBURADOR', X0, 102, 12, G.COL.GOLD, 'left', 900);
+    G.button(X0, 110, 44, 44, '−', 'ghost', () => set(ch - 2), 24); G.button(X0 + 128, 110, 44, 44, '+', 'ghost', () => set(ch + 2), 24);
+    G.outlined(String(ch), X0 + 86, 144, 34, '#ffffff', 'center', 5);
+    G.text('Recomendado para el carburador ' + CARBU[carbu] + ': ' + opt, X0, 170, 10, G.COL.MUTED, 'left', 700);
+    if (ch !== opt) G.button(X0 + 182, 116, 126, 32, 'PONER ' + opt, 'green', () => set(opt), 12);
+    // la bujía
+    const bx = X0 + 6, by = 186; c.fillStyle = '#e8e8ea'; G.rr(bx, by, 74, 16, 4); c.fill(); c.fillStyle = '#9aa1ab'; c.fillRect(bx + 74, by + 3, 26, 10);
+    for (let i = 0; i < 5; i++) { c.fillStyle = '#7d848e'; c.fillRect(bx + 76 + i * 5, by + 2, 2, 12); }
+    c.fillStyle = P[0]; c.beginPath(); c.arc(bx + 104, by + 8, 7, 0, 7); c.fill(); c.strokeStyle = '#444'; c.lineWidth = 1; c.stroke();
+    G.text('Bujía ' + P[1], X0 + 130, by + 8, 12, '#ffffff', 'left', 900, true); G.wrap(P[2], X0 + 130, by + 22, 180, 10, G.COL.INK, 12, 'left', 700);
+    const pct = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + ' %';
+    G.text('Potencia ' + pct(fx.pw - 1) + ' · Calor ' + pct(fx.heat - 1) + ' · Humo ' + pct(fx.smoke - 1), X0, 252, 11, fx.dj < -2 ? G.COL.RED : '#ffffff', 'left', 800);
+    const wk = (G.Clima && G.Clima.at('ciudad')) || 'seco', WT = (G.Clima && G.Clima.T[wk]) || {};
+    G.wrap('Hoy en la ciudad: ' + (WT.ico || '') + ' ' + (WT.name || 'Despejado') + '. ' + (wk === 'calor' ? 'Con calor el motor se calienta antes: no lo pongas pobre.' : wk === 'frio' ? 'Con frío cuesta arrancar: un chiclé algo rico ayuda.' : wk === 'lluvia' ? 'Con lluvia hay menos agarre: cuidado al salir.' : 'Buen día para apurar la carburación.'), X0, 274, 306, 10, G.COL.MUTED, 12, 'left', 700);
+    G.wrap('Si el motor se calienta demasiado se GRIPA: aprieta ⬇ (embrague) en medio segundo o te caes. Luego hay que arrancarla a patadas.', X0, 314, 306, 9.5, G.COL.MUTED, 12, 'left', 700);
+  }
 
   // pestaña de estilo del taller: elegir es gratis si ya lo tienes; cada cambio cuesta poco y se ve al momento
   function buyStyle(own, k, v, price, label) {
