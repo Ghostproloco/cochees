@@ -1,8 +1,22 @@
 // Redline Rush en Android: botón atrás, pausa/vuelta (sonido y guardado) y aviso sin conexión.
 import { App } from '@capacitor/app';
 import { Network } from '@capacitor/network';
+import { Share } from '@capacitor/share';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Browser } from '@capacitor/browser';
 (function () {
   'use strict';
+  // v0.70: puente para el juego: compartir clips/enlaces con las apps del móvil y abrir webs (Discord) fuera de la app
+  const b64 = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(blob); });
+  window.RRNative = {
+    async shareFile(blob, name, text) {
+      const w = await Filesystem.writeFile({ path: name, data: await b64(blob), directory: Directory.Cache });
+      await Share.share({ title: 'Redline Rush', text, files: [w.uri], dialogTitle: 'Compartir' });
+      return true;
+    },
+    async shareText(text, url) { await Share.share({ title: 'Redline Rush', text, url, dialogTitle: 'Compartir' }); return true; },
+    async openUrl(url) { await Browser.open({ url }); return true; },
+  };
   const toast = (t, c) => { try { G.toast(t, c); } catch (e) { /* aún cargando */ } };
   const banner = document.createElement('div'); banner.id = 'android-network'; banner.setAttribute('role', 'status'); banner.hidden = true;
   banner.textContent = 'Sin conexión · Puedes jugar sin cuenta. El online y la nube necesitan internet.'; document.body.append(banner);

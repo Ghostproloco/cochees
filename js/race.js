@@ -211,6 +211,7 @@
     const table = [{ lane: 'me', name: 'TÚ', t: mine, et: m.finishT, v: m.finishV, rt: m.rt }]
       .concat(rivals().map(l => ({ lane: l, name: nameOf(l), t: tot(l), et: racer(l).finishT, v: racer(l).finishV, rt: aiOf(l).rt }))).sort((a, b) => a.t - b.t);
     R.result = { win, pos, mine, theirs, record, base: Math.round(base), bonus, total, unlocked, table, ghost: { rt: Math.round(m.rt * 1000) / 1000, et: Math.round(m.finishT * 1000) / 1000, tr: R.rec.slice() } };
+    if (G.Clip) G.Clip.caption((win ? '¡GANADA! ' : '') + m.finishT.toFixed(3).replace('.', ',') + ' s'); // v0.70: texto del clip
     R.result.xp = G.Piloto && !o.tutorial ? G.Piloto.gain({ win, pos: four ? pos : 0, pstart: m.rt < PRT(), pshift: R.shifts.p }) : null; // v0.53
     R.phase = 'done'; R.doneAt = R.clock;
     wear(m);
@@ -614,6 +615,10 @@
     }
     if (R.photo && t > 1.2) G.button(X + Wd - 64, 20, 56, 22, 'FOTO', 'ghost', () => { R.showPhoto = true; }, 11);
     if (R.tape.length > 20 && t > 1.2) G.button(X + 8, 20, 86, 22, '▶ REPETIR', 'ghost', () => replayStart(), 11);
+    if (t > 1.2 && G.Clip) { // v0.70: clip vertical y reto con enlace
+      G.Clip.button(W - 66, 52, 20); G.text('CLIP', W - 66, 86, 10, '#ffffff', 'center', 800);
+      if (R.D.d === Phys.QUARTER && res.ghost && res.ghost.tr.length >= 20 && !R.o.story) { const gh = res.ghost, mp = R.o.map; G.button(W - 122, 96, 114, 30, '🔗 RETAR', 'primary', () => G.Clip.shareRun(gh, { m: mp }), 12); }
+    }
     let y = 68;
     if (res.unlocked) { G.text(R.o.boss ? '¡Jefe derrotado! Nueva zona abierta' : 'Siguiente rival desbloqueado', W / 2, y, 12, G.COL.GOLD, 'center', 800); y += 14; }
     if (res.record) { G.text('Nuevo récord con este coche', W / 2, y, 11, '#9fc4ff', 'center', 700); }

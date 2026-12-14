@@ -598,7 +598,9 @@
     G.text(app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
     const D = root.DEVICE; // v0.35: solo horizontal y dispositivo detectado
     G.text(D ? '📱 ' + D.name + ' · ' + (D.low ? 'calidad: ahorro' : 'calidad: alta') + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
-    G.text('Redline Rush · marcas y modelos inventados', 14, 340, 11, '#4f5d6c', 'left', 600);
+    G.button(14, 314, 150, 22, '🎬 CLIPS: ' + (s.clips === false ? 'NO' : 'SÍ'), s.clips === false ? 'ghost' : 'on', () => { s.clips = s.clips === false; Save.write(); if (!s.clips) G.Clip && G.Clip.reset(); }, 11); // v0.70
+    if (G.Share) G.Share.discordButton(170, 314, 148, 22, 11);
+    G.text('Redline Rush · marcas y modelos inventados', 14, 352, 11, '#4f5d6c', 'left', 600);
     G.panel(330, 54, 296, 168, 1);
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
