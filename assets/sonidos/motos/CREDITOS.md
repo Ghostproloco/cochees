@@ -18,3 +18,5 @@ Descargados de opengameart.org el 14-12-2026, convertidos a MP3 mono y recortado
 | ciudad.mp3 | https://opengameart.org/content/high-traffic-road-sounds | IgnasD | CC0 |
 | trombon.mp3 | hecho aquí por síntesis (numpy) | propio | propio |
 | viento.mp3, carraca.mp3, spray.mp3, pegatina.mp3, intermitente.mp3 | hechos aquí por síntesis (`tools/sonidos_sinte.py`, v0.78) | propio | propio |
+| raspado.mp3, chapa.mp3, bocinas.mp3 | hechos aquí por síntesis (`tools/sonidos_sinte.py`, v0.79) | propio | propio |
+| ../../snd/fx_ui_tap.mp3, fx_whoosh.mp3, fx_caja.mp3 (toque de menú, cambio de pantalla, caja al pagar) | hechos aquí por síntesis (`tools/sonidos_sinte.py`, v0.79) | propio | propio |

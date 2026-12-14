@@ -1,5 +1,19 @@
 # Notas del proyecto
 
+## v0.79 · CHISPAS A MATRÍCULA, CARRERA 4 CONTRA 4 Y SONIDOS NUEVOS
+Petición: «que cuando roce matrícula salgan chispas de la moto y de todo, cosas más guapas para las motos, carrera 4 vs 4, más sonidos y más cosas».
+- **A matrícula**: cada moto lleva ahora su **matrícula colgando** del colín (tabla `PLACA` en `js/motos.js`: punto del colín, borde de abajo de la placa y ángulo al que toca el suelo, medidos con las imágenes: entre 56° y 76°). En un caballito muy alto la placa **toca el asfalto y hace de tope**: la moto se queda ahí, saltan **chispas** (y un brillo naranja en la placa), suena un **raspado** en bucle y un **golpe de chapa** al tocar. Si llegas con mucha fuerza, te pasas igual y te caes.
+  - Puntos: en Caballitos los metros a matrícula **cuentan doble**; en Saltos suman al combo; en la ciudad pagan (hasta 90 €). Aviso «¡A MATRÍCULA!» y récord `best.placa`.
+  - **Chispas también al caer**: la moto que se arrastra por el suelo tras una caída suelta chispas y suena el raspado.
+  - **Estilos de matrícula** en el Taller › Extras: Blanca, Negra, Carbono, Neón, Oro (80–400 €). La de serie es amarilla.
+- **4 CONTRA 4** (nuevo en el menú de motos): tú y tu peña (Toni, Rocío y Bubu, en azul) contra 4 de otra banda, **¼ de milla** en la recta. Puntos por puesto 10-8-6-5-4-3-2-1 (suman 39: con todos en meta no hay empate); gana el equipo que sume más. 6 bandas cada vez más duras (600–4.000 €; revancha 30 %; +100 € si llegas 1º tú).
+  - Las 8 motos van en 8 carriles con perspectiva (las de atrás más pequeñas y desplazadas), cada una con su nombre y el color de su equipo. Barra con las 8 motos y los puntos de cada equipo en vivo, tu puesto, aviso al adelantar y cuando un compañero llega.
+  - Tus compañeros llevan las mismas mejoras que la banda: **tu puesto es el que decide**. Con una moto de serie salen carreras ajustadas (probado: 22-17 ganando y 18-21 perdiendo).
+  - Suenan las 2 motos más cercanas además de la tuya; **bocinas** de la banda en la salida y al ganar.
+- **Sonidos nuevos** (síntesis propia, `tools/sonidos_sinte.py`): raspado, chapa, bocinas (motos) y para todo el juego: **toque** de botón en los menús, **whoosh** al cambiar de pantalla y **caja registradora** al gastar dinero.
+- Menú de motos: los 6 botones más compactos para que quepa el nuevo modo.
+- Probado (Playwright, 844×390): caballito a matrícula con la Neos y la Zip (tope estable, chispas, sin caídas), dibujo de las 20 motos con los 6 estilos, 4 contra 4 completo con la Furia GP al máximo (llega 1º), con la Zip y la Neos de serie, pantalla de bandas y resultados; prueba de todos los modos con 4 motos (incluido el 4 contra 4) y de las 49 pantallas con toques al azar: sin errores. **No escuchado** (aquí no hay altavoces: se revisaron los espectrogramas) y **no probado en móvil real**; la app Android necesita compilar otra versión.
+
 ## v0.78 · LAS LUCES YA NO SE PINTAN, FAROS Y LUZ DE FRENO, Y SONIDOS NUEVOS
 Petición: «a veces con la pintura cambias los faros (donde va la luz); mejora todo, arregla bugs y más sonidos guapos».
 - **Luces fuera de la pintura** (`tools/pintura.py`, función `lamps`): al pintar se teñían intermitentes naranjas, pilotos rojos y faros blancos (Neos, Ark, Booster, Furia GP, Bala 50, Zip…). Ahora se buscan las luces: zonas pequeñas que el contorno negro separa y que son naranjas (intermitente), rojas en la cola (piloto) o claras delante (faro), y además, píxel a píxel, manchas naranjas pequeñas y manchas blancas pequeñas delante (solo en scooters; en las de marchas el dorsal blanco es chapa). Se quitan de las dos pinturas y quedan marcadas con B = 64 en la máscara.

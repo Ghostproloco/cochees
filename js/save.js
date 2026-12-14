@@ -168,7 +168,7 @@
       c.look.kit = k; this.write(); return true;
     },
     kitPrice(k) { const K = Cars.KITS[k]; return K.gems ? 0 : Math.round(K.price * (0.6 + Cars.BODIES[G.save.cur].price / 60000) / 50) * 50; },
-    spend(v) { if (G.save.money < v) return false; G.save.money -= v; this.write(); return true; },
+    spend(v) { if (G.save.money < v) return false; G.save.money -= v; this.write(); if (v > 0 && root.Snd && Snd.fx) Snd.fx('caja', 0.4); return true; }, // v0.79: «ka-ching» al pagar
     earn(v) { G.save.money += v; G.save.stats.earned += v; this.write(); },
     buy(id) {
       if (G.save.cars[id] || (G.Secretos && G.Secretos.locked(id)) || !this.spend(Cars.BODIES[id].price)) return false; // v0.26: los secretos no se compran
