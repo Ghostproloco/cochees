@@ -795,7 +795,7 @@
     if (pf.t < 0.35) { c.fillStyle = `rgba(255,255,255,${0.75 * (1 - pf.t / 0.35)})`; c.fillRect(0, 0, W, H); }
     c.save(); c.globalAlpha = e; const sc = 1 + Math.max(0, 0.4 - pf.t) * 1.5; c.translate(W / 2, 74); c.scale(sc, sc);
     G.outlined('📸 FOTO FINISH', 0, 0, 30, '#ffffff', 'center', 6); c.restore();
-    if (R.me.finished && R.rv.finished && R.rv.finishT < 90) { const d = Math.abs(R.me.finishT - R.rv.finishT), win = R.me.finishT <= R.rv.finishT;
+    if (R.me.finished && R.rv.finished && R.rv.finishT < 90) { const a = R.me.rt + R.me.finishT, b = aiOf('rv').rt + R.rv.finishT, d = Math.abs(a - b), win = a <= b; // v0.79c: con la reacción, como el resultado (antes decía PIERDES al ganar)
       c.globalAlpha = e; G.outlined((win ? '¡GANAS' : 'PIERDES') + ' POR ' + G.fmt(d) + ' s!', W / 2, 104, 18, win ? G.COL.GREEN : '#ff8a8a', 'center', 4); c.globalAlpha = 1; }
   }
   function tutorial() {

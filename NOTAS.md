@@ -1,5 +1,10 @@
 # Notas del proyecto
 
+## v0.79c · FOTO FINISH: YA NO DICE «PIERDES» CUANDO GANAS
+- **Fallo**: en el foto finish se comparaba solo el tiempo desde que sale cada coche (ET), sin la reacción. Si el rival tenía mejor ET pero peor reacción, el letrero decía «PIERDES POR 0,002 s» y luego el resultado ponía «¡GANASTE!».
+- **Arreglo** (`js/race.js`, dibujo del foto finish): compara tiempo total = reacción + ET, igual que el resultado (`finish()`).
+- **Cómo se vio y se probó**: grabando el vídeo de TikTok de coches (Familiar contra Kiba 180 en Bulevar Neón, gana por 0,006 s). Antes: «PIERDES POR 0.002 s!» + «¡GANASTE!». Después: «¡GANAS POR 0.006 s!». Probado en navegador (Playwright); no probado en móvil.
+
 ## v0.79b · APP DE ANDROID: AVISOS (NOTIFICACIONES), VIBRACIÓN Y NUEVA VERSIÓN CON TODO LO DE MOTOS
 Petición: «haz el AAB y la APK con todo lo nuevo de las motos, bien currada y con permisos para mandar notificaciones y demás».
 - **Avisos locales** (`@capacitor/local-notifications` 8.3.1): los programa el propio móvil, sin servidor ni datos. Ids fijos 7901–7903; al salir del juego se borran y se vuelven a poner (`G.Avisos.plan()` en `js/avisos.js`; puente `RRNative.notif` en `mobile/scripts/native-runtime.js`):
