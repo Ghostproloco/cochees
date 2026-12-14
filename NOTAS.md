@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## v0.80 · REGALO DE TESTER (solo en la app de Android)
+- **Qué:** `js/tester.js`. La primera vez que entras al menú en la app (tras la primera carrera, y cuando no hay otra ventana encima como el premio diario o los avisos) sale **🎁 REGALO DE TESTER**: un **Shogun Kiba 180 «edición tester»** (blanco perla, llantas doradas, kit drift, neón rosa, círculo rojo), **+50 ♦** y **+20.000 €**. Todo es del juego (virtual). Una vez por partida (`save.testerPack`). Si ya tenías el Kiba 180, te damos su valor en dinero.
+- **Por qué:** la persona dueña quiere que los testers reciban algo al apuntarse y jugar, y anunciarlo en TikTok.
+- **Dónde sale:** solo si existe `window.RRNative` (la app). En la web no sale; para probarlo en el navegador: `index.html?tester=1`.
+- **Apagarlo** cuando la app salga para todo el mundo: `ACTIVO = false` en `js/tester.js` (si no, lo recibiría todo el que la instale).
+- **Probado** en navegador (Playwright, con `?tester=1`): sale después del premio diario, al recogerlo suma 50 ♦ y 20.000 €, el Kiba 180 aparece en el garaje (2/67 coches), el aviso verde sale, y tras recargar sigue recogido y no vuelve a salir. Sin `?tester=1` no sale. Sin errores en la consola.
+- **No probado:** en un Android real. **Pendiente:** compilar la versión 1.0.11 y subirla a la prueba cerrada; hasta entonces los testers con la 1.0.10 no lo tienen.
+
 ## v0.79c · FOTO FINISH: YA NO DICE «PIERDES» CUANDO GANAS
 - **Fallo**: en el foto finish se comparaba solo el tiempo desde que sale cada coche (ET), sin la reacción. Si el rival tenía mejor ET pero peor reacción, el letrero decía «PIERDES POR 0,002 s» y luego el resultado ponía «¡GANASTE!».
 - **Arreglo** (`js/race.js`, dibujo del foto finish): compara tiempo total = reacción + ET, igual que el resultado (`finish()`).
