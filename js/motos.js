@@ -2563,6 +2563,6 @@
     G.hit(x, y, w, h, () => go('motos'));
   }
 
-  root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, CIRCUITOS, CALLES, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice };
+  root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice };
   G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
 })(window);

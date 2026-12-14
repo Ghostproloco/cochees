@@ -5,6 +5,7 @@
   const G = root.G, S = G.screens, W = 640, H = 360;
   const DIAS = [{ g: 5 }, { m: 3000 }, { g: 8 }, { m: 6000 }, { g: 12 }, { m: 10000 }, { g: 25, m: 15000, top: 1 }];
   const txt = r => [r.g ? r.g + ' ♦' : '', r.m ? G.money(r.m) : ''].filter(Boolean).join(' + ');
+  G.Cal = { DIAS, txt }; // v0.79: para los avisos de la app
   Save.daily = function () {
     const d = Save.dayOf(Date.now()), D = G.save.daily;
     if (D.day === d) return 0;

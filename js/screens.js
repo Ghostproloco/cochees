@@ -626,7 +626,8 @@
     G.button(240, 94, 78, 30, s.vibra === false ? '📳 NO' : '📳 VIBRAR', s.vibra === false ? 'ghost' : 'on', () => { s.vibra = s.vibra === false; Save.write(); if (s.vibra) G.vib([30]); }, 11); // v0.33
     if (G.Vida) G.Vida.pilotPanel(c, 14, 146);
     const app = root.navigator && (navigator.standalone || (root.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches));
-    G.text(app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
+    const av = G.Avisos && G.Avisos.button(170, 276, 148, 22, 11); // v0.79: notificaciones (solo en la app de Android)
+    G.text(av ? '📲 Jugando en la app' : app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
     const D = root.DEVICE; // v0.35: solo horizontal y dispositivo detectado
     G.text(D ? '📱 ' + D.name + ' · ' + (D.low ? 'calidad: ahorro' : 'calidad: alta') + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
     G.button(14, 314, 150, 22, '🎬 CLIPS: ' + (s.clips === false ? 'NO' : 'SÍ'), s.clips === false ? 'ghost' : 'on', () => { s.clips = s.clips === false; Save.write(); if (!s.clips) G.Clip && G.Clip.reset(); }, 11); // v0.70

@@ -13,6 +13,12 @@ xml=xml.replace(/<activity\b[^>]*android:name="\.MainActivity"[^>]*>/s,m=>{
 xml=xml.replace(/<application\b[^>]*>/s,m=>m.replace(/\sandroid:allowBackup="[^"]*"/g,'').replace(/\sandroid:usesCleartextTraffic="[^"]*"/g,'').replace(/>$/,' android:allowBackup="false" android:usesCleartextTraffic="false">'));
 xml=xml.replace(/android:icon="[^"]*"/,'android:icon="@mipmap/ic_launcher"').replace(/android:roundIcon="[^"]*"/,'android:roundIcon="@mipmap/ic_launcher_round"');
 if(!xml.includes('android.permission.ACCESS_NETWORK_STATE'))xml=xml.replace('</manifest>','<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" /></manifest>');
+// v0.79: vibración (navigator.vibrate en el WebView la necesita) y avisos. La alarma exacta que trae el plugin se QUITA:
+// Google Play solo la deja a despertadores y calendarios; los avisos del juego van con unos minutos de margen.
+if(!xml.includes('xmlns:tools='))xml=xml.replace(/<manifest\b/,'<manifest xmlns:tools="http://schemas.android.com/tools"');
+if(!xml.includes('android.permission.VIBRATE'))xml=xml.replace('</manifest>','<uses-permission android:name="android.permission.VIBRATE" /></manifest>');
+if(!xml.includes('android.permission.POST_NOTIFICATIONS'))xml=xml.replace('</manifest>','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" /></manifest>');
+if(!xml.includes('SCHEDULE_EXACT_ALARM'))xml=xml.replace('</manifest>','<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" /></manifest>');
 await writeFile(manifest,xml);
 const res=join(main,'res');
 for(const dir of ['drawable','mipmap-anydpi-v26','mipmap-xxxhdpi','values'])await mkdir(join(res,dir),{recursive:true});
@@ -23,6 +29,8 @@ for(const name of ['ic_launcher','ic_launcher_round']){
  await writeFile(join(res,'mipmap-anydpi-v26',name+'.xml'),`<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/rr_dark"/><foreground android:drawable="@drawable/rr_foreground"/><monochrome android:drawable="@drawable/rr_monochrome"/></adaptive-icon>`);
 }
 await writeFile(join(res,'drawable/rr_monochrome.xml'),`<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#FFFFFFFF" android:pathData="M22,62 L30,50 L46,44 L66,44 L78,52 L88,54 L90,64 L22,64 Z M34,58 A6,6 0,1 0,34 70 A6,6 0,1 0,34 58 Z M76,58 A6,6 0,1 0,76 70 A6,6 0,1 0,76 58 Z"/></vector>`);
+// icono pequeño de las notificaciones (blanco, Android lo tiñe): la silueta del coche del icono
+await writeFile(join(res,'drawable/ic_stat_rr.xml'),`<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="108" android:viewportHeight="108"><group android:translateX="-2" android:translateY="-16" android:scaleX="1" android:scaleY="1"><path android:fillColor="#FFFFFFFF" android:pathData="M22,62 L30,50 L46,44 L66,44 L78,52 L88,54 L90,64 L22,64 Z M34,58 A6,6 0,1 0,34 70 A6,6 0,1 0,34 58 Z M76,58 A6,6 0,1 0,76 70 A6,6 0,1 0,76 58 Z"/></group></vector>`);
 await writeFile(join(res,'drawable/rr_splash.xml'),`<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@color/rr_dark"/><item android:width="180dp" android:height="180dp" android:gravity="center" android:drawable="@drawable/rr_foreground"/></layer-list>`);
 await writeFile(join(res,'values/rr_brand.xml'),`<resources><color name="rr_dark">#05090E</color></resources>`);
 const styles=join(res,'values/styles.xml');let theme=await readFile(styles,'utf8');
