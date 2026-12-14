@@ -17,3 +17,4 @@ Descargados de opengameart.org el 14-12-2026, convertidos a MP3 mono y recortado
 | boing.mp3 | https://opengameart.org/content/boings | EZduzziteh | CC0 |
 | ciudad.mp3 | https://opengameart.org/content/high-traffic-road-sounds | IgnasD | CC0 |
 | trombon.mp3 | hecho aquí por síntesis (numpy) | propio | propio |
+| viento.mp3, carraca.mp3, spray.mp3, pegatina.mp3, intermitente.mp3 | hechos aquí por síntesis (`tools/sonidos_sinte.py`, v0.78) | propio | propio |
