@@ -72,3 +72,43 @@ save('pegatina', np.concatenate([peel, np.zeros(int(SR * 0.08)), pat, np.zeros(i
 # intermitente: relé tic... tac
 tic = click(1900, 0.008, 1.0); tic[:176] += click(5200, 0.004, 0.4); tac = click(1300, 0.01, 0.8)
 save('intermitente', np.concatenate([tic, np.zeros(int(SR * 0.33)), tac, np.zeros(int(SR * 0.05))]), 0.7)
+
+# ---- v0.79 ----
+# raspado: bucle de metal arrastrándose por el asfalto (matrícula o moto tirada): siseo agudo, crujidos y algo de grave
+d = 1.6; n = int(SR * d); w = noise(n + SR // 2)
+grit = bp(w, 3800, 0.9) * 0.8 + bp(w, 6500, 1.2) * 0.5 + lp(w, 300) * 0.9
+mod = 0.7 + 0.3 * np.abs(np.sin(2 * np.pi * 7.3 * t(d + 0.5))) * (0.6 + 0.4 * rng.random(n + SR // 2))
+x = (grit * mod)[:n + SR // 2]
+for i in rng.integers(0, n, 140): c = click(rng.uniform(2500, 7000), 0.006, rng.uniform(0.6, 1.6)); x[i:i + len(c)] += c[:len(x) - i]
+xf = int(SR * 0.3); y = x[:n].copy(); y[:xf] = x[:xf] * np.linspace(0, 1, xf) + x[n:n + xf] * np.linspace(1, 0, xf)
+save('raspado', y, 0.7)
+
+# chapa: golpe metálico (la matrícula toca el suelo): parciales inarmónicos que se apagan
+d = 0.55; tt = t(d); x = np.zeros_like(tt)
+for f, a, k in ((520, 1, 7), (1310, 0.7, 10), (2270, 0.5, 14), (3410, 0.35, 18), (4700, 0.2, 24)): x += a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * k)
+x += noise(len(tt)) * np.exp(-tt * 60) * 0.8
+save('chapa', x, 0.8)
+
+# bocinas: dos bocinas de ciclomotor a la vez (pi-pi-piiii), la señal de la banda
+d = 1.25; tt = t(d); gate = ((tt < 0.16) | ((tt > 0.24) & (tt < 0.4)) | (tt > 0.5)).astype(float); gate = lp(gate, 60)
+h1 = np.sign(np.sin(2 * np.pi * 415 * tt)) * 0.5 + np.sin(2 * np.pi * 830 * tt) * 0.3
+h2 = np.sign(np.sin(2 * np.pi * 523 * tt + 0.7)) * 0.45 + np.sin(2 * np.pi * 1046 * tt) * 0.25
+x = bp((h1 + h2) * gate * env(len(tt), 0.005, 0.12), 1100, 0.6) + lp((h1 + h2) * gate, 2500) * 0.4
+save('bocinas', x, 0.75)
+
+# Sonidos del juego entero (assets/snd/fx_*.mp3, los carga js/audio.js)
+OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'snd')
+# ui_tap: toque de botón (golpecito suave con cuerpo)
+d = 0.07; tt = t(d); x = np.sin(2 * np.pi * (900 - 4000 * tt) * tt) * np.exp(-tt * 70)
+x[:176] += click(3000, 0.004, 0.25)
+save('fx_ui_tap', x, 0.6)
+# whoosh: cambio de pantalla (ruido que barre de grave a agudo y vuelve)
+d = 0.36; n = int(SR * d); w = noise(n); f = 300 + 2600 * np.sin(np.pi * np.linspace(0, 1, n)) ** 2
+x = np.zeros(n)
+for k in range(0, n, 256): seg = w[k:k + 256]; x[k:k + len(seg)] = bp(seg, f[k], 1.4)
+save('fx_whoosh', x * np.sin(np.pi * np.linspace(0, 1, n)) ** 1.5, 0.55)
+# caja: «ka-ching» al pagar (cajón y campanilla)
+d = 0.7; tt = t(d); bell = sum(a * np.sin(2 * np.pi * f * tt) * np.exp(-tt * k) for f, a, k in ((2093, 1, 5), (2637, 0.7, 6), (3136, 0.5, 7), (4186, 0.3, 9)))
+drawer = np.zeros_like(tt); c1 = click(900, 0.03, 1.5); drawer[:len(c1)] += c1
+off = int(SR * 0.07); x = drawer; x[off:] += bell[:len(tt) - off] * 0.8
+save('fx_caja', x, 0.7)
