@@ -391,8 +391,9 @@
     c.save(); c.translate(x, y); c.rotate(-ang); c.drawImage(at, qx, qy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s);
     if (P.uy) c.drawImage(at, qx, qy + P.uy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s); c.restore();
   }
-  function drawWheel(c, at, mt, w, wk, rc, s, ang, dAng) {
+  function drawWheel(c, at, mt, w, wk, rc, s, ang, dAng, st) {
     const P = PZ(), T = P.T, k = w[2] / P.R0 * s, cx = (w[0] - rc[0]) * s, cy = (w[1] - rc[1]) * s, sx = (wk - 1) * T;
+    if (st) wheelFx(c, cx, cy, w[2] * s, ang, st, true);
     const sec = 2 * Math.PI / P.ruedas[wk][0], blur = Math.min(Math.abs(dAng), sec), n = blur > sec * 0.12 ? 3 : 1, a0 = c.globalAlpha;
     for (let i = 0; i < n; i++) { // a mucha velocidad: varias copias repartidas en el giro de un fotograma (desenfoque)
       c.save(); c.translate(cx, cy); c.rotate(ang - (n > 1 ? blur * i / (n - 1) * Math.sign(dAng) : 0));
@@ -402,6 +403,28 @@
     }
     c.globalAlpha = a0;
     if (P.ruedas[wk][1]) c.drawImage(at, sx, T, T, T, cx - T / 2 * k, cy - T / 2 * k, T * k, T * k); // pinza, no gira
+    if (st) wheelFx(c, cx, cy, w[2] * s, ang, st, false);
+  }
+  function wheelFx(c, cx, cy, R, ang, st, back) { // v0.73: llantas que brillan (detrás y encima) y letras en el neumático
+    if (back && isHex(st.rglow)) { const pl = 0.8 + 0.2 * Math.sin(G.clock * 6); c.save(); c.globalCompositeOperation = 'lighter';
+      const g = c.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 1.15); g.addColorStop(0, rgba(st.rglow, 0)); g.addColorStop(0.55, rgba(st.rglow, 0.55 * pl)); g.addColorStop(1, rgba(st.rglow, 0));
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, R * 1.15, 0, 7); c.fill(); c.restore(); }
+    if (!back && isHex(st.rglow)) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = rgba(st.rglow, 0.85); c.lineWidth = Math.max(1, R * 0.06); c.beginPath(); c.arc(cx, cy, R * 0.6, 0, 7); c.stroke(); c.restore(); }
+    if (!back && st.letras) { c.save(); c.strokeStyle = st.letras === 'oro' ? 'rgba(255,205,70,.95)' : 'rgba(250,250,250,.9)'; c.lineWidth = Math.max(0.8, R * 0.07); c.translate(cx, cy); c.rotate(ang);
+      for (let i = 0; i < 3; i++) { const a = i * 2.094; for (let j = 0; j < 4; j++) { c.beginPath(); c.arc(0, 0, R * 0.86, a + j * 0.13, a + j * 0.13 + 0.09); c.stroke(); } } c.restore(); }
+  }
+  function drawPet(c, kind, u, up, t) { // v0.73: mascota en el portabultos (u = px por metro; up: más arriba si va la caja de la pizza)
+    c.save(); c.translate(0.02 * u, -(up ? 1.3 : 0.76) * u); const k = u / 46; c.scale(k, k); const b = Math.sin(t * 5) * 0.6;
+    if (kind === 'perro') { c.fillStyle = '#7a4a22'; G.rr(-7, -6, 14, 7, 3); c.fill(); c.fillStyle = '#b07a42'; c.beginPath(); c.arc(4, -10 + b, 5, 0, 7); c.fill();
+      c.fillStyle = '#5a3416'; c.beginPath(); c.ellipse(1, -12 + b, 2, 4, 0.5, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(7, -11 + b, 0.9, 0, 7); c.arc(9, -9 + b, 1, 0, 7); c.fill();
+      c.fillStyle = '#ff6b8a'; c.fillRect(7, -7 + b, 2, 2.5 + Math.abs(Math.sin(t * 9))); c.strokeStyle = '#7a4a22'; c.lineWidth = 2; c.beginPath(); c.moveTo(-7, -4); c.lineTo(-11, -8 + Math.sin(t * 14) * 2); c.stroke(); }
+    else if (kind === 'gato') { c.fillStyle = '#e8892e'; G.rr(-5, -9, 10, 9, 4); c.fill(); c.beginPath(); c.arc(2, -12, 4.5, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-1, -15); c.lineTo(0, -19); c.lineTo(2, -15.5); c.moveTo(3, -15.5); c.lineTo(5, -19); c.lineTo(6, -14.5); c.fill(); c.fillStyle = '#2a8a2a'; c.fillRect(2.5, -13, 1.2, 1.2); c.fillRect(5, -13, 1.2, 1.2);
+      c.strokeStyle = '#e8892e'; c.lineWidth = 2; c.beginPath(); c.moveTo(-5, -2); c.quadraticCurveTo(-12, -4, -10, -12 + Math.sin(t * 3) * 2); c.stroke(); }
+    else { c.fillStyle = '#2fbf4a'; c.beginPath(); c.ellipse(0, -9 + b, 4, 7, -0.2, 0, 7); c.fill(); c.fillStyle = '#e53935'; c.beginPath(); c.arc(1, -16 + b, 3.6, 0, 7); c.fill();
+      c.fillStyle = '#ffd23a'; c.beginPath(); c.moveTo(4, -16 + b); c.lineTo(7, -14.5 + b); c.lineTo(4, -13.5 + b); c.fill(); c.fillStyle = '#1e6bff'; c.beginPath(); c.moveTo(-2, -6); c.lineTo(-6, 2); c.lineTo(0, -2); c.fill();
+      c.fillStyle = '#111'; c.beginPath(); c.arc(2, -17 + b, 0.8, 0, 7); c.fill(); }
+    c.restore();
   }
   function drawEscape(c, mt, rc, s, lvl, design) {
     const P = PZ(), at = img('escapes'); if (!P || !at || !mt.e) return;
@@ -423,6 +446,28 @@
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const isHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
   const rgba = (h, a) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
+  // v0.73: acabados, pegatinas, extras y cláxones de broma
+  const FINS = [['mate', 'Mate', 300], ['metal', 'Metalizado', 400], ['perla', 'Perlado', 500], ['cama', 'Camaleón', 900]];
+  const PEGS = [['rayo', '⚡ Rayo', 80], ['llama', '🔥 Fuego', 80], ['num', '#49', 60], ['2t', '2T POWER', 100], ['ojos', '👀 Ojos', 90], ['calavera', '💀 Calavera', 120], ['estrella', '⭐ Estrella', 70], ['pizza', '🍕 Pizza', 60]];
+  const LETRAS = [['blancas', 'Blancas', 150], ['oro', 'Doradas', 200]], MASCS = [['perro', '🐶 Perro', 500], ['gato', '🐱 Gato', 500], ['loro', '🦜 Loro', 600]];
+  const CLAX = [['claxon_a', 'Claxon doble', 0], ['claxon_b', 'Bocina', 80], ['timbre', 'Timbre de bici', 50], ['claxon_pato', 'Patito', 150], ['claxon2', 'Camión', 200], ['claxon_tren', 'Tren', 250], ['claxon_barco', 'Barco', 250], ['claxon_fanfarria', 'Fanfarria', 400]];
+  const hornPlay = (k, v) => { if (Snd.HORNS && Snd.HORNS[k]) Snd.fx && Snd.fx(k, v); else sfx(k, v); };
+  function hsl2(r, g, b, rot) { // gira el tono (grados) de un color RGB
+    r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, sa = 0;
+    if (mx !== mn) { const d = mx - mn; sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    h = (h + rot / 360 + 1) % 1; sa = Math.min(1, sa * 1.15 + 0.15);
+    const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const q = l < 0.5 ? l * (1 + sa) : l + sa - l * sa, p2 = 2 * l - q; return [f(p2, q, h + 1 / 3) * 255, f(p2, q, h) * 255, f(p2, q, h - 1 / 3) * 255];
+  }
+  function sticker(x, k, cx, cy, sz) { // pegatina dibujada en (cx, cy), tamaño sz px (imagen)
+    x.save(); x.translate(cx, cy); x.rotate(-0.08); x.textAlign = 'center'; x.textBaseline = 'middle';
+    const E = { rayo: '⚡', llama: '🔥', ojos: '👀', calavera: '💀', estrella: '⭐', pizza: '🍕' }[k];
+    if (E) { x.font = Math.round(sz) + 'px sans-serif'; x.fillText(E, 0, 0); }
+    else { const t = k === 'num' ? '#49' : '2T POWER', f = k === 'num' ? sz * 0.8 : sz * 0.3; x.font = 'italic 900 ' + Math.round(f) + 'px sans-serif';
+      if (k === 'num') { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(0, 0, sz * 0.62, 0, 7); x.fill(); x.lineWidth = sz * 0.06; x.strokeStyle = '#111'; x.stroke(); x.fillStyle = '#111'; x.fillText(t, 0, sz * 0.04); }
+      else { x.lineWidth = f * 0.25; x.strokeStyle = '#111'; x.strokeText(t, 0, 0); x.fillStyle = '#ffd23a'; x.fillText(t, 0, 0); } }
+    x.restore();
+  }
   const PCACHE = {}, PORDER = [];
   function rnd(seed) { let s = seed | 0 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   function vinyl(x, kind, b, col) { // dibuja el vinilo dentro del recuadro b = [x0, y0, x1, y1] de la pintura principal
@@ -441,10 +486,10 @@
     else if (kind === 'puntos') { const q = Math.max(12, h * 0.08); for (let yy = y0 + q / 2; yy < y1; yy += q) for (let xx = x0 + ((yy / q | 0) % 2) * q / 2; xx < x1; xx += q) { x.beginPath(); x.arc(xx, yy, q * 0.22, 0, 7); x.fill(); } }
     else if (kind === 'fade') { const g = x.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, col); g.addColorStop(0.65, col + '00'); x.fillStyle = g; x.fillRect(x0, y0, w, h); }
   }
-  const styled = st => st && (isHex(st.c1) || isHex(st.c2) || isHex(st.casco) || isHex(st.cascoR) || st.vinilo);
+  const styled = st => st && (isHex(st.c1) || isHex(st.c2) || isHex(st.casco) || isHex(st.cascoR) || st.vinilo || st.fin || st.pg);
   function painted(key, st) {
     const im = img(key), mk = img(key + '_m'); if (!im || !mk || !root.document) return null;
-    const ck = key + '|' + [st.c1, st.c2, st.casco, st.cascoR, st.vinilo, st.vcol].join(',');
+    const ck = key + '|' + [st.c1, st.c2, st.casco, st.cascoR, st.vinilo, st.vcol, st.fin, st.pg, st.pgs].join(',');
     if (PCACHE[ck] !== undefined) return PCACHE[ck];
     let cv = null;
     try {
@@ -468,14 +513,24 @@
         let w1 = M[i] / 255, w2 = M[i + 1] / 255;
         if (C1 && w1 > 0) { shade(C1, L / l1, o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w1) + o[c] * w1; }
         if (V && V[i + 3] && w1 > 0) { const a = V[i + 3] / 255 * w1; shade([V[i], V[i + 1], V[i + 2]], L / (C1 ? l1 : Math.max(l1, 160)), o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - a) + o[c] * a; }
+        if (st.fin && w1 > 0) { // v0.73: acabado de la pintura principal
+          const r0 = d[i], g0 = d[i + 1], b0 = d[i + 2], lum = r0 * 0.3 + g0 * 0.59 + b0 * 0.11; let q;
+          if (st.fin === 'mate') { const hi = Math.max(0, lum - 165) * 0.55; q = [r0, g0, b0].map(v => (v * 0.78 + lum * 0.22) * 0.93 - hi); }
+          else if (st.fin === 'metal') { const fl = (((i * 2654435761) >>> 0) % 29) - 14; q = [r0, g0, b0].map(v => 128 + (v - 128) * 1.28 + fl); }
+          else if (st.fin === 'perla') { const k2 = lum / 255; q = [r0 * 0.8 + 255 * 0.2 * k2 + 14 * k2, g0 * 0.8 + 255 * 0.2 * k2, b0 * 0.8 + 255 * 0.2 * k2 + 22 * (1 - k2)]; }
+          else { const p = (i >> 2), px = p % w, py = (p / w) | 0; q = hsl2(r0, g0, b0, 170 * ((px - bx0) / Math.max(1, bx1 - bx0) * 0.75 + (py - by0) / Math.max(1, by1 - by0) * 0.25)); }
+          for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w1) + Math.max(0, Math.min(255, q[c])) * w1; }
         if (C2 && w2 > 0) { shade(C2, L / l2, o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w2) + o[c] * w2; }
         const B = M[i + 2];
         if (B > 200 && CH) { shade(CH, L / 70, o); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; }
         else if (B > 90 && B < 170 && CR) { shade(CR, L / 150, o); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; }
       }
       x.putImageData(D, 0, 0);
-    } catch (e) { cv = null; }
-    PCACHE[ck] = cv; PORDER.push(ck); if (PORDER.length > 30) delete PCACHE[PORDER.shift()];
+      if (st.pg && bx1 > bx0) { // v0.73: pegatina recortada a la pintura principal
+        const sc = document.createElement('canvas'); sc.width = w; sc.height = h; const sx2 = sc.getContext('2d'), bh = by1 - by0, bw = bx1 - bx0;
+        sticker(sx2, st.pg, bx0 + bw * [0.5, 0.7, 0.3][st.pgs | 0], by0 + bh * 0.45, Math.min(bh * 0.42, bw * 0.2));
+        const SD = sx2.getImageData(0, 0, w, h), sd = SD.data; for (let i = 0; i < sd.length; i += 4) sd[i + 3] = sd[i + 3] * M[i] / 255; sx2.putImageData(SD, 0, 0); x.drawImage(sc, 0, 0); }
+    } catch (e) { cv = null; } PORDER.push(ck); if (PORDER.length > 30) delete PCACHE[PORDER.shift()];
     return cv;
   }
   const RCACHE = {};
@@ -507,7 +562,13 @@
     if (st.vinilo && !VINILOS.some(v => v[0] === st.vinilo)) delete st.vinilo;
     const P = root.MOTOPIEZAS || {}; const nr = Object.keys(P.ruedas || {}).length || 24, ne = (P.escapesN || []).length || 6;
     st.rueda = Math.max(0, Math.min(nr, Math.round(Number(st.rueda) || 0))); st.esc = Math.max(0, Math.min(ne, Math.round(Number(st.esc) || 0)));
-    if (st.claxon && !['claxon_a', 'claxon_b', 'timbre'].includes(st.claxon)) delete st.claxon;
+    if (st.claxon && !CLAX.some(v => v[0] === st.claxon)) delete st.claxon;
+    if (st.fin !== undefined && !FINS.some(v => v[0] === st.fin)) delete st.fin;
+    if (st.pg !== undefined && !PEGS.some(v => v[0] === st.pg)) delete st.pg;
+    if (st.pgs !== undefined && ![0, 1, 2].includes(st.pgs)) delete st.pgs;
+    if (st.rglow !== undefined && !isHex(st.rglow)) delete st.rglow;
+    if (st.letras !== undefined && !LETRAS.some(v => v[0] === st.letras)) delete st.letras;
+    if (st.masc !== undefined && !MASCS.some(v => v[0] === st.masc)) delete st.masc;
     return st;
   }
   // Dibuja la moto con la rueda trasera apoyada en (x, y), inclinada ang (positivo = morro arriba) y escala s (px de pantalla por px de imagen)
@@ -532,8 +593,10 @@
         const wbp = (fc[0] - rc[0]) * s, cy0 = -mt.r[2] * s * 0.35, pl = 0.85 + 0.15 * Math.sin(G.clock * 5); c.save(); c.globalCompositeOperation = 'lighter';
         c.translate(wbp / 2, cy0); c.scale(1, 0.22); const g = c.createRadialGradient(0, 0, 2, 0, 0, wbp * 0.75); g.addColorStop(0, rgba(st.neon, 0.85 * pl)); g.addColorStop(0.5, rgba(st.neon, 0.35 * pl)); g.addColorStop(1, rgba(st.neon, 0));
         c.fillStyle = g; c.beginPath(); c.arc(0, 0, wbp * 0.75, 0, 7); c.fill(); c.restore(); }
-      drawWheel(c, at, mt, mt.r, rw || mt.wr, rc, s, sr, o.dr || 0);
-      drawWheel(c, at, mt, mt.f, rw || mt.wf, rc, s, sf, o.df || 0);
+      const wx = st && (isHex(st.rglow) || st.letras) ? st : null;
+      drawWheel(c, at, mt, mt.r, rw || mt.wr, rc, s, sr, o.dr || 0, wx);
+      drawWheel(c, at, mt, mt.f, rw || mt.wf, rc, s, sf, o.df || 0, wx);
+      if (st && st.masc && !o.noRider && !o.center) { c.save(); c.rotate(a0); drawPet(c, st.masc, PXM * s, o.box, G.clock); c.restore(); }
       c.drawImage(im, -rc[0] * s, -rc[1] * s, mt.w * s, mt.h * s);
       drawEscape(c, mt, rc, s, o.esc, st && st.esc);
       drawRider(c, key, rc, s, o);
@@ -1071,7 +1134,7 @@
     if (hg > -1) { c.save(); c.globalAlpha = Math.max(0.12, 0.45 - up * 0.07); c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx + b.sp.wb * PPM * ls * 0.5, Y(Math.max(0, hg)) + gy + 1, sw * 0.6, 4.5 * ls, 0, 0, 7); c.fill(); c.restore(); }
     const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0, rp = k ? null : riderPose(r, b);
     drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st,
-      noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob });
+      noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob, box: !!(r.job && b === r.me) });
     if (!k && r.job && b === r.me) drawBox(c, sx, sy + vib, a, PPM * ls);
     if (k && k.rid) { const p = k.rid, P = PL(), q = P && P.poses[3]; // tumbado boca arriba al pararse (cabeza hacia atrás)
       if (q) drawRiderFree(c, BX + (p.x - r.camX) * PPM, Y(p.y) + gy, p.a, s, 3, b.st); }
@@ -1614,7 +1677,7 @@
     Save.write(); r.cop = null; r.copCool = 8; sirenOff();
   }
   function honk() {
-    const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; sfx((own.st && own.st.claxon) || 'claxon_a', 0.7); R.me.waveT = R.t + 1.3;
+    const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; hornPlay((own.st && own.st.claxon) || 'claxon_a', 0.7); R.me.waveT = R.t + 1.3;
     if (R.peds) for (const p of R.peds) if (Math.abs(p.x - R.me.x) < 28) { p.react = 1.2; p.v = Math.sign(p.x - R.me.x || 1) * (2.2 + Math.random()); }
   }
   function cityLogic(dt) {
@@ -2079,13 +2142,13 @@
   }
   function tallerEstilo(c, d, id, own, TS) {
     const st = sanStyle(own), P = PZ() || {};
-    const SUBS = [['pintura', 'PINTURA'], ['vinilo', 'VINILOS'], ['casco', 'CASCO'], ['piloto', 'PILOTO'], ['ruedas', 'LLANTAS'], ['escape', 'ESCAPE'], ['neon', 'NEÓN·HUMO'], ['claxon', 'CLAXON']];
+    const SUBS = [['pintura', 'PINTURA'], ['acabado', 'ACABADO'], ['vinilo', 'VINILOS'], ['casco', 'CASCO'], ['piloto', 'PILOTO'], ['ruedas', 'LLANTAS'], ['escape', 'ESCAPE'], ['neon', 'NEÓN·HUMO'], ['extras', 'EXTRAS'], ['claxon', 'CLAXON']];
     const crow = (y, t, k, label, price) => { G.text(t + ' · ' + G.money(price), X0, y, 10, G.COL.GOLD, 'left', 900); // fila de colores compacta
       [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.3, yy = y + 6, on = (st[k] || null) === col; G.rr(xx, yy, 15, 15, 4); c.fillStyle = col || '#555'; c.fill(); c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke();
         if (!col) G.text('×', xx + 7.5, yy + 11.5, 10, '#fff', 'center', 900); G.hit(xx, yy, 16, 18, () => buyStyle(own, k, col, col ? price : 0, label)); }); };
     const opts = (y, list, k, cols, w, h, none) => [['', none, 0]].concat(list).forEach((o, i) => { const v = o[0], on = (st[k] || '') === v, p = o[o.length - 1], x = X0 + (i % cols) * (w + 4), yy = y + Math.floor(i / cols) * (h + 4);
       G.button(x, yy, w, h, (on ? '✓ ' : '') + o[1] + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => { if (!on) buyStyle(own, k, v || null, p, v ? o[1] : none); }, 9); });
-    SUBS.forEach(([k, t], i) => { const x = 312 + (i % 4) * 80, y = 86 + Math.floor(i / 4) * 30; G.button(x, y, 76, 26, t, TS.sub === k ? 'green' : 'ghost', () => { TS.sub = k; Snd.click(); }, 10); });
+    SUBS.forEach(([k, t], i) => { const x = 312 + (i % 5) * 64, y = 86 + Math.floor(i / 5) * 30; G.button(x, y, 61, 26, t, TS.sub === k ? 'green' : 'ghost', () => { TS.sub = k; Snd.click(); }, 8.5); });
     const X0 = 312, Y0 = 156;
     if (TS.sub === 'pintura') {
       G.text('COLOR PRINCIPAL', X0, Y0, 11, G.COL.GOLD, 'left', 900);
@@ -2143,11 +2206,23 @@
       [[0, 'NO'], [1, 'SÍ, CON LLAMAS']].forEach(([v, n], i) => { const on = (st.pet | 0) === v; G.button(X0 + i * 104, Y0 + 98, i ? 150 : 96, 28, (on ? '✓ ' : '') + n, on ? 'primary' : 'ghost', () => { if (!on) buyStyle(own, 'pet', v || null, v ? 400 : 0, v ? 'Petardeo' : 'Sin petardeo'); }, 10); });
       G.text('El escape escupe llamas y pega estallidos al soltar el gas', X0, Y0 + 142, 9, G.COL.MUTED, 'left', 700);
       G.text('con el motor arriba. El neón brilla debajo de la moto.', X0, Y0 + 155, 9, G.COL.MUTED, 'left', 700);
-    } else if (TS.sub === 'claxon') {
-      [['claxon_a', 'Claxon doble', 0], ['claxon_b', 'Bocina', 80], ['timbre', 'Timbre de bici', 50]].forEach(([k, n, p], i) => { const y = Y0 + i * 44, on = (st.claxon || 'claxon_a') === k;
-        G.button(X0, y, 200, 36, (on ? '✓ ' : '') + n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => { if (!on) buyStyle(own, 'claxon', k === 'claxon_a' ? null : k, p, n); }, 12);
-        G.button(X0 + 210, y, 100, 36, '🔊 OÍR', 'ghost', () => { Snd.init && Snd.init(); preload(); sfx(k, 0.7); }, 12); });
-      G.text('En la ciudad suena con el botón 📢 PITA (o la tecla H).', X0, Y0 + 150, 9.5, G.COL.MUTED, 'left', 700);
+    } else if (TS.sub === 'claxon') { // v0.73: más cláxones (algunos de broma)
+      CLAX.forEach(([k, n, p], i) => { const x = X0 + (i % 2) * 158, y = Y0 - 4 + (i >> 1) * 36, on = (st.claxon || 'claxon_a') === k;
+        G.button(x, y, 112, 30, (on ? '✓ ' : '') + n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => { if (!on) buyStyle(own, 'claxon', k === 'claxon_a' ? null : k, p, n); }, 9);
+        G.button(x + 114, y, 38, 30, '🔊', 'ghost', () => { Snd.init && Snd.init(); preload(); Snd.loadFx && Snd.loadFx(); hornPlay(k, 0.7); }, 12); });
+      G.text('En la ciudad suena con 📢 PITA (o la tecla H).', X0, Y0 + 150, 9.5, G.COL.MUTED, 'left', 700);
+    } else if (TS.sub === 'acabado') { // v0.73
+      G.text('ACABADO DE LA PINTURA PRINCIPAL', X0, Y0, 10, G.COL.GOLD, 'left', 900);
+      opts(Y0 + 6, FINS, 'fin', 3, 100, 26, 'Brillo normal');
+      G.text('PEGATINA', X0, Y0 + 76, 10, G.COL.GOLD, 'left', 900);
+      opts(Y0 + 82, PEGS, 'pg', 3, 100, 22, 'Sin pegatina');
+      if (st.pg) { G.text('SITIO', X0 + 208, Y0 + 76, 10, G.COL.GOLD, 'left', 900); ['CENTRO', 'DELANTE', 'ATRÁS'].forEach((t, i) => { const on = (st.pgs | 0) === i; G.button(X0 + 104 + i * 70, Y0 + 158, 66, 22, t, on ? 'green' : 'ghost', () => { st.pgs = i; if (!i) delete st.pgs; Save.write(); Snd.click(); }, 9); }); }
+    } else if (TS.sub === 'extras') { // v0.73
+      crow(Y0, 'LLANTAS QUE BRILLAN', 'rglow', 'Llantas que brillan', 220);
+      G.text('LETRAS EN LOS NEUMÁTICOS', X0, Y0 + 44, 10, G.COL.GOLD, 'left', 900);
+      opts(Y0 + 50, LETRAS, 'letras', 3, 100, 26, 'Sin letras');
+      G.text('MASCOTA (VA DETRÁS CONTIGO)', X0, Y0 + 94, 10, G.COL.GOLD, 'left', 900);
+      opts(Y0 + 100, MASCS, 'masc', 2, 152, 26, 'Sin mascota');
     }
   }
 
