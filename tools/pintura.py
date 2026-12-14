@@ -23,7 +23,7 @@ def masks(path):
     a = np.array(Image.open(path).convert('RGBA')).astype(float); A = a[..., 3] > 128
     h, s, v = hsv(a); H, W = A.shape
     ys = np.where(A.any(1))[0]; top = ys[0]
-    if not PILOTO: return masks_body(a, A, h, s, v)
+    if not PILOTO: return masks_body(a, A, h, s, v, os.path.basename(path)[:-4])
     jeans = A & (h > 195) & (h < 240) & (s > 0.12) & (s < 0.6) & (v > 0.2) & (v < 0.9)
     lab, n = nd.label(jeans)
     if n:  # las piernas: la mancha azul vaquero más grande (y las que se le parezcan en tamaño)
@@ -59,13 +59,24 @@ def masks(path):
     out[..., 2] = np.where(shell, 255, np.where(accent, 128, 0)).astype(np.uint8)
     return out, a.astype(np.uint8)
 
-def masks_body(a, A, h, s, v):
+# v0.77: scooters de carrocería NEGRA (antes no se podían pintar: solo se buscaba plástico blanco o de color).
+# Lo pintable es el plástico negro grande; fuera el asiento y el manillar (recuadros en píxeles del dibujo).
+DARK = {'neos2': [(75, 222, 285, 290), (262, 160, 372, 214)],
+        'booster': [(60, 250, 266, 314), (258, 150, 382, 250)]}
+
+def masks_body(a, A, h, s, v, key=''):
     H, W = A.shape
     light = clean(A & (s < 0.24) & (v > 0.6), 60); sat = clean(A & (s > 0.42) & (v > 0.22), 60)
     lab, n = nd.label(light)  # fuera lo metálico (basculante, motor, horquilla): gris, nunca tan claro como el plástico blanco
     if n:
-        med = nd.median(v, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = np.array(med) >= 0.83; light = keep[lab]
+        med = nd.median(v, lab, range(1, n + 1)); keep = np.zeros(n + 1, bool); keep[1:] = np.array(med) >= (0.62 if key in DARK else 0.83); light = keep[lab]
     pri, sec = (light, sat) if light.sum() >= sat.sum() else (sat, light)
+    if key in DARK:
+        dark = A & (v < 0.36) & (s < 0.35)
+        for x0, y0, x1, y1 in DARK[key]: dark[y0:y1, x0:x1] = False
+        dark = nd.binary_opening(dark, np.ones((5, 5)))   # fuera los contornos y las piezas finas
+        dark = clean(dark, 300)
+        pri, sec = dark, light | sat
     def soft(m): return np.clip(nd.gaussian_filter(m.astype(float), 0.6) * 1.15, 0, 1)
     out = np.zeros((H, W, 3), np.uint8)
     out[..., 0] = (soft(pri) * A * 255).astype(np.uint8); out[..., 1] = (soft(sec) * A * 255).astype(np.uint8)

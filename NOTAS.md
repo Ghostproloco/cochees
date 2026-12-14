@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.77 · CILINDROS DE 70 Y 86 CC (HASTA 160 KM/H), ESCAPES DE MARCHAS DE ANTES Y PINTURA DE SCOOTERS
+Petición de un probador: «más mejoras para que lleguen a 160, cilindros de 70 y 86 cc; los escapes de marchas estaban bien, en scooter quedaban raros; algunas scooters no dejan cambiar la pintura».
+- **3 mejoras nuevas en el taller** (`UPS` en `js/motos.js`): **Kit de cilindro** (50 de serie → 70 cc → 86 cc → 86 cc carreras; potencia ×1,55 / ×2,3 / ×2,72 y se calienta más: `sp.heat = 1 + 0,18·nivel`), **Encendido de carreras** (+6 % por nivel, 2 niveles) y **Carenado y postura** (−9 % de resistencia al aire por nivel, 2 niveles). Precios con `upPrice` (kit de la Furia GP: 1.270 / 2.540 / 3.810 €).
+  - Punta con todo: Furia GP **160 km/h**, Bala 50 157, Aerox-tipo 138, la más lenta 119 (antes 102 como mucho).
+  - La lista del taller ahora son 8 filas compactas (34 px) con el cilindro resaltado; la ficha dice los cc. La barra «Punta» va de 50 a 160 km/h.
+  - Rivales: Mamen lleva 70 cc y Rayo 70 cc + encendido (si no, con el 86 cc se ganaba sin despeinarse).
+- **Escapes**: las motos de **marchas vuelven a llevar los escapes de antes** (recortados del atlas anterior y guardados en `tools/escapes_marchas/`; `tools/motopiezas_unir.py` los usa tal cual). Los de scooter siguen siendo los nuevos de v0.76.
+- **Pintura**: la Neos (versión negra, `neos2`) y la Booster tenían la chapa negra y la máscara casi no marcaba pintura → no cambiaba de color. `tools/pintura.py` ahora detecta chapa oscura en esas dos (sin tocar ruedas, asiento ni motor) y `painted()` aclara el color base cuando la chapa es negra.
+- Probado (Playwright, 844×390): compra por toques de cilindro ×3, encendido ×2 y carenado ×2 (−11.860 €), arrancón contra Rayo con la Furia GP al máximo (gana, 126 km/h al final) y de serie (pierde), 30 s por la ciudad a fondo: sin errores. Pintura roja/azul/verde/rosa en neos2 y booster: cambia. **No probado en móvil real**; la app Android necesita compilar otra versión para tenerlo.
+
 ## v0.76 · ESCAPES DE MOTO CON FORMA DE VERDAD Y VINILOS BONITOS
 - **Escapes nuevos** (Blender, `tools/blender/motopiezas.py escapes`): antes eran tramos rectos unidos en ángulo («como doblados»). Ahora cada uno es **un solo tubo continuo** cuyo grosor cambia poco a poco: codo que baja desde la brida, cono que se abre, panza, contracono, cordones de soldadura y acero con el codo dorado/azulado por el calor.
   - Scooter (como la foto de referencia): **curva en «U» por detrás** que sube y vuelve, **silencioso encima de la panza**, abrazaderas, pletina al chasis y puente panza-silencioso.

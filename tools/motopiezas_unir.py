@@ -31,6 +31,8 @@ ea = Image.open('assets/motos/escapes.png').convert('RGBA'); E = P['escapes'][:8
 ESC = ['avispa', 'halcon', 'tifon', 'mamba', 'lince', 'trueno']; ims = []  # v0.76: forma real, nombres inventados
 for k in ESC:
     for fam, wd in (('s', 250), ('m', 300)):
+        hecho = f'tools/escapes_marchas/esc_{k}_{fam}.png'  # v0.77: en las de marchas se quedan los de antes (gustaban más)
+        if os.path.exists(hecho): ims.append(Image.open(hecho).convert('RGBA')); continue
         im = Image.open(f'{SRC}/esc_{k}_{fam}.png').convert('RGBA'); im = im.crop(im.getbbox())
         im = im.resize((wd, round(im.height * wd / im.width)), Image.LANCZOS); ims.append(outline(look(im), 2))
 x0 = max(e[0] + e[2] for e in E) + 2; Wt = x0 + sum(i.width + 2 for i in ims); Ht = max(ea.height, max(i.height for i in ims))
