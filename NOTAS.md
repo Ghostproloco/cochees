@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.73 · TUNEO DE MOTOS: ACABADOS, PEGATINAS, LLANTAS QUE BRILLAN, LETRAS, MASCOTAS Y CLÁXONES DE BROMA
+- **Taller → ESTILO**: ahora 10 pestañas en dos filas (antes 8). Nuevas:
+  - **ACABADO**: la pintura principal en mate (300 €), metalizado con purpurina (400 €), perlado (500 €) o camaleón (900 €, el tono cambia a lo largo de la moto). Se aplica también a la pintura de serie.
+  - **Pegatinas** (60-120 €): rayo, fuego, #49, 2T POWER, ojos, calavera, estrella y pizza, en el centro, delante o atrás. Se recortan a la pintura principal (no salen por fuera).
+  - **EXTRAS**: llantas que brillan del color que quieras (220 €), letras blancas o doradas en los neumáticos (giran con la rueda) y **mascota** detrás de ti: perro (saca la lengua y mueve el rabo), gato o loro.
+- **Cláxones**: además de los 3 de antes, patito, camión, tren, barco y fanfarria (los sonidos de las bocinas de los coches).
+- Todo se dibuja una vez y se guarda en caché (`painted`), así que no cuesta más al jugar. La antitrampas (`sanStyle`) solo deja valores de las listas.
+- **Probado** en Playwright, sin errores: taller con metalizado + calavera, camaleón + 2T POWER, mate + #49, perlado + llantas que brillan + letras + perro, pestaña de cláxones, y en la ciudad con loro, letras doradas y llantas rosas.
+- **No probado:** en un móvil real (sobre todo el rendimiento al pintar la moto la primera vez) ni el sonido de los cláxones nuevos.
+
 ## v0.72 · EL BARRIO: PALOMAS, LA ABUELA, EL PERRO, EL VECINO, REPARTO DE PIZZAS, CARNET POR PUNTOS Y PACO
 - **Personajes del barrio** en la ciudad (1-3 por calle, al azar; `funEvents`, `funStep`, `drawFun` en `js/motos.js`):
   - **palomas** en un carril: al pasar salen volando («¡PALOMAZO!»); a veces te dejan un «regalito» en la visera (mancha blanca 4 s);
