@@ -1,5 +1,11 @@
 # Notas del proyecto
 
+## v0.75b · AVISOS DE LA MOTO SIN PISARSE
+- Los avisos grandes de la moto (¡PATADA!, ¡ENTREGADA!, ¡STOPPIE!, −2 PUNTOS…) se montaban unos encima de otros (sobre todo los subtítulos). Ahora el más nuevo va arriba y grande, los anteriores debajo, más pequeños y con hueco para su subtítulo; en ciudad se ven como mucho 2 a la vez.
+- El mismo aviso seguido ya no se repite tres veces: se renueva con «×2», «×3» (p. ej. las patadas).
+- «¡⬇ EMBRAGUE!», «MOTOR APAGADO/GRIPADO» y la pista de la patada suben (y 146-164) para no chocar con los avisos de la ciudad (desde y 206).
+- **Probado** en Playwright grabando 10 escenas del barrio (patada, palomas, abuela, perro, vecino, gripaje, aceite, entrega, policía, lluvia) sin errores y revisando los fotogramas: ya no se pisan. **No probado** en móvil real.
+
 ## v0.75 · SONIDOS NUEVOS EN LAS MOTOS (CC0)
 - 12 sonidos nuevos en `assets/sonidos/motos/` (de opengameart.org, todos CC0; lista con enlaces en `assets/sonidos/motos/CREDITOS.md`):
   - **patada** al arrancar a patadas, **gripa** (golpe metálico) al griparse, **bache** al pisar un bache (más fuerte cuanto más rápido);

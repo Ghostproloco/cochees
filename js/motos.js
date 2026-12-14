@@ -646,7 +646,9 @@
     G.mode = 'moto'; Snd.music && Snd.music(false);
   }
   function pop(t, sub, col) { if (!R0) return; if (G.Clip && /^¡/.test(t)) G.Clip.caption(t); // v0.70: la última hazaña es el texto del clip
-    if (R0.hint && R0.t > 1.2) R0.hint = false; R0.pops.push({ t, sub, col: col || '#ffffff', at: R0.t }); if (R0.pops.length > 3) R0.pops.shift(); }
+    if (R0.hint && R0.t > 1.2) R0.hint = false; const last = R0.pops[R0.pops.length - 1]; // v0.75b: el mismo aviso seguido no se apila: se renueva con ×2, ×3…
+    if (last && last.t0 === t && R0.t - last.at < 1.8) { last.n = (last.n || 1) + 1; last.t = t + ' ×' + last.n; last.sub = sub; last.at = R0.t; return; }
+    R0.pops.push({ t, t0: t, sub, col: col || '#ffffff', at: R0.t }); if (R0.pops.length > 3) R0.pops.shift(); }
   function part(k, x, y, vx, vy, life, size, col) { if (!R0 || R0.parts.length > 260) return; R0.parts.push({ k, x, y, vx, vy, life, max: life, size, col, dy: lanesOn(R0) && R0.me.laneF !== undefined ? laneDY(R0.me.laneF) : 0 }); }
 
   // ---------- v0.71: realismo del motor ----------
@@ -1220,9 +1222,9 @@
       c.beginPath(); c.arc(tx + 4, ty + 33, 5.5, 0, 7); c.fill();
       if (r.wx && r.wx.ico) G.text(r.wx.ico, tx + 4, ty - 4, 10, '#fff', 'center', 700);
       if (me.temp > 0.85 && !me.crash && me.eng !== false) { const p = 0.5 + 0.5 * Math.sin(G.clock * 14); G.text('🌡 ¡CALIENTE! Suelta gas', 512, 92, 11, `rgba(255,${90 + 100 * p | 0},90,1)`, 'right', 900, true); }
-      if (me.seizeT > 0) { const p = 0.5 + 0.5 * Math.sin(G.clock * 30); G.outlined('¡⬇ EMBRAGUE!', W / 2, 236, 30, `rgba(255,${60 + 120 * p | 0},60,1)`, 'center', 6); }
-      if (off && r.phase === 'go') { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); G.outlined(me.seized ? 'MOTOR GRIPADO' : 'MOTOR APAGADO', W / 2, 186, 24, '#ffffff', 'center', 5);
-        G.text(me.vx > 4 ? 'Pulsa GAS: arranque en marcha' : 'Pulsa 🦵 GAS para darle una patada' + (me.kicks ? ' (' + me.kicks + ')' : ''), W / 2, 206, 13, `rgba(255,${200 + 55 * p | 0},120,1)`, 'center', 900, true); }
+      if (me.seizeT > 0) { const p = 0.5 + 0.5 * Math.sin(G.clock * 30); G.outlined('¡⬇ EMBRAGUE!', W / 2, 152, 30, `rgba(255,${60 + 120 * p | 0},60,1)`, 'center', 6); }
+      if (off && r.phase === 'go') { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); G.outlined(me.seized ? 'MOTOR GRIPADO' : 'MOTOR APAGADO', W / 2, 146, 24, '#ffffff', 'center', 5);
+        G.text(me.vx > 4 ? 'Pulsa GAS: arranque en marcha' : 'Pulsa 🦵 GAS para darle una patada' + (me.kicks ? ' (' + me.kicks + ')' : ''), W / 2, 164, 13, `rgba(255,${200 + 55 * p | 0},120,1)`, 'center', 900, true); }
       if (me.oilT > 0 && !me.crash) G.text('🛢 SIN AGARRE', W / 2, 166, 13, '#ffd84a', 'center', 900, true);
       if (manual && me.rpm > 11300 && me.gear < 6 && !me.crash) { const p = 0.5 + 0.5 * Math.sin(G.clock * 20); G.outlined('¡CAMBIA!', 462, 250, 18, `rgba(255,${180 + 70 * p | 0},80,1)`, 'center', 4); }
       // indicador de caballito: arco con la zona buena
@@ -1260,10 +1262,14 @@
       if (me.air && me.airT > 0.3 && !me.crash) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 57) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
     }
     // avisos grandes (trucos)
-    r.pops.forEach((p, i) => {
-      const age = r.t - p.at; if (age > 1.8) return;
-      const k = Math.min(1, age / 0.15), sc = age < 0.15 ? 0.6 + 0.5 * k : age < 0.25 ? 1.1 - (age - 0.15) : 1, al = age > 1.4 ? (1.8 - age) / 0.4 : 1;
-      c.save(); c.globalAlpha = al; c.translate(W / 2, (r.mode === 'ciudad' ? 212 : 150) + (r.pops.length - 1 - i) * 36 - Math.min(14, age * 10)); c.scale(sc, sc);
+    // v0.75b: el más nuevo arriba y grande; los anteriores debajo, más pequeños y con hueco para su subtítulo (antes se pisaban)
+    const vis = r.pops.filter(p => r.t - p.at <= 1.8).slice(r.mode === 'ciudad' ? -2 : -3);
+    let py = (r.mode === 'ciudad' ? 206 : 150) - 20 - Math.min(8, (r.t - (vis.length ? vis[vis.length - 1].at : r.t)) * 10); // borde de arriba del siguiente aviso
+    vis.slice().reverse().forEach((p, j) => {
+      const age = r.t - p.at, old = j > 0, big = old ? 0.72 : 1, base = py + 20 * big;
+      py = base + (p.sub ? 22 : 8) * big + 4;
+      const k = Math.min(1, age / 0.15), sc = big * (age < 0.15 ? 0.6 + 0.5 * k : age < 0.25 ? 1.1 - (age - 0.15) : 1), al = (age > 1.4 ? (1.8 - age) / 0.4 : 1) * (old ? 0.85 : 1);
+      c.save(); c.globalAlpha = al; c.translate(W / 2, base); c.scale(sc, sc);
       G.outlined(p.t, 0, 0, 26, p.col, 'center', 6); if (p.sub) G.text(p.sub, 0, 18, 12, '#ffffff', 'center', 800);
       c.restore();
     });
