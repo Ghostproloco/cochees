@@ -18,14 +18,14 @@
 
 ## Ficha de la tienda
 **Descripción corta (80 caracteres máx.):**
-Arrancones en pixel art: prepara tu coche, cambia en la zona azul y gana.
+Arrancones y motos en pixel art: tunea, cambia en la zona azul y gana.
 
 **Descripción completa:**
 Redline Rush es un juego de arrancones de 1/4 de milla en pixel art.
 
 🏁 Sal en verde, cambia de marcha en la zona azul y cruza la meta antes que tu rival.
 🔧 Prepara tu coche en el taller: motor, turbo, caja, neumáticos, nitro, centralita y reglajes.
-🚗 Más de 60 coches inventados: compactos de barrio, clásicos, de rally e hiperdeportivos.
+🚗 Más de 60 coches y motos inventados (sin marcas reales): compactos de barrio, clásicos, de rally e hiperdeportivos.
 🎨 Pinturas, llantas, alerones, vinilos, neones y kits de carrocería.
 🌆 Mapas en 3D de día, de noche y con lluvia, y conducción libre por la ciudad.
 🌦️ El tiempo cuenta: lluvia, calor y frío cambian el agarre y la potencia (y hay gomas de lluvia).
@@ -35,6 +35,11 @@ Redline Rush es un juego de arrancones de 1/4 de milla en pixel art.
 🏅 Liga online por puntos: sube de Bronce a Leyenda cada mes y gana diamantes.
 🛒 Mercado entre jugadores: compra y vende coches preparados.
 👥 Online: reta a tus amigos, únete a un club y corre en directo.
+🏍️ Motos de 49cc: caballitos, stoppies, saltos y arrancones, con motor que se calienta, se gripa y arranca a patadas.
+🍕 Reparte pizzas por el barrio… esquivando palomas, a la abuela del carrito, al perro del vecino y a la policía (carnet por puntos incluido).
+🛠️ Tunea tu moto: pintura mate, metalizada, perlada o camaleón, pegatinas, llantas que brillan, letras en las ruedas, mascota y cláxones de broma.
+🎬 Guarda un clip de tus mejores carreras y reta a tus amigos con un enlace.
+💬 Únete a la comunidad en Discord desde el menú.
 
 Juega sin cuenta o crea una para guardar tu garaje en la nube.
 
@@ -55,3 +60,14 @@ Juego de carreras, sin violencia, sin sangre, sin apuestas con dinero real, sin 
 3. **Ficha principal**: textos de arriba, icono, gráfico y capturas.
 4. **Probar → Prueba interna** → Crear versión → sube el `.aab` → nombre de versión → Guardar → Revisar → Publicar. Añade tu correo como tester.
 5. Si tu cuenta de desarrollador es **personal y nueva**, Google pide una **prueba cerrada con al menos 12 personas durante 14 días** antes de poder publicar para todo el mundo.
+
+## Novedades de esta versión (para «Notas de la versión», máx. 500 caracteres)
+<es-ES>
+¡Gran actualización!
+• Menú nuevo, más cómodo en cualquier móvil, con botón de Discord.
+• Motos más reales: temperatura, gripaje, arranque a patadas, burnout y stoppie.
+• El barrio: reparto de pizzas, palomas, la abuela, el perro y carnet por puntos.
+• Tuneo de motos: acabados, pegatinas, llantas que brillan y mascotas.
+• Sonidos nuevos, clips y retos por enlace.
+• Muchos fallos arreglados.
+</es-ES>
