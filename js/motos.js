@@ -31,7 +31,7 @@
     rr: M('rieju', 'Cabra RR', 'marchas', 7, 94, 0.9, 0.9, 1.02, 0.62, 5400, ['rr'], 'Enduro ligera: la mejor para los saltos.'),
     shercose: M('sherco', 'Dardo EN', 'marchas', 7.2, 93, 0.95, 0.9, 1.04, 0.62, 6000, ['shercose'], 'Enduro de carreras: vuela y aterriza como nadie.'),
     rs50: M('aprilia', 'Bala 50', 'marchas', 7.6, 104, 0.35, 0.5, 1.12, 0.46, 6600, ['rs50'], 'Deportiva carenada: la más rápida en recta.'),
-    gpr: M('derbi', 'Furia GP', 'marchas', 7.8, 102, 0.35, 0.5, 1.14, 0.45, 7200, ['gpr'], 'Réplica de carreras. Punta máxima de 50.'),
+    gpr: M('derbi', 'Furia GP', 'marchas', 7.8, 102, 0.35, 0.5, 1.14, 0.45, 7200, ['gpr'], 'Réplica de carreras: con el 86 cc pasa de 160.'),
   };
   const IDS = Object.keys(MOTOS);
   const fullName = id => MARCAS[MOTOS[id].m] + ' ' + MOTOS[id].n;
@@ -41,8 +41,12 @@
     vari: { n: 'Variador / piñón', d: 'Más aceleración', max: 3, p: 200 },
     susp: { n: 'Suspensión', d: 'Aguanta caídas más duras', max: 3, p: 180 },
     gomas: { n: 'Neumáticos', d: 'Más agarre al salir', max: 3, p: 150 },
+    cilindro: { n: 'Kit de cilindro', d: 'Mucha más potencia… y más calor', max: 3, p: 520 }, // v0.77
+    encendido: { n: 'Encendido de carreras', d: '+6 % de potencia', max: 2, p: 300 },
+    aero: { n: 'Carenado y postura', d: 'Corta mejor el aire: más punta', max: 2, p: 280 },
   };
   const CARBU = ['de serie', '17,5 mm', '19 mm', '21 mm'];
+  const CIL = ['50 cc de serie', '70 cc', '86 cc', '86 cc carreras'], CILK = [1, 1.55, 2.3, 2.72]; // v0.77: kits de cilindro (potencia ×)
   const upPrice = (id, k, lvl) => Math.round(UPS[k].p * (lvl + 1) * (1 + MOTOS[id].price / 5000) / 10) * 10;
 
   // ---------- Partida (G.save.moto) ----------
@@ -90,12 +94,12 @@
   }
   function spec(id, up, ch) {
     const B = MOTOS[id], u = up || {}, mt = META()[B.imgs[0]] || { r: [70, 370, 70], f: [400, 370, 72] }, jet = jetFx(u.carbu, ch);
-    const cv = B.cv * (1 + 0.08 * (u.escape | 0) + 0.06 * (u.carbu | 0)) * jet.pw;
-    const m = B.kg + 72, Wt = cv * 735.5 * 0.86, cda = B.cda, crr = 0.015 * m * GRAV;
+    const cil = Math.min(3, u.cilindro | 0), cv = B.cv * (1 + 0.08 * (u.escape | 0) + 0.06 * (u.carbu | 0) + 0.06 * (u.encendido | 0)) * CILK[cil] * jet.pw;
+    const m = B.kg + 72 + cil * 1.5, Wt = cv * 735.5 * 0.86, cda = B.cda * (1 - 0.09 * (u.aero | 0)), crr = 0.015 * m * GRAV;
     let v = 15; for (let i = 0; i < 30; i++) { const f = 0.6 * cda * v * v * v + crr * v - Wt, df = 1.8 * cda * v * v + crr; v -= f / df; } // punta sin límite de régimen
     const wb = (mt.f[0] - mt.r[0]) / PXM, Rr = mt.r[2] / PXM, Rf = mt.f[2] / PXM;
     return { id, tipo: B.tipo, cv, W: Wt, m, cda, crr, vtop: v, wb, Rr, Rf, acc: 1 + 0.06 * (u.vari | 0), susp: Math.min(1, B.susp + 0.07 * (u.susp | 0)),
-      lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0, jet,
+      lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0, jet, cil, heat: 1 + 0.18 * cil,
       gears: B.tipo === 'marchas' ? [3, 2.1, 1.62, 1.32, 1.13, 1].map(k => k * 11400 / (v * 1.03)) : null };
   }
   // curva de un 2 tiempos: poca fuerza abajo y patada al entrar en la «banda» (9.000-11.500 rpm)
@@ -176,8 +180,8 @@
   const RIVALES = [
     R('Lolo', 'zip', {}, [0.42, 0.62], 0.86, 250), R('La Pecas', 'neos', {}, [0.34, 0.5], 0.88, 350, 1), R('Rulo', 'booster', { escape: 1 }, [0.3, 0.44], 0.9, 450),
     R('Yeray', 'jogrr', { escape: 1, carbu: 1 }, [0.26, 0.4], 0.92, 600, 1), R('Chusta', 'speedfight', { escape: 2, carbu: 1, vari: 1 }, [0.22, 0.34], 0.94, 800),
-    R('Kiko', 'aerox', { escape: 2, carbu: 2, vari: 2 }, [0.2, 0.3], 0.95, 1000, 1), R('Mamen', 'sendasm', { escape: 2, carbu: 2, vari: 2, gomas: 2 }, [0.17, 0.26], 0.96, 1300),
-    R('Rayo', 'gpr', { escape: 3, carbu: 3, vari: 3, gomas: 3 }, [0.14, 0.22], 0.98, 2000),
+    R('Kiko', 'aerox', { escape: 2, carbu: 2, vari: 2 }, [0.2, 0.3], 0.95, 1000, 1), R('Mamen', 'sendasm', { escape: 2, carbu: 2, vari: 2, gomas: 2, cilindro: 1 }, [0.17, 0.26], 0.96, 1300),
+    R('Rayo', 'gpr', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 1, encendido: 1 }, [0.14, 0.22], 0.98, 2000),
   ];
 
   // ---------- Sonido: 2 tiempos sintetizado («ring-ding» con escape de expansión) ----------
@@ -574,7 +578,7 @@
         if (M[i] > 128) { H1[L]++; const px = p % w, py = (p / w) | 0; if (px < bx0) bx0 = px; if (px > bx1) bx1 = px; if (py < by0) by0 = py; if (py > by1) by1 = py; }
         if (M[i + 1] > 128) H2[L]++; }
       const pct = (Hh, q) => { let n = 0; for (let i = 0; i < 256; i++) n += Hh[i]; let a = 0; for (let i = 0; i < 256; i++) { a += Hh[i]; if (a >= n * q) return Math.max(40, i); } return 200; };
-      const l1 = pct(H1, 0.92), l2 = pct(H2, 0.92);
+      const l1 = pct(H1, 0.92) < 90 ? Math.max(40, pct(H1, 0.55) * 1.35) : pct(H1, 0.92), l2 = pct(H2, 0.92); // v0.77: chapa negra -> el color no sale oscuro
       let V = null, VM = null; if (st.vinilo && bx1 > bx0) { // v0.76: por zonas visibles; sin color elegido, uno que contraste con la chapa
         // dónde va el vinilo: pintura principal y los paneles grandes del secundario (las piezas pequeñas, como los faros, no)
         VM = new Uint8Array(w * h); const stk = [], minA = w * h * 0.0022; let vx0 = w, vy0 = h, vx1 = 0, vy1 = 0;
@@ -738,7 +742,7 @@
   // temperatura: sube con el motor arriba y gas; la enfría el aire (cuanto más rápido, más); el chiclé pobre la sube
   function heatStep(b, dt) {
     const sp = b.sp, amb = R0 && R0.wx ? R0.wx.amb : 0.25, x = Math.max(0, (b.rpm - 7800) / 4500);
-    const q = b.eng !== false && b.thr ? (0.02 + 0.12 * x * x) * sp.jet.heat : 0;
+    const q = b.eng !== false && b.thr ? (0.02 + 0.12 * x * x) * sp.jet.heat * (sp.heat || 1) : 0;
     b.temp = Math.max(0, Math.min(1.1, b.temp + (q - (b.temp - amb) * (0.06 + 0.012 * Math.max(0, b.vx))) * dt));
   }
   // gripaje: con el motor al rojo se clava el pistón; tienes medio segundo para apretar el embrague (⬇) o te vas al suelo
@@ -2085,7 +2089,7 @@
     const up = (own || {}).up, sp = spec(id, up);
     G.rr(12, 286, 386, 66, 10); c.fillStyle = 'rgba(5,9,14,.82)'; c.fill();
     stat(c, 24, 302, 110, sp.cv / 11, 'Potencia', G.fmt(sp.cv, 1) + ' CV');
-    stat(c, 148, 302, 110, (sp.vtop * 3.6 - 55) / 50, 'Punta', Math.round(sp.vtop * 3.6) + ' km/h');
+    stat(c, 148, 302, 110, (sp.vtop * 3.6 - 50) / 110, 'Punta', Math.round(sp.vtop * 3.6) + ' km/h');
     stat(c, 272, 302, 110, (sp.cv / sp.m * sp.acc - 0.025) / 0.035, 'Aceleración', (B.tipo === 'scooter' ? 'auto' : '6 vel.'));
     stat(c, 24, 332, 170, sp.susp, 'Saltos (suspensión)', Math.round(sp.susp * 100) + '%');
     stat(c, 212, 332, 170, sp.lift, 'Caballitos', Math.round(sp.lift * 100) + '%');
@@ -2171,18 +2175,19 @@
     const key = keyOf(id, own.col), mt = META()[key];
     if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0, st: own.st }); }
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
-    const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · carburador ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
+    const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · ' + CIL[sp.cil].replace(' de serie', '') + ' · carbu ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
     const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' };
     [['motor', '🔧 MOTOR'], ['carbu', '🧰 PACO'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
     if (TS.tab === 'estilo') { tallerEstilo(c, d, id, own, TS); return; }
     if (TS.tab === 'carbu') { tallerCarbu(c, id, own); return; }
-    Object.keys(UPS).forEach((k, i) => {
-      const U = UPS[k], lvl = own.up[k] | 0, y = 88 + i * 54, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
-      G.rr(x, y, w, 50, 10); c.fillStyle = 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
-      G.text(U.n, x + 12, y + 18, 14, '#ffffff', 'left', 900, true); G.text(U.d + (k === 'carbu' ? ' · ' + CARBU[lvl] : ''), x + 12, y + 32, 10, G.COL.MUTED, 'left', 700);
-      for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + 12 + l * 22, y + 39, 18, 5, 2.5); c.fill(); }
-      G.button(x + w - 118, y + 8, 108, 34, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.toast(U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 14);
+    Object.keys(UPS).forEach((k, i) => { // v0.77: 8 mejoras en filas compactas
+      const U = UPS[k], lvl = own.up[k] | 0, y = 86 + i * 34, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
+      G.rr(x, y, w, 31, 8); c.fillStyle = k === 'cilindro' ? 'rgba(255,140,40,.09)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
+      G.text(U.n, x + 10, y + 13, 11.5, '#ffffff', 'left', 900, true);
+      G.text(k === 'carbu' ? CARBU[lvl] + (max ? '' : ' → ' + CARBU[lvl + 1]) : k === 'cilindro' ? CIL[lvl] + (max ? '' : ' → ' + CIL[lvl + 1]) : U.d, x + 10, y + 25, 9, G.COL.MUTED, 'left', 700);
+      for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + w - 128 + l * 9, y + 12, 7, 7, 2); c.fill(); }
+      G.button(x + w - 96, y + 4, 90, 23, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.toast(k === 'cilindro' ? 'Cilindro de ' + CIL[lvl + 1] + ' montado' : U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 11);
     });
   };
 
