@@ -1,5 +1,17 @@
 # Notas del proyecto
 
+## v0.75 · SONIDOS NUEVOS EN LAS MOTOS (CC0)
+- 12 sonidos nuevos en `assets/sonidos/motos/` (de opengameart.org, todos CC0; lista con enlaces en `assets/sonidos/motos/CREDITOS.md`):
+  - **patada** al arrancar a patadas, **gripa** (golpe metálico) al griparse, **bache** al pisar un bache (más fuerte cuanto más rápido);
+  - **perro**: ladra al empezar a perseguirte y sigue ladrando (más flojo cuanto más lejos); «boing» cuando te muerde;
+  - **palomas**: aleteo al salir volando y «plof» con el regalito; **agua** con el vecino regando; frenazo + «boing» con la abuela;
+  - **propina**: monedas si te dan propina; trombón triste si la pizza llega hecha tortilla o el carnet llega a cero;
+  - **ciudad**: ruido de tráfico de fondo en bucle mientras vas por la ciudad (más bajo con lluvia);
+  - **truenos** con lluvia: cada 18-43 s un relámpago (dos destellos en pantalla) y el trueno un poco después.
+- No se usa ningún sonido CC-BY ni de juegos o películas. Los coches ya tenían sus 35 efectos y 30 motores propios: no se tocan.
+- **Probado** en Playwright: los 12 archivos se descargan y se decodifican (duraciones correctas), la ciudad con lluvia lanza el relámpago, y la prueba de palomas/abuela/perro/vecino sigue sin errores.
+- **No probado:** cómo suenan de verdad (no se ha escuchado nada, solo se ha medido el volumen) ni en un móvil real.
+
 ## v0.74 · INICIO NUEVO PARA CADA MÓVIL + ARREGLOS
 - **Inicio rehecho** (`S.home` en `js/screens.js`):
   - logo más pequeño; RUMORES/DISTRITOS/CLUB/OBRA justo debajo; tarjeta de objetivo más arriba; ficha del coche más compacta;

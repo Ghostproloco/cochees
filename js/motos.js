@@ -241,7 +241,7 @@
   }
   const ENG = { s: { f: [75.4, 125.2, 240.9], lo: 70, hi: 252 }, m: { f: [51.8, 87.5, 215.3, 289.4], lo: 50, hi: 300 } }; // Hz de cada bucle
   const layerNames = k => ENG[k].f.map((_, i) => k + '_' + (i + 1));
-  function preload() { for (const k of ['s', 'm']) layerNames(k).forEach(sbuf); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque']) sbuf(n); }
+  function preload() { for (const k of ['s', 'm']) layerNames(k).forEach(sbuf); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque', 'patada', 'gripa', 'bache', 'perro', 'palomas', 'splat', 'agua', 'propina', 'trueno', 'trombon', 'boing', 'ciudad']) sbuf(n); } // v0.75: sonidos nuevos
   function sampleVoice(id, kind) {
     const c = Snd.ctx, bufs = layerNames(kind).map(sbuf); if (!c || bufs.some(b => !b)) return null;
     let v = voices['smp_' + id];
@@ -263,7 +263,15 @@
     if (c && b) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(Snd.master); s.start(); return; }
     if (fallback && Snd.fx) Snd.fx(fallback, vol);
   }
-  function silence() { sirenOff(); for (const k in voices) { const v = voices[k]; if (v.layers) { if (Snd.ctx) v.out.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.05); } else engine(k, 1500, 0, false); } }
+  // v0.75: ambiente de tráfico de la ciudad en bucle (grabación CC0 de IgnasD, opengameart.org)
+  let ambSrc = null;
+  function ambOn(name, vol) {
+    const c = Snd.ctx; if (!c || ambSrc) return; const b = sbuf(name); if (!b) return; // se intenta otra vez en el siguiente fotograma
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; g.gain.setTargetAtTime(vol, c.currentTime, 0.8);
+    s.connect(g); g.connect(Snd.master); s.start(); ambSrc = { s, g };
+  }
+  function ambOff() { if (!ambSrc) return; const { s, g } = ambSrc; ambSrc = null; try { const t = Snd.ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.8); } catch (e) { } }
+  function silence() { ambOff(); sirenOff(); for (const k in voices) { const v = voices[k]; if (v.layers) { if (Snd.ctx) v.out.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.05); } else engine(k, 1500, 0, false); } }
 
   // ---------- Imágenes ----------
   const IMG = {};
@@ -666,7 +674,7 @@
       return 0;
     }
     if (b.eng !== false && b.temp >= 1 && b.thr && b.rpm > 8000 && !b.crash) {
-      b.seizeT = 0.5; pop('¡SE GRIPA!', '¡Pulsa ⬇ (embrague) YA!', G.COL.RED); bang(0.8); shake(5); G.vib && G.vib([60, 40, 60]);
+      b.seizeT = 0.5; pop('¡SE GRIPA!', '¡Pulsa ⬇ (embrague) YA!', G.COL.RED); bang(0.8); sfx('gripa', 0.7); shake(5); G.vib && G.vib([60, 40, 60]);
       if (!(G.save.tut || {}).moto_gripa) { (G.save.tut = G.save.tut || {}).moto_gripa = 1; }
       return 0;
     }
@@ -678,7 +686,7 @@
     const r = R0; if ((b.kickT || 0) > r.t) return;
     b.kickT = r.t + 0.36; b.kicks++; b.kickAt = r.t;
     const rolling = b.vx > 4, cold = r.wxk === 'frio' && b.sp.jet.dj <= 0 ? 0.2 : 0, hot = b.temp > 0.85 ? 0.3 : 0, p = rolling || b.kicks >= 4 ? 1 : [0, 0.5, 0.72, 0.9][b.kicks] - cold - hot;
-    Snd.fx && Snd.fx('golpe', 0.22); G.vib && G.vib(18); shake(1.5);
+    sfx('patada', 0.75, 'golpe'); G.vib && G.vib(18); shake(1.5);
     const ex = b.x - 0.25, ey = b.y + 0.32;
     if (Math.random() < p) {
       b.eng = true; b.rpm = 4500; b.seized = 0; b.cold = 0; sfx('arranque', 0.8, 'motor');
@@ -901,6 +909,10 @@
     const dt = dt0 * r.slow; r.t += dt0;
     if (r.res || r.map) { silence(); return; }
     const me = r.me, C = r.course;
+    if (r.mode === 'ciudad') { // v0.75: ruido de tráfico de fondo y, si llueve, algún trueno con relámpago
+      ambOn('ciudad', r.wxk === 'lluvia' ? 0.16 : 0.22);
+      if (r.wxk === 'lluvia') { if (!r.thT) r.thT = r.t + 6 + Math.random() * 14; if (r.t > r.thT) { r.thT = r.t + 18 + Math.random() * 25; r.flash = r.t; setTimeout(() => sfx('trueno', 0.7), 250 + Math.random() * 900); } }
+    }
     // salida: semáforo (arrancón) o cuenta atrás corta
     if (r.phase === 'luces') {
       r.lightT += dt0;
@@ -1041,6 +1053,8 @@
       c.save(); c.strokeStyle = 'rgba(190,215,255,.35)'; c.lineWidth = 1.2; c.beginPath();
       for (let i = 0; i < 90; i++) { const x = ((i * 97.3 + G.clock * 140 - r.camX * PPM * 0.15) % (W + 40) + W + 40) % (W + 40) - 20, y = ((i * 53.7 + G.clock * 620) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
       c.stroke(); c.fillStyle = 'rgba(40,60,90,.12)'; c.fillRect(0, 0, W, H); c.restore();
+      const fl = r.flash ? r.t - r.flash : 9; // relámpago: dos destellos
+      if (fl < 0.45) { c.fillStyle = `rgba(225,235,255,${(fl < 0.08 ? 0.55 : fl > 0.16 && fl < 0.24 ? 0.4 : 0.12) * (1 - fl / 0.45)})`; c.fillRect(0, 0, W, H); }
     }
     hud(c, r);
     if (r.map) cityMap(c, r);
@@ -1426,7 +1440,7 @@
   }
   const OUCH = ['¡Mis riñones!', 'El ayuntamiento, gracias', '¡Ay, la espalda!', 'Eso ha dolido', '¿Esto es un cráter?'];
   function bump(r, me, k) {
-    me.sqv = Math.max(me.sqv || 0, 3 + me.vx * 0.35 * k); shake(2 + me.vx * 0.15 * k); Snd.fx && Snd.fx('golpe', Math.min(0.5, 0.15 + me.vx * 0.02)); G.vib && G.vib(25);
+    me.sqv = Math.max(me.sqv || 0, 3 + me.vx * 0.35 * k); shake(2 + me.vx * 0.15 * k); sfx('bache', Math.min(0.85, 0.3 + me.vx * 0.03), 'golpe'); G.vib && G.vib(25);
     if (me.vx > 8) me.vx *= 1 - 0.05 * k;
     if (k >= 1 && me.vx > 18 && me.sp.susp < 0.65 && Math.random() < 0.4) { crash(me, 'bache'); return; }
     if (r.job) pizzaHit(k >= 1 ? 8 : 4);
@@ -1461,7 +1475,7 @@
   }
   function losePts(n, why) {
     const d = data(); d.pts = Math.max(0, pts() - n); pop('−' + n + ' PUNTOS DEL CARNET', why + ' · te quedan ' + d.pts, '#ff8a5a');
-    if (d.pts === 0) { const fine = Math.min(G.save.money, 300); if (fine) Save.spend(fine); d.pts = 6; setTimeout(() => pop('¡CARNET A CERO!', 'Depósito y curso de reciclaje: −' + G.money(fine) + ' · vuelves con 6', G.COL.RED), 900); }
+    if (d.pts === 0) { const fine = Math.min(G.save.money, 300); if (fine) Save.spend(fine); d.pts = 6; setTimeout(() => { pop('¡CARNET A CERO!', 'Depósito y curso de reciclaje: −' + G.money(fine) + ' · vuelves con 6', G.COL.RED); sfx('trombon', 0.35); }, 900); }
     Save.write();
   }
   function hurt(n) { // daños de la moto: menos potencia hasta que Paco la arregla
@@ -1488,29 +1502,30 @@
         if (f.st === 1 && !f.hit && !me.crash && f.lnF < 3.4 && f.lnF > -0.4) {
           const dl = Math.abs(me.laneF - f.lnF), front = me.x + me.sp.wb * laneS(me.laneF);
           if (dl < 0.55 && front > f.x - 0.3 && me.x < f.x + 0.5) { f.hit = 1; f.mad = 3;
-            if (me.vx > 2) { me.vx = 0; shake(6); Snd.fx && Snd.fx('golpe', 0.4); G.vib && G.vib([30, 30, 30]); pop('¡LA ABUELA!', ABU[(Math.random() * ABU.length) | 0], '#ff8a5a'); losePts(2, 'Casi atropellas a una abuela'); if (r.job) pizzaHit(10); }
+            if (me.vx > 2) { me.vx = 0; shake(6); Snd.fx && Snd.fx('golpe', 0.4); G.vib && G.vib([30, 30, 30]); pop('¡LA ABUELA!', ABU[(Math.random() * ABU.length) | 0], '#ff8a5a'); sfx('derrape', 0.5); setTimeout(() => sfx('boing', 0.45), 350); losePts(2, 'Casi atropellas a una abuela'); if (r.job) pizzaHit(10); }
             f.lnF += me.laneF > f.lnF ? -0.6 : 0.6; }
           else if (!f.near && dl < 1.3 && Math.abs(front - f.x) < 1 && me.vx > 8) { f.near = 1; f.mad = 2; pop('ABUELA:', '«¡Más despacio, sinvergüenza!»', '#ffd0a0'); }
         }
       } else if (f.k === 'palomas') {
         if (!f.birds) { f.birds = []; for (let i = 0; i < 6; i++) f.birds.push({ dx: (i % 3) * 0.55 + Math.random() * 0.3, dy: (i / 3 | 0) * 0.3, vx: 0, vy: 0, ox: 0, oy: 0 }); }
         if (f.st === 0 && f.x - (me.x + me.sp.wb) < 5 && f.x - me.x > -1 && Math.abs(me.laneF - f.ln) < 1.4 && !me.crash) {
-          f.st = 1; f.birds.forEach(b => { b.vx = (Math.random() - 0.3) * 90; b.vy = -60 - Math.random() * 70; });
+          f.st = 1; f.birds.forEach(b => { b.vx = (Math.random() - 0.3) * 90; b.vy = -60 - Math.random() * 70; }); sfx('palomas', 0.65);
           if (Math.abs(me.laneF - f.ln) < 0.6 && me.vx > 4) { pop('¡PALOMAZO!', 'Todas volando', '#e0e6ee'); G.Metas && G.Metas.ev('m_paloma');
-            if (Math.random() < 0.3) { r.splat = r.t + 4; setTimeout(() => pop('¡REGALITO DE PALOMA!', 'Justo en la visera…', '#ffffff'), 700); } }
+            if (Math.random() < 0.3) { r.splat = r.t + 4; setTimeout(() => { pop('¡REGALITO DE PALOMA!', 'Justo en la visera…', '#ffffff'); sfx('splat', 0.9); }, 700); } }
         }
         if (f.st === 1) f.birds.forEach(b => { b.ox += b.vx * dt; b.oy += b.vy * dt; b.vy -= 25 * dt; });
       } else if (f.k === 'perro') {
-        if (f.st === 0 && me.x > f.x && me.x < f.x + 4 && !me.crash) { if (me.vx < 9) { f.st = 1; f.dx = f.x; f.bite = 0; pop('¡EL PERRO DEL VECINO!', 'Acelera para librarte', '#ffb347'); } else f.st = 2; }
+        if (f.st === 0 && me.x > f.x && me.x < f.x + 4 && !me.crash) { if (me.vx < 9) { f.st = 1; f.dx = f.x; f.bite = 0; f.bk = r.t + 1; sfx('perro', 0.75); pop('¡EL PERRO DEL VECINO!', 'Acelera para librarte', '#ffb347'); } else f.st = 2; }
         if (f.st === 1) {
           f.dx = Math.min(me.x - 0.4, f.dx + 8.4 * dt); const gap = me.x - f.dx;
-          if (gap < 1.1) { f.bite += dt; if (f.bite > 1.2 && !f.bitten) { f.bitten = 1; pop('¡ÑAM!', 'Te ha mordido el pantalón', '#ff8a5a'); if (r.job) pizzaHit(10); G.vib && G.vib(30); } }
+          if (r.t > f.bk) { f.bk = r.t + 0.9 + Math.random() * 0.9; sfx('perro', Math.max(0.15, 0.6 - gap * 0.02)); } // ladra mientras te persigue (más flojo cuanto más lejos)
+          if (gap < 1.1) { f.bite += dt; if (f.bite > 1.2 && !f.bitten) { f.bitten = 1; pop('¡ÑAM!', 'Te ha mordido el pantalón', '#ff8a5a'); sfx('boing', 0.5); if (r.job) pizzaHit(10); G.vib && G.vib(30); } }
           if (gap > 28) { f.st = 2; Save.earn(10); pop('¡TE LIBRAS DEL CHUCHO!', '+' + G.money(10), G.COL.GREEN); }
           else if (f.t > 40 || me.crash || f.dx < me.x - 60) f.st = 2;
         }
       } else if (f.k === 'riego') {
         if (!f.done && !me.crash && me.x + me.sp.wb > f.x && me.x < f.x + 1) { f.done = 1; me.temp = Math.max(0, me.temp - 0.3); r.wet = r.t + 3;
-          pop('¡EL VECINO REGANDO!', 'Motor fresquito… y tú, empapado', '#9fe8ff'); for (let i = 0; i < 18; i++) part('agua', me.x + Math.random(), 1.2 + Math.random(), (Math.random() - 0.5) * 3, Math.random() * 2, 0.6, 1.5 + Math.random()); }
+          pop('¡EL VECINO REGANDO!', 'Motor fresquito… y tú, empapado', '#9fe8ff'); sfx('agua', 0.5); for (let i = 0; i < 18; i++) part('agua', me.x + Math.random(), 1.2 + Math.random(), (Math.random() - 0.5) * 3, Math.random() * 2, 0.6, 1.5 + Math.random()); }
       }
     }
   }
@@ -1569,7 +1584,7 @@
     if (at !== null && Math.abs(me.x - at) < 7 && me.vx < 4 && !me.crash) {
       const k = j.pz / 100, base = Math.round(j.pay * (0.4 + 0.6 * k)), fast = left / j.lim, tip = j.pz >= 85 && fast > 0.3 ? Math.round(j.pay * 0.5 * fast / 5) * 5 : 0;
       const say = j.pz < 40 ? '«Esto parece una tortilla»' : j.pz < 75 ? '«Bueno… se come igual»' : tip ? '«¡Qué rápido, majo! Toma, para ti»' : '«Gracias, guapo»';
-      Save.earn(base + tip); const d = data(); d.jobs = (d.jobs || 0) + 1; Save.write(); G.Metas && G.Metas.ev('m_reparto'); Snd.cash && Snd.cash();
+      Save.earn(base + tip); const d = data(); d.jobs = (d.jobs || 0) + 1; Save.write(); G.Metas && G.Metas.ev('m_reparto'); Snd.cash && Snd.cash(); if (tip) setTimeout(() => sfx('propina', 0.8), 250); else if (j.pz < 40) setTimeout(() => sfx('trombon', 0.3), 400);
       pop('¡ENTREGADA! +' + G.money(base + tip), j.name + ': ' + say + (tip ? ' · propina ' + G.money(tip) : ''), tip ? G.COL.GOLD : G.COL.GREEN);
       r.job = null; if (r.dest === j) r.dest = null;
     }
