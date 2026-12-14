@@ -179,15 +179,18 @@ def main():
     pa = [np.array(p) for p in poses]; anc = [anchors(p) for p in pa]
     # --- atlas del piloto y su máscara ---
     # fila de arriba: piernas; fila de abajo (uy): tronco
-    PW = sum(p.width for p in poses) + 4 * len(poses); PH = max(p.height for p in poses); UY = PH + 4
+    # cada casilla lleva margen (PX a los lados, PT arriba) para que quepan los adornos del casco (cresta, orejas, cuernos...)
+    PX, PT = 14, 46
+    PW = sum(p.width + 2 * PX for p in poses) + 4 * len(poses); PH = max(p.height for p in poses) + PT; UY = PH + 4
     at = Image.new('RGBA', (PW, 2 * PH + 4)); am = Image.new('RGBA', (PW, 2 * PH + 4)); pinfo = []; x = 0
     for i, p in enumerate(poses):
         low, upp = split(pa[i]); mk = Image.fromarray(rider_mask(pa[i], i))
         for part, yo in ((low, 0), (upp, UY)):
-            q = pa[i].copy(); q[~part] = 0; qi = Image.fromarray(q); at.paste(qi, (x, yo)); am.paste(mk, (x, yo), qi)
-        (bx, by), (fx, fy) = anc[i]; hd, pv = hand_pivot(pa[i], i)
-        pinfo.append([x, 0, p.width, p.height, round(bx, 1), round(by, 1), round(fx, 1), round(fy, 1), ANCLA[i],
-                      round(pv[0], 1), round(pv[1], 1), round(hd[0], 1) if hd else -1, round(hd[1], 1) if hd else -1]); x += p.width + 4
+            q = pa[i].copy(); q[~part] = 0; qi = Image.fromarray(q); at.paste(qi, (x + PX, yo + PT)); am.paste(mk, (x + PX, yo + PT), qi)
+        (bx, by), (fx, fy) = anc[i]; hd, pv = hand_pivot(pa[i], i); cx, cy, cr = CASCO[i]
+        pinfo.append([x, 0, p.width + 2 * PX, p.height + PT, round(bx + PX, 1), round(by + PT, 1), round(fx + PX, 1), round(fy + PT, 1), ANCLA[i],
+                      round(pv[0] + PX, 1), round(pv[1] + PT, 1), round(hd[0] + PX, 1) if hd else -1, round(hd[1] + PT, 1) if hd else -1,
+                      cx + PX, cy + PT, cr]); x += p.width + 2 * PX + 4
     at.save(os.path.join(ROOT, 'assets/motos/piloto.png'), optimize=True)
     am.convert('RGB').save(os.path.join(ROOT, 'assets/motos/piloto_m.png'), optimize=True)
     # --- motos ---
@@ -248,11 +251,13 @@ def main():
     # --- motometa.js ---
     lines = js.split('\n')
     lines = [l for l in lines if not l.startswith('window.MOTOMETA') and not l.startswith('window.MOTOPILOTO')]
-    head = [l for l in lines if l.startswith('//')]
+    PIV = '// pivote del tronco x, y, puño x, y (-1 sin mano), casco x, y, radio]; piernas en la fila de arriba y tronco a uy px más abajo.'
+    head = [PIV if 'pivote del tronco' in l else l for l in lines if l.startswith('//')]
     rest = [l for l in lines if l and not l.startswith('//')]
     if not any('MOTOPILOTO' in l for l in head):
         head.append('// MOTOPILOTO: piloto.png (tools/piloto.py): posturas [x, y, ancho, alto, culo x, culo y, pie x, pie y, ancla 0 asiento / 1 pies,')
-        head.append('// pivote del tronco x, y, puño x, y (-1 sin mano)]; piernas en la fila de arriba y tronco a uy px más abajo.')
+        head.append(PIV)
+
         head.append('// En cada moto: dónde va el culo (seat), los pies (foot) y el puño del manillar (grip) en px del dibujo, y la postura de serie (p).')
     with open(os.path.join(ROOT, 'js/motometa.js'), 'w') as fo:
         fo.write('\n'.join(head) + '\n')

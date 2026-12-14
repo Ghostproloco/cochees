@@ -1,5 +1,42 @@
 # Notas del proyecto
 
+## v0.68 · CIUDAD DE 4 CARRILES, CASCO A TU GUSTO, NEÓN Y TRUCOS SIN MANOS
+- **Ciudad con 4 carriles en tu sentido** (`js/motos.js`):
+  - los coches van hacia delante como tú: más deprisa por los de arriba y más despacio por el de abajo;
+  - cambias de carril con ▲ ▼ (botones a la derecha) o con las teclas R y F;
+  - cada carril tiene su altura y su tamaño en pantalla (`LG`, `LSC`), y se dibuja de atrás adelante;
+  - los coches siguen al de delante, frenan con las luces de freno y cambian de carril con el intermitente. Si les cierras el paso, te pitan;
+  - si alcanzas a uno en tu carril, chocas (a más de 16 km/h de diferencia te caes; si no, frenas detrás de él). Si te metes en un carril donde hay un coche al lado, también te caes;
+  - **por los pelos:** adelantar rozando el carril de al lado da dinero en racha (x1 a x5, el doble haciendo el caballito). Se cobra si pasan 3,5 s sin otro; si te caes, la pierdes;
+  - **rebufo:** detrás de un coche hay un 40 % menos de aire y corres más;
+  - flechas en el borde con los metros hasta el coche que viene en cada carril (rojas si vas a alcanzarlo en el tuyo);
+  - en la ciudad la cámara se adelanta más para ver lo que viene;
+  - la patrulla busca tu carril, pero el tráfico la frena: zigzaguear la despista;
+  - los badenes cruzan toda la calle; las rampas y las olas se ven en tu carril. Las señales y las patrullas aparcadas están en la acera de arriba.
+- **Casco** (Taller → ESTILO → CASCO, con 4 apartados):
+  - COLOR: el casco y el segundo color;
+  - DISEÑO: liso, llamas, cuadros, estrellas, rayo, carbono, camuflaje o arcoíris;
+  - VISERA: espejo oro, plata o azul, roja, verde ácido o tornasol;
+  - ADORNO: cresta punk, orejas de gato, cuernos, alerón o antena.
+  - `piloto.png` lleva ahora margen en cada casilla para que quepan los adornos, y `MOTOPILOTO` guarda el círculo del casco de cada postura (`tools/piloto.py`). El diseño se pinta solo donde la máscara dice que hay casco. La visera es lo oscuro de delante del casco que no es carcasa.
+- **Pestaña NEÓN·HUMO:**
+  - neón de bajos de color, que brilla bajo la moto;
+  - humo de colores en el escape y en la rueda;
+  - petardeo: llamas y estallidos al soltar el gas con el motor arriba.
+- **Saltos y física:**
+  - **impulso:** pulsar ⤴ justo al final de la rampa te eleva más (+200);
+  - **SIN MANOS:** mantén 🙌 (o Q) en el aire. Puntúa mientras lo aguantas, dobla los mortales y te deja sin poder girar. Si caes sin soltarlo, te caes;
+  - aterrizaje en la bajada de la mesa: +400;
+  - un instante a cámara lenta en lo más alto de los saltos grandes;
+  - la suspensión es un muelle con amortiguador: se hunde al caer, rebota y se estira.
+- **Probado** en Playwright, sin errores:
+  - la ciudad con un robot que cambia de carril: adelanta por los pelos y cobra la racha, choca contra un coche y vuelve, la patrulla cambia de carril y los botones ▲ ▼ funcionan;
+  - las pestañas nuevas del taller compran y se guardan, y el casco se ve en el taller;
+  - 20 combinaciones de casco dibujadas para revisarlas;
+  - saltos con impulso y sin manos (sin caídas);
+  - siguen bien el flujo de iPhone (m7), la ciudad (c4), los saltos (m4 con rr y gpr), las posturas y la patrulla (p2, p3) y la pestaña PILOTO (p1).
+- **No probado:** en un iPhone de verdad (tacto de los botones ▲ ▼ y 🙌, rendimiento con el tráfico) ni el sonido del petardeo.
+
 ## v0.67 · MANOS EN EL MANILLAR Y RUEDAS EN SU EJE
 - **Qué:** el piloto agarra el manillar de cada moto en todas las posturas, incluida la de pie, que es la de los saltos. Las ruedas de atrás de los scooters vuelven a caer en el centro de la llanta.
 - **Ruedas:** `axles()` en `tools/piloto.py` cogía la punta del portamatrículas como eje trasero. Ahora busca el punto más bajo del 22 % izquierdo (el final del basculante) y hace la media alrededor. Se recolocaron los 20 cuerpos y el de la policía. `MOTOMETA` r y f no cambian, así que la física es la misma.
