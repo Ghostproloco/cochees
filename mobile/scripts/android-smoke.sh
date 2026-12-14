@@ -17,6 +17,12 @@ pid=$(adb shell pidof $PKG | tr -d '\r')
 adb forward tcp:9222 localabstract:webview_devtools_remote_$pid
 node mobile/scripts/device-ui.mjs boot
 adb shell screencap -p /sdcard/launch.png; adb pull /sdcard/launch.png mobile/qa/android-menu.png
+# v0.79: avisos (notificaciones locales): permiso, programar y ver uno en la barra
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+node mobile/scripts/device-ui.mjs avisos
+sleep 2; adb shell cmd statusbar expand-notifications || true; sleep 2
+adb shell screencap -p /sdcard/avisos.png; adb pull /sdcard/avisos.png mobile/qa/android-avisos.png || true
+adb shell cmd statusbar collapse || true; sleep 1
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 3
 node mobile/scripts/device-ui.mjs back
@@ -25,4 +31,4 @@ node mobile/scripts/device-ui.mjs home
 adb shell screencap -p /sdcard/after.png; adb pull /sdcard/after.png mobile/qa/android-back.png
 adb logcat -d > mobile/qa/logcat.txt
 if grep -q 'FATAL EXCEPTION' mobile/qa/logcat.txt; then echo 'La app se cerró con un error'; exit 1; fi
-echo 'Android: instalar, abrir, jugar sin cuenta, salir y volver, y botón atrás: correcto.'
+echo 'Android: instalar, abrir, jugar sin cuenta, avisos, salir y volver, y botón atrás: correcto.'

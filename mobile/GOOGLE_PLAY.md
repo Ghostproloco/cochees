@@ -63,11 +63,14 @@ Juego de carreras, sin violencia, sin sangre, sin apuestas con dinero real, sin 
 
 ## Novedades de esta versión (para «Notas de la versión», máx. 500 caracteres)
 <es-ES>
-¡Gran actualización!
-• Menú nuevo, más cómodo en cualquier móvil, con botón de Discord.
-• Motos más reales: temperatura, gripaje, arranque a patadas, burnout y stoppie.
-• El barrio: reparto de pizzas, palomas, la abuela, el perro y carnet por puntos.
-• Tuneo de motos: acabados, pegatinas, llantas que brillan y mascotas.
-• Sonidos nuevos, clips y retos por enlace.
-• Muchos fallos arreglados.
+¡Gran actualización de motos!
+• NUEVO 4 contra 4: tú y tu peña contra 6 bandas.
+• Caballitos «a matrícula» con chispas, y matrículas para tunear.
+• Cilindros de 70 y 86 cc: hasta 160 km/h.
+• Luz de freno, faro de noche y escapes nuevos.
+• Avisos del premio diario y de retos (opcionales).
+• Vibración en las carreras.
+• Muchos sonidos nuevos y fallos arreglados.
 </es-ES>
+
+Permisos de esta versión: internet, estado de la red, **notificaciones** (avisos locales, se piden dentro del juego y se pueden negar), **vibración** y los que trae el plugin de avisos para reprogramarlos al reiniciar el móvil (arranque y bloqueo de activación). **No** lleva alarma exacta (se quita a propósito: Google la limita a despertadores y calendarios). En «Seguridad de los datos» no cambia nada: los avisos no envían datos.

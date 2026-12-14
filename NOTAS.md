@@ -1,5 +1,19 @@
 # Notas del proyecto
 
+## v0.79b · APP DE ANDROID: AVISOS (NOTIFICACIONES), VIBRACIÓN Y NUEVA VERSIÓN CON TODO LO DE MOTOS
+Petición: «haz el AAB y la APK con todo lo nuevo de las motos, bien currada y con permisos para mandar notificaciones y demás».
+- **Avisos locales** (`@capacitor/local-notifications` 8.3.1): los programa el propio móvil, sin servidor ni datos. Ids fijos 7901–7903; al salir del juego se borran y se vuelven a poner (`G.Avisos.plan()` en `js/avisos.js`; puente `RRNative.notif` en `mobile/scripts/native-runtime.js`):
+  - **premio diario** (calendario de 7 días): mañana a las 11:07 con el premio que toca («Día 7: +25 ♦ + 15.000 €»); si ayer entraste y hoy no, a las 19:03 «si no entras hoy, vuelves al día 1»;
+  - **retos** si no vuelves: a los 2 días la banda del 4 contra 4 que te toca (o tu próximo rival) y a los 5 días «tu moto te echa de menos».
+  - Canal «Avisos del juego», icono pequeño propio (`ic_stat_rr`, la silueta del coche) en naranja.
+  - **Permiso**: no se pide al abrir. Tras 2 carreras, al volver al menú, sale el cartel «¿TE AVISAMOS?» (AHORA NO / SÍ, AVÍSAME); solo con SÍ aparece la pregunta de Android. Espera si hay otra ventana encima (bienvenida, premio diario). Interruptor 🔔 AVISOS en AJUSTES (solo en la app).
+  - **Sin alarma exacta**: el plugin trae `SCHEDULE_EXACT_ALARM` y, con avisos exactos, abre la pantalla «Alarmas y recordatorios». Se quita del manifiesto (`tools:node="remove"`) y cada aviso va con `isExactNotification: false` (llega con unos minutos de margen). Google Play solo deja la alarma exacta a despertadores y calendarios.
+- **Vibración**: permiso `VIBRATE` (sin él, `navigator.vibrate` no hace nada dentro de la app).
+- Permisos finales: internet, estado de la red, notificaciones, vibración, y del plugin: arranque (reprogramar tras reiniciar) y bloqueo de activación. `check-android.mjs` lo comprueba y falla si aparece la alarma exacta.
+- Prueba del emulador (GitHub): además de lo de antes, da el permiso con `pm grant`, programa los 3 avisos, comprueba que están pendientes, muestra uno y hace captura de la barra (`qa/android-avisos.png`).
+- Privacidad (`privacidad.html`) y notas de versión de Play (`mobile/GOOGLE_PLAY.md`) actualizadas.
+- Probado aquí: `npm test`, `npm run android` (manifiesto y comprobación de permisos), y en el navegador con el puente simulado: cartel, permiso, los 3 avisos con sus textos y horas, botón de Ajustes, y que el cartel no tapa la bienvenida ni el premio diario. La compilación y el emulador se prueban en GitHub Actions. **No probado en un móvil real.**
+
 ## v0.79 · CHISPAS A MATRÍCULA, CARRERA 4 CONTRA 4 Y SONIDOS NUEVOS
 Petición: «que cuando roce matrícula salgan chispas de la moto y de todo, cosas más guapas para las motos, carrera 4 vs 4, más sonidos y más cosas».
 - **A matrícula**: cada moto lleva ahora su **matrícula colgando** del colín (tabla `PLACA` en `js/motos.js`: punto del colín, borde de abajo de la placa y ángulo al que toca el suelo, medidos con las imágenes: entre 56° y 76°). En un caballito muy alto la placa **toca el asfalto y hace de tope**: la moto se queda ahí, saltan **chispas** (y un brillo naranja en la placa), suena un **raspado** en bucle y un **golpe de chapa** al tocar. Si llegas con mucha fuerza, te pasas igual y te caes.

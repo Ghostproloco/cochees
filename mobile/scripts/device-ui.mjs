@@ -21,6 +21,14 @@ if (step === 'boot') {
 } else if (step === 'back') {
   await until('!!window.G', 'el juego sigue vivo tras volver'); await ev('G.mode = "dealer", 1'); await sleep(800);
   console.log('Concesionario abierto para probar atrás:', await ev('G.mode'));
+} else if (step === 'avisos') { // v0.79: el permiso lo da adb (pm grant) antes de este paso
+  await until('!!(window.RRNative && RRNative.notif && G.Avisos)', 'el puente de avisos existe');
+  const st = await ev('RRNative.notif.state()'); if (st !== 'granted') throw Error('Permiso de avisos: ' + st);
+  const n = await ev('(async () => { G.save.avisos = true; await RRNative.notif.plan(G.Avisos.plan()); return RRNative.notif.pending(); })()');
+  if (!(n >= 3)) throw Error('Avisos programados: ' + n);
+  await ev('RRNative.notif.show("🎁 Día 2 del premio diario: +3.000 €", "Prueba de Redline Rush: así se ve un aviso.")');
+  await ev('RRNative.notif.clear().then(() => 1)');
+  console.log('Avisos: permiso concedido,', n, 'programados y uno mostrado.');
 } else if (step === 'home') {
   await until('G.mode === "home"', 'el botón atrás vuelve al menú', 10000); console.log('Atrás: vuelve al menú.');
 }

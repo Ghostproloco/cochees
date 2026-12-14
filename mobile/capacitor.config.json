@@ -11,5 +11,11 @@
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false,
     "backgroundColor": "#05090e"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_rr",
+      "iconColor": "#FF7A2F"
+    }
   }
 }
