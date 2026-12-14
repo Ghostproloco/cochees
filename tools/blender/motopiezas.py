@@ -63,53 +63,130 @@ def hacer_ruedas():
     json.dump(meta, open(f'{OUT}/ruedas.json', 'w'))
 
 # ---------------------------------------------------------------- escapes de expansión (de lado, la moto mira a la derecha)
-# La brida (unión con el motor) va arriba a la derecha; la panza de expansión abajo y el silencioso arriba a la izquierda.
-ESC = {
-    'yasuni_r':  ('cromo', 'carbono', 'cromo'),
-    'yasuni_z':  ('titanio', 'titanio', 'cromo'),
-    'malossi':   ('negro', 'aluminio', 'rojo'),
-    'polini':    ('cromo', 'negro', 'rojo'),
-    'giannelli': ('titanio', 'carbono', 'titanio'),
-    'stage6':    ('negro', 'cromo', 'cromo'),
+# v0.76: rehechos con la forma de los de verdad. Un solo tubo continuo cuyo grosor cambia poco a poco (radio por punto de la curva):
+# codo que baja desde la brida, cono que se abre, panza, contracono, y luego
+#   · scooter: curva en «U» por detrás que sube y vuelve hacia delante, y el silencioso ENCIMA de la panza (como los de carreras de scooter);
+#   · marchas: la panza bajo el motor y el silencioso subiendo hacia atrás por debajo del colín.
+# La brida queda arriba a la derecha (así se engancha en el juego). Nombres inventados: no son marcas.
+ESC = {  # id: (panza, silencioso, abrazaderas/tapas)
+    'avispa': ('acero', 'rojo', 'alu'),        # Avispa R: acero en bruto + silencioso de aluminio rojo
+    'halcon': ('acero', 'negro', 'alu'),       # Halcón Z: acero + silencioso negro mate
+    'tifon':  ('ceramica', 'carbono', 'cromo'),# Tifón Corsa: panza negra cerámica + carbono
+    'mamba':  ('cromo', 'cromo', 'titanio'),   # Mamba X: todo cromado con remates azulados
+    'lince':  ('arcoiris', 'titanio', 'cromo'),# Lince Extra: titanio quemado (azul-dorado)
+    'trueno': ('acero', 'oro', 'negro'),       # Trueno R/T: acero + silencioso dorado
 }
+def node_mat(name, base, rough, metal, coat=0.0, kind=None):
+    """Material de metal con matices: «acero» con calor (dorado/azul) cerca del codo, «arcoiris» de titanio quemado,
+    «carbono» con tejido, y un cepillado suave a lo largo del tubo en todos."""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Metallic'].default_value = metal; b.inputs['Roughness'].default_value = rough; b.inputs['Base Color'].default_value = (*base, 1)
+    if coat: b.inputs['Coat Weight'].default_value = coat
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    # cepillado: ruido estirado en X -> rugosidad
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.0, 60.0, 60.0); nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 8.0; nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = rough * 0.75; rr.inputs['To Max'].default_value = rough * 1.3 + 0.02
+    nt.links.new(nz.outputs['Fac'], rr.inputs['Value']); nt.links.new(rr.outputs['Result'], b.inputs['Roughness'])
+    if kind in ('acero', 'arcoiris'):
+        sx = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'], sx.inputs[0])
+        cr = nt.nodes.new('ShaderNodeValToRGB'); e = cr.color_ramp.elements
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -0.7; mr.inputs['From Max'].default_value = 1.1
+        nt.links.new(sx.outputs[0], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], cr.inputs['Fac'])
+        if kind == 'acero':   # acero en bruto, con el codo dorado y azulado por el calor
+            e[0].position = 0.0; e[0].color = (*base, 1); e[1].position = 1.0; e[1].color = (0.32, 0.36, 0.62, 1)
+            for pos, col in ((0.62, base), (0.78, (0.78, 0.6, 0.32)), (0.9, (0.55, 0.38, 0.5))): el = e.new(pos); el.color = (*col, 1)
+        else:                 # titanio quemado: azul, violeta y oro a lo largo
+            e[0].position = 0.0; e[0].color = (0.82, 0.66, 0.36, 1); e[1].position = 1.0; e[1].color = (0.75, 0.6, 0.35, 1)
+            for pos, col in ((0.22, (0.35, 0.3, 0.75)), (0.42, (0.2, 0.42, 0.85)), (0.6, (0.55, 0.35, 0.7)), (0.8, (0.85, 0.62, 0.3))): el = e.new(pos); el.color = (*col, 1)
+        nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    if kind == 'carbono':     # tejido de carbono: cuadros finos con un poco más de brillo en una dirección
+        ck = nt.nodes.new('ShaderNodeTexChecker'); ck.inputs['Scale'].default_value = 60.0
+        ck.inputs['Color1'].default_value = (0.012, 0.012, 0.014, 1); ck.inputs['Color2'].default_value = (0.07, 0.07, 0.08, 1)
+        nt.links.new(tc.outputs['Object'], ck.inputs['Vector']); nt.links.new(ck.outputs['Color'], b.inputs['Base Color'])
+    return m
 def mats():
-    return {'cromo': mat('cromo', (0.95, 0.95, 0.97), rough=0.16, metal=1), 'titanio': mat('titanio', (0.42, 0.45, 0.72), rough=0.18, metal=1, coat=0.6),
-            'negro': mat('negro', (0.04, 0.04, 0.045), rough=0.45, metal=0.3), 'aluminio': mat('alu', (0.8, 0.81, 0.83), rough=0.3, metal=1),
-            'carbono': mat('carbono', (0.035, 0.035, 0.04), rough=0.25, coat=1.0), 'rojo': mat('rojoesc', (0.75, 0.05, 0.04), rough=0.3, metal=0.6)}
+    return {'acero': node_mat('acero', (0.62, 0.62, 0.64), 0.3, 1.0, kind='acero'),
+            'arcoiris': node_mat('arcoiris', (0.6, 0.5, 0.6), 0.22, 1.0, kind='arcoiris'),
+            'cromo': node_mat('cromo', (0.95, 0.95, 0.97), 0.1, 1.0),
+            'ceramica': node_mat('ceramica', (0.03, 0.03, 0.035), 0.55, 0.2),
+            'titanio': node_mat('titanio', (0.45, 0.5, 0.78), 0.2, 1.0, coat=0.5),
+            'alu': node_mat('alu', (0.86, 0.87, 0.89), 0.24, 1.0),
+            'negro': node_mat('negro', (0.025, 0.025, 0.03), 0.6, 0.15),
+            'rojo': node_mat('rojoano', (0.72, 0.03, 0.04), 0.28, 0.85, coat=0.4),
+            'oro': node_mat('oro', (0.95, 0.68, 0.22), 0.25, 1.0, coat=0.3),
+            'carbono': node_mat('carbono', (0.03, 0.03, 0.035), 0.3, 0.0, coat=1.0, kind='carbono'),
+            'goma': mat('goma', (0.02, 0.02, 0.02), rough=0.8)}
+
+def pipe(pts, m, interp='BSPLINE'):
+    """Tubo continuo por puntos (x, z, radio): curva suave y grosor que cambia sin escalones ni codos rotos."""
+    cu = bpy.data.curves.new('p', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 1.0; cu.bevel_resolution = 10; cu.use_fill_caps = True
+    cu.resolution_u = 24
+    sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts) - 1); sp.radius_interpolation = interp
+    for p, (x, z, r) in zip(sp.bezier_points, pts):
+        p.co = (x, 0, z); p.radius = r; p.handle_left_type = p.handle_right_type = 'AUTO'
+    o = bpy.data.objects.new('pipe', cu); bpy.context.collection.objects.link(o); o.data.materials.append(m)
+    bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.convert(target='MESH'); bpy.ops.object.shade_smooth()
+    return o
+def ring(x, z, r, ang, w, m):   # cordón de soldadura o abrazadera alrededor del tubo
+    bpy.ops.mesh.primitive_torus_add(location=(x, 0, z), rotation=(0, math.pi / 2 - ang, 0), major_radius=r, minor_radius=w, major_segments=64, minor_segments=10)
+    o = bpy.context.active_object; bpy.ops.object.shade_smooth(); return put(o, m)
+def can(x0, z0, x1, z1, r, M, body, band, tip_back):
+    """Silencioso: cuerpo con tapas redondeadas, abrazaderas en los dos extremos, tapa de aluminio y boquilla."""
+    L = math.hypot(x1 - x0, z1 - z0); a = math.atan2(z1 - z0, x1 - x0); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r, depth=L, location=(cx, 0, cz), rotation=(0, math.pi / 2 - a, 0))
+    o = bpy.context.active_object; md = o.modifiers.new('b', 'BEVEL'); md.width = r * 0.35; md.segments = 6; md.limit_method = 'ANGLE'
+    bpy.ops.object.shade_smooth(); put(o, M[body])
+    ux, uz = math.cos(a), math.sin(a)
+    for t in (0.07, 0.93):
+        ring(x0 + ux * L * t, z0 + uz * L * t, r * 1.0, a, r * 0.11, M[band])
+    # tapa del lado de la salida y boquilla
+    ex, ez = (x0, z0) if tip_back else (x1, z1); sgn = -1 if tip_back else 1
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=r * 0.86, depth=r * 0.25, location=(ex + sgn * ux * r * 0.1, 0, ez + sgn * uz * r * 0.1), rotation=(0, math.pi / 2 - a, 0))
+    t = bpy.context.active_object; md = t.modifiers.new('b', 'BEVEL'); md.width = r * 0.08; md.segments = 3; bpy.ops.object.shade_smooth(); put(t, M['alu'] if band != 'alu' else M['cromo'])
+    pipe([(ex + sgn * ux * r * 0.15, ez + sgn * uz * r * 0.15, r * 0.34), (ex + sgn * ux * r * 0.55, ez + sgn * uz * r * 0.55 - 0.004, r * 0.32)], M['cromo'], 'LINEAR')
+    return ux, uz
 
 def escape_geo(fam, belly, sil, band, M):
     tub = M[belly]
-    if fam == 's':   # scooter: escape compacto, panza bajo el motor
-        tube([(1.05, 0, 0.32), (1.03, 0, 0.12), (0.92, 0, -0.04), (0.74, 0, -0.1)], 0.045, tub)
-        cone(0.74, 0.3, 0.05, 0.15, -0.1, -0.06, tub); cone(0.3, -0.12, 0.15, 0.15, -0.06, -0.02, tub); cone(-0.12, -0.44, 0.15, 0.045, -0.02, 0.03, tub)
-        tube([(-0.44, 0, 0.03), (-0.56, 0, 0.1), (-0.62, 0, 0.18)], 0.03, tub)
-        sx0, sx1, sz0, sz1, sr = -0.55, -1.12, 0.17, 0.32, 0.09
-    else:            # marchas: curva hacia abajo y panza larga, silencioso alto
-        tube([(1.05, 0, 0.62), (1.07, 0, 0.36), (0.98, 0, 0.12), (0.8, 0, 0.0)], 0.05, tub)
-        cone(0.8, 0.3, 0.055, 0.17, 0.0, -0.02, tub); cone(0.3, -0.2, 0.17, 0.17, -0.02, 0.0, tub); cone(-0.2, -0.5, 0.17, 0.05, 0.0, 0.08, tub)
-        tube([(-0.5, 0, 0.08), (-0.58, 0, 0.25), (-0.6, 0, 0.42)], 0.032, tub)
-        sx0, sx1, sz0, sz1, sr = -0.52, -1.15, 0.42, 0.62, 0.1
-    cone(sx0, sx1, sr, sr * 0.92, sz0, sz1, M[sil], verts=48)
-    for t, w in ((0.06, 0.05), (0.92, 0.06)):   # abrazaderas y tapa
-        x, z = sx0 + (sx1 - sx0) * t, sz0 + (sz1 - sz0) * t
-        cone(x + 0.025, x - 0.025, sr * 1.06, sr * 1.06, z, z + 0.003, M[band], verts=48)
-    cone(sx1 + 0.01, sx1 - 0.06, sr * 0.8, sr * 0.45, sz1, sz1 + 0.02, M['cromo'])
-    # brida y soporte
-    cyl((1.05, 0, 0.32 if fam == 's' else 0.62), 0.075, 0.03, M['cromo'], rot=(0, 0, 0), verts=24)
-    box((0.1, 0.0, 0.1 if fam == 's' else 0.2), (0.05, 0.03, 0.14), M['negro'], rot=(0, 0.3, 0))
+    if fam == 's':
+        # scooter: brida -> codo -> cono -> panza -> contracono -> «U» por detrás -> silencioso encima de la panza
+        P = [(1.0, 0.30, 0.040), (1.02, 0.21, 0.040), (0.99, 0.09, 0.041), (0.89, 0.0, 0.044), (0.74, -0.05, 0.052),
+             (0.56, -0.075, 0.085), (0.36, -0.088, 0.135), (0.14, -0.092, 0.162), (-0.06, -0.085, 0.162), (-0.22, -0.068, 0.128),
+             (-0.38, -0.042, 0.075), (-0.51, -0.012, 0.040), (-0.61, 0.045, 0.034), (-0.655, 0.135, 0.034), (-0.615, 0.215, 0.034), (-0.53, 0.255, 0.035), (-0.45, 0.268, 0.036)]
+        pipe(P, tub)
+        for x, z, r in ((0.56, -0.075, 0.086), (-0.06, -0.085, 0.163), (-0.38, -0.042, 0.076)): ring(x, z, r, 0.0, 0.006, tub)  # soldaduras
+        ux, uz = can(-0.47, 0.262, 0.24, 0.318, 0.088, M, sil, band, tip_back=False)
+        # soporte: pletina desde la abrazadera delantera hacia el chasis (arriba a la derecha) y orejeta sobre la panza
+        box((0.3, 0.0, 0.47), (0.3, 0.026, 0.042), M['negro'], rot=(0, -0.75, 0), bevel=0.01)          # pletina al chasis desde la abrazadera
+        box((-0.08, 0.0, 0.13), (0.045, 0.03, 0.13), M['negro'], rot=(0, 0.08, 0), bevel=0.008)        # puente panza-silencioso
+        cyl((1.0, 0, 0.30), 0.072, 0.028, M['cromo'], rot=(0, 0, 0), verts=32, bevel=0.006)   # brida
+    else:
+        # marchas: brida -> codo largo -> panza bajo el motor -> contracono -> tubo que sube hacia atrás -> silencioso bajo el colín
+        P = [(1.04, 0.40, 0.044), (1.07, 0.29, 0.045), (1.03, 0.16, 0.048), (0.93, 0.06, 0.053), (0.8, 0.015, 0.07),
+             (0.64, 0.0, 0.1), (0.42, -0.02, 0.15), (0.18, -0.02, 0.172), (-0.04, 0.0, 0.168), (-0.2, 0.035, 0.13),
+             (-0.34, 0.08, 0.075), (-0.45, 0.13, 0.042), (-0.53, 0.2, 0.036), (-0.58, 0.27, 0.036)]
+        pipe(P, tub)
+        for x, z, r in ((0.64, 0.0, 0.101), (-0.04, 0.0, 0.169), (-0.34, 0.08, 0.076)): ring(x, z, r, 0.0, 0.006, tub)
+        can(-1.18, 0.62, -0.56, 0.28, 0.095, M, sil, band, tip_back=True)
+        box((-0.86, 0.0, 0.6), (0.05, 0.028, 0.22), M['negro'], rot=(0, 0.2, 0), bevel=0.008)   # soporte al colín
+        cyl((1.04, 0, 0.40), 0.075, 0.028, M['cromo'], rot=(0, 0, 0), verts=32, bevel=0.006)
 
 def hacer_escapes():
     for k, (belly, sil, band) in ESC.items():
         for fam in ('s', 'm'):
             name = f'{k}_{fam}'
-            if SOLO and name != SOLO: continue
-            if not SOLO and os.path.exists(f'{OUT}/esc_{name}.png'): continue
-            reset(); W, H = (520, 260) if fam == 's' else (540, 300)
-            setup(W, H, samples=48, film_transparent=True); estudio(1.0)
-            light_area((-1, -3, 3), (math.radians(40), 0, math.radians(-20)), 3, 250, (1, 0.97, 0.92))
+            if SOLO and SOLO not in (name, k, fam): continue
+            reset(); W, H = (680, 300) if fam == 's' else (720, 400)
+            setup(W, H, samples=64, film_transparent=True); estudio(1.0)
+            light_area((-1, -3, 3), (math.radians(40), 0, math.radians(-20)), 3, 260, (1, 0.97, 0.92))
+            light_area((2, -2, -1.5), (math.radians(120), 0, math.radians(30)), 2, 80, (0.8, 0.85, 1.0))   # contraluz bajo
             escape_geo(fam, belly, sil, band, mats())
-            camera((0, -10, 0.12 if fam == 's' else 0.25), (0, 0, 0.12 if fam == 's' else 0.25)); c = bpy.context.scene.camera
-            c.data.type = 'ORTHO'; c.data.ortho_scale = 2.5
+            cz = 0.1 if fam == 's' else 0.3
+            camera((0, -10, cz), (0, 0, cz)); c = bpy.context.scene.camera
+            c.data.type = 'ORTHO'; c.data.ortho_scale = 2.0 if fam == 's' else 2.5
             render(f'{OUT}/esc_{name}.png')
 
 {'ruedas': hacer_ruedas, 'escapes': hacer_escapes}[QUE]()

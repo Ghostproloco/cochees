@@ -446,9 +446,11 @@
   // Cada dibujo tiene su máscara <key>_m.png (tools/pintura.py): R = color principal, G = secundario, B = casco (255 carcasa, 128 rayas).
   // Se pinta conservando las sombras del dibujo y se guarda en caché (un lienzo por combinación).
   const COLORES = ['#f4f4f6', '#16161a', '#9aa1ab', '#e0242f', '#ff7a1a', '#ffd21a', '#9be22b', '#1fae4b', '#14b5a5', '#25c2ee', '#1e5bff', '#16245c', '#8a3ffc', '#ff4fa3', '#d4a635', '#7a4a26'];
-  const VINILOS = [['rayas', 'Rayas de carreras', 250], ['llamas', 'Llamas', 400], ['cuadros', 'Cuadros de meta', 300], ['rayo', 'Rayo', 300], ['tribal', 'Tribal', 350],
-    ['numero', 'Dorsal 49', 200], ['camo', 'Camuflaje', 350], ['puntos', 'Lunares', 250], ['fade', 'Degradado', 300]];
-  const ESCN = { yasuni_r: 'Yasuni R', yasuni_z: 'Yasuni Z', malossi: 'Malossi MHR', polini: 'Polini Corsa', giannelli: 'Giannelli Extra', stage6: 'Stage6 R/T' };
+  // v0.76: vinilos rehechos (se ven en el colín y en el frontal, con contorno de pegatina) y 5 nuevos
+  const VINILOS = [['rayas', 'Rayas GP', 250], ['llamas', 'Llamas', 400], ['cuadros', 'Bandera', 300], ['rayo', 'Rayo', 300], ['tribal', 'Tribal', 350],
+    ['numero', 'Dorsal 49', 200], ['camo', 'Camuflaje', 350], ['puntos', 'Trama', 250], ['fade', 'Degradado', 300],
+    ['tiburon', 'Tiburón', 450], ['chevron', 'Flechas', 300], ['salpica', 'Salpicadura', 350], ['hex', 'Panal', 300], ['ola', 'Ola', 300]];
+  const ESCN = { avispa: 'Avispa R', halcon: 'Halcón Z', tifon: 'Tifón Corsa', mamba: 'Mamba X', lince: 'Lince Extra', trueno: 'Trueno R/T' }; // v0.76: nombres inventados
   const RUEDAN = { r5: '5 radios', y6: 'Y de 6', estrella: 'Estrella', cuchillas: 'Cuchillas', gemelos: 'Gemelos', helice: 'Hélice', trebol: 'Trébol', tornado: 'Tornado',
     directa: 'Direccional', cruz: 'Cruz', forjada: 'Forjada', satelite: 'Satélite', hilos_t: 'Radios de campo', y6_t: 'Supermotard' };
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -478,21 +480,83 @@
   }
   const PCACHE = {}, PORDER = [];
   function rnd(seed) { let s = seed | 0 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-  function vinyl(x, kind, b, col) { // dibuja el vinilo dentro del recuadro b = [x0, y0, x1, y1] de la pintura principal
-    const [x0, y0, x1, y1] = b, w = x1 - x0, h = y1 - y0, R = rnd(kind.length * 977 + 13); x.fillStyle = col; x.strokeStyle = col;
-    if (kind === 'rayas') { x.save(); x.translate(x0, y0 + h * 0.46); x.rotate(-0.06); x.fillRect(-10, -h * 0.07, w + 20, h * 0.06); x.fillRect(-10, h * 0.02, w + 20, h * 0.06); x.restore(); }
-    else if (kind === 'llamas') { for (let i = 0; i < 7; i++) { const yc = y0 + h * (0.3 + i * 0.07), L = w * (0.45 + R() * 0.4), th = h * (0.05 + R() * 0.04);
-        x.beginPath(); x.moveTo(x1 + 4, yc - th); for (let t = 0; t <= 1.001; t += 0.1) x.lineTo(x1 - L * t, yc - th * (1 - t) + Math.sin(t * 9 + i) * th * 0.5 * t);
-        for (let t = 1; t >= 0; t -= 0.1) x.lineTo(x1 - L * t * 0.92, yc + th * (1 - t) + Math.sin(t * 7 + i) * th * 0.4 * t); x.closePath(); x.fill(); } }
-    else if (kind === 'cuadros') { const q = Math.max(8, h * 0.06); for (let yy = y0 + h * 0.36; yy < y0 + h * 0.6; yy += q) for (let xx = x0; xx < x1; xx += q) if (((xx - x0) / q + (yy - y0) / q | 0) % 2 === 0) x.fillRect(xx, yy, q, q); }
-    else if (kind === 'rayo') { const ym = y0 + h * 0.45; x.beginPath(); x.moveTo(x1, ym - h * 0.05); x.lineTo(x0 + w * 0.62, ym - h * 0.02); x.lineTo(x0 + w * 0.6, ym - h * 0.09); x.lineTo(x0 + w * 0.3, ym + h * 0.02);
-      x.lineTo(x0, ym + h * 0.05); x.lineTo(x0 + w * 0.32, ym + h * 0.08); x.lineTo(x0 + w * 0.34, ym + h * 0.14); x.lineTo(x0 + w * 0.66, ym + h * 0.04); x.closePath(); x.fill(); }
-    else if (kind === 'tribal') { for (let i = 0; i < 5; i++) { const xc = x0 + w * (0.12 + i * 0.19), yc = y0 + h * (0.4 + (i % 2) * 0.12), s2 = h * 0.16;
-        x.beginPath(); x.moveTo(xc - s2, yc); x.quadraticCurveTo(xc, yc - s2 * 1.2, xc + s2 * 1.4, yc - s2 * 0.6); x.quadraticCurveTo(xc + s2 * 0.2, yc - s2 * 0.3, xc + s2 * 0.4, yc + s2 * 0.5); x.quadraticCurveTo(xc - s2 * 0.1, yc, xc - s2, yc); x.fill(); } }
-    else if (kind === 'numero') { const cx = x0 + w * 0.72, cy = y0 + h * 0.42, r = h * 0.11; x.beginPath(); x.ellipse(cx, cy, r * 1.3, r, 0, 0, 7); x.fill(); x.fillStyle = '#111'; x.font = '900 ' + Math.round(r * 1.3) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('49', cx, cy + 1); }
-    else if (kind === 'camo') { for (let i = 0; i < 26; i++) { x.globalAlpha = i % 2 ? 1 : 0.6; x.beginPath(); x.ellipse(x0 + R() * w, y0 + h * 0.2 + R() * h * 0.6, 8 + R() * w * 0.06, 5 + R() * h * 0.05, R() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; }
-    else if (kind === 'puntos') { const q = Math.max(12, h * 0.08); for (let yy = y0 + q / 2; yy < y1; yy += q) for (let xx = x0 + ((yy / q | 0) % 2) * q / 2; xx < x1; xx += q) { x.beginPath(); x.arc(xx, yy, q * 0.22, 0, 7); x.fill(); } }
-    else if (kind === 'fade') { const g = x.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, col); g.addColorStop(0.65, col + '00'); x.fillStyle = g; x.fillRect(x0, y0, w, h); }
+  const lumOf = h => { const [r, g, b] = hex(h); return r * 0.3 + g * 0.59 + b * 0.11; };
+  const mixHex = (h, t, k) => { const A = hex(h), B = hex(t); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  // Zonas de chapa que se ven (colín y frontal): se parte la máscara de pintura por el hueco del centro, donde va el piloto.
+  function zonesOf(VM, w, b) {
+    const [bx0, by0, bx1, by1] = b, cw = bx1 - bx0 + 1, cnt = new Float32Array(cw);
+    for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (VM[y * w + x]) cnt[x - bx0]++;
+    let sx = -1, bv = 1e18; for (let i = (cw * 0.3) | 0; i < cw * 0.7; i++) { let v = 0; for (let j = -6; j <= 6; j++) v += cnt[Math.max(0, Math.min(cw - 1, i + j))]; if (v < bv) { bv = v; sx = i; } }
+    const box = (a0, a1) => { const hx = [], hy = new Float32Array(by1 - by0 + 1); let n = 0;
+      for (let y = by0; y <= by1; y++) for (let x = bx0 + a0; x < bx0 + a1; x++) if (VM[y * w + x]) { hx.push(x); hy[y - by0]++; n++; }
+      if (n < 60) return null; hx.sort((p, q) => p - q); const q = f => { let a = 0; for (let i = 0; i < hy.length; i++) { a += hy[i]; if (a >= n * f) return by0 + i; } return by1; };
+      const z = { x0: hx[(n * 0.03) | 0], x1: hx[(n * 0.97) | 0], y0: q(0.04), y1: q(0.96), n }; z.w = Math.max(8, z.x1 - z.x0); z.h = Math.max(8, z.y1 - z.y0); z.cx = (z.x0 + z.x1) / 2; z.cy = (z.y0 + z.y1) / 2; return z; };
+    const Z = [box(0, sx), box(sx, cw)].filter(Boolean), tot = Z.reduce((a, z) => a + z.n, 0);
+    const out = Z.filter(z => z.n > tot * 0.08); if (!out.length) out.push(box(0, cw)); return out.filter(Boolean);
+  }
+  // Vinilos (v0.76): cada diseño se pinta en cada zona; contorno oscuro de pegatina y un segundo color que contrasta.
+  function vinyl(x, kind, zones, col, acc, bh) {
+    const ink = 'rgba(10,10,14,.92)', lw = Math.max(1.6, bh * 0.014), R = rnd(kind.length * 977 + 13);
+    const out = (path, fill, wid) => { x.beginPath(); path(); x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = (wid || lw) * 2; x.strokeStyle = ink; x.stroke(); x.fillStyle = fill; x.fill(); };
+    const band = (z, k, off, th) => () => { const L = z.x0 - z.w * 0.2, Rr = z.x1 + z.w * 0.2, yy = xx => z.cy + off + (xx - z.cx) * k;
+      x.moveTo(L, yy(L) - th / 2); x.lineTo(Rr, yy(Rr) - th / 2); x.lineTo(Rr, yy(Rr) + th / 2); x.lineTo(L, yy(L) + th / 2); x.closePath(); };
+    zones.forEach((z, zi) => {
+      const front = zi === zones.length - 1 && zones.length > 1, k = front ? -0.45 : 0.22, h = z.h, w = z.w;
+      if (kind === 'rayas') { out(band(z, k, -h * 0.08, h * 0.2), col); out(band(z, k, h * 0.13, h * 0.07), col);
+        x.beginPath(); band(z, k, -h * 0.08, h * 0.035)(); x.fillStyle = acc; x.fill(); }
+      else if (kind === 'llamas') { const n = 5, hot = lumOf(col) > 190 ? '#ff5a1a' : mixHex(col, '#ffe14d', 0.75);
+        for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) { const R2 = rnd(i * 31 + zi * 7 + 5), yb = z.y0 + h * (0.18 + 0.66 * i / (n - 1)), L = w * (0.55 + R2() * 0.45) * (pass ? 0.58 : 1), th = h * (pass ? 0.05 : 0.09), yt = yb + (R2() - 0.6) * h * 0.25;
+          out(() => { x.moveTo(z.x1 + 8, yb - th); x.quadraticCurveTo(z.x1 - L * 0.45, yb - th * 1.9 + Math.sin(i * 2) * h * 0.05, z.x1 - L, yt);
+            x.quadraticCurveTo(z.x1 - L * 0.62, yb + th * 0.2, z.x1 - L * 0.5, yb + th * 1.1); x.quadraticCurveTo(z.x1 - L * 0.25, yb + th * 0.6, z.x1 + 8, yb + th); x.closePath(); }, pass ? hot : col, pass ? lw * 0.6 : lw); } }
+      else if (kind === 'cuadros') { const q = Math.max(4, h * 0.11), a = Math.atan(k); x.save(); x.translate(z.cx, z.cy - h * 0.02); x.rotate(a);
+        const L = w * 0.75 + h * 0.4; out(() => x.rect(-L, -q * 1.5, L * 2, q * 3), acc);
+        for (let i = -Math.ceil(L / q); i < L / q; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) { const t = (i * q + L) / (2 * L), sz = q * Math.min(1, 0.35 + t * 0.9); x.fillStyle = col; x.fillRect(i * q + (q - sz) / 2, -q * 1.5 + j * q + (q - sz) / 2, sz, sz); }
+        x.restore(); }
+      else if (kind === 'rayo') { const P = [[1.1, 0.02], [0.5, 0.34], [0.62, 0.5], [-0.1, 1.0], [0.36, 0.62], [0.26, 0.46]].map(([u, v]) => [z.x0 + u * w, z.y0 + v * h]);
+        out(() => { x.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(p => x.lineTo(p[0], p[1])); x.closePath(); }, col);
+        const P2 = [[1.08, 0.5], [0.72, 0.66], [0.78, 0.74], [0.3, 1.02], [0.6, 0.78], [0.54, 0.7]].map(([u, v]) => [z.x0 + u * w, z.y0 + v * h]);
+        out(() => { x.moveTo(P2[0][0], P2[0][1]); P2.slice(1).forEach(p => x.lineTo(p[0], p[1])); x.closePath(); }, col);
+        x.beginPath(); x.moveTo(P[0][0] - w * 0.06, P[0][1] + h * 0.06); x.lineTo(P[1][0], P[1][1] + h * 0.04); x.lineTo(P[3][0] + w * 0.08, P[3][1] - h * 0.1); x.lineWidth = lw * 0.9; x.strokeStyle = acc; x.stroke(); }
+      else if (kind === 'tribal') { for (let i = 0; i < 3; i++) { const yc = z.y0 + h * (0.3 + i * 0.22), t = h * 0.1, L = w * (1.05 - i * 0.15);
+        out(() => { x.moveTo(z.x1 + 8, yc - t); x.quadraticCurveTo(z.x1 - L * 0.5, yc - t * 2.4, z.x1 - L, yc - t * 3.2); x.quadraticCurveTo(z.x1 - L * 0.55, yc - t * 0.3, z.x1 - L * 0.38, yc + t * 1.4);
+          x.quadraticCurveTo(z.x1 - L * 0.42, yc + t * 0.2, z.x1 - L * 0.22, yc + t * 0.2); x.quadraticCurveTo(z.x1 - L * 0.1, yc + t * 0.9, z.x1 + 8, yc + t); x.closePath(); }, col); } }
+      else if (kind === 'numero') { if (zi === 0) { const rx = Math.min(w * 0.3, h * 0.62), ry = rx * 0.72, cx = z.x0 + w * 0.5, cy = z.cy;
+          out(() => x.ellipse(cx, cy, rx, ry, -0.12, 0, 7), col); x.save(); x.translate(cx, cy); x.rotate(-0.12); x.font = 'italic 900 ' + Math.round(ry * 1.35) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.lineWidth = lw * 1.6; x.strokeStyle = col; x.strokeText('49', 0, ry * 0.06); x.fillStyle = acc; x.fillText('49', 0, ry * 0.06); x.restore(); }
+        else { x.save(); x.translate(z.cx, z.cy); x.rotate(-0.2); x.font = 'italic 900 ' + Math.round(Math.min(h * 0.4, w * 0.4)) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.lineWidth = lw * 2.4; x.strokeStyle = ink; x.strokeText('49', 0, 0); x.fillStyle = col; x.fillText('49', 0, 0); x.restore(); } }
+      else if (kind === 'camo') { const q = Math.max(3, h * 0.075), dk = mixHex(col, '#000000', 0.5), lt = mixHex(col, '#ffffff', 0.35), a = R() * 6, b2 = R() * 6;
+        for (let yy = z.y0 - q; yy < z.y1 + q; yy += q) for (let xx = z.x0 - q; xx < z.x1 + q; xx += q) { const i = xx / q, j = yy / q, v = Math.sin(i * 0.55 + a) + Math.sin(j * 0.9 + b2) + Math.sin((i + j) * 0.37) + (R() - 0.5) * 0.9;
+          const c2 = v > 0.95 ? col : v < -0.95 ? dk : v > 0.15 && v < 0.5 ? lt : null; if (c2) { x.fillStyle = c2; x.fillRect(xx, yy, q + 0.5, q + 0.5); } } }
+      else if (kind === 'puntos') { const q = Math.max(4, h * 0.1); for (let yy = z.y0; yy < z.y1 + q; yy += q * 0.87) for (let xx = z.x0 - q + ((yy / q | 0) % 2) * q / 2; xx < z.x1 + q; xx += q) {
+          const u = Math.max(0, Math.min(1, (xx - z.x0) / w)), r = q * 0.48 * Math.pow(u, 0.9); if (r < 0.6) continue; x.beginPath(); x.arc(xx, yy, r, 0, 7); x.fillStyle = col; x.fill(); } }
+      else if (kind === 'fade') { const g = x.createLinearGradient(z.x0, z.y1, z.x1, z.y0); g.addColorStop(0, col); g.addColorStop(0.38, col); g.addColorStop(0.75, rgba(col, 0)); x.fillStyle = g; x.fillRect(z.x0 - 20, z.y0 - 20, w + 40, h + 40);
+        x.beginPath(); band(z, -h / w * 0.9, 0, h * 0.03)(); x.fillStyle = acc; x.globalAlpha = 0.85; x.fill(); x.globalAlpha = 1; }
+      else if (kind === 'tiburon') { if (front || zones.length === 1) { const mx = z.x1 + 6, my = z.y0 + h * 0.58, L = w * 0.62, o1 = h * 0.08, o2 = h * 0.3;
+          out(() => { x.moveTo(mx, my - o1); x.quadraticCurveTo(mx - L * 0.6, my - o1 - h * 0.02, mx - L, my + h * 0.06); x.quadraticCurveTo(mx - L * 0.55, my + o2, mx, my + o2); x.closePath(); }, '#7a0d14');
+          x.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) { const t = 0.12 + i * 0.13, tx = mx - L * t, s2 = h * 0.07 * (1 - t * 0.6);
+            const ty = my - o1 - h * 0.02 * t + (h * 0.08) * t * t; x.beginPath(); x.moveTo(tx - s2 * 0.6, ty); x.lineTo(tx + s2 * 0.6, ty); x.lineTo(tx, ty + s2 * 1.4); x.closePath(); x.fill();
+            const by2 = my + o2 - h * 0.17 * t * t - h * 0.01; x.beginPath(); x.moveTo(tx - s2 * 0.6, by2); x.lineTo(tx + s2 * 0.6, by2); x.lineTo(tx, by2 - s2 * 1.4); x.closePath(); x.fill(); }
+          const ex = mx - L * 0.55, ey = z.y0 + h * 0.3, er = h * 0.07; out(() => x.arc(ex, ey, er, 0, 7), '#ffffff'); x.beginPath(); x.arc(ex + er * 0.25, ey, er * 0.5, 0, 7); x.fillStyle = '#111'; x.fill();
+          x.beginPath(); x.moveTo(ex - er * 1.6, ey - er * 1.9); x.lineTo(ex + er * 1.4, ey - er * 1.1); x.lineWidth = lw * 1.6; x.strokeStyle = col; x.stroke(); }
+        if (!front) for (let i = 0; i < 3; i++) { const gx = z.x0 + w * (0.55 + i * 0.12); x.beginPath(); x.moveTo(gx, z.y0 + h * 0.25); x.quadraticCurveTo(gx - w * 0.07, z.cy, gx, z.y1 - h * 0.2);
+          x.lineWidth = lw * 3.2; x.strokeStyle = ink; x.stroke(); x.lineWidth = lw * 1.5; x.strokeStyle = col; x.stroke(); } }
+      else if (kind === 'chevron') { for (let i = 0; i < 3; i++) { const cx = z.x1 - w * (0.12 + i * 0.22), t = h * 0.13, a2 = h * 0.32; x.globalAlpha = 1 - i * 0.25;
+          out(() => { x.moveTo(cx - a2 * 0.8, z.cy - a2); x.lineTo(cx, z.cy); x.lineTo(cx - a2 * 0.8, z.cy + a2); x.lineTo(cx - a2 * 0.8 - t, z.cy + a2); x.lineTo(cx - t, z.cy); x.lineTo(cx - a2 * 0.8 - t, z.cy - a2); x.closePath(); }, col); }
+        x.globalAlpha = 1; }
+      else if (kind === 'salpica') { for (let i = 0; i < 3; i++) { const R2 = rnd(i * 17 + zi * 101 + 3), bx = z.x0 + w * (0.2 + R2() * 0.6), by = z.y0 + h * (0.3 + R2() * 0.4), r = h * (0.22 + R2() * 0.14);
+          out(() => { const N = 14; for (let j = 0; j <= N; j++) { const a2 = j / N * Math.PI * 2, rr = r * (j % 2 ? 0.7 + R2() * 0.2 : 1 + R2() * 0.5); j ? x.lineTo(bx + Math.cos(a2) * rr, by + Math.sin(a2) * rr) : x.moveTo(bx + Math.cos(a2) * rr, by + Math.sin(a2) * rr); } x.closePath();
+            x.moveTo(bx - r * 0.2, by); x.rect(bx - r * 0.2, by, r * 0.22, r * (1.1 + R2() * 0.8)); }, col, lw * 0.7);
+          for (let j = 0; j < 5; j++) { x.beginPath(); x.arc(bx + (R2() - 0.5) * r * 3.4, by + (R2() - 0.5) * r * 2.6, r * (0.06 + R2() * 0.1), 0, 7); x.fillStyle = col; x.fill(); } } }
+      else if (kind === 'hex') { const q = Math.max(4, h * 0.12), hw = q * Math.sqrt(3);
+        for (let row = -1; row * q * 1.5 < h + q * 2; row++) for (let colI = -1; colI * hw < w + hw * 2; colI++) { const cx = z.x0 + colI * hw + (row % 2) * hw / 2, cy = z.y0 + row * q * 1.5, u = (cx - z.x0) / w;
+          if (u < 0.15) continue; x.globalAlpha = Math.min(1, u * 1.3); x.beginPath(); for (let j = 0; j < 6; j++) { const a2 = Math.PI / 6 + j * Math.PI / 3; x[j ? 'lineTo' : 'moveTo'](cx + Math.cos(a2) * q * 0.82, cy + Math.sin(a2) * q * 0.82); } x.closePath();
+          x.lineWidth = q * 0.28; x.strokeStyle = ink; x.stroke(); x.lineWidth = q * 0.14; x.strokeStyle = col; x.stroke(); }
+        x.globalAlpha = 1; }
+      else if (kind === 'ola') { const wave = (off, amp, th, fq) => () => { const L = z.x0 - 10, Rr = z.x1 + 10, f = xx => z.cy + off + Math.sin((xx - z.x0) / w * Math.PI * 2 * fq + zi) * amp;
+          x.moveTo(L, f(L) - th / 2); for (let xx = L; xx <= Rr; xx += 3) x.lineTo(xx, f(xx) - th / 2 * (0.4 + 0.6 * (xx - L) / (Rr - L))); for (let xx = Rr; xx >= L; xx -= 3) x.lineTo(xx, f(xx) + th / 2 * (0.4 + 0.6 * (xx - L) / (Rr - L))); x.closePath(); };
+        out(wave(0, h * 0.14, h * 0.3, 1.1), col); out(wave(h * 0.2, h * 0.1, h * 0.08, 1.1), acc, lw * 0.7); }
+    });
   }
   const styled = st => st && (isHex(st.c1) || isHex(st.c2) || isHex(st.casco) || isHex(st.cascoR) || st.vinilo || st.fin || st.pg);
   function painted(key, st) {
@@ -511,7 +575,18 @@
         if (M[i + 1] > 128) H2[L]++; }
       const pct = (Hh, q) => { let n = 0; for (let i = 0; i < 256; i++) n += Hh[i]; let a = 0; for (let i = 0; i < 256; i++) { a += Hh[i]; if (a >= n * q) return Math.max(40, i); } return 200; };
       const l1 = pct(H1, 0.92), l2 = pct(H2, 0.92);
-      let V = null; if (st.vinilo && bx1 > bx0) { const vc = document.createElement('canvas'); vc.width = w; vc.height = h; const vx = vc.getContext('2d'); vinyl(vx, st.vinilo, [bx0, by0, bx1, by1], isHex(st.vcol) ? st.vcol : '#ffffff'); V = vx.getImageData(0, 0, w, h).data; }
+      let V = null, VM = null; if (st.vinilo && bx1 > bx0) { // v0.76: por zonas visibles; sin color elegido, uno que contraste con la chapa
+        // dónde va el vinilo: pintura principal y los paneles grandes del secundario (las piezas pequeñas, como los faros, no)
+        VM = new Uint8Array(w * h); const stk = [], minA = w * h * 0.0022; let vx0 = w, vy0 = h, vx1 = 0, vy1 = 0;
+        for (let p = 0; p < w * h; p++) if (M[p * 4] > 128) VM[p] = 1;
+        for (let p0 = 0; p0 < w * h; p0++) { if (VM[p0] || M[p0 * 4 + 1] <= 128) continue; const comp = []; stk.push(p0); VM[p0] = 3;
+          while (stk.length) { const p = stk.pop(); comp.push(p); const px = p % w; for (const q of [p - 1, p + 1, p - w, p + w]) if (q >= 0 && q < w * h && !VM[q] && Math.abs((q % w) - px) <= 1 && M[q * 4 + 1] > 128) { VM[q] = 3; stk.push(q); } }
+          const v = comp.length >= minA ? 2 : 4; for (const p of comp) VM[p] = v; }
+        for (let p = 0; p < w * h; p++) { if (VM[p] === 4) VM[p] = 0; if (VM[p]) { const px = p % w, py = (p / w) | 0; if (px < vx0) vx0 = px; if (px > vx1) vx1 = px; if (py < vy0) vy0 = py; if (py > vy1) vy1 = py; } }
+        let n1 = 0, s1 = 0; for (let i = 0; i < 256; i++) { n1 += H1[i]; s1 += H1[i] * i; } const bodyL = isHex(st.c1) ? lumOf(st.c1) : s1 / Math.max(1, n1);
+        const vc0 = isHex(st.vcol) ? st.vcol : st.vinilo === 'llamas' ? (bodyL > 150 ? '#e0242f' : '#ff7a1a') : bodyL > 150 ? '#16161a' : '#f4f4f6';
+        const acc = lumOf(vc0) > 140 ? '#16161a' : '#ffffff';
+        const vc = document.createElement('canvas'); vc.width = w; vc.height = h; const vx = vc.getContext('2d'); vinyl(vx, st.vinilo, zonesOf(VM, w, [vx0, vy0, vx1, vy1]), vc0, acc, h); V = vx.getImageData(0, 0, w, h).data; }
       const C1 = isHex(st.c1) && hex(st.c1), C2 = isHex(st.c2) && hex(st.c2), CH = isHex(st.casco) && hex(st.casco), CR = isHex(st.cascoR) && hex(st.cascoR);
       const shade = (C, k, o, i) => { const g = Math.pow(Math.min(1.25, k), 1.1), hi = Math.max(0, g - 1) * 2.2; for (let c = 0; c < 3; c++) o[c] = Math.min(255, C[c] * Math.min(1, g) + (255 - C[c]) * Math.min(0.6, hi)); };
       const o = [0, 0, 0];
@@ -520,7 +595,6 @@
         const L = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
         let w1 = M[i] / 255, w2 = M[i + 1] / 255;
         if (C1 && w1 > 0) { shade(C1, L / l1, o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w1) + o[c] * w1; }
-        if (V && V[i + 3] && w1 > 0) { const a = V[i + 3] / 255 * w1; shade([V[i], V[i + 1], V[i + 2]], L / (C1 ? l1 : Math.max(l1, 160)), o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - a) + o[c] * a; }
         if (st.fin && w1 > 0) { // v0.73: acabado de la pintura principal
           const r0 = d[i], g0 = d[i + 1], b0 = d[i + 2], lum = r0 * 0.3 + g0 * 0.59 + b0 * 0.11; let q;
           if (st.fin === 'mate') { const hi = Math.max(0, lum - 165) * 0.55; q = [r0, g0, b0].map(v => (v * 0.78 + lum * 0.22) * 0.93 - hi); }
@@ -529,6 +603,8 @@
           else { const p = (i >> 2), px = p % w, py = (p / w) | 0; q = hsl2(r0, g0, b0, 170 * ((px - bx0) / Math.max(1, bx1 - bx0) * 0.75 + (py - by0) / Math.max(1, by1 - by0) * 0.25)); }
           for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w1) + Math.max(0, Math.min(255, q[c])) * w1; }
         if (C2 && w2 > 0) { shade(C2, L / l2, o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - w2) + o[c] * w2; }
+        if (V && V[i + 3]) { const vm = VM[i >> 2], wv = vm === 1 ? w1 : vm === 2 ? w2 : 0; // v0.76: el vinilo va encima, como una pegatina
+          if (wv > 0) { const a = V[i + 3] / 255 * wv; shade([V[i], V[i + 1], V[i + 2]], L / (vm === 1 ? l1 : l2), o); for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * (1 - a) + o[c] * a; } }
         const B = M[i + 2];
         if (B > 200 && CH) { shade(CH, L / 70, o); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; }
         else if (B > 90 && B < 170 && CR) { shade(CR, L / 150, o); d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; }
@@ -538,7 +614,7 @@
         const sc = document.createElement('canvas'); sc.width = w; sc.height = h; const sx2 = sc.getContext('2d'), bh = by1 - by0, bw = bx1 - bx0;
         sticker(sx2, st.pg, bx0 + bw * [0.5, 0.7, 0.3][st.pgs | 0], by0 + bh * 0.45, Math.min(bh * 0.42, bw * 0.2));
         const SD = sx2.getImageData(0, 0, w, h), sd = SD.data; for (let i = 0; i < sd.length; i += 4) sd[i + 3] = sd[i + 3] * M[i] / 255; sx2.putImageData(SD, 0, 0); x.drawImage(sc, 0, 0); }
-    } catch (e) { cv = null; } PORDER.push(ck); if (PORDER.length > 30) delete PCACHE[PORDER.shift()];
+    } catch (e) { cv = null; } PCACHE[ck] = cv; PORDER.push(ck); if (PORDER.length > 30) delete PCACHE[PORDER.shift()]; // v0.76: antes no se guardaba y se repintaba cada fotograma
     return cv;
   }
   const RCACHE = {};
@@ -2177,11 +2253,13 @@
       G.text('COLOR SECUNDARIO', X0, Y0 + 104, 11, G.COL.GOLD, 'left', 900);
       swatches(c, X0, Y0 + 112, st.c2, 120, col => buyStyle(own, 'c2', col, col ? 120 : 0, 'Pintura secundaria'), true);
     } else if (TS.sub === 'vinilo') {
-      const L = [['', 'Sin vinilo', 0]].concat(VINILOS);
-      L.forEach(([k, n, p], i) => { const x = X0 + (i % 2) * 160, y = Y0 - 4 + Math.floor(i / 2) * 30, on = (st.vinilo || '') === k;
-        G.button(x, y, 154, 26, n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => buyStyle(own, 'vinilo', k, p, n), 10); });
-      G.text('COLOR DEL VINILO', X0, Y0 + 150, 10, G.COL.GOLD, 'left', 900);
-      COLORES.forEach((col, i) => { const xx = X0 + i * 19.5, yy = Y0 + 156, on = (st.vcol || '#f4f4f6') === col; G.rr(xx, yy, 16, 16, 4); c.fillStyle = col; c.fill(); c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); G.hit(xx, yy, 16, 18, () => buyStyle(own, 'vcol', col, 0)); });
+      const L = [['', 'Sin vinilo', 0]].concat(VINILOS); // v0.76: 15 opciones en 3 columnas
+      L.forEach(([k, n, p], i) => { const x = X0 + (i % 3) * 106, y = Y0 - 6 + Math.floor(i / 3) * 27, on = (st.vinilo || '') === k;
+        G.button(x, y, 102, 24, (on ? '✓ ' : '') + n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => buyStyle(own, 'vinilo', k, p, n), 8.5); });
+      G.text('COLOR DEL VINILO (gratis)', X0, Y0 + 142, 9.5, G.COL.GOLD, 'left', 900);
+      [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.6, yy = Y0 + 148, on = (st.vcol || null) === col; G.rr(xx, yy, 16, 16, 4); c.fillStyle = col || 'rgba(255,255,255,.08)'; c.fill();
+        c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); if (!col) G.text('AUTO', xx + 8, yy + 10.5, 5.5, '#ffffff', 'center', 900);
+        G.hit(xx, yy, 17, 18, () => buyStyle(own, 'vcol', col, 0)); });
     } else if (TS.sub === 'casco') { // v0.68: color, diseño, visera y adorno
       const cs = TS.csub || 'color';
       [['color', 'COLOR'], ['diseno', 'DISEÑO'], ['visera', 'VISERA'], ['adorno', 'ADORNO']].forEach(([k, t], i) => G.button(X0 + i * 80, Y0 - 8, 76, 24, t, cs === k ? 'green' : 'ghost', () => { TS.csub = k; Snd.click(); }, 9.5));
