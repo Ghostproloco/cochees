@@ -661,6 +661,9 @@
     if (ST && (res.win || ST.pierde)) G.button(X + 18, 310, Wd - 36, 30, 'CONTINUAR LA HISTORIA', 'primary', () => { const w = res.win; R = null; G.Story.after(w); }, 15);
     else if (ST) { G.button(X + 18, 310, 166, 30, 'REINTENTAR', 'primary', () => start(R.o), 15); G.button(X + Wd - 184, 310, 166, 30, 'TALLER', 'ghost', () => { G.backTo = 'talk'; G.mode = 'garage'; R = null; }, 15); }
     else if (R.o.after) G.button(X + 18, 310, Wd - 36, 30, R.o.afterLabel || 'CONTINUAR', 'primary', () => { const w = res.win, f = R.o.after, gh = res.ghost; R = null; f(w, gh, res); }, 15); // torneo, a cara o cruz, retos de amigos
+    else if (R.o.tutorial && res.win) { // v0.83: tras la carrera de Nils, un solo botón claro que lleva al menú (y a la guía)
+      G.button(X + 18, 310, Wd - 36, 30, 'CONTINUAR ›', 'primary', () => { G.mode = 'home'; R = null; }, 16);
+    }
     else {
       G.button(X + 18, 310, 166, 30, 'REVANCHA', 'primary', () => start(R.o), 15);
       G.button(X + Wd - 184, 310, 166, 30, 'SALIR', 'ghost', () => { G.mode = R.o.back || 'home'; R = null; }, 15);

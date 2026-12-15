@@ -126,7 +126,10 @@ function noteSave() {
 }
 Save.load = () => (G.save = Save.fresh());
 Save.write = noteSave;
-guestButton.onclick = () => guest();
+guestButton.onclick = () => { // v0.83: la primera vez, del botón al menú (con la bienvenida de Nils) sin pasar por «TOCA PARA EMPEZAR»
+  const nuevo = !state.guest; guest();
+  if (nuevo && G.mode === 'title' && !(G.save && G.save.tut && G.save.tut.race)) { try { Snd.init(); } catch {} G.mode = 'home'; }
+};
 async function loadCloud(force = false) {
   if (!auth.currentUser) return;
   const stamp = generation, uid = auth.currentUser.uid, cached = cacheRead(uid);

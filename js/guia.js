@@ -6,9 +6,10 @@
   const G = root.G, S = G.screens, W = 640;
   const st = () => (G.save.guia = G.save.guia || { got: {}, intro: 0 });
   const mine = () => Object.keys(G.save.cars).filter(k => !G.save.cars[k].cliente);
+  // v0.83: «mejora» cuenta también las piezas (van en up.parts y owned 'pieza:…'; antes no se completaba nunca)
   const PASOS = [
     { id: 'carrera', t: 'Tu primera carrera', d: 'Nils te enseña a salir y a cambiar', ok: () => !!G.save.tut.race, go: () => G.tutorialRace(), g: 5 },
-    { id: 'mejora', t: 'Mejora tu coche', d: 'TALLER › PIEZAS: compra una pieza', ok: () => mine().some(id => Object.keys(G.save.cars[id].up || {}).some(k => k !== 'mec' && +G.save.cars[id].up[k] > 0)), go: () => { G.backTo = 'home'; G.mode = 'garage'; }, g: 10 },
+    { id: 'mejora', t: 'Mejora tu coche', d: 'TALLER › PIEZAS: compra una pieza', ok: () => mine().some(id => { const o = G.save.cars[id], u = o.up || {}; return Object.keys(u).some(k => k !== 'mec' && +u[k] > 0) || Object.values(u.parts || {}).some(v => +v > 0) || Object.keys(o.owned || {}).some(k => k.startsWith('pieza:')); }), go: () => { G.backTo = 'home'; G.mode = 'garage'; }, g: 10 },
     { id: 'liga', t: 'Gana en la LIGA', d: 'Vence al primer rival de la liga', ok: () => G.save.career >= 1, go: () => { G.mode = 'career'; }, g: 15, m: 5000 },
     { id: 'estilo', t: 'Dale tu estilo', d: 'Cambia el color, las llantas o el neón', ok: () => !!st().estilo, go: () => { G.customTab = 'pintura'; G.mode = 'custom'; }, g: 10 },
     { id: 'libre', t: 'Sal a la carretera', d: 'Recorre 1 km en LIBRE', ok: () => (G.save.free.km || 0) >= 1, go: () => { G.mode = 'libreMenu'; }, g: 10 },
@@ -62,6 +63,27 @@
     c.restore();
     G.button(W / 2 - 60, 264, 120, 26, 'Más tarde', 'ghost', () => { st().intro = 1; Save.write(); Snd.click(); }, 11);
   }
+  // v0.83: FOCO. En la pantalla a la que te lleva un objetivo, un aro que late y una flecha señalan qué tocar.
+  function foco(id, x, y, w, h, msg, abajo) {
+    const p = paso(); if (!p || p.id !== id || p.ok()) return;
+    const c = G.ctx, k = 0.5 + 0.5 * Math.sin(G.clock * 6), up = y > 70 && !abajo; // flecha encima (o debajo si no cabe)
+    c.save(); c.lineWidth = 3; c.strokeStyle = `rgba(255,211,107,${0.55 + 0.45 * k})`; c.shadowColor = '#ffd36b'; c.shadowBlur = 8 + 12 * k;
+    G.rr(x - 3, y - 3, w + 6, h + 6, 11); c.stroke(); c.restore();
+    const ax = x + w / 2, ay = up ? y - 6 - 5 * k : y + h + 6 + 5 * k, d = up ? -1 : 1;
+    c.fillStyle = '#ffd36b'; c.beginPath(); c.moveTo(ax - 8, ay + d * 10); c.lineTo(ax + 8, ay + d * 10); c.lineTo(ax, ay); c.closePath(); c.fill();
+    if (!msg) return;
+    c.font = 'italic 900 12px ' + G.FONT; const tw = c.measureText(msg).width + 18, ty = up ? ay - 30 : ay + 12;
+    const tx = Math.max(6, Math.min(W - 6 - tw, ax - tw / 2));
+    G.rr(tx, ty, tw, 19, 9); c.fillStyle = '#ffd36b'; c.fill();
+    G.text(msg, tx + tw / 2, ty + 14, 12, '#1a1205', 'center', 900, true);
+  }
+  // v0.83: el premio de cada objetivo se recoge solo en cuanto lo cumples (antes había que volver al menú y tocar la tarjeta)
+  setInterval(() => {
+    if (!G.save || !G.save.cars || ['race', 'libre', 'moto', 'title'].includes(G.mode) || (root.document && document.querySelector('dialog[open]'))) return;
+    const p = paso(); if (!p || p.id === 'carrera' || !p.ok()) return;
+    recoger(p); const n = paso();
+    if (n) setTimeout(() => { if (paso() === n && !n.ok()) G.toast('Siguiente objetivo: ' + n.t + ' · ' + n.d, '#ffd36b'); }, 2200);
+  }, 700);
   const home = S.home;
   S.home = function () {
     const r = home.apply(this, arguments);
@@ -70,5 +92,5 @@
     if (!G.save.tut.race && !st().intro && !(root.document && document.querySelector('dialog[open]'))) bienvenida();
     return r;
   };
-  G.Guia = { PASOS, paso, recoger, marcarEstilo: () => { if (!st().estilo) { st().estilo = 1; Save.write(); } } };
+  G.Guia = { PASOS, paso, recoger, foco, marcarEstilo: () => { if (!st().estilo) { st().estilo = 1; Save.write(); } } };
 })(window);

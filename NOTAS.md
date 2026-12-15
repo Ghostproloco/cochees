@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v0.83 · PRIMEROS 5 MINUTOS: ENTRADA DE UN JUGADOR NUEVO MÁS CLARA
+- **Cómo se revisó:** un «jugador nuevo» automático (Playwright, 844×390 como un móvil en horizontal, partida vacía) entra sin cuenta, hace la carrera de Nils, vuelve al menú, recoge el premio diario y sigue la guía. Se hizo en la web y en la versión de la app (`mobile/www`, con `RR_APP`).
+- **Fallo encontrado:** el objetivo 2 de la guía («Mejora tu coche») **no se completaba nunca**: miraba `up.mec`, `up.x…` pero las piezas se guardan en `up.parts` y `owned['pieza:…']` desde v0.28. Ahora cuenta las piezas (los que ya tenían piezas lo recogen solos al entrar).
+- **Cambios:**
+  - «Jugar sin cuenta» la primera vez va directo al menú con la bienvenida de Nils (antes pasaba por «TOCA PARA EMPEZAR», un toque de más). Quien ya jugó sigue viendo la portada.
+  - Tras ganar la carrera de Nils, un solo botón grande **CONTINUAR ›** (antes REVANCHA/SALIR, que no decía qué hacer).
+  - **Flechas de la guía** (`G.Guia.foco`): en la pantalla a la que te lleva cada objetivo, un aro dorado que late y una flecha señalan qué tocar (PIEZAS en el garaje, la primera pieza que te puedes comprar, CORRER contra el primer rival de la liga, ¡A RODAR! en libre).
+  - El premio de cada objetivo **se recoge solo** al cumplirlo (menos en carrera/libre/moto; el de la primera carrera sigue en la tarjeta) y a los 2 s avisa «Siguiente objetivo: …».
+  - El aviso «¡TALLER NILS quiere patrocinarte!» espera a que acabes la guía (salía encima del premio diario).
+  - Pantalla de entrar en la app: la nota de cuentas de Google va plegada («¿Creaste tu cuenta con Google en la web? ›») y el botón «Jugar sin cuenta» sale destacado (`autofocus`).
+- **Probado:** el recorrido automático de arriba en web y en modo app sin errores de consola; el objetivo 2 se completa y avisa del 3; capturas de las flechas en garaje, piezas, liga y libre; pruebas con emuladores (`npm test`: navegador y reglas) y la simulación de entrar en la app con cuenta de Google.
+- **No probado:** en un móvil real; en el emulador de Android de GitHub (se probará al compilar la siguiente versión).
+
 ## v0.82 · INICIAR SESIÓN EN LA APP: CUENTAS DE GOOGLE Y PRUEBAS DE CUENTAS ARREGLADAS
 - **Problema:** en la app de Android el botón de Google va escondido (Google no deja iniciar sesión dentro de un WebView). Quien creó su cuenta con «Continuar con Google» en la web no tiene contraseña: en la app solo veía «Correo o contraseña incorrectos», sin pista. También pasa si una cuenta de correo sin verificar entra luego con Google en la web: Firebase quita la contraseña (pasó probablemente con la cuenta de prueba de Google Play).
 - **Arreglo:**

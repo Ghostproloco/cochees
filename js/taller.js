@@ -111,6 +111,7 @@
       G.hit(x, 306, bw, 48, f);
     });
     G.button(8 + 5 * (bw + 4), 306, W - 16 - 5 * (bw + 4), 48, '¡A CORRER!', 'primary', () => go('quick'), 16);
+    G.Guia && G.Guia.foco('mejora', 8, 306, bw, 48, 'Toca PIEZAS'); // v0.83
   };
 
   // ---------- Piezas del motor ----------
@@ -138,8 +139,10 @@
     G.text(P.name.toUpperCase(), 232, 72, 18, '#ffffff', 'left', 900, true);
     const base = Cars.power(id, up), baseT = Cars.estimate(id, up);
     const n = P.opts.length, gap = 6, cw = (400 - gap * (n - 1)) / n;
+    let fo = false; // v0.83: la guía señala la primera pieza que te puedes comprar
     P.opts.forEach((op, i) => {
       const x = 225 + i * (cw + gap), y = 168, has = Save.ownsPiece(ui.part, i), on = lvl === i;
+      if (!fo && !on && !has && G.save.money >= op.p && G.Guia) { fo = true; G.Guia.foco('mejora', x + 6, y + 100, cw - 12, 22, null, true); }
       G.rr(x, y, cw, 128, 9); c.fillStyle = on ? 'rgba(255,122,47,.14)' : 'rgba(12,18,26,.9)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? NAR : '#2c3a4a'; c.stroke();
       G.wrap(op.n, x + cw / 2, y + 17, cw - 12, 12, '#ffffff', 13, 'center', 800);
       G.wrap(op.d || 'Lo que trae de fábrica', x + cw / 2, y + 48, cw - 12, 9.5, G.COL.MUTED, 11, 'center', 600);
