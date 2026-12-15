@@ -14,7 +14,7 @@ export function transformHtml(html) {
   if (!s.includes('<script src="js/physics.js"></script>')) throw Error('Falta el primer script del juego');
   s = s.replace('<script src="js/physics.js"></script>', '<script>window.RR_APP = "android";</script>\n<script src="js/physics.js"></script>');
   // sin acceso con Google dentro de la app (Google no lo permite en un WebView): correo o sin cuenta
-  s = s.replace('</head>', '<style>#google-login,.acc-or{display:none!important}</style>\n</head>');
+  s = s.replace('</head>', '<style>#google-login,.acc-or{display:none!important}.acc-appnote{display:block!important}</style>\n</head>');
   s = s.replace(/<\/body>/i, '<script src="js/android-app.js"></script>\n</body>');
   if (!s.includes('js/android-app.js') || !s.includes('RR_APP') || /serviceWorker\.register/.test(s)) throw Error('Transformación incompleta');
   return s;

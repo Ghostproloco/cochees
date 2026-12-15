@@ -28,7 +28,8 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.evaluate(()=>G.save.money),21950);
  await page.evaluate(()=>{const k='rr.cloud.'+AccountCloud.uid,c=JSON.parse(localStorage.getItem(k));c.pending=true;c.revision-=1;localStorage.setItem(k,JSON.stringify(c));});
  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.locator('#reload-cloud').isVisible(),false);assert.equal(await page.evaluate(()=>G.save.money),21950);
- await second.page.click('#account-button');await second.page.click('#signout');await second.page.waitForSelector('#account-form:visible');assert.equal(await second.page.evaluate(()=>AccountCloud.ready),false);
+ await second.page.evaluate(()=>document.getElementById('account-button').click()); // v0.74: el botón va escondido; se abre desde 👤 CUENTA del menú
+ await second.page.click('#signout');await second.page.waitForSelector('#account-form:visible');assert.equal(await second.page.evaluate(()=>AccountCloud.ready),false);
  // A legacy local garage is offered once, then offline progress stays scoped to its UID.
  const third=await setup();
  await third.page.evaluate(()=>localStorage.setItem('rr.save',JSON.stringify({money:12345,gems:75,cars:{p205:{look:{body:'p205'},up:{}}},cur:'p205',stats:{races:3,wins:2,earned:4000}})));
@@ -43,7 +44,7 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  // v0.52: borrar la cuenta (el servidor del online se simula)
  await third.page.route('https://api.legendcourt.com/rr/account/delete',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"ok":true}'}));
  const uid3=await third.page.evaluate(()=>AccountCloud.uid);
- await third.page.click('#account-button');await third.page.click('#delete-account');await third.page.fill('#del-pass',password);await third.page.fill('#del-conf','borrar');await third.page.click('#delete-form button[type=submit]');
+ await third.page.evaluate(()=>document.getElementById('account-button').click());await third.page.click('#delete-account');await third.page.fill('#del-pass',password);await third.page.fill('#del-conf','borrar');await third.page.click('#delete-form button[type=submit]');
  await third.page.waitForFunction(()=>/se han borrado/.test(document.getElementById('account-message').textContent),null,{timeout:20000});
  assert.equal(await third.page.evaluate(()=>AccountCloud.uid),null);
  assert.equal(await third.page.evaluate(k=>localStorage.getItem(k),'rr.cloud.'+uid3),null);
