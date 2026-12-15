@@ -6,7 +6,8 @@
 - **Qué NO cambia a propósito:** paquete `com.ricjuram.redlinerush`, claves internas (`redline` en patrocinadores/cartel, caché `redline` del service worker, sala `redline` del servidor, `REDLINE_*` de pruebas), proyecto de Firebase `redline-rush-4e410`, la dirección de GitHub Pages, el grupo de Google `redline-rush-testers` y las direcciones `legendcourt.com/redline-rush/…` (privacidad y borrar cuenta, ya puestas en Play).
 - **Aviso:** `js/tester.js` enseña una vez «🔵 Redline Rush ahora se llama ZONA AZUL. Tu garaje y tus coches siguen igual.» a quien ya había corrido (`save.nombreZA`).
 - **Probado:** Chromium: portada, cuenta y menú con el logo nuevo; aviso que sale una vez; sin errores de consola. **No probado:** en un móvil real ni el nombre bajo el icono en Android (llega con la siguiente compilación).
-- **Pendiente:** cambiar en Play Console el nombre de la ficha a «Zona Azul: Drag Racing», subir el gráfico y la captura nuevos; compilar 1.0.12.
+- **Hecho (15-12-2026):** compilada la 1.0.14 (Release `redline-rush-14`, misma firma, nombre «Zona Azul»). El agente de ChatGPT cambió en Play Console el nombre de la ficha a «Zona Azul: Drag Racing», la descripción, el gráfico destacado y la captura 1, y subió la 1.0.14 a Prueba cerrada — Alpha: «Cambios en revisión».
+- **Pendiente:** esperar la aprobación de Google; después, lanzar el anuncio de TikTok (vídeo «Zona Azul») con destino legendcourt.com/#apuntate.
 
 ## v0.80 · REGALO DE TESTER (solo en la app de Android)
 - **Qué:** `js/tester.js`. La primera vez que entras al menú en la app (tras la primera carrera, y cuando no hay otra ventana encima como el premio diario o los avisos) sale **🎁 REGALO DE TESTER**: un **Shogun Kiba 180 «edición tester»** (blanco perla, llantas doradas, kit drift, neón rosa, círculo rojo), **+50 ♦** y **+20.000 €**. Todo es del juego (virtual). Una vez por partida (`save.testerPack`). Si ya tenías el Kiba 180, te damos su valor en dinero.
