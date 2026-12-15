@@ -487,7 +487,7 @@
       if (tro) c.drawImage(tro, 474, y + 11, 28, 28 * tro.height / tro.width);
       G.text('Premio ' + G.money(beaten ? r.reward * 0.3 : r.reward), 470, y + 30, 13, beaten ? G.COL.MUTED : G.COL.GOLD, 'right', 800);
       const o = { rivalFace: r.face, rivalName: r.name, rivalCfg: r.cfg, rivalSpec: r.spec, rivalUp: r.up, skill: r.skill, reward: r.reward, map: r.map, career: i, boss: r.boss, back: 'career' };
-      if (next) G.button(W - 130, y + 9, 112, 31, 'CORRER', 'primary', () => raceVs(o), 15);
+      if (next) { G.button(W - 130, y + 9, 112, 31, 'CORRER', 'primary', () => raceVs(o), 15); G.Guia && G.Guia.foco('liga', W - 130, y + 9, 112, 31, '¡Rétale!'); } // v0.83
       else if (beaten) G.button(W - 130, y + 9, 112, 31, 'REPETIR', 'ghost', () => raceVs(o), 14);
       else G.text('BLOQUEADO', W - 74, y + 30, 12, '#4f5d6c', 'center', 800);
     }
@@ -575,6 +575,7 @@
     [['AUTOMÁTICO', false], ['MANUAL (palanca)', true]].forEach(([t, v], i) => G.button(86 + i * 152, y0 + 146, 148, 22, t, !!F.manual === v ? 'on' : 'ghost', () => { F.manual = v; Save.write(); Snd.click(); }, 10.5));
     G.text('Teclado: D gas · S freno · W/↓ carril · E/Q marchas · H bocina · N nitro · Z warnings', 26, y0 + 186, 9.5, G.COL.MUTED, 'left', 600);
     G.button(404, y0 + 20, W - 418, 70, '¡A RODAR!', 'primary', () => { Snd.click(); G.Libre.start(ui.lmap); }, 22);
+    G.Guia && G.Guia.foco('libre', 404, y0 + 20, W - 418, 70, 'Recorre 1 km'); // v0.83
     { const got = ((G.save.colec || {})[ui.lmap] || 0), n = [...Array(10).keys()].filter(i => got & (1 << i)).length; // v0.19
       G.text('⭐ Coleccionables en ' + Scenes.SCENES[ui.lmap].name.split(' (')[0] + ': ' + n + '/10', 404 + (W - 418) / 2, y0 + 112, 11, G.COL.GOLD, 'center', 800);
       G.wrap('Estrellas doradas sobre los carriles. Pasa por encima. Con las 10 de un mapa: +10 diamantes.', 404, y0 + 130, W - 418, 9.5, G.COL.MUTED, 13); }

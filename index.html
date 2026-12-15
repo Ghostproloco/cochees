@@ -50,7 +50,7 @@
   #account button.g-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f2329;font:600 15px system-ui,sans-serif;box-shadow:0 3px 0 #9aa3ad}
   #account button.g-btn svg{width:20px;height:20px;flex:none}
   #account button.link{padding:6px 0;background:none;box-shadow:none;color:#9fc4ff;font:600 13px system-ui,sans-serif}
-  .acc-appnote{display:none;margin:2px 0 10px;padding:8px 10px;border-radius:10px;background:#12263a;border:1px solid #2f6fa3;color:#cfe6ff;font:500 12.5px/1.35 system-ui,sans-serif}.acc-appnote b{color:#7fd8ff}
+  .acc-appnote{display:none;margin:2px 0 10px;padding:8px 10px;border-radius:10px;background:#12263a;border:1px solid #2f6fa3;color:#cfe6ff;font:500 12.5px/1.35 system-ui,sans-serif}.acc-appnote b{color:#7fd8ff}.acc-appnote summary{cursor:pointer;list-style:none;color:#9fd2ff}.acc-appnote summary::-webkit-details-marker{display:none}.acc-appnote summary::after{content:" ›"}.acc-appnote[open] summary{margin-bottom:4px}.acc-appnote[open] summary::after{content:""}
   .acc-or{display:flex;align-items:center;gap:10px;margin:12px 0 10px;color:#7f93a8;font-size:12px}.acc-or::before,.acc-or::after{content:"";flex:1;height:1px;background:#2b3a4b}
   .acc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acc-row+.acc-row{margin-top:8px}
   .acc-guest{display:block;width:100%;margin-top:12px;padding:9px;border:1px dashed #3c4d61!important;border-radius:12px;background:#0000!important;color:#d5e0ea!important;box-shadow:none!important;font:700 14px system-ui,sans-serif!important}
@@ -140,7 +140,7 @@
         <form id="account-form">
           <button id="google-login" type="button" class="g-btn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continuar con Google</button>
           <div class="acc-or">o con tu correo</div>
-          <p class="acc-appnote" id="app-google-note">¿Creaste tu cuenta con <b>Google</b> en la web? En la app se entra con correo: escribe tu Gmail y pulsa <b>«¿Olvidaste la contraseña?»</b>. Te llega un correo para ponerle contraseña y tu garaje sigue igual.</p>
+          <details class="acc-appnote" id="app-google-note"><summary>¿Creaste tu cuenta con <b>Google</b> en la web?</summary>En la app se entra con correo: escribe tu Gmail y pulsa <b>«¿Olvidaste la contraseña?»</b>. Te llega un correo para ponerle contraseña y tu garaje sigue igual.</details>
           <div class="acc-row"><label class="vh" for="email">Correo electrónico</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="Correo"><label class="vh" for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Contraseña (10+)"></div>
           <div class="acc-row"><button type="submit" value="login">ENTRAR</button><button type="submit" value="register" class="secondary">CREAR CUENTA</button></div>
           <button id="reset-password" type="button" class="link">¿Olvidaste la contraseña?</button>
@@ -161,7 +161,7 @@
         <button id="delete-account" type="button" class="link" hidden>Borrar mi cuenta y mis datos</button>
         <form id="delete-form" hidden><div class="acc-row"><label class="vh" for="del-pass">Contraseña</label><input id="del-pass" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña"><label class="vh" for="del-conf">Confirmación</label><input id="del-conf" name="confirm" autocomplete="off" placeholder="Escribe BORRAR" required maxlength="10"></div><button type="submit" class="secondary" style="background:#8a1c1c">BORRAR PARA SIEMPRE</button></form>
       </fieldset>
-      <button id="guest-play" type="button" class="acc-guest">Jugar sin cuenta <small>· se guarda solo en este dispositivo</small></button>
+      <button id="guest-play" type="button" class="acc-guest" autofocus>Jugar sin cuenta <small>· se guarda solo en este dispositivo</small></button>
     </div>
   </div>
 </dialog>

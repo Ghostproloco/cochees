@@ -126,7 +126,7 @@
   const home = S.home;
   S.home = function () {
     const r = home.apply(this, arguments);
-    if (G.mode === 'home' && G.save && !(G.clock % 1 < 0.95)) {
+    if (G.mode === 'home' && G.save && !(G.clock % 1 < 0.95) && !(G.Guia && G.Guia.paso())) { // v0.83: no durante la guía (se tapaba con el premio diario)
       const seen = G.save.patroSeen = G.save.patroSeen || {};
       for (const id in SP) if (SP[id].r && !SP[id].r.g && !seen[id] && has(id)) { seen[id] = 1; Save.write(); G.toast('🏷️ ¡' + SP[id].n + (SP[id].sub ? ' ' + SP[id].sub : '') + ' quiere patrocinarte! TALLER › VINILOS', '#ffd36b'); break; }
     }
