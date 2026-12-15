@@ -20,7 +20,7 @@
       const yest = root.Save ? Save.dayOf(Date.now() - 864e5) : '';
       if (D.day === today) { const k = (D.streak | 0) % 7; L.push({ id: 7901, at: at(1, 11, 7), title: day(k), body: k === 6 ? '¡Hoy toca el gordo! Entra a por él.' : 'Ya lo tienes listo. ¡Entra a por él!' }); }
       else if (D.day === yest && now.getHours() < 19) { const k = (D.streak | 0) % 7; L.push({ id: 7901, at: at(0, 19, 3), title: '🔥 Hoy toca el día ' + (k + 1) + ' del premio', body: 'Si no entras hoy, el calendario vuelve al día 1.' }); }
-      else L.push({ id: 7901, at: at(1, 11, 7), title: '🎁 Premio diario esperándote', body: 'Diamantes y dinero gratis cada día en Redline Rush.' });
+      else L.push({ id: 7901, at: at(1, 11, 7), title: '🎁 Premio diario esperándote', body: 'Diamantes y dinero gratis cada día en Zona Azul.' });
       // 2) si no vuelves en 2 y 5 días: retos
       const M = root.Motos, md = M && M.data && M.data(), bn = M && M.BANDAS, lv = md ? md.banda | 0 : 0;
       const reto = bn && md && md.own && Object.keys(md.own).length && lv < bn.length
@@ -35,7 +35,7 @@
       if (!A.can()) return false;
       let ok = false; try { ok = await root.RRNative.notif.ask(); } catch (e) { ok = false; }
       G.save.avisos = ok; root.Save && Save.write();
-      G.toast && G.toast(ok ? '🔔 Avisos activados' : '🔕 Sin permiso: actívalos en Ajustes de Android › Apps › Redline Rush', ok ? G.COL.GREEN : '#ffb347');
+      G.toast && G.toast(ok ? '🔔 Avisos activados' : '🔕 Sin permiso: actívalos en Ajustes de Android › Apps › Zona Azul', ok ? G.COL.GREEN : '#ffb347');
       return ok;
     },
     turnOff() { G.save.avisos = false; root.Save && Save.write(); try { root.RRNative.notif.clear(); } catch (e) { /* nada */ } G.toast && G.toast('🔕 Avisos desactivados', G.COL.MUTED); },

@@ -1,4 +1,4 @@
-// Redline Rush · service worker (app instalable)
+// Zona Azul (antes Redline Rush) · service worker (app instalable)
 // Red primero, preguntando siempre si hay versión nueva (cache: 'no-cache'): el iPhone nunca mezcla archivos viejos y nuevos.
 // Sin red, juega con la última copia guardada.
 const CACHE = 'redline';

@@ -26,7 +26,7 @@ if (step === 'boot') {
   const st = await ev('RRNative.notif.state()'); if (st !== 'granted') throw Error('Permiso de avisos: ' + st);
   const n = await ev('(async () => { G.save.avisos = true; await RRNative.notif.plan(G.Avisos.plan()); return RRNative.notif.pending(); })()');
   if (!(n >= 3)) throw Error('Avisos programados: ' + n);
-  await ev('RRNative.notif.show("🎁 Día 2 del premio diario: +3.000 €", "Prueba de Redline Rush: así se ve un aviso.")');
+  await ev('RRNative.notif.show("🎁 Día 2 del premio diario: +3.000 €", "Prueba de Zona Azul: así se ve un aviso.")');
   await ev('RRNative.notif.clear().then(() => 1)');
   console.log('Avisos: permiso concedido,', n, 'programados y uno mostrado.');
 } else if (step === 'home') {

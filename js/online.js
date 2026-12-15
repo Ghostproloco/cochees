@@ -160,7 +160,7 @@
     if (O.found && !all.length) G.text(O.q ? 'Nadie con ese nombre. Revisa el código (6 letras).' : 'Todavía no hay nadie más.', W / 2, 220, 12, G.COL.MUTED, 'center', 700);
   }
   function shareCode() {
-    const t = 'Añádeme en Redline Rush: ONLINE › AMIGOS Y RETOS › BUSCAR y pon mi código ' + O.code + '\nhttps://legendcourt.com/';
+    const t = 'Añádeme en Zona Azul: ONLINE › AMIGOS Y RETOS › BUSCAR y pon mi código ' + O.code + '\nhttps://legendcourt.com/';
     if (navigator.share) navigator.share({ text: t }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => G.toast('Copiado: pásaselo a tus amigos', G.COL.GREEN), () => {});
   }

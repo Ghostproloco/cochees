@@ -1,4 +1,4 @@
-# Redline Rush en Google Play
+# Zona Azul (antes Redline Rush) en Google Play
 
 ## Cómo se hace la app
 - `mobile/` convierte la web en app con Capacitor 8. El juego va **dentro** de la app (no carga la web), así que funciona sin internet (sin cuenta).
@@ -10,7 +10,7 @@
 - Cada vez que cambie el juego hay que volver a compilar y subir una versión nueva (el número N sube solo).
 
 ## Datos de la app
-- Nombre: **Redline Rush** · paquete: `com.ricjuram.redlinerush` (no se puede cambiar después de la primera subida).
+- Nombre: **Zona Azul: Drag Racing** (hasta la 1.0.11 se llamó «Redline Rush»; se cambió porque ya existe otro juego de coches con ese nombre) · paquete: `com.ricjuram.redlinerush` (no se puede cambiar después de la primera subida).
 - Categoría: Juegos → Carreras. Gratis. Sin anuncios. Sin compras (por ahora).
 - Política de privacidad: https://legendcourt.com/redline-rush/privacidad.html
 - Borrar la cuenta (enlace que pide Google): https://legendcourt.com/redline-rush/borrar-cuenta.html
@@ -21,7 +21,7 @@
 Arrancones y motos en pixel art: tunea, cambia en la zona azul y gana.
 
 **Descripción completa:**
-Redline Rush es un juego de arrancones de 1/4 de milla en pixel art.
+Zona Azul es un juego de arrancones de 1/4 de milla en pixel art.
 
 🏁 Sal en verde, cambia de marcha en la zona azul y cruza la meta antes que tu rival.
 🔧 Prepara tu coche en el taller: motor, turbo, caja, neumáticos, nitro, centralita y reglajes.
@@ -63,10 +63,11 @@ Juego de carreras, sin violencia, sin sangre, sin apuestas con dinero real, sin 
 
 ## Novedades de esta versión (para «Notas de la versión», máx. 500 caracteres)
 <es-ES>
+🔵 ¡Nuevo nombre! Redline Rush ahora se llama ZONA AZUL. Tu garaje, tu dinero y tus coches siguen igual.
 🎁 ¡Regalo de tester! Al entrar al menú recibes un Kiba 180 edición tester, 50 diamantes y 20.000 € del juego. Gracias por probarlo.
 • Foto finish arreglado: ya no dice «PIERDES» cuando ganas.
 </es-ES>
 
-(Versión anterior, 1.0.10: ¡Gran actualización de motos! 4 contra 4, caballitos a matrícula con chispas, cilindros de 70/86 cc, luz de freno, avisos opcionales y vibración.)
+(1.0.11: regalo de tester y foto finish arreglado. Versión 1.0.10: ¡Gran actualización de motos! 4 contra 4, caballitos a matrícula con chispas, cilindros de 70/86 cc, luz de freno, avisos opcionales y vibración.)
 
 Permisos de esta versión: internet, estado de la red, **notificaciones** (avisos locales, se piden dentro del juego y se pueden negar), **vibración** y los que trae el plugin de avisos para reprogramarlos al reiniciar el móvil (arranque y bloqueo de activación). **No** lleva alarma exacta (se quita a propósito: Google la limita a despertadores y calendarios). En «Seguridad de los datos» no cambia nada: los avisos no envían datos.

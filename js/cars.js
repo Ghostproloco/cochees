@@ -209,7 +209,7 @@
   const SPOILERS = { no: 'Sin alerón', labio: 'Labio', pato: 'Cola de pato', gt: 'GT', cisne: 'Cuello de cisne', doble: 'Doble plano', drag: 'Drag' };
   const SPOILER_COLORS = ['carroceria', 'carbono', '#1b1e23', '#f4f4f4', '#e63946', '#ffc53d', '#3d8bff', '#1fbf75'];
   const TIPS = { no: 'De serie', redonda: 'Redonda', doble: 'Doble', cuadrada: 'Cuadrada', titan: 'Titanio', canon: 'Cañón', lateral: 'Doble titanio', cuadruple: 'Cuádruple', hexagonal: 'Hexagonal', ovalada: 'Ovalada' }; // v0.37: tres más (Blender)
-  const DECALS = { no: 'Ninguna', marca: 'Redline', calavera: 'Calavera', estrella: 'Estrella', tiras: 'Tres franjas', diana: 'Diana', rayito: 'Rayo' };
+  const DECALS = { no: 'Ninguna', marca: 'Zona Azul', calavera: 'Calavera', estrella: 'Estrella', tiras: 'Tres franjas', diana: 'Diana', rayito: 'Rayo' };
   // Kits de carrocería (v0.14): piezas dibujadas sobre cada coche según dónde tiene los pasos de rueda y los bajos
   const KITS = {
     serie:    { name: 'De serie', price: 0 },
@@ -702,8 +702,8 @@
     g.fillStyle = sc; g.strokeStyle = sc; g.lineWidth = 1.2;
     switch (cfg.decal) {
       case 'marca':
-        g.fillStyle = '#111'; g.beginPath(); g.roundRect(x - 2, y - 5, 32, 10, 2); g.fill();
-        g.fillStyle = '#ff7a2f'; g.font = 'italic 900 8px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('REDLINE', x, y + 0.5); break;
+        g.fillStyle = '#111'; g.beginPath(); g.roundRect(x - 2, y - 5, 36, 10, 2); g.fill();
+        g.fillStyle = '#2fd6ff'; g.font = 'italic 900 7px "Saira Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('ZONA AZUL', x, y + 0.5, 32); break;
       case 'calavera':
         g.beginPath(); g.arc(x + 4, y - 1, 4, 0, 7); g.fill(); g.fillRect(x + 1.5, y + 1, 5, 4);
         g.fillStyle = rgb(dark(o.base, 0.7)); g.fillRect(x + 1.8, y - 2, 1.8, 1.8); g.fillRect(x + 4.4, y - 2, 1.8, 1.8); g.fillRect(x + 3.4, y + 3, 1.2, 2); break;

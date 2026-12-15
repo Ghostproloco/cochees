@@ -9,11 +9,11 @@
     pared: { n: 'Pared', o: { ladrillo: { n: 'Ladrillo', p: 0 }, hormigon: { n: 'Hormigón', p: 2500 }, chapa: { n: 'Chapa', p: 3500 }, azulejo: { n: 'Azulejo blanco', p: 5000 }, negra: { n: 'Negra mate', g: 10 } } },
     suelo: { n: 'Suelo', o: { hormigon: { n: 'Hormigón', p: 0 }, damero: { n: 'Damero', p: 4000 }, epoxi: { n: 'Epoxi negro', p: 6000 }, rejilla: { n: 'Rejilla', p: 3000 }, rojo: { n: 'Epoxi rojo', g: 10 } } },
     luz: { n: 'Luces', o: { blanca: { n: 'Blanca', p: 0 }, calida: { n: 'Cálida', p: 1500 }, rosa: { n: 'Neón rosa', p: 3000 }, azul: { n: 'Neón azul', p: 3000 }, fiesta: { n: 'Fiesta', g: 15 } } },
-    cartel: { n: 'Cartel', o: { no: { n: 'Ninguno', p: 0 }, redline: { n: 'REDLINE', p: 2000 }, apodo: { n: 'Tu apodo', g: 8 }, nils: { n: 'TALLER NILS', p: 2500 }, asfalto: { n: 'HAMBRE DE ASFALTO', p: 3000 }, corona: { n: 'Corona', g: 12 } } },
+    cartel: { n: 'Cartel', o: { no: { n: 'Ninguno', p: 0 }, redline: { n: 'ZONA AZUL', p: 2000 }, apodo: { n: 'Tu apodo', g: 8 }, nils: { n: 'TALLER NILS', p: 2500 }, asfalto: { n: 'HAMBRE DE ASFALTO', p: 3000 }, corona: { n: 'Corona', g: 12 } } },
     posters: { n: 'Pósters', o: { no: { n: 'Ninguno', p: 0 }, clasicos: { n: 'Clásicos', p: 800 }, japo: { n: 'JDM', p: 800 }, carreras: { n: 'Carreras', p: 1200 }, chicas: { n: 'Pilotos', p: 1200 } } },
     extra: { n: 'Extras', o: { no: { n: 'Nada', p: 0 }, herramientas: { n: 'Carro de herramientas', p: 1500 }, neumaticos: { n: 'Neumáticos', p: 900 }, banderas: { n: 'Banderas', p: 1200 }, refrescos: { n: 'Máquina de refrescos', p: 2500 }, sofa: { n: 'Sofá', p: 3000 }, elevador: { n: 'Elevador', g: 15 } } },
   };
-  const NEONC = { redline: '#ff7a2f', apodo: '#2fd6ff', nils: '#3d8bff', asfalto: '#ff4fd8', corona: '#ffd36b' };
+  const NEONC = { redline: '#2fd6ff', apodo: '#2fd6ff', nils: '#3d8bff', asfalto: '#ff4fd8', corona: '#ffd36b' };
   const gar = () => G.save.gar;
   const cur = k => (ui.visit ? ui.visit.d : gar().deco)[k] || Object.keys(DECO[k].o)[0];
   const owns = (k, v) => { const o = DECO[k].o[v]; return (!o.p && !o.g) || !!gar().owned[k + ':' + v]; };
@@ -43,7 +43,7 @@
   function share() {
     const c = code(), url = location.href.split('#')[0] + '#garaje=' + c;
     ui.code = url;
-    if (navigator.share) navigator.share({ title: 'Mi garaje de Redline Rush', url }).catch(() => {});
+    if (navigator.share) navigator.share({ title: 'Mi garaje de Zona Azul', url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => G.toast('Enlace copiado: pégalo donde quieras', G.COL.GREEN), () => {});
   }
   function visitAsk() {
@@ -86,7 +86,7 @@
   }
   function sign(c, t) {
     const k = cur('cartel'); if (k === 'no') return;
-    const txt = { redline: 'REDLINE', apodo: (ui.visit ? ui.visit.a : (G.save.story ? G.save.story.apodo : 'PILOTO')).toUpperCase(), nils: 'TALLER NILS', asfalto: 'HAMBRE DE ASFALTO', corona: '♛ CORONA ♛' }[k], col = NEONC[k];
+    const txt = { redline: 'ZONA AZUL', apodo: (ui.visit ? ui.visit.a : (G.save.story ? G.save.story.apodo : 'PILOTO')).toUpperCase(), nils: 'TALLER NILS', asfalto: 'HAMBRE DE ASFALTO', corona: '♛ CORONA ♛' }[k], col = NEONC[k];
     const fl = 0.85 + 0.15 * Math.sin(t * 13) * (Math.sin(t * 0.7) > 0.95 ? 1 : 0);
     c.save(); c.font = 'italic 900 34px "Saira Condensed", sans-serif'; c.textAlign = 'center';
     c.shadowColor = col; c.shadowBlur = 22; c.globalAlpha = fl; c.fillStyle = col; c.fillText(txt, W / 2, 62);

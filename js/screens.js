@@ -45,8 +45,8 @@
     else c.drawImage(im, 0, 0, W, H);
     Scenes.rain(c, 'ciudad', G.clock, { W, top: 0, bottom: H }, 4);
     const vg = c.createLinearGradient(0, 0, 360, 0); vg.addColorStop(0, 'rgba(5,9,14,.65)'); vg.addColorStop(1, 'rgba(5,9,14,0)'); c.fillStyle = vg; c.fillRect(0, 0, 360, 190);
-    G.outlined('REDLINE', 22, 66, 56, '#ffffff', 'left', 7);
-    G.outlined('RUSH', 22, 116, 56, G.COL.ORANGE, 'left', 7);
+    G.outlined('ZONA', 22, 66, 56, '#ffffff', 'left', 7);
+    G.outlined('AZUL', 22, 116, 56, '#2fd6ff', 'left', 7);
     G.text('Modo historia · Arrancones · Conducción libre', 24, 138, 13, '#d5e0ea', 'left', 700);
     const a = 0.55 + 0.45 * Math.sin(G.clock * 4);
     c.globalAlpha = a; G.outlined('TOCA PARA EMPEZAR', W / 2, 346, 18, '#ffffff', 'center', 4); c.globalAlpha = 1;
@@ -104,8 +104,8 @@
     Cars.draw(c, own.look, cx + Lp / 2, gy, P, ang, { beam: true, pitch: Math.sin(G.clock * 3) * 0.003 });
     // cabecera: logo más pequeño (deja sitio al coche) y la tienda
     const vg = c.createLinearGradient(0, 0, 0, 92); vg.addColorStop(0, 'rgba(3,6,10,.85)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 92);
-    G.outlined('REDLINE', 14, 33, 28, '#ffffff', 'left', 5);
-    c.font = 'italic 900 28px ' + (G.FONT || 'sans-serif'); G.outlined('RUSH', 14 + c.measureText('REDLINE').width + 8, 33, 28, G.COL.ORANGE, 'left', 5);
+    G.outlined('ZONA', 14, 33, 28, '#ffffff', 'left', 5);
+    c.font = 'italic 900 28px ' + (G.FONT || 'sans-serif'); G.outlined('AZUL', 14 + c.measureText('ZONA').width + 8, 33, 28, '#2fd6ff', 'left', 5);
     if (G.Piloto) G.Piloto.chip(252, 9); // v0.53
     { const bw = G.moneyBadge(W - 10, 10) || 180, p = 0.5 + 0.5 * Math.sin(G.clock * 3); // v0.38: TIENDA
       if (G.abrirTienda) { G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13);
@@ -632,7 +632,7 @@
     G.text(D ? '📱 ' + D.name + ' · ' + (D.low ? 'calidad: ahorro' : 'calidad: alta') + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
     G.button(14, 314, 150, 22, '🎬 CLIPS: ' + (s.clips === false ? 'NO' : 'SÍ'), s.clips === false ? 'ghost' : 'on', () => { s.clips = s.clips === false; Save.write(); if (!s.clips) G.Clip && G.Clip.reset(); }, 11); // v0.70
     if (G.Share) G.Share.discordButton(170, 314, 148, 22, 11);
-    G.text('Redline Rush · marcas y modelos inventados', 14, 352, 11, '#4f5d6c', 'left', 600);
+    G.text('Zona Azul · marcas y modelos inventados', 14, 352, 11, '#4f5d6c', 'left', 600);
     G.panel(330, 54, 296, 168, 1);
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
