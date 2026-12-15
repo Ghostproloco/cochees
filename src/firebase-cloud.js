@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, connectAuthEmulator,
+  signInWithEmailAndPassword, sendEmailVerification, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, connectAuthEmulator,
   EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, deleteUser } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, runTransaction, serverTimestamp, connectFirestoreEmulator, deleteDoc } from 'firebase/firestore';
 import config from '../firebase.web.json';
@@ -22,7 +22,7 @@ readLegacy();
 const localLoad = Save.load.bind(Save), localWrite = Save.write.bind(Save);
 const guestPref = () => { try { return localStorage.getItem('rr.guest') === '1'; } catch { return false; } };
 const title = document.getElementById('account-title'), guestButton = document.getElementById('guest-play');
-const errors = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/email-already-in-use': 'Ya existe esa cuenta. Pulsa Entrar.',
+const errors = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'Correo o contraseña incorrectos.', 'auth/user-not-found': 'Correo o contraseña incorrectos.', 'auth/email-already-in-use': 'Ya existe esa cuenta. Pulsa Entrar.',
   'auth/weak-password': 'Usa al menos 10 caracteres.', 'auth/password-does-not-meet-requirements': 'La contraseña debe tener entre 10 y 128 caracteres.',
   'auth/invalid-email': 'Introduce un correo válido.', 'auth/popup-closed-by-user': 'Se ha cerrado la ventana de Google.',
   'auth/popup-blocked': 'Permite la ventana de Google o entra con correo.', 'auth/unauthorized-domain': 'Este dominio aún no está autorizado en Firebase.',
@@ -32,7 +32,10 @@ const errors = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.',
 };
 const say = text => { message.textContent = text; };
 const status = text => { badge.textContent = text; };
-const report = e => { const text = errors[e.code] || e.message || 'No se pudo conectar. Reintenta.'; say(text); status('☁ ' + text); };
+const report = e => { let text = errors[e.code] || e.message || 'No se pudo conectar. Reintenta.';
+  // v0.82: en la app no hay botón de Google; quien creó la cuenta con Google no tiene contraseña
+  if (['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code) && window.RR_APP) text += ' Si tu cuenta es de Google, pulsa «¿Olvidaste la contraseña?» para ponerle una.';
+  say(text); status('☁ ' + text); };
 const number = (v, max, fallback = 0) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : fallback;
 function normalize(raw) {
   const fresh = Save.fresh(), s = { ...fresh, ...JSON.parse(JSON.stringify(raw || {})) };
@@ -98,7 +101,7 @@ function conflict(profile, local, cloud) {
   showAccount('Hay dos copias distintas de tu partida. Elige con cuál sigues (la otra se guarda aparte en este móvil).\n📱 Este móvil: ' + resumen(local) + '\n☁ Nube: ' + resumen(cloud));
 }
 // sigue con la copia de este móvil: la sube encima de la de la nube
-async function keepLocal() {
+async function keepLocal(retry = true) {
   const uid = auth.currentUser?.uid, local = state.local, stamp = generation; if (!uid || !local) return;
   say('Subiendo la copia de este móvil…');
   try {
@@ -109,7 +112,10 @@ async function keepLocal() {
       tx.update(ref, { save, rev, updatedAt: serverTimestamp() }); });
     if (stamp !== generation) return;
     state.local = null; adopt({ profile, save, rev });
-  } catch (e) { if (e.code === 'permission-denied') say('La nube no acepta esa copia (demasiado dinero o diamantes de golpe respecto a la otra). Usa la de la nube.'); else report(e); }
+  } catch (e) {
+    // v0.82: la nube pide 1 s entre guardados; si la otra copia se acaba de guardar, se reintenta una vez
+    if (e.code === 'permission-denied' && retry) { await new Promise(r => setTimeout(r, 1300)); if (stamp === generation) return keepLocal(false); return; }
+    if (e.code === 'permission-denied') say('La nube no acepta esa copia (demasiado dinero o diamantes de golpe respecto a la otra). Usa la de la nube.'); else report(e); }
 }
 function noteSave() {
   if (!state.ready || !state.uid) return;
@@ -180,12 +186,12 @@ window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !st
   get guest(){return !!state.guest;}, get dirty(){return !!state.dirty;}, get name(){return state.profile?.name||'';},
   token:(force=false)=>auth?.currentUser?auth.currentUser.getIdToken(force):Promise.resolve(null), open:()=>showAccount() };
 for(let age=1;age<=120;age++)profileForm.elements.age.add(new Option(age+' años',age));
-button.onclick=()=>showAccount(state.guest?'Entra con Google o con tu correo y guarda tu partida en la nube. Al crear la cuenta podrás conservar la de este dispositivo.':undefined);
+button.onclick=()=>showAccount(state.guest?(window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' y guarda tu partida en la nube. Al crear la cuenta podrás conservar la de este dispositivo.':undefined);
 panel.addEventListener('cancel',e=>{if(!state.ready||state.conflict)e.preventDefault();});
 form.addEventListener('submit',async e=>{
   e.preventDefault(); const b=e.submitter; b.disabled=true;
   try {say('Conectando…');const email=form.elements.email.value.trim(),password=form.elements.password.value;
-    if(b.value==='register'){if(password.length<10)throw Error('Usa al menos 10 caracteres.');await createUserWithEmailAndPassword(auth,email,password);}
+    if(b.value==='register'){if(password.length<10)throw Error('Usa al menos 10 caracteres.');const cred=await createUserWithEmailAndPassword(auth,email,password);sendEmailVerification(cred.user).catch(()=>{});} // v0.82: correo verificado = entrar luego con Google no borra la contraseña
     else await signInWithEmailAndPassword(auth,email,password);
     form.elements.password.value='';
   }catch(e){report(e);}finally{b.disabled=false;}
@@ -213,7 +219,9 @@ reloadButton.onclick=()=>{state.local=null;loadCloud(true);};
 keepButton.onclick=()=>keepLocal();
 // v0.52: BORRAR LA CUENTA (lo exige Google Play): pide la contraseña otra vez y borra la partida de la nube, lo del online y la cuenta
 const delForm=document.getElementById('delete-form'), delOpen=document.getElementById('delete-account');
-delOpen.onclick=()=>{delForm.hidden=!delForm.hidden;const google=auth?.currentUser?.providerData.some(p=>p.providerId==='google.com')&&!auth.currentUser.providerData.some(p=>p.providerId==='password');
+delOpen.onclick=()=>{const google=auth?.currentUser?.providerData.some(p=>p.providerId==='google.com')&&!auth.currentUser.providerData.some(p=>p.providerId==='password');
+  if(google&&window.RR_APP){delForm.hidden=true;say('Tu cuenta es de Google y en la app no se puede confirmar con Google. Cierra sesión, pulsa «¿Olvidaste la contraseña?» para ponerle una contraseña y vuelve aquí, o bórrala desde legendcourt.com/redline-rush/borrar-cuenta.html');return;}
+  delForm.hidden=!delForm.hidden;
   delForm.elements.password.hidden=google;delForm.elements.password.required=!google;say(delForm.hidden?'':'Se borrará para siempre tu partida en la nube, tus amigos, tu club y tu cuenta. No se puede deshacer.');};
 delForm.addEventListener('submit',async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true;
@@ -242,7 +250,7 @@ window.addEventListener('pagehide',()=>{noteSave();flush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();noteSave();flush();}});
 setInterval(()=>{if(state.dirty&&Date.now()-lastAttempt>12000)flush();},2000);
 async function boot(){
-  if(guestPref())guest();else showAccount('Entra con Google o con tu correo para guardar tus coches y tu progreso.');
+  if(guestPref())guest();else showAccount((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar tus coches y tu progreso.');
   try{
     const test=window.REDLINE_FIREBASE_TEST, testing=!!test&&['localhost','127.0.0.1'].includes(location.hostname);
     const app=initializeApp(testing?{...config,projectId:test.projectId,apiKey:'fake-api-key',authDomain:test.projectId+'.firebaseapp.com'}:config);auth=getAuth(app);db=getFirestore(app);auth.languageCode='es';
@@ -252,7 +260,7 @@ async function boot(){
     onAuthStateChanged(auth,async user=>{
       if(!user&&(state.guest||guestPref())){generation++;guest();return;}
       generation++;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0};resetInput();G.save=Save.fresh();Save.write=noteSave;
-      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount('Entra con Google o con tu correo para guardar la partida en la nube.');return;}
+      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar la partida en la nube.');return;}
       try{localStorage.removeItem('rr.guest');}catch{}
       showAccount('Cargando tu partida…');await loadCloud();
     });

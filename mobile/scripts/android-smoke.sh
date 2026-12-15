@@ -23,6 +23,8 @@ node mobile/scripts/device-ui.mjs avisos
 sleep 2; adb shell cmd statusbar expand-notifications || true; sleep 2
 adb shell screencap -p /sdcard/avisos.png; adb pull /sdcard/avisos.png mobile/qa/android-avisos.png || true
 adb shell cmd statusbar collapse || true; sleep 1
+node mobile/scripts/device-ui.mjs login
+adb shell screencap -p /sdcard/login.png; adb pull /sdcard/login.png mobile/qa/android-login.png || true
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 3
 node mobile/scripts/device-ui.mjs back
@@ -31,4 +33,4 @@ node mobile/scripts/device-ui.mjs home
 adb shell screencap -p /sdcard/after.png; adb pull /sdcard/after.png mobile/qa/android-back.png
 adb logcat -d > mobile/qa/logcat.txt
 if grep -q 'FATAL EXCEPTION' mobile/qa/logcat.txt; then echo 'La app se cerró con un error'; exit 1; fi
-echo 'Android: instalar, abrir, jugar sin cuenta, avisos, salir y volver, y botón atrás: correcto.'
+echo 'Android: instalar, abrir, jugar sin cuenta, avisos, entrar con correo (Firebase contesta), salir y volver, y botón atrás: correcto.'
