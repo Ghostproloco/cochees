@@ -21,7 +21,7 @@
   async function shareText(text, url) {
     try {
       if (N()) return await N().shareText(text, url);
-      if (navigator.share) return await navigator.share({ title: 'Redline Rush', text, url });
+      if (navigator.share) return await navigator.share({ title: 'Zona Azul', text, url });
     } catch (e) { if (e && e.name === 'AbortError') return false; }
     try { await navigator.clipboard.writeText(text + ' ' + url); G.toast('Enlace copiado: pégalo en WhatsApp o donde quieras', G.COL.GREEN); return true; }
     catch (e) { G.ask('Copia este enlace', url, () => {}); return false; }
@@ -30,7 +30,7 @@
     try {
       if (N()) return await N().shareFile(blob, name, text);
       const file = new File([blob], name, { type: blob.type });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Redline Rush' }); return true; }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Zona Azul' }); return true; }
     } catch (e) { if (e && e.name === 'AbortError') return false; console.warn('compartir', e); }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60e3); G.toast('Clip descargado: ' + name, G.COL.GREEN); return true;
@@ -106,7 +106,7 @@
       const blob = new Blob(parts, { type: (type || 'video/webm').split(';')[0] }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       C.busy = null;
       G.Metas && G.Metas.ev && G.Metas.ev('clip');
-      await shareFile(blob, 'redline-rush-' + Date.now().toString(36) + '.' + ext, cap + ' 🏁 Juega gratis a Redline Rush: ' + SITE + ' #RedlineRush');
+      await shareFile(blob, 'zona-azul-' + Date.now().toString(36) + '.' + ext, cap + ' 🏁 Juega gratis a Zona Azul: ' + SITE + ' #ZonaAzulDrag');
     } catch (e) { console.error(e); C.busy = null; G.toast('No se pudo montar el clip', G.COL.RED); }
   }
   // un fotograma del vídeo vertical: fondo, logo, frase, la partida en grande y el enlace
@@ -123,10 +123,10 @@
     const pop = Math.min(1, t / 0.35), s = 0.6 + 0.4 * pop + 0.06 * Math.sin(Math.min(1, t / 0.35) * Math.PI);
     g.textAlign = 'center'; g.lineJoin = 'round';
     const txt = (str, x, y, size, fill, stroke) => { g.font = `italic 900 ${size}px ${F}`; g.lineWidth = Math.max(6, size / 7); g.strokeStyle = stroke || '#05070c'; g.strokeText(str, x, y); g.fillStyle = fill; g.fillText(str, x, y); };
-    g.save(); g.translate(360, 150); g.scale(s, s); txt('REDLINE', -6, 0, 120, '#ffffff'); txt('RUSH', 10, 110, 130, '#ff7a2f'); g.restore();
+    g.save(); g.translate(360, 150); g.scale(s, s); txt('ZONA', -6, 0, 120, '#ffffff'); txt('AZUL', 10, 110, 130, '#2fd6ff'); g.restore();
     txt(cap.toUpperCase(), 360, 365, cap.length > 18 ? 52 : 66, '#ffd36b');
     txt('JUEGA GRATIS 🏁', 360, 970, 64, '#6dffa8');
-    g.font = `800 34px ${F}`; g.fillStyle = '#cfe3ff'; g.fillText('Busca «Redline Rush»', 360, 1030);
+    g.font = `800 34px ${F}`; g.fillStyle = '#cfe3ff'; g.fillText('Zona Azul · juego de arrancones', 360, 1030);
     g.font = `700 26px ${F}`; g.fillStyle = '#7f90a3'; g.fillText('ghostproloco.github.io/cochees', 360, 1072);
     if (t > dur - 0.6) { g.fillStyle = `rgba(255,255,255,${Math.max(0, (t - dur + 0.6) / 0.6) * 0.25})`; g.fillRect(0, 0, 720, 1280); }
   }
@@ -169,7 +169,7 @@
   async function shareRun(gh, extra) {
     if (!gh || !Array.isArray(gh.tr) || gh.tr.length < 20 || !(gh.et > 0)) { G.toast('Termina una carrera de ¼ de milla para retar', G.COL.MUTED); return; }
     const code = await encode(packRun(gh, extra)), url = SITE + '#reto=' + code, tot = (gh.rt + gh.et).toFixed(3).replace('.', ',');
-    shareText('🏁 He hecho ' + tot + ' s en el ¼ de milla en Redline Rush. ¿Me ganas?', url);
+    shareText('🏁 He hecho ' + tot + ' s en el ¼ de milla en Zona Azul. ¿Me ganas?', url);
   }
   function safeRun(o) {
     if (!o || o.v !== 1 || !Array.isArray(o.d)) throw Error('reto dañado');

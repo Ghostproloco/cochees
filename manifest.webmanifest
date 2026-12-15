@@ -1,6 +1,6 @@
 {
-  "name": "Redline Rush",
-  "short_name": "Redline Rush",
+  "name": "Zona Azul: Drag Racing",
+  "short_name": "Zona Azul",
   "description": "Carreras de aceleración en pixel art: tuning, historia, conducción libre y online con amigos.",
   "lang": "es",
   "start_url": "./index.html?app=1",

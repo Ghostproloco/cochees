@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b1620">
-<title>Redline Rush</title>
+<title>Zona Azul: Drag Racing</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Redline Rush">
+<meta name="apple-mobile-web-app-title" content="Zona Azul">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&display=swap">
 <style>
@@ -32,8 +32,8 @@
   @keyframes accZoom{from{transform:scale(1)}to{transform:scale(1.08) translateX(-1.5%)}} @keyframes accLine{to{left:110vw}}
   .acc-wrap{position:relative;z-index:1;box-sizing:border-box;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,64px);padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
   .acc-brand{flex:0 1 330px;min-width:0}
-  .acc-logo{font:italic 900 clamp(44px,8.5vw,86px)/.86 "Saira Condensed",system-ui,sans-serif;letter-spacing:-1px;text-shadow:0 4px 0 #000,0 0 26px #ff7a2f55}
-  .acc-logo span{display:block;color:#fff}.acc-logo b{display:block;color:#ff7a2f;background:linear-gradient(100deg,#ff7a2f 30%,#ffd36b 50%,#ff7a2f 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:accShine 3.5s linear infinite}
+  .acc-logo{font:italic 900 clamp(44px,8.5vw,86px)/.86 "Saira Condensed",system-ui,sans-serif;letter-spacing:-1px;text-shadow:0 4px 0 #000,0 0 26px #2fd6ff55}
+  .acc-logo span{display:block;color:#fff}.acc-logo b{display:block;color:#2fd6ff;background:linear-gradient(100deg,#2fd6ff 30%,#c9f6ff 50%,#2fd6ff 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:accShine 3.5s linear infinite}
   @keyframes accShine{to{background-position:-250% 0}}
   .acc-tag{margin:10px 0 12px;color:#d5e0ea;font:700 14px "Saira Condensed",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase}
   .acc-perks{list-style:none;margin:0;padding:0;display:grid;gap:7px}.acc-perks li{display:flex;gap:8px;align-items:center;color:#c9d6e2;font-size:13.5px}.acc-perks li b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#ffffff14;font-size:13px}
@@ -119,16 +119,16 @@
   window.addEventListener('load', function () { loaded = true; check(); });
   setTimeout(check, 2400); setTimeout(end, 8000);
 })();</script>
-<div id="girar" role="alert"><div class="gr-ph" aria-hidden="true"></div><div class="gr-t">GIRA EL MÓVIL</div><div class="gr-s">Redline Rush se juega en horizontal. El juego está en pausa hasta que lo gires.</div><div class="gr-hint"></div></div>
+<div id="girar" role="alert"><div class="gr-ph" aria-hidden="true"></div><div class="gr-t">GIRA EL MÓVIL</div><div class="gr-s">Zona Azul se juega en horizontal. El juego está en pausa hasta que lo gires.</div><div class="gr-hint"></div></div>
 <script src="js/device.js"></script>
-<canvas id="game" aria-label="Redline Rush: juego de arrancones"></canvas>
+<canvas id="game" aria-label="Zona Azul: juego de arrancones"></canvas>
 <canvas id="amb" aria-hidden="true" width="16" height="9"></canvas>
 <div id="cloud-tools"><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>
 <dialog id="account" aria-labelledby="account-title">
   <div class="acc-bg"></div><div class="acc-lines"><i></i><i></i><i></i></div>
   <div class="acc-wrap">
     <div class="acc-brand">
-      <div class="acc-logo"><span>REDLINE</span><b>RUSH</b></div>
+      <div class="acc-logo"><span>ZONA</span><b>AZUL</b></div>
       <p class="acc-tag">Arrancones · Conducción libre · Historia</p>
       <ul class="acc-perks"><li><b>🏁</b>Tu garaje y tus coches en todos tus dispositivos</li><li><b>☁</b>Dinero, diamantes y avances guardados en la nube</li><li><b>👥</b>Reta a tus amigos y sube en la clasificación</li></ul>
     </div>

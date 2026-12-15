@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## v0.81 · EL JUEGO PASA A LLAMARSE «ZONA AZUL» (antes Redline Rush)
+- **Por qué:** ya existe otro juego de coches llamado «Redline Rush» (Dogbyte Games, App Store desde 2013). Para evitar confusión y problemas en Google Play, la dueña eligió «Zona Azul» (la zona del cuentavueltas donde se cambia de marcha). Búsqueda rápida: no salió ningún juego de carreras con ese nombre; sí una app de aparcamiento en Brasil («Estapar Zona Azul»), de otra categoría.
+- **Qué cambia (solo lo que se ve):** logo de la portada y del menú («ZONA» blanco + «AZUL» #2fd6ff), pantalla de cuenta, título de la página y del manifiesto («Zona Azul: Drag Racing», corto «Zona Azul»), nombre de la app Android (`appName` → «Zona Azul»), marca de agua de la foto de carrera, tarjeta de clip para compartir, textos de compartir/retos/avisos/regalo, pegatina «marca», patrocinador propio, cartel de neón del garaje y gasolinera de conducción libre, privacidad y borrar cuenta, gráfico destacado y captura 1 de la tienda (`mobile/store/`).
+- **Qué NO cambia a propósito:** paquete `com.ricjuram.redlinerush`, claves internas (`redline` en patrocinadores/cartel, caché `redline` del service worker, sala `redline` del servidor, `REDLINE_*` de pruebas), proyecto de Firebase `redline-rush-4e410`, la dirección de GitHub Pages, el grupo de Google `redline-rush-testers` y las direcciones `legendcourt.com/redline-rush/…` (privacidad y borrar cuenta, ya puestas en Play).
+- **Aviso:** `js/tester.js` enseña una vez «🔵 Redline Rush ahora se llama ZONA AZUL. Tu garaje y tus coches siguen igual.» a quien ya había corrido (`save.nombreZA`).
+- **Probado:** Chromium: portada, cuenta y menú con el logo nuevo; aviso que sale una vez; sin errores de consola. **No probado:** en un móvil real ni el nombre bajo el icono en Android (llega con la siguiente compilación).
+- **Pendiente:** cambiar en Play Console el nombre de la ficha a «Zona Azul: Drag Racing», subir el gráfico y la captura nuevos; compilar 1.0.12.
+
 ## v0.80 · REGALO DE TESTER (solo en la app de Android)
 - **Qué:** `js/tester.js`. La primera vez que entras al menú en la app (tras la primera carrera, y cuando no hay otra ventana encima como el premio diario o los avisos) sale **🎁 REGALO DE TESTER**: un **Shogun Kiba 180 «edición tester»** (blanco perla, llantas doradas, kit drift, neón rosa, círculo rojo), **+50 ♦** y **+20.000 €**. Todo es del juego (virtual). Una vez por partida (`save.testerPack`). Si ya tenías el Kiba 180, te damos su valor en dinero.
 - **Por qué:** la persona dueña quiere que los testers reciban algo al apuntarse y jugar, y anunciarlo en TikTok.

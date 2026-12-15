@@ -681,7 +681,7 @@
       g.textAlign = 'right'; g.font = 'italic 900 22px "Saira Condensed", sans-serif'; g.fillStyle = '#ffd36b';
       g.fillText(G.fmt(m.finishT) + ' s · ' + G.speed(m.finishV) + ' ' + G.unit(), W - 112, H - 20);
       Cars.drawPlate(g, W - 100, H - 32, 88, cfg.plate || 'normal', cfg.plateTxt || 'RR·000', 0);
-      g.textAlign = 'left'; g.font = 'italic 900 13px "Saira Condensed", sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('REDLINE RUSH', 14, 20);
+      g.textAlign = 'left'; g.font = 'italic 900 13px "Saira Condensed", sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('ZONA AZUL', 14, 20);
       if (G.Vida) { G.Vida.drawPilot(g, W - 30, 32, 38); g.textAlign = 'right'; g.font = '800 10px "Saira Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.fillText(G.save.online && G.save.online.apodo || 'PILOTO', W - 56, 36); } // v0.24: tu piloto
       return o;
     } catch (e) { return null; }
@@ -692,7 +692,7 @@
     const w = 528, h = w * H / W, x = (W - w) / 2, y = 12;
     c.fillStyle = '#f4f1e8'; c.fillRect(x - 6, y - 6, w + 12, h + 12); c.drawImage(ph, x, y, w, h);
     G.button(x, y + h + 12, 200, 30, 'GUARDAR FOTO', 'primary', () => {
-      try { const a = document.createElement('a'); a.download = 'redline-rush-' + Date.now() + '.png'; a.href = ph.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); G.toast('Foto guardada'); } catch (e) { G.toast('No se pudo guardar'); }
+      try { const a = document.createElement('a'); a.download = 'zona-azul-' + Date.now() + '.png'; a.href = ph.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); G.toast('Foto guardada'); } catch (e) { G.toast('No se pudo guardar'); }
     }, 14);
     G.button(x + w - 140, y + h + 12, 140, 30, 'CERRAR', 'ghost', () => { R.showPhoto = false; }, 14);
   }

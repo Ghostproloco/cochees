@@ -6,7 +6,7 @@
   const G = root.G;
   // n: nombre · bg/fg: colores · sh: forma (rr redondeado, par paralelogramo, ov óvalo, tag etiqueta) · ic: icono · r: cómo se consigue
   const SP = {
-    redline:  { n: 'REDLINE', sub: 'RUSH', bg: '#111418', fg: '#ff7a2f', sh: 'par', ic: 'bolt', r: null },
+    redline:  { n: 'ZONA', sub: 'AZUL', bg: '#111418', fg: '#2fd6ff', sh: 'par', ic: 'bolt', r: null },
     nils:     { n: 'TALLER NILS', bg: '#1f4fa8', fg: '#ffffff', sh: 'rr', ic: 'gear', r: { tut: 1, t: 'Haz tu primera carrera' } },
     piston:   { n: 'PISTÓN ROJO', bg: '#d6312f', fg: '#ffffff', sh: 'par', ic: 'gear', r: { wins: 3, t: 'Gana 3 carreras' } },
     fresko:   { n: 'FRESKO', sub: 'COLA', bg: '#ffffff', fg: '#d6312f', sh: 'ov', ic: 'wave', r: { races: 10, t: 'Corre 10 carreras' } },

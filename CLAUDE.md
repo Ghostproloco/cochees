@@ -1,4 +1,4 @@
-# Redline Rush · instrucciones para quien trabaje en este repositorio
+# Zona Azul (antes Redline Rush) · instrucciones para quien trabaje en este repositorio
 Lee primero `NOTAS.md` (estado, decisiones, pendientes).
 
 ## Cómo trabajar con la persona dueña del proyecto

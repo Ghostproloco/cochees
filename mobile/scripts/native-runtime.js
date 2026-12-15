@@ -1,4 +1,4 @@
-// Redline Rush en Android: botón atrás, pausa/vuelta (sonido y guardado), aviso sin conexión y avisos locales (v0.79).
+// Zona Azul (antes Redline Rush) en Android: botón atrás, pausa/vuelta (sonido y guardado), aviso sin conexión y avisos locales (v0.79).
 import { App } from '@capacitor/app';
 import { Network } from '@capacitor/network';
 import { Share } from '@capacitor/share';
@@ -12,10 +12,10 @@ import { LocalNotifications } from '@capacitor/local-notifications';
   window.RRNative = {
     async shareFile(blob, name, text) {
       const w = await Filesystem.writeFile({ path: name, data: await b64(blob), directory: Directory.Cache });
-      await Share.share({ title: 'Redline Rush', text, files: [w.uri], dialogTitle: 'Compartir' });
+      await Share.share({ title: 'Zona Azul', text, files: [w.uri], dialogTitle: 'Compartir' });
       return true;
     },
-    async shareText(text, url) { await Share.share({ title: 'Redline Rush', text, url, dialogTitle: 'Compartir' }); return true; },
+    async shareText(text, url) { await Share.share({ title: 'Zona Azul', text, url, dialogTitle: 'Compartir' }); return true; },
     async openUrl(url) { await Browser.open({ url }); return true; },
     // v0.79: avisos locales (premio diario, retos). Sin alarmas exactas: Android los entrega con unos minutos de margen.
     notif: {
@@ -79,6 +79,6 @@ import { LocalNotifications } from '@capacitor/local-notifications';
   });
   function exitTwice() {
     const now = Date.now(); if (now - last < 2000) { App.exitApp(); return; }
-    last = now; toast('Pulsa atrás otra vez para salir de Redline Rush');
+    last = now; toast('Pulsa atrás otra vez para salir de Zona Azul');
   }
 })();

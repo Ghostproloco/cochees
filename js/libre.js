@@ -421,7 +421,7 @@
       const rg = c.createLinearGradient(0, 128, 0, 146); rg.addColorStop(0, '#f4f4f4'); rg.addColorStop(1, '#b8c0ca'); c.fillStyle = rg; c.fillRect(x - 110, 130, 220, 14);
       c.fillStyle = '#ff7a2f'; c.fillRect(x - 110, 142, 220, 4);
       c.fillStyle = 'rgba(255,240,200,.45)'; c.fillRect(x - 100, 146, 200, 2);
-      G.text('⛽ REDLINE · GASOLINERA', x, 140, 9, '#1b1e23', 'center', 900);
+      G.text('⛽ ZONA AZUL · GASOLINERA', x, 140, 9, '#1b1e23', 'center', 900);
       for (const px of [-50, 0, 50]) { c.fillStyle = '#d9dde3'; G.rr(x + px - 6, 168, 12, 24, 2); c.fill(); c.fillStyle = '#1f5fd1'; c.fillRect(x + px - 4, 172, 8, 6); c.fillStyle = '#ff7a2f'; c.fillRect(x + px - 6, 186, 12, 3); }
       // poste de precios
       c.fillStyle = '#3a4350'; c.fillRect(x + 142, 150, 4, 44); G.rr(x + 124, 124, 40, 28, 4); c.fillStyle = '#0b1219'; c.fill(); c.strokeStyle = '#ff7a2f'; c.lineWidth = 1.5; c.stroke();

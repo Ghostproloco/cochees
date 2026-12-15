@@ -1,4 +1,4 @@
-// v0.35: qué dispositivo es y si está en vertical. Redline Rush se juega SOLO en horizontal: en un móvil o tableta en vertical
+// v0.35: qué dispositivo es y si está en vertical. Zona Azul (antes Redline Rush) se juega SOLO en horizontal: en un móvil o tableta en vertical
 // sale la pantalla «Gira el móvil» (#girar) y el juego se pausa (main.js). En el ordenador no se bloquea nada.
 (function (root) {
   'use strict';
