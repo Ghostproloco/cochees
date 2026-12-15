@@ -215,12 +215,16 @@
     'culata', 'piston', 'levas', 'colector', 'downpipe', 'intercooler', 'filtro', 'embrague', 'traccion'].map(k => 'parts/' + k + '.png'));
   function loadImages(base) {
     base = base || 'assets/'; const pre = root.SCENEIMG || {};
+    const first = Object.keys(SCENES)[0], later = [];
+    const ESS = /^(ui\/(inicio|inicio2|menu3d|taller3d|cara_nils|trofeo_\w+)\.|fx\/|charco)/; // v0.84: lo primero que se ve
     for (const f of FILES) {
       const key = (f.startsWith('fx/') ? 'fx_' : '') + f.replace(/^.*\//, '').replace(/\..*$/, ''), path = f.includes('/') ? f : 'scenes/' + f, im = new Image();
-      im.src = pre[path] || base + path; IMG[key] = im;
+      im.__src = pre[path] || base + path; IMG[key] = im;
+      if (ESS.test(f) || f.startsWith(first + '_')) im.src = im.__src; else later.push(im);
     }
+    root.G.afterLoad(() => later.forEach(im => { if (!im.src) im.src = im.__src; }));
   }
-  const img = k => { const i = IMG[k]; return i && i.complete && i.naturalWidth ? i : null; };
+  const img = k => { const i = IMG[k]; if (i && !i.src && i.__src) i.src = i.__src; return i && i.complete && i.naturalWidth ? i : null; }; // v0.84: si aún no se había pedido, se pide ya
   // Fotograma f de una hoja de efectos (assets/fx), con su punto de anclaje en (x, y). s = escala (px lógicos por px de la imagen).
   // Devuelve false si la imagen aún no ha cargado, para que quien llama dibuje el efecto antiguo.
   function fx(ctx, name, f, x, y, s, alpha, flip) {

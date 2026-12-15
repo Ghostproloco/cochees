@@ -25,8 +25,24 @@
       } else if (bgHeld && Snd.ctx) { bgHeld = false; Snd.ctx.resume(); }
     } catch (e) {}
   });
+  // v0.84: CALIDAD AUTOMÁTICA. Cada 3 s mira a cuántas imágenes por segundo va el juego. Si va a menos de 40 (o de 24 ya en ahorro), baja un paso
+  // (2 alta → 1 ahorro: menos resolución y humo → 0 mínima: resolución 1×) y lo recuerda para la próxima vez.
+  // Si luego va sobrado (más de 57) 12 s seguidos, vuelve a subir un paso.
+  let qual = (() => { try { const v = localStorage.getItem('rr.q'); if (v !== null && +v >= 0 && +v <= 2) return +v; } catch (e) {} return window.DEVICE && DEVICE.low ? 1 : 2; })();
+  const Q = { n: 0, sum: 0, good: 0 };
+  function applyQ() { const D = window.DEVICE; if (D) { D.q = qual; D.low = qual < 2; } try { localStorage.setItem('rr.q', String(qual)); } catch (e) {} resize(); }
+  function govern(ms) {
+    if (document.hidden || paused || G.mode === 'title' || G.clock - (G.modeAt || 0) < 2 || ms > 700) { Q.n = 0; Q.sum = 0; return; } // al cambiar de pantalla carga imágenes: no cuenta
+    Q.n++; Q.sum += ms; if (Q.sum < 3000) return;
+    const fps = 1000 * Q.n / Q.sum; Q.n = 0; Q.sum = 0; G.fps = Math.round(fps);
+    if (fps < (qual === 2 ? 40 : 24) && qual > 0) { qual--; // a mínima solo si va muy mal (con ahorro de batería algunos móviles van a 30 fijos)
+      Q.good = 0; applyQ(); }
+    else if (fps > 57 && qual < 2) { if (++Q.good >= 4) { qual++; Q.good = 0; applyQ(); } }
+    else Q.good = 0;
+  }
+  G.calidad = () => qual;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; govern(ms);
     // v0.35: en vertical (móvil o tableta) el juego se para y no suena hasta que lo gires
     const D = window.DEVICE;
     if (D && D.portrait()) {
@@ -95,14 +111,14 @@
   addEventListener('keydown', e => { if (e.repeat || !account || account.blocked) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } else if (G.mode === 'moto') { if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); G.Moto.key(e.key, true); } });
   addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); else if (G.mode === 'libre') G.Libre.key(e.key, false); else if (G.Moto) G.Moto.key(e.key, false); });
   function resize() {
-    const D = window.DEVICE, dpr = Math.min(D && D.low ? 1.5 : 2, window.devicePixelRatio || 1); // v0.74: 2 de tope (con 3 el móvil se calentaba sin verse mejor) // modo ahorro: menos resolución
+    const dpr = Math.min([1, 1.5, 2][qual], window.devicePixelRatio || 1); // v0.74: 2 de tope (con 3 el móvil se calentaba sin verse mejor) // modo ahorro: menos resolución
     scale = Math.min(innerWidth / G.W, innerHeight / G.H);
     cv.style.width = G.W * scale + 'px'; cv.style.height = G.H * scale + 'px';
     cv.style.transform = 'none';
     cv.width = Math.round(G.W * scale * dpr); cv.height = Math.round(G.H * scale * dpr);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize); applyQ();
   window.RR = G; // para pruebas automáticas
   requestAnimationFrame(frame);
 })();

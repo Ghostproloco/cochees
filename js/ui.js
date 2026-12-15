@@ -154,6 +154,11 @@
   };
   // Aviso corto abajo (p. ej. "Te faltan diamantes"); main.js lo pinta encima de todo
   G.toast = (t, col) => { G.toastMsg = { t, col, at: G.clock }; };
+  // v0.84: CARGA POR TURNOS. Primero lo que se ve al entrar (portada, menú, tu coche, la primera pista); el resto de
+  // imágenes empieza cuando eso ha cargado (evento load) o a los 15 s. Con 4G flojo la portada tardaba ~100 s
+  // porque las ~300 imágenes se pedían a la vez. Lo que se pide antes de tiempo (Scenes.img, un coche) se carga en el momento.
+  G.afterLoad = f => { let done = false; const go = () => { if (!done) { done = true; setTimeout(f, 0); } };
+    if (document.readyState === 'complete') go(); else { addEventListener('load', go, { once: true }); setTimeout(go, 15000); } };
   // v0.33: vibración. Android: navigator.vibrate. iPhone (Safari no la tiene): el interruptor nativo de iOS 18 da un toque
   // háptico al cambiar, así que se pulsa uno invisible (un toque por cada tramo «on» del patrón). Se quita en AJUSTES.
   G.vib = pat => {

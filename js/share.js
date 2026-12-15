@@ -60,7 +60,7 @@
     if (C.busy) { drawBusy(); return; }
     if (!enabled() || !playing()) { if (!playing() && C.frames.length && G.mode !== 'race') reset(); return; }
     audioTap();
-    const now = performance.now(); if (now - C.last < 1000 / FPS - 4 || C.pend > 2) return; C.last = now;
+    const now = performance.now(), D = root.DEVICE, fps = D && D.q === 0 ? 8 : D && D.low ? 12 : FPS; if (now - C.last < 1000 / fps - 4 || C.pend > 2) return; C.last = now; // v0.84: menos fotos por segundo con calidad baja
     if (!small) { small = document.createElement('canvas'); small.width = FW; small.height = FH; }
     const g = small.getContext('2d'); g.drawImage(G.ctx.canvas, 0, 0, FW, FH); C.pend++;
     small.toBlob(b => { C.pend--; if (!b) return; C.frames.push({ t: now, b }); while (C.frames.length && now - C.frames[0].t > KEEP * 1000) C.frames.shift(); }, 'image/jpeg', 0.72);
