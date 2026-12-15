@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## v0.84 · RENDIMIENTO: CALIDAD AUTOMÁTICA Y CARGA POR TURNOS
+- **Calidad automática** (`js/main.js`): cada 3 s mira a cuántas imágenes por segundo va. Por debajo de 40 baja de «alta» a «ahorro» (resolución 1,5×, menos humo, sin fondo en las bandas); por debajo de 24 ya en ahorro, a «mínima» (resolución 1×). Si va sobrado (más de 57) 12 s seguidos, sube un paso. Se guarda en `localStorage['rr.q']`. No cuenta los 2 s después de cambiar de pantalla ni con la app en segundo plano. En AJUSTES pone «calidad alta/ahorro/mínima (automática)». Los clips graban a 12 o 8 fotos por segundo con calidad baja (antes 15 siempre).
+- **Carga por turnos** (`G.afterLoad` en `js/ui.js`, `js/scenes.js`, `js/cars.js`): primero portada, menú, Nils, trofeos, efectos, charcos, la primera pista y tus coches; el resto de imágenes (~250) cuando eso ha cargado (evento `load`) o a los 15 s. Si algo se pide antes (`Scenes.img`, dibujar un coche), se carga en el momento.
+- **Medido** (Playwright, red de 4G flojo: 1,6 Mbps y 150 ms): el fondo del menú salía a los **76 s**; ahora a los **19 s**. La portada sigue a ~17 s (antes van ~2 MB de scripts; en GitHub Pages van comprimidos y tardan menos).
+- **Fluidez:** con la CPU frenada ×4 (como un Android barato) el menú, la carrera y libre iban a ~24 FPS en el sandbox; la calidad automática bajó sola a «mínima». Ojo: el sandbox no tiene tarjeta gráfica y casi todo el tiempo es pintar (sobre todo degradados); en un móvil eso lo hace la GPU, así que **no se puede medir aquí la fluidez real**: por eso se hizo automática. Probado: guardar los degradados en caché no mejora nada (el coste es pintarlos, no crearlos).
+- **Probado:** el recorrido de jugador nuevo, el concesionario con los coches cargados al momento, `npm test` con emuladores (2/2), sin errores de consola. A CPU normal sube sola de «ahorro» a «alta».
+- **No probado:** en un móvil real (hace falta ver en un Android barato si se nota más fluido y si la calidad baja cuando toca).
+
 ## v0.83 · PRIMEROS 5 MINUTOS: ENTRADA DE UN JUGADOR NUEVO MÁS CLARA
 - **Cómo se revisó:** un «jugador nuevo» automático (Playwright, 844×390 como un móvil en horizontal, partida vacía) entra sin cuenta, hace la carrera de Nils, vuelve al menú, recoge el premio diario y sigue la guía. Se hizo en la web y en la versión de la app (`mobile/www`, con `RR_APP`).
 - **Fallo encontrado:** el objetivo 2 de la guía («Mejora tu coche») **no se completaba nunca**: miraba `up.mec`, `up.x…` pero las piezas se guardan en `up.parts` y `owned['pieza:…']` desde v0.28. Ahora cuenta las piezas (los que ya tenían piezas lo recogen solos al entrar).

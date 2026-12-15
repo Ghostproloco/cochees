@@ -630,7 +630,7 @@
     const av = G.Avisos && G.Avisos.button(170, 276, 148, 22, 11); // v0.79: notificaciones (solo en la app de Android)
     G.text(av ? '📲 Jugando en la app' : app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
     const D = root.DEVICE; // v0.35: solo horizontal y dispositivo detectado
-    G.text(D ? '📱 ' + D.name + ' · ' + (D.low ? 'calidad: ahorro' : 'calidad: alta') + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
+    G.text(D ? '📱 ' + D.name + ' · ' + 'calidad ' + (['mínima', 'ahorro', 'alta'][G.calidad ? G.calidad() : D.low ? 1 : 2]) + ' (automática)' + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
     G.button(14, 314, 150, 22, '🎬 CLIPS: ' + (s.clips === false ? 'NO' : 'SÍ'), s.clips === false ? 'ghost' : 'on', () => { s.clips = s.clips === false; Save.write(); if (!s.clips) G.Clip && G.Clip.reset(); }, 11); // v0.70
     if (G.Share) G.Share.discordButton(170, 314, 148, 22, 11);
     G.text('Zona Azul · marcas y modelos inventados', 14, 352, 11, '#4f5d6c', 'left', 600);

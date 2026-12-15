@@ -545,16 +545,16 @@
   }
   function loadImages(base) {
     loadAcc((base || 'assets/cars/').replace(/cars\/?$/, 'acc/'));
+    const sv = root.G && root.G.save, mine = new Set([DEF, sv && sv.cur].concat(sv && sv.cars ? Object.keys(sv.cars) : [])); // v0.84: tus coches primero
     for (const id in BODIES) {
       if (!META[id]) continue;
-      const o = IMG[id] = { base: new Image(), paint: new Image(), ok: 0 };
-      for (const k of ['base', 'paint']) {
-        total++;
-        o[k].onload = () => { o.ok++; loaded++; cache.clear(); };
-        o[k].src = (base || 'assets/cars/') + id + (k === 'paint' ? '_p' : '') + '.png';
-      }
+      const o = IMG[id] = { base: new Image(), paint: new Image(), ok: 0, dir: base || 'assets/cars/' };
+      for (const k of ['base', 'paint']) { total++; o[k].onload = () => { o.ok++; loaded++; cache.clear(); }; }
+      if (mine.has(id)) startCar(id);
     }
+    root.G.afterLoad(() => { for (const id in IMG) startCar(id); });
   }
+  function startCar(id) { const o = IMG[id]; if (!o || o.go) return; o.go = 1; o.base.src = o.dir + id + '.png'; o.paint.src = o.dir + id + '_p.png'; }
   // Geometría del coche en unidades del juego a partir de la imagen
   for (const id in BODIES) {
     const b = BODIES[id], M = META[id]; if (!M) continue;
@@ -570,7 +570,7 @@
     b.R = Math.max(...b.wr);
     b.color = M.color;
   }
-  const ready = id => IMG[id] && IMG[id].ok === 2;
+  const ready = id => { const o = IMG[id]; if (o && !o.go) startCar(id); return o && o.ok === 2; }; // v0.84: pedido antes de tiempo → se carga ya
 
   function drawSticker(g, cfg, b, o) {
     const { belt, bot, front, sc } = o, mid = belt + (bot - belt) * 0.45;
