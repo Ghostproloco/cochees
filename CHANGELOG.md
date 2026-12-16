@@ -1,0 +1,12 @@
+# CHANGELOG.md
+
+El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
+
+## v0.85 · Fase 1: estabilidad
+- La nube ya no rechaza para siempre una partida con mucho dinero o diamantes de golpe: se sube por escalones.
+- Si la partida local está dañada, se guarda una copia antes de empezar otra.
+- Auditoría y documentos: AUDIT, TESTING, SECURITY, PERFORMANCE, ROADMAP, RELEASE_CHECKLIST, ASSETS_NEEDED, ECONOMY.
+
+## v0.84 · Rendimiento: calidad automática y carga por turnos
+## v0.83 · Primeros 5 minutos más claros
+## v0.82 · Iniciar sesión en la app arreglado

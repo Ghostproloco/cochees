@@ -56,7 +56,9 @@
     },
     load() {
       let d = null;
-      try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
+      let raw = null; try { raw = localStorage.getItem(KEY); d = JSON.parse(raw); } catch (e) { d = null; }
+      // v0.85: si la partida guardada está dañada, se aparta una copia antes de empezar otra (no se pisa sin más)
+      if (raw && (!d || !d.cars)) try { if (!localStorage.getItem(KEY + '.danada')) localStorage.setItem(KEY + '.danada', raw); } catch (e) { /* sin sitio */ }
       if (!d || !d.cars) {
         d = this.fresh();
         try { // coche del prototipo anterior

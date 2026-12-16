@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## v0.85 · FASE 1: ESTABILIDAD Y AUDITORÍA (guardado en la nube por escalones)
+- **Auditoría completa:** ver `AUDIT.md` (crítico/grave/moderado/menor). Documentos nuevos: `AUDIT.md`, `TESTING.md`, `SECURITY.md`, `PERFORMANCE.md`, `ROADMAP.md`, `RELEASE_CHECKLIST.md`, `ASSETS_NEEDED.md`, `ECONOMY.md`, `CHANGELOG.md`.
+- **Fallo grave arreglado:** las reglas de Firestore solo aceptan +1 M€ y +2.000 ♦ por guardado. Si se ganaba más entre dos guardados (packs grandes seguidos, venta del mercado + carrera, mucho rato sin conexión) la nube rechazaba **todos** los guardados siguientes y el progreso se quedaba solo en el móvil. Ahora `escalon()` (`src/firebase-cloud.js`) sube por escalones hasta llegar; también al elegir «seguir con la copia de este móvil». Las reglas no cambian.
+- **Partida local dañada:** antes se pisaba; ahora se aparta en `rr.save.danada` (`js/save.js`).
+- **Probado:** emuladores 2/2 con un paso nuevo (+2,5 M€ y +4.500 ♦ de golpe → recarga → llega todo); **sin el arreglo ese paso falla**. Prueba del mono: 452 toques, 48 pantallas, 0 errores de JS. Partida dañada en Chromium: copia guardada y arranca. Servidor (`Basketball-game/server`, `npm test`): todo en verde.
+- **No probado:** iPhone/Safari (no hay WebKit aquí), móvil Android real. La app necesita compilar otra versión para llevar el arreglo (no se ha compilado ni subido nada).
+- **Pendiente estructural:** economía decidida por el cliente y pago del mercado sin comprobar en el servidor (AUDIT G-1) → Fase 3.
+
 ## v0.84 · RENDIMIENTO: CALIDAD AUTOMÁTICA Y CARGA POR TURNOS
 - **Calidad automática** (`js/main.js`): cada 3 s mira a cuántas imágenes por segundo va. Por debajo de 40 baja de «alta» a «ahorro» (resolución 1,5×, menos humo, sin fondo en las bandas); por debajo de 24 ya en ahorro, a «mínima» (resolución 1×). Si va sobrado (más de 57) 12 s seguidos, sube un paso. Se guarda en `localStorage['rr.q']`. No cuenta los 2 s después de cambiar de pantalla ni con la app en segundo plano. En AJUSTES pone «calidad alta/ahorro/mínima (automática)». Los clips graban a 12 o 8 fotos por segundo con calidad baja (antes 15 siempre).
 - **Carga por turnos** (`G.afterLoad` en `js/ui.js`, `js/scenes.js`, `js/cars.js`): primero portada, menú, Nils, trofeos, efectos, charcos, la primera pista y tus coches; el resto de imágenes (~250) cuando eso ha cargado (evento `load`) o a los 15 s. Si algo se pide antes (`Scenes.img`, dibujar un coche), se carga en el momento.

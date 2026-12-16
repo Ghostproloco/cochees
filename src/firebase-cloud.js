@@ -101,17 +101,24 @@ function conflict(profile, local, cloud) {
   showAccount('Hay dos copias distintas de tu partida. Elige con cuál sigues (la otra se guarda aparte en este móvil).\n📱 Este móvil: ' + resumen(local) + '\n☁ Nube: ' + resumen(cloud));
 }
 // sigue con la copia de este móvil: la sube encima de la de la nube
+// v0.85: la nube solo acepta +1.000.000 € y +2.000 ♦ por guardado (reglas de Firestore). Si hay más pendiente
+// (compra grande, regalos, mucho rato sin conexión) se sube por escalones en vez de quedarse rechazado para siempre.
+const LIMITE = { money: 1000000, gems: 2000 };
+function escalon(save, cur) { if (!cur) return null; let cut = null;
+  for (const k in LIMITE) { const top = Math.max(0, Math.round(Number(cur[k]) || 0)) + LIMITE[k]; if (save[k] > top) { cut = cut || { ...save }; cut[k] = top; } }
+  return cut; }
 async function keepLocal(retry = true) {
   const uid = auth.currentUser?.uid, local = state.local, stamp = generation; if (!uid || !local) return;
   say('Subiendo la copia de este móvil…');
   try {
-    const save = normalize(local); let rev = 0, profile = null;
+    const save = normalize(local); let rev = 0, profile = null, step = null;
     await runTransaction(db, async tx => { const ref = doc(db,'cloudSaves',uid), cur = await tx.get(ref); if (!cur.exists()) throw Error('No hay partida en la nube.');
-      const d = cur.data(); rev = d.rev + 1; profile = d.profile;
+      const d = cur.data(); rev = d.rev + 1; profile = d.profile; step = escalon(save, d.save);
       try { localStorage.setItem('rr.conflict.'+uid+'.'+Date.now(), JSON.stringify({ save: d.save, rev: d.rev })); } catch {}
-      tx.update(ref, { save, rev, updatedAt: serverTimestamp() }); });
+      tx.update(ref, { save: step || save, rev, updatedAt: serverTimestamp() }); });
     if (stamp !== generation) return;
-    state.local = null; adopt({ profile, save, rev });
+    // si solo subió un escalón, el resto queda pendiente y flush() lo sigue subiendo
+    state.local = null; adopt({ profile, save, rev, pending: !!step }); if (step) setTimeout(flush, 50);
   } catch (e) {
     // v0.82: la nube pide 1 s entre guardados; si la otra copia se acaba de guardar, se reintenta una vez
     if (e.code === 'permission-denied' && retry) { await new Promise(r => setTimeout(r, 1300)); if (stamp === generation) return keepLocal(false); return; }
@@ -156,21 +163,24 @@ async function loadCloud(force = false) {
 async function flush() {
   if (pending) return pending;
   if (!state.ready || !state.uid || !state.dirty || state.conflict) return;
-  const uid=state.uid, stamp=generation, revision=state.revision, json=state.json;
+  const uid=state.uid, stamp=generation, revision=state.revision, json=state.json; let again=false;
   lastAttempt=Date.now(); status('☁ Guardando…');
   pending=(async()=>{
     // Coalesce sliders/multiple rewards, and respect the server's 1 s write interval.
     const wait=Math.max(0,1500-(Date.now()-state.lastSave)); if (wait) await new Promise(r=>setTimeout(r,wait));
     if (stamp!==generation || !auth.currentUser || auth.currentUser.uid!==uid) return;
-    const save=JSON.parse(json); if (json.length>260000) throw Error('La partida supera el tamaño permitido. La copia local se conserva.');
+    const save=JSON.parse(json); let step=null; if (json.length>260000) throw Error('La partida supera el tamaño permitido. La copia local se conserva.');
     await runTransaction(db,async tx=>{
       const ref=doc(db,'cloudSaves',uid), current=await tx.get(ref);
       if (!current.exists() || current.data().rev!==revision) { const e=Error('La partida cambió en otro dispositivo.'); e.code='cloud/conflict'; throw e; }
-      tx.update(ref,{save,rev:revision+1,updatedAt:serverTimestamp()});
+      step=escalon(save,current.data().save);
+      tx.update(ref,{save:step||save,rev:revision+1,updatedAt:serverTimestamp()});
     });
     if (stamp!==generation) return;
-    state.revision=revision+1; state.confirmed=json; state.dirty=state.json!==json; state.lastSave=Date.now(); cacheWrite();
-    status(state.dirty ? '☁ Cambios pendientes' : '☁ Guardado');
+    const sent=step?JSON.stringify(step):json;
+    state.revision=revision+1; state.confirmed=sent; state.dirty=state.json!==sent; state.lastSave=Date.now(); cacheWrite();
+    status(step ? '☁ Subiendo por partes…' : state.dirty ? '☁ Cambios pendientes' : '☁ Guardado');
+    if (step) again=true;
   })().catch(e=>{
     if(stamp!==generation)return;
     if(e.code==='cloud/conflict'){
@@ -181,7 +191,7 @@ async function flush() {
       }).catch(()=>{conflict(state.profile,JSON.parse(state.json),null);});
     }
     else report(e);
-  }).finally(()=>{pending=null;});
+  }).finally(()=>{pending=null; if(again&&stamp===generation)setTimeout(flush,50);});
   return pending;
 }
 window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;},

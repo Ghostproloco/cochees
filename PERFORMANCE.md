@@ -1,0 +1,25 @@
+# PERFORMANCE.md · Rendimiento medido
+
+Medidas reales en el entorno de Claude (Chromium sin tarjeta gráfica). **No son medidas de un móvil real.**
+
+| Medida | Antes | Ahora | Versión |
+|---|---|---|---|
+| Fondo del menú visible, 4G flojo (1,6 Mbps, 150 ms) | 76 s | 19 s | v0.84 |
+| Portada visible, 4G flojo | ~17 s | ~17 s (van ~2 MB de JS antes; GitHub Pages comprime) | v0.84 |
+| FPS con CPU ×4 más lenta (menú, carrera, libre) | — | ~24 (la calidad baja sola a «mínima») | v0.84 |
+| Tamaño de la web | 12 MB, ~300 imágenes | igual, pero ~250 se piden después | v0.84 |
+| Memoria si se decodifican todas las imágenes | ~190 MB | se reparte en el tiempo | v0.84 |
+| Partida guardada (todo desbloqueado) | — | 25 KB, 32 claves | v0.85 |
+| Código JS | — | ~22.400 líneas en `js/` | v0.85 |
+
+## Qué hay para móviles flojos
+- Calidad automática (`js/main.js`): alta / ahorro / mínima según FPS (ventanas de 3 s).
+- Carga por turnos (`G.afterLoad`): lo esencial primero.
+- Grabador de clips a 15/12/8 fps según calidad.
+
+## Pendiente
+- Medir en un Android barato real y en iPhone.
+- Probado y descartado: cachear degradados (21 vs 25 fps, sin mejora: el coste es pintar).
+
+## Coste
+- v0.85 no añade peticiones nuevas a Firebase salvo en el caso raro de subir por escalones (unas pocas escrituras más, una vez).
