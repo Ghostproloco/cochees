@@ -17,6 +17,7 @@ Ningún sistema es imposible de hackear. Esto describe lo que hay y lo que falta
 - Identidad con el token de Firebase. Admin por hash sha256 del correo.
 - Antitrampas: cubo de fichas sobre dinero/diamantes declarados, `trust`, contador `sus` y suspensión automática por umbrales. Debe revisarse a mano antes de castigar (no castigar por fallos de conexión).
 - Mercado: compra atómica, comisión 5 %, 10 compras/día, 2 por pareja/día, 5 anuncios.
+- v0.86: el servidor lee la partida real de cada jugador en Firestore con **su propio token** (las reglas solo dejan leer la suya). La usa en el antitrampas y para comprobar compras, ventas y retiradas del mercado. `/rr/health` muestra cuántas lecturas van bien y cuántas fallan (sin datos personales).
 
 ## Riesgos conocidos (ver AUDIT.md)
 - **G-1** Economía decidida por el cliente: un cliente modificado puede sumar dinero dentro de los límites; el mercado no comprueba el pago del comprador.

@@ -47,6 +47,16 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  await third.page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado',null,{timeout:30000});
  await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>AccountCloud.ready);
  assert.equal(await third.page.evaluate(()=>G.save.money),2512000);assert.equal(await third.page.evaluate(()=>G.save.gems),g0+4500);
+ // v0.86: al comprar en el mercado, la partida (con la compra apuntada) ya está en la nube cuando llega la petición al servidor
+ {const uid=await third.page.evaluate(()=>AccountCloud.uid);let vista=null;
+  await third.page.route('https://api.legendcourt.com/rr/mercado',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"list":[],"mine":[],"sold":[],"compras":[]}'}));
+  await third.page.route('https://api.legendcourt.com/rr/mercado/comprar',async r=>{const d=await (await fetch('http://127.0.0.1:8085/v1/projects/demo-redline-rush/databases/(default)/documents/cloudSaves/'+uid,{headers:{authorization:'Bearer owner'}})).json();
+   const f=d.fields.save.mapValue.fields;vista={mcompra:f.mcompra&&f.mcompra.mapValue.fields.id.integerValue,money:Number(f.money.integerValue)};
+   r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:true,car:{id:77,body:JSON.parse(r.request().postData()).body||'',look:{},up:{}}})});});
+  const body=await third.page.evaluate(()=>Object.keys(Cars.BODIES).find(k=>!G.save.cars[k]));const m0=await third.page.evaluate(()=>G.save.money);
+  await third.page.evaluate(b=>{G.Net.api=(orig=>(p,x)=>orig(p,p==='/rr/mercado/comprar'?Object.assign({body:b},x):x))(G.Net.api);G.Mercado.buy({id:77,price:1000,body:b});},body);
+  await third.page.waitForFunction(b=>!!G.save.cars[b]&&!G.save.mcompra,body,{timeout:30000});
+  assert.equal(vista.mcompra,'77');assert.equal(vista.money,m0-1000);}
  // v0.52: borrar la cuenta (el servidor del online se simula)
  await third.page.route('https://api.legendcourt.com/rr/account/delete',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"ok":true}'}));
  const uid3=await third.page.evaluate(()=>AccountCloud.uid);

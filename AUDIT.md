@@ -49,6 +49,18 @@ Ninguno abierto. (C-1 se clasificó como grave/crítico por pérdida de progreso
 - **m-2** El modo tester (`js/tester.js`, `ACTIVO = true`) debe apagarse al salir para todo el mundo (ya anotado en NOTAS v0.80 y en RELEASE_CHECKLIST).
 - **m-3** La tienda no cobra nada en producción («Compras con dinero real: próximamente»); el modo prueba solo sale en `localhost`/archivo local o para el admin. Correcto: no hay botones de pago falsos.
 
+## v0.86 · Antitrampas con la partida real (seguimiento de G-1)
+- **implementado, verificado (pruebas), pendiente de ver en producción**
+- El servidor lee la partida **real** de la nube (Firestore, con el token del propio jugador; sin claves nuevas en el servidor). Antes solo se fiaba de lo que declaraba el móvil.
+  - Antitrampas: usa lo mayor entre lo declarado y lo de la nube (como mucho una lectura cada 5 min por jugador). Esconder dinero al servidor ya no sirve.
+  - Mercado · vender: en la nube tiene que constar la venta (el coche fuera del garaje). El coche anunciado es **el de la nube**, no el que mande la petición (no se pueden inventar piezas).
+  - Mercado · comprar: en la nube tiene que constar la compra con su precio, y no puedes tener ya ese coche.
+  - Mercado · retirar: no se recupera un coche que ya tienes (no se duplica).
+  - Si Firestore no responde, el mercado no compra a ciegas: dice «inténtalo en un rato».
+  - Las versiones viejas del juego (app 1.0.16) siguen funcionando: el servidor espera hasta 18 s a que guarden.
+- **Lo que sigue sin estar resuelto:** quien modifique el juego aún puede sumarse dinero o coches dentro de los límites de las reglas (+1 M€ / +2.000 ♦ por guardado). Las comprobaciones de v0.86 impiden atajos (llamar al servidor sin pasar por la partida, duplicar o inventar coches en el mercado, esconder el saldo), pero **no** hacen imposible la trampa. Lo definitivo es la economía en el servidor (Fase 3).
+- **Por qué no se endurecieron las reglas de Firestore:** se estudió limitar el dinero por segundo, pero el coche, las piezas y casi toda la partida también se pueden editar, así que la ganancia era pequeña y obligaba a publicar reglas a mano. Se deja para la economía en el servidor.
+
 ## Qué NO se tocó (a propósito)
 - No se cambiaron reglas de Firestore, paquete, firma, versión 1.0.16 ni nada de Google Play.
 - No se activó ningún servicio de pago ni plan nuevo de Firebase.

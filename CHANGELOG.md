@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.86 · Antitrampas con la partida real
+- El servidor mira la partida de verdad de la nube, no solo lo que dice el móvil.
+- Mercado: la compra y la venta tienen que constar en la nube; el coche anunciado es el de la nube; no se duplican coches.
+- Comprar o vender en el mercado guarda antes la partida en la nube.
+
 ## v0.85 · Fase 1: estabilidad
 - La nube ya no rechaza para siempre una partida con mucho dinero o diamantes de golpe: se sube por escalones.
 - Si la partida local está dañada, se guarda una copia antes de empezar otra.
