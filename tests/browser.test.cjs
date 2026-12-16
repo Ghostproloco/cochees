@@ -41,6 +41,12 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  assert.equal(await third.page.evaluate(()=>JSON.parse(localStorage.getItem('rr.cloud.'+AccountCloud.uid)).save.money),12000);
  await third.context.setOffline(false);await third.page.evaluate(()=>AccountCloud.flush());await third.page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
  await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>AccountCloud.ready);assert.equal(await third.page.evaluate(()=>G.save.money),12000);
+ // v0.85: mucho de golpe (más de +1 M€ y +2.000 ♦ entre guardados) se sube por escalones y no se queda rechazado
+ const g0=await third.page.evaluate(()=>G.save.gems);
+ await third.page.evaluate(()=>{G.save.money+=2500000;G.save.gems+=4500;Save.write();});await third.page.evaluate(()=>AccountCloud.flush());
+ await third.page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado',null,{timeout:30000});
+ await third.page.reload({waitUntil:'domcontentloaded'});await third.page.waitForFunction(()=>AccountCloud.ready);
+ assert.equal(await third.page.evaluate(()=>G.save.money),2512000);assert.equal(await third.page.evaluate(()=>G.save.gems),g0+4500);
  // v0.52: borrar la cuenta (el servidor del online se simula)
  await third.page.route('https://api.legendcourt.com/rr/account/delete',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"ok":true}'}));
  const uid3=await third.page.evaluate(()=>AccountCloud.uid);

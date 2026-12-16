@@ -1,0 +1,46 @@
+# TESTING.md · Cómo se prueba Zona Azul
+
+## Pruebas automáticas (repositorio `cochees`)
+Necesitan los emuladores de Firebase (no tocan el proyecto real):
+```bash
+export CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome   # en el entorno de Claude
+npx firebase emulators:exec --project demo-redline-rush --only auth,firestore "npm test"
+```
+- `tests/browser.test.cjs`: registro, importar partida, gastar, recargar, otro dispositivo, conflicto, seguir con la copia del móvil, sin conexión, **subida por escalones (v0.85)**, borrar cuenta.
+- `tests/firebase.test.cjs`: reglas (dueño, monedas, edad, incrementos, revisión, datos privados).
+
+Último resultado (2026-12-16, v0.85): **2/2 pasan**. Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
+
+## Pruebas del servidor (repositorio `Basketball-game`)
+```bash
+cd server && npm test
+```
+Último resultado (2026-12-16): todo correcto: 16/16 Redline, 20/20, caja fuerte 13/13, reclamos 11/11, tienda 10/10, rutas de economía 8/8, bot de Discord y el resto en PASS. `pg-real` se salta (no hay `PG_TEST_URL`).
+
+## Pruebas con navegador hechas a mano por Claude (scripts no versionados)
+- **Prueba del mono**: recorre las 49 pantallas y toca cada botón (452 toques). v0.85: 0 errores.
+- **Jugador nuevo**: primeros 5 minutos (v0.83).
+- **Partida dañada**: `rr.save` corrupto → se guarda `rr.save.danada` y el juego arranca (v0.85).
+
+## Android
+El workflow `redline-android.yml` (en `Basketball-game`) compila y prueba en un emulador: arranque, jugar sin cuenta, entrar con correo, atrás. Último: 1.0.16, todo bien. **No es un móvil real.**
+
+## Lista manual (móvil real) · para la persona dueña o testers
+Marca ✅/❌ y apunta modelo de móvil:
+1. Instalar desde Play (prueba interna) y abrir: sale la portada en < 30 s con 4G.
+2. «Jugar sin cuenta» → carrera de Nils → CONTINUAR → menú.
+3. Entrar con correo; jugar una carrera; cerrar la app del todo; abrir: el dinero sigue.
+4. Entrar con la misma cuenta en otro móvil o en la web: el dinero coincide.
+5. Modo avión, jugar 2 carreras, quitar modo avión: «☁ Guardado» en < 30 s.
+6. Garaje → PIEZAS → comprar una pieza; Taller de estilo → pintura.
+7. Motos: una carrera en ciudad; tocar matrícula (chispas).
+8. Online: liga, una partida rápida (si hay gente).
+9. Girar el móvil / bloquear y desbloquear: el sonido vuelve y no se congela.
+10. Ajustes: ver «calidad … (automática)». En un móvil barato debería bajar sola.
+
+### iPhone (Safari)
+Igual que la lista anterior abriendo https://ghostproloco.github.io/cochees/ en Safari, más:
+- «Añadir a pantalla de inicio» y abrir desde el icono.
+- Que el sonido empiece tras el primer toque.
+- Que no haya zoom al tocar dos veces.
+**Pendiente: nadie lo ha probado aún en iPhone.**
