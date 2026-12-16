@@ -83,7 +83,12 @@
   }
   const name = () => { const A = acc(); return String((G.save.online && G.save.online.apodo) || (A && A.name) || 'Piloto').replace(/[^\p{L}\p{N} _.\-!]/gu, '').trim().slice(0, 16) || 'Piloto'; };
 
-  G.Net = { N, api, refresh, signed, token, gate, why, name, BASE, claimGifts };
+  // v0.86: antes de comprar o vender en el mercado, la partida se sube a la nube (el servidor comprueba allí el pago y la venta)
+  async function guardar() {
+    const C = root.AccountCloud; if (!C || !C.flush) return;
+    for (let i = 0; i < 4 && C.dirty; i++) { try { await C.flush(); } catch (e) { return; } }
+  }
+  G.Net = { N, api, refresh, signed, token, gate, why, name, BASE, claimGifts, guardar };
   setTimeout(() => refresh(true), 4000);
   setInterval(() => refresh(), 60000);
 })(window);

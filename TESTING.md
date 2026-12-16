@@ -7,15 +7,16 @@ export CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome   # en
 npx firebase emulators:exec --project demo-redline-rush --only auth,firestore "npm test"
 ```
 - `tests/browser.test.cjs`: registro, importar partida, gastar, recargar, otro dispositivo, conflicto, seguir con la copia del móvil, sin conexión, **subida por escalones (v0.85)**, borrar cuenta.
+- v0.86: comprar en el mercado sube antes la partida a la nube (la compra apuntada y el dinero ya restado cuando llega la petición). Sin el cambio, falla.
 - `tests/firebase.test.cjs`: reglas (dueño, monedas, edad, incrementos, revisión, datos privados).
 
-Último resultado (2026-12-16, v0.85): **2/2 pasan**. Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
+Último resultado (2026-12-16, v0.86): **2/2 pasan**. Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
 
 ## Pruebas del servidor (repositorio `Basketball-game`)
 ```bash
 cd server && npm test
 ```
-Último resultado (2026-12-16): todo correcto: 16/16 Redline, 20/20, caja fuerte 13/13, reclamos 11/11, tienda 10/10, rutas de economía 8/8, bot de Discord y el resto en PASS. `pg-real` se salta (no hay `PG_TEST_URL`).
+Último resultado (2026-12-16): todo correcto: 16/16 Redline, 20/20, caja fuerte 13/13, reclamos 11/11, tienda 10/10, rutas de economía 8/8, bot de Discord y el resto en PASS. `pg-real` se salta (no hay `PG_TEST_URL`). v0.86: el mercado y el antitrampas con partida de la nube de mentira (16/16). La lectura real de Firestore (`server/src/rr-cloud.js`) se probó contra el emulador: el dueño lee, otro jugador recibe 403, un token falso 400.
 
 ## Pruebas con navegador hechas a mano por Claude (scripts no versionados)
 - **Prueba del mono**: recorre las 49 pantallas y toca cada botón (452 toques). v0.85: 0 errores.

@@ -53,8 +53,8 @@
     const price = o.price;
     if (M.busy || G.save.cars[o.body] || G.save.mcompra) return;
     if (!Save.spend(price)) { G.toast('Te falta dinero', G.COL.RED); return; }
-    G.save.mcompra = { id: o.id, price, body: o.body }; Save.write(); M.busy = true;
-    G.Net.api('/rr/mercado/comprar', { id: o.id }).then(r => {
+    G.save.mcompra = { id: o.id, price, body: o.body }; Save.write(); M.busy = true; G.toast('⏳ Guardando y comprobando en la nube…', '#9fd8ff');
+    G.Net.guardar().then(() => G.Net.api('/rr/mercado/comprar', { id: o.id })).then(r => {
       M.busy = false; const car = safeCar(r.car); if (car) giveCar(r.car.body, car);
       G.save.mcompra = null; Save.write(); Snd.cash && Snd.cash(); G.toast('🛒 ¡El ' + Cars.fullName(o.body) + ' ya es tuyo!', G.COL.GREEN); load(true);
     }, e => fail(e, () => { G.save.money += price; G.save.mcompra = null; Save.write(); }));
@@ -65,8 +65,8 @@
     const car = JSON.parse(JSON.stringify(G.save.cars[id]));
     G.save.mventa = { body: id, car, price, at: Date.now() };
     delete G.save.cars[id]; if (G.save.cur === id) G.save.cur = ids.find(k => !G.save.cars[k].cliente) || ids[0];
-    Save.write(); M.busy = true;
-    G.Net.api('/rr/mercado/vender', { body: id, car: { look: car.look, up: car.up }, price }).then(() => {
+    Save.write(); M.busy = true; G.toast('⏳ Guardando y comprobando en la nube…', '#9fd8ff');
+    G.Net.guardar().then(() => G.Net.api('/rr/mercado/vender', { body: id, car: { look: car.look, up: car.up }, price })).then(() => {
       M.busy = false; G.save.mventa = null; Save.write(); G.toast('📢 Tu ' + Cars.fullName(id) + ' está a la venta', G.COL.GREEN); M.tab = 'mios'; load(true);
     }, e => fail(e, () => { giveCar(id, car); G.save.mventa = null; Save.write(); }));
   }
@@ -148,5 +148,5 @@
     });
     if (D.sold.length) G.text('Vendidos: ' + D.sold.slice(0, 4).map(o => (Cars.BODIES[o.body] ? Cars.BODIES[o.body].name : o.body) + ' ' + G.money(o.price)).join(' · '), 14, 350, 10, '#9fe8c4', 'left', 700);
   }
-  G.Mercado = { M, load, reconcile, safeCar };
+  G.Mercado = { M, load, reconcile, safeCar, buy, sell };
 })(window);

@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.86 · ANTITRAMPAS CON LA PARTIDA REAL DE LA NUBE (servidor + mercado)
+- **Servidor** (`Basketball-game/server/src/rr-cloud.js`, `redline.js`): lee `cloudSaves/{uid}` de Firestore por REST con el token de Firebase del propio jugador (no hace falta ninguna clave nueva: las reglas solo dejan leer la suya).
+  - Antitrampas (`/rr/profile`): toma lo mayor entre lo declarado y lo de la nube (lectura cada 5 min como mucho).
+  - Mercado: vender exige `mventa` en la nube y el coche fuera del garaje, y anuncia el coche de la nube; comprar exige `mcompra` con ese id y precio y no tener ya el coche; retirar no deja duplicar. Si Firestore no responde → 503 «inténtalo en un rato». Espera hasta 18 s a que las versiones viejas guarden.
+  - `/rr/health` enseña `nube: { ok, fallos }` para ver si las lecturas funcionan en producción.
+- **Juego** (`js/net.js` `G.Net.guardar`, `js/mercado.js`): antes de comprar o vender sube la partida a la nube y avisa «⏳ Guardando y comprobando en la nube…».
+- **Probado:** servidor `npm test` todo en verde (Redline 16/16 con casos nuevos: sin apuntar, precio distinto, ya lo tienes, nube caída, coche inventado, saldo escondido). Lectura de Firestore contra el emulador con reglas (dueño sí, otro no, token falso no). Navegador con emuladores 2/2: al llegar la compra al servidor, la nube ya tiene la compra y el dinero restado (sin el cambio falla).
+- **No probado:** contra el Firestore real (se verá en `/rr/health` cuando alguien use el online); móvil real.
+- **Sigue pendiente:** economía en el servidor (AUDIT G-1). No se tocaron reglas de Firestore.
+
 ## v0.85 · FASE 1: ESTABILIDAD Y AUDITORÍA (guardado en la nube por escalones)
 - **Auditoría completa:** ver `AUDIT.md` (crítico/grave/moderado/menor). Documentos nuevos: `AUDIT.md`, `TESTING.md`, `SECURITY.md`, `PERFORMANCE.md`, `ROADMAP.md`, `RELEASE_CHECKLIST.md`, `ASSETS_NEEDED.md`, `ECONOMY.md`, `CHANGELOG.md`.
 - **Fallo grave arreglado:** las reglas de Firestore solo aceptan +1 M€ y +2.000 ♦ por guardado. Si se ganaba más entre dos guardados (packs grandes seguidos, venta del mercado + carrera, mucho rato sin conexión) la nube rechazaba **todos** los guardados siguientes y el progreso se quedaba solo en el móvil. Ahora `escalon()` (`src/firebase-cloud.js`) sube por escalones hasta llegar; también al elegir «seguir con la copia de este móvil». Las reglas no cambian.
