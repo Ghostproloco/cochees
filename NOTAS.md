@@ -12,6 +12,8 @@
   - Casilla **«Ver contraseña»** para no teclearla mal.
   - Traducido a los 7 idiomas. No se tocaron reglas, usuarios ni contraseñas.
 - **Pruebas:** `tests/login.test.cjs` (emuladores de Firebase): entrar desde otro dispositivo, contraseña mal, correo inexistente, ver contraseña, sin red y nube caída tras entrar + REINTENTAR. **Con el código de `main` falla** («Failed to get document because the client is offline.»); con el arreglo pasa. `npm test` con emuladores: 3/3.
+- **Android con el arreglo:** APK del código de v0.88 en el emulador: **12/12** (ejecución 49736973894), y otra vez con `main` ya unido (49739665863): 12/12. En esas ejecuciones, el teclado del emulador a veces no escribía nada; entonces se usó el plan B (DevTools), tanto para escribir como para la tecla Intro. Queda apuntado en `typing` y en el paso.
+- **Compilado: 1.0.19** (Release `redline-rush-19`, de `cochees` `cf5664e`): AAB firmado con la clave de subida (SHA-256 `9A:40:2F:30…53:54`, comprobado con `keytool`), `com.ricjuram.redlinerush`, versionCode 19. También hay una APK firmada con la misma clave (`-firmada`) y la de depuración (`-pruebas`). La prueba rápida del emulador pasó (arranque, avisos, cuenta, atrás). La 18 falló porque la prueba rápida buscaba «incorrectos» en español con el emulador en inglés; se arregló la prueba (#106) y no hubo que tocar el juego. **No se ha subido nada a Google Play.**
 - **Cuenta de revisión de Google:** **no probada**. Sus credenciales no son accesibles de forma segura desde aquí (los secretos de GitHub no se pueden leer) y no se han pedido por el chat.
 
 ## v0.87 · IDIOMAS: español (España y Latinoamérica), inglés, portugués (Brasil), francés, alemán e italiano
