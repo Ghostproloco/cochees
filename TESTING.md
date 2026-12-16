@@ -9,10 +9,11 @@ npx firebase emulators:exec --project demo-redline-rush --only auth,firestore "n
 - `tests/browser.test.cjs`: registro, importar partida, gastar, recargar, otro dispositivo, conflicto, seguir con la copia del móvil, sin conexión, **subida por escalones (v0.85)**, borrar cuenta.
 - v0.86: comprar en el mercado sube antes la partida a la nube (la compra apuntada y el dinero ya restado cuando llega la petición). Sin el cambio, falla.
 - `tests/firebase.test.cjs`: reglas (dueño, monedas, edad, incrementos, revisión, datos privados).
+- `tests/login.test.cjs` (v0.88): entrar desde otro dispositivo con el mismo correo y contraseña, contraseña mal, correo sin cuenta, «Ver contraseña», sin red y **nube caída justo después de entrar** (+ REINTENTAR). Con el código anterior falla; con el arreglo pasa.
 
 v0.87: la prueba del navegador fija el idioma en español (`rr.lang = es`), porque el navegador de pruebas está en inglés y el juego ahora se pondría en inglés.
 
-Último resultado (2026-12-16, v0.87): **2/2 pasan**. (v0.86: 2/2.) Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
+Último resultado (2026-12-16, v0.88): **3/3 pasan** (`--test-concurrency=1`; en paralelo, dos Chromium a la vez se pasan de tiempo en este entorno). v0.87: 2/2. (v0.86: 2/2.) Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
 
 ## Pruebas del servidor (repositorio `Basketball-game`)
 ```bash
@@ -34,6 +35,8 @@ cd server && npm test
 
 ## Android
 El workflow `redline-android.yml` (en `Basketball-game`) compila y prueba en un emulador: arranque, jugar sin cuenta, entrar con correo, atrás. Último: 1.0.16, todo bien. **No es un móvil real.**
+
+**Cuentas en Android (v0.88):** workflow `zona-azul-login-qa.yml` (en `Basketball-game`, se lanza con un push que lo toque o a mano). Compila la APK del código elegido y recorre, en el emulador y contra el **Firebase de verdad**, con una cuenta nueva `za-qa-…@example.com` (contraseña aleatoria que no se imprime): crear cuenta → perfil → guardar → cerrar sesión → volver a entrar → cerrar la app del todo → instalación limpia y entrar con la tecla Ir → contraseña mal → sin red → instalación limpia con Firestore bloqueado → al volver la red recupera la partida. Capturas y resultado en una Release `qa-cuentas-<id>` (solo pruebas; se puede borrar). Script: `mobile/scripts/login-e2e.mjs`. Las cuentas de prueba se quedan en Firebase (no se borran usuarios).
 
 ## Lista manual (móvil real) · para la persona dueña o testers
 Marca ✅/❌ y apunta modelo de móvil:
