@@ -48,7 +48,9 @@ const STATE = `JSON.stringify((() => { const $ = i => document.getElementById(i)
   return { mode: window.G && G.mode, ready: !!(A && A.ready), uid: A && A.uid || null, guest: !!(A && A.guest), open: !!($('account') && $('account').open),
     title: $('account-title') && $('account-title').textContent, message: $('account-message') && $('account-message').textContent,
     status: $('cloud-status') && $('cloud-status').textContent, form: !!($('account-form') && !$('account-form').hidden && !$('account-form').closest('[hidden]')),
-    profile: !!($('profile-form') && !$('profile-form').hidden), money: window.G && G.save ? G.save.money : null }; })())`;
+    profile: !!($('profile-form') && !$('profile-form').hidden), money: window.G && G.save ? G.save.money : null,
+    retry: !!($('retry-load') && !$('retry-load').hidden), lang: window.ZA ? ZA.lang : 'es',
+    crea: (window.ZA ? ZA.L('Crea tu piloto') : 'Crea tu piloto'), mal: (window.ZA ? ZA.L('Correo o contraseña incorrectos.') : 'Correo o contraseña incorrectos.') }; })())`;
 const state = async () => JSON.parse(await ev(STATE) || '{}');
 const brief = s => `modo ${s.mode} · listo ${s.ready} · sesión ${s.uid ? 'sí' : 'no'} · título «${s.title}» · mensaje «${(s.message || '').slice(0, 160)}» · dinero ${s.money}`;
 
@@ -67,7 +69,8 @@ async function typeInto(selector, text) {
   await tap(selector);
   const focused = await ev(`document.activeElement === document.querySelector(${q})`);
   if (!focused) await ev(`document.querySelector(${q}).focus(), 1`);
-  adb('shell', 'input', 'text', text);   // como el teclado del móvil
+  // como un teclado: de 3 en 3 letras (de golpe, el emulador perdía letras en el WebView)
+  for (let i = 0; i < text.length; i += 3) { adb('shell', 'input', 'text', text.slice(i, i + 3).replace(/[^\w@.-]/g, c => '\\' + c)); await sleep(120); }
   await sleep(600);
   if (await ev(same)) { typing[selector] = 'teclado (adb)'; return true; }
   const why = await ev(`JSON.stringify({ tocado: ${!!focused}, foco: document.activeElement && (document.activeElement.id || document.activeElement.tagName), largo: document.querySelector(${q}).value.length, esperado: ${text.length} })`);
@@ -101,8 +104,9 @@ async function signout() {
   return until(`!window.AccountCloud.uid && document.getElementById('account').open && !document.getElementById('account-form').hidden`, 20000);
 }
 const loaded = (uid, money) => until(`window.AccountCloud.ready && window.AccountCloud.uid === ${JSON.stringify(uid)} && G.save.money === ${money} && G.mode !== 'title'`, 45000);
-const settled = () => until(`(() => { const m = document.getElementById('account-message').textContent; return m && !/Conectando|Cargando/.test(m); })()`, 30000);
-const credOk = s => !/incorrect/i.test((s.message || '') + (s.status || ''));
+const settled = () => until(`(() => { const m = document.getElementById('account-message').textContent; return m && !/…$/.test(m.trim()); })()`, 30000);   // «Conectando…», «Cargando tu partida…» (en cualquier idioma)
+const credOk = s => { const t = (s.message || '') + ' ' + (s.status || ''); return !/incorrect/i.test(t) && !(s.mal && t.includes(s.mal.replace(/\.$/, ''))); };
+const wrongPass = s => /incorrect/i.test(s.message || '') || !!(s.mal && (s.message || '').includes(s.mal.replace(/\.$/, '')));
 
 // ---------- el recorrido ----------
 let uid = null, money = null;
@@ -125,7 +129,7 @@ try {
 
   // 2) Progreso guardado en la nube (dinero gastado)
   await ev(`(async () => { Save.spend(1234); await AccountCloud.flush(); return 1; })()`);
-  const saved = await until(`/Guardado/.test(document.getElementById('cloud-status').textContent) && !AccountCloud.dirty`, 30000);
+  const saved = await until(`window.AccountCloud.ready && !AccountCloud.dirty && !/…/.test(document.getElementById('cloud-status').textContent)`, 30000);
   money = (await state()).money; note('guardar progreso en la nube', saved && money === s1.money - 1234, `dinero ${money}`);
 
   // 3) Cerrar sesión y volver a entrar con los mismos datos (botón ENTRAR)
@@ -148,7 +152,7 @@ try {
   await signout();
   await login(EMAIL, PASS + 'x', 'button'); await settled();
   const s6 = await state();
-  note('contraseña incorrecta: lo dice y no entra', !s6.uid && /incorrect/i.test(s6.message), brief(s6)); shot('7-incorrecta');
+  note('contraseña incorrecta: lo dice y no entra', !s6.uid && wrongPass(s6), brief(s6)); shot('7-incorrecta');
 
   // 7) Sin conexión: no debe decir «contraseña incorrecta»
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable'); await sleep(4000);
@@ -157,17 +161,20 @@ try {
   note('sin conexión: no culpa a la contraseña', credOk(s7) && !s7.uid, brief(s7)); shot('8-sin-red');
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable'); await sleep(8000);
 
-  // 8) Firebase Auth acepta pero Firestore no contesta: no es «contraseña incorrecta» ni «crea tu piloto»
+  // 8) Instalación limpia (sin copia en el móvil) y Firebase Auth acepta, pero Firestore no contesta:
+  //    no es «contraseña incorrecta» ni «Crea tu piloto»; debe decir que entró y ofrecer REINTENTAR
+  if (!await launch(true)) throw Error('La app reinstalada no llegó a la pantalla de cuenta');
   await cdp('Network.enable'); await cdp('Network.setBlockedURLs', { urls: ['*firestore.googleapis.com*'] });
   await login(EMAIL, PASS, 'button');
-  await until(`!!window.AccountCloud.uid`, 30000); await sleep(16000);
+  await until(`!!window.AccountCloud.uid`, 30000); await settled(); await sleep(2000);
   const s8 = await state();
-  note('cuenta aceptada pero la nube no carga: lo explica bien', !!s8.uid && credOk(s8) && !s8.profile && !/Crea tu piloto/.test(s8.title || ''), brief(s8)); shot('9-nube-caida');
+  const okCloud = !!s8.uid && !s8.ready && credOk(s8) && !s8.profile && s8.title !== s8.crea && s8.retry;
+  note('cuenta aceptada pero la nube no carga: lo explica bien (instalación limpia)', okCloud, brief(s8) + ` · formulario de perfil ${s8.profile ? 'visible' : 'oculto'} · REINTENTAR ${s8.retry ? 'sí' : 'no'}`); shot('9-nube-caida');
   await cdp('Network.setBlockedURLs', { urls: [] });
-  // al volver la nube, «REINTENTAR» (o lo que enseñe la app) recupera la partida sin escribir nada
-  await ev(`(() => { const b = [...document.querySelectorAll('#account button')].find(b => !b.hidden && b.offsetParent && /REINTENTAR|GUARDAR AHORA/.test(b.textContent)); if (b) b.click(); return 1; })()`);
+  // al volver la nube, REINTENTAR (o lo que enseñe la app; si no hay, el formulario de perfil NO se toca) recupera la partida
+  if (s8.retry) await tap('#retry-load');
   const ok8 = await loaded(uid, money);
-  note('al volver la nube recupera la partida', ok8, brief(await state()));
+  note('al volver la nube recupera la partida', ok8, brief(await state())); shot('10-recupera');
 } catch (e) {
   note('recorrido', false, e.message + ' · ' + (ws ? brief(await state().catch(() => ({}))) : '')); shot('error');
 }

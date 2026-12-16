@@ -8,8 +8,10 @@ const G = window.G, panel = document.getElementById('account'), form = document.
 const profileForm = document.getElementById('profile-form'), message = document.getElementById('account-message');
 const badge = document.getElementById('cloud-status'), button = document.getElementById('account-button');
 const controls = document.getElementById('auth-controls'), reloadButton = document.getElementById('reload-cloud'), keepButton = document.getElementById('keep-local');
+const retryButton = document.getElementById('retry-load'), showPass = document.getElementById('show-pass');
 let auth, db, generation = 0, pending = null, lastAttempt = 0;
-let state = { uid: null, profile: null, revision: 0, ready: false, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0 };
+let state = { uid: null, profile: null, revision: 0, ready: false, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0, loadFailed: false };
+let loading = false, lastLoad = 0;
 const cacheKey = uid => 'rr.cloud.' + uid;
 let legacy = null;
 function readLegacy() { // partida local (de antes de las cuentas o jugada sin cuenta), para ofrecer importarla
@@ -32,10 +34,30 @@ const errors = { 'auth/invalid-credential': 'Correo o contraseña incorrectos.',
 };
 const say = text => { message.textContent = text; };
 const status = text => { badge.textContent = text; };
-const report = e => { let text = errors[e.code] || e.message || 'No se pudo conectar. Reintenta.';
-  // v0.82: en la app no hay botón de Google; quien creó la cuenta con Google no tiene contraseña
-  if (['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(e.code) && window.RR_APP) text += ' Si tu cuenta es de Google, pulsa «¿Olvidaste la contraseña?» para ponerle una.';
-  say(text); status('☁ ' + text); };
+// v0.88: cada fallo se explica por lo que es. «Correo o contraseña incorrectos» SOLO cuando Firebase Auth rechaza los datos;
+// los cortes de red, la nube que no contesta o un guardado rechazado tienen su propio mensaje (antes salía el texto técnico en inglés).
+const CREDENCIALES = ['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'];
+const SIN_RED = ['auth/network-request-failed', 'auth/timeout', 'unavailable'];
+const NO_RESPONDE = ['cloud/timeout', 'deadline-exceeded'];
+const MAL_DATOS = 'Correo o contraseña incorrectos. Revisa que el correo esté bien escrito. Si aún no tienes cuenta, pulsa CREAR CUENTA. Si no recuerdas la contraseña, pulsa «¿Olvidaste la contraseña?».';
+const MAL_DATOS_APP = 'Correo o contraseña incorrectos. Revisa que el correo esté bien escrito. Si aún no tienes cuenta, pulsa CREAR CUENTA. Si no recuerdas la contraseña o tu cuenta es de Google, pulsa «¿Olvidaste la contraseña?».';
+function kind(e) {
+  const code = e?.code || '';
+  if (CREDENCIALES.includes(code)) return 'credenciales';
+  if (SIN_RED.includes(code) || (code && navigator.onLine === false)) return 'red';
+  if (NO_RESPONDE.includes(code)) return 'nube';
+  return code ? 'otro' : 'propio';
+}
+function explain(e) {
+  const code = e?.code || '', k = kind(e);
+  if (k === 'credenciales') return window.RR_APP ? MAL_DATOS_APP : MAL_DATOS;
+  if (k === 'red') return 'No hay conexión. Vuelve a intentar.';
+  if (k === 'nube') return 'La nube no responde. Vuelve a intentar en un momento.';
+  if (errors[code]) return errors[code];
+  if (k === 'propio') return e?.message || 'No se pudo conectar. Reintenta.';   // nuestros avisos (ya en español)
+  return (code.startsWith('auth/') ? 'No se pudo entrar. Vuelve a intentar.' : 'No se pudo conectar con la nube. Vuelve a intentar.') + ' (' + code + ')';
+}
+const report = e => { const text = explain(e); say(text); status('☁ ' + (kind(e) === 'credenciales' ? 'Correo o contraseña incorrectos.' : text)); };
 const number = (v, max, fallback = 0) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : fallback;
 function normalize(raw) {
   const fresh = Save.fresh(), s = { ...fresh, ...JSON.parse(JSON.stringify(raw || {})) };
@@ -63,16 +85,18 @@ function resetInput() {
 function showAccount(text) {
   resetInput(); if (!panel.open) panel.showModal(); if (text) say(text);
   const signed = !!auth?.currentUser;
-  title.textContent = signed ? (state.profile ? 'Tu cuenta' : 'Crea tu piloto') : state.guest ? 'Guarda tu partida' : 'Entra a tu garaje';
+  // v0.88: si la cuenta entró pero la partida no se pudo leer, NO es una cuenta nueva: nada de «Crea tu piloto»
+  const failed = signed && state.loadFailed;
+  title.textContent = signed ? (state.profile || failed ? 'Tu cuenta' : 'Crea tu piloto') : state.guest ? 'Guarda tu partida' : 'Entra a tu garaje';
   guestButton.hidden = signed;
   guestButton.firstChild.textContent = state.guest ? 'Seguir sin cuenta ' : 'Jugar sin cuenta ';
-  form.hidden = signed; profileForm.hidden = !signed || !!state.profile;
+  form.hidden = signed; profileForm.hidden = !signed || !!state.profile || failed; retryButton.hidden = !failed;
   document.getElementById('session-actions').hidden = !signed || !state.profile;
   document.getElementById('signout').hidden = !signed;
   document.getElementById('delete-account').hidden = !signed; if (!signed) document.getElementById('delete-form').hidden = true;
   reloadButton.hidden = !state.conflict; keepButton.hidden = !state.conflict || !state.local;
   document.getElementById('continue-game').parentElement.hidden = state.conflict; // en conflicto, primero se elige copia
-  if (signed && !state.profile) readLegacy();
+  if (signed && !state.profile && !failed) readLegacy();
   document.getElementById('import-row').hidden = !legacy;
 }
 function guest() {
@@ -140,10 +164,12 @@ guestButton.onclick = () => { // v0.83: la primera vez, del botón al menú (con
 async function loadCloud(force = false) {
   if (!auth.currentUser) return;
   const stamp = generation, uid = auth.currentUser.uid, cached = cacheRead(uid);
-  state.ready=false; status('☁ Cargando tu partida…');
+  state.ready=false; loading=true; lastLoad=Date.now(); status('☁ Cargando tu partida…');
+  if (state.loadFailed) say('Cargando tu partida…');
   try {
-    const snapshot = await Promise.race([getDocFromServer(doc(db,'cloudSaves',uid)), new Promise((_,reject)=>setTimeout(()=>reject(Error('Sin respuesta de la nube.')),12000))]);
+    const snapshot = await Promise.race([getDocFromServer(doc(db,'cloudSaves',uid)), new Promise((_,reject)=>setTimeout(()=>{const e=Error('Sin respuesta de la nube.');e.code='cloud/timeout';reject(e);},12000))]);
     if (stamp!==generation) return;
+    state.loadFailed=false;
     if (!snapshot.exists()) { state.profile=null; showAccount('Elige tu nombre de piloto y tu edad. Puedes usar un apodo.'); return; }
     const data=snapshot.data();
     if (!force && cached?.pending) {
@@ -157,8 +183,12 @@ async function loadCloud(force = false) {
   } catch(e) {
     if (stamp!==generation) return;
     if (cached?.profile && !force) { adopt(cached,true); return; }
-    state.ready=false; report(e); showAccount();
-  }
+    // v0.88: Firebase Auth YA aceptó el correo y la contraseña; lo que falla es leer la partida. Se dice así,
+    // con REINTENTAR (y se reintenta solo), en vez de enseñar «Crea tu piloto» y el error técnico.
+    state.ready=false; state.loadFailed=true;
+    say('Has entrado en tu cuenta, pero no se pudo cargar tu partida. Tus coches y tu dinero siguen guardados en la nube. Pulsa REINTENTAR.');
+    status('☁ ' + explain(e)); showAccount();
+  } finally { if (stamp===generation) loading=false; }
 }
 async function flush() {
   if (pending) return pending;
@@ -194,7 +224,7 @@ async function flush() {
   }).finally(()=>{pending=null; if(again&&stamp===generation)setTimeout(flush,50);});
   return pending;
 }
-window.AccountCloud={ get ready(){return state.ready;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;},
+window.AccountCloud={ get ready(){return state.ready;}, get loadFailed(){return !!state.loadFailed;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;},
   // v0.32: online en el servidor (api.legendcourt.com): token de sesión de Firebase, nombre de piloto y si quedan cambios por subir
   get guest(){return !!state.guest;}, get dirty(){return !!state.dirty;}, get name(){return state.profile?.name||'';},
   token:(force=false)=>auth?.currentUser?auth.currentUser.getIdToken(force):Promise.resolve(null), open:()=>showAccount() };
@@ -206,7 +236,7 @@ form.addEventListener('submit',async e=>{
   try {say('Conectando…');const email=form.elements.email.value.trim(),password=form.elements.password.value;
     if(b.value==='register'){if(password.length<10)throw Error('Usa al menos 10 caracteres.');const cred=await createUserWithEmailAndPassword(auth,email,password);sendEmailVerification(cred.user).catch(()=>{});} // v0.82: correo verificado = entrar luego con Google no borra la contraseña
     else await signInWithEmailAndPassword(auth,email,password);
-    form.elements.password.value='';
+    form.elements.password.value='';showPass.checked=false;form.elements.password.type='password';
   }catch(e){report(e);}finally{b.disabled=false;}
 });
 document.getElementById('google-login').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){report(e);}};
@@ -229,6 +259,8 @@ profileForm.addEventListener('submit',async e=>{
 document.getElementById('continue-game').onclick=()=>{if(state.ready&&!state.conflict)panel.close();};
 document.getElementById('reconnect').onclick=async()=>{if(state.ready)await flush();else await loadCloud();};
 reloadButton.onclick=()=>{state.local=null;loadCloud(true);};
+retryButton.onclick=()=>{if(!loading)loadCloud();};
+showPass.onchange=()=>{form.elements.password.type=showPass.checked?'text':'password';};   // v0.88: ver lo que se escribe (evita contraseñas mal tecleadas)
 keepButton.onclick=()=>keepLocal();
 // v0.52: BORRAR LA CUENTA (lo exige Google Play): pide la contraseña otra vez y borra la partida de la nube, lo del online y la cuenta
 const delForm=document.getElementById('delete-form'), delOpen=document.getElementById('delete-account');
@@ -263,6 +295,7 @@ window.addEventListener('online',()=>{if(state.ready)flush();else if(auth?.curre
 window.addEventListener('pagehide',()=>{noteSave();flush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();noteSave();flush();}});
 setInterval(()=>{if(state.dirty&&Date.now()-lastAttempt>12000)flush();},2000);
+setInterval(()=>{if(state.loadFailed&&!loading&&auth?.currentUser&&Date.now()-lastLoad>20000)loadCloud();},5000);   // v0.88: reintento solo si la partida no cargó
 async function boot(){
   if(guestPref())guest();else showAccount((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar tus coches y tu progreso.');
   try{
@@ -273,7 +306,7 @@ async function boot(){
     controls.disabled=false;
     onAuthStateChanged(auth,async user=>{
       if(!user&&(state.guest||guestPref())){generation++;guest();return;}
-      generation++;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0};resetInput();G.save=Save.fresh();Save.write=noteSave;
+      generation++;loading=false;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0,loadFailed:false};resetInput();G.save=Save.fresh();Save.write=noteSave;
       if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar la partida en la nube.');return;}
       try{localStorage.removeItem('rr.guest');}catch{}
       showAccount('Cargando tu partida…');await loadCloud();

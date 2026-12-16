@@ -58,6 +58,8 @@
   #profile-form label{display:block;margin:8px 0 5px;color:#b9c9d8;font-size:13px}#profile-form p{margin:8px 0;color:#8fa3b8;font-size:12px}
   #profile-form .acc-check{display:flex;align-items:center;gap:8px;color:#d5e0ea}#profile-form input[type=checkbox]{width:18px;height:18px;accent-color:#ff7a2f}
   #profile-form button[type=submit]{width:100%;margin-top:8px}
+  #account .acc-show{display:flex;align-items:center;gap:8px;margin:2px 0 6px;color:#d5e0ea;font:600 13px system-ui,sans-serif}#account .acc-show input{width:18px;height:18px;padding:0;flex:none;accent-color:#ff7a2f}
+  #account #retry-load{width:100%;margin:6px 0}
   .acc-session{display:grid;gap:8px}.acc-pilot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0a121b;border:1px solid #22344a}
   .acc-pilot b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff7a2f,#ffd36b);color:#1a0d05;font:italic 900 20px "Saira Condensed",sans-serif}
   .acc-pilot span{font:italic 900 20px "Saira Condensed",sans-serif}.acc-pilot small{display:block;color:#8fa3b8;font:500 12px system-ui,sans-serif}
@@ -143,6 +145,7 @@
           <div class="acc-or">o con tu correo</div>
           <details class="acc-appnote" id="app-google-note"><summary>¿Creaste tu cuenta con <b>Google</b> en la web?</summary>En la app se entra con correo: escribe tu Gmail y pulsa <b>«¿Olvidaste la contraseña?»</b>. Te llega un correo para ponerle contraseña y tu garaje sigue igual.</details>
           <div class="acc-row"><label class="vh" for="email">Correo electrónico</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="Correo"><label class="vh" for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Contraseña (10+)"></div>
+          <label class="acc-check acc-show"><input type="checkbox" id="show-pass">Ver contraseña</label>
           <div class="acc-row"><button type="submit" value="login">ENTRAR</button><button type="submit" value="register" class="secondary">CREAR CUENTA</button></div>
           <button id="reset-password" type="button" class="link">¿Olvidaste la contraseña?</button>
         </form>
@@ -158,6 +161,7 @@
           <div class="acc-row"><button id="continue-game" type="button">VOLVER AL JUEGO</button><button id="reconnect" type="button" class="secondary">GUARDAR AHORA</button></div>
           <div class="acc-row"><button id="keep-local" type="button" hidden>📱 USAR LA DE ESTE MÓVIL</button><button id="reload-cloud" type="button" class="secondary" hidden>☁ USAR LA DE LA NUBE</button></div>
         </div>
+        <button id="retry-load" type="button" hidden>REINTENTAR</button>
         <button id="signout" type="button" class="secondary" hidden>CERRAR SESIÓN</button>
         <button id="delete-account" type="button" class="link" hidden>Borrar mi cuenta y mis datos</button>
         <form id="delete-form" hidden><div class="acc-row"><label class="vh" for="del-pass">Contraseña</label><input id="del-pass" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña"><label class="vh" for="del-conf">Confirmación</label><input id="del-conf" name="confirm" autocomplete="off" placeholder="Escribe BORRAR" required maxlength="10"></div><button type="submit" class="secondary" style="background:#8a1c1c">BORRAR PARA SIEMPRE</button></form>
