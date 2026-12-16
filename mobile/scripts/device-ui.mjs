@@ -33,9 +33,11 @@ if (step === 'boot') {
   await ev('document.getElementById("account-button").click(), 1'); await sleep(800);
   await until('document.getElementById("account").open && getComputedStyle(document.getElementById("app-google-note")).display !== "none"', 'la nota de cuentas de Google se ve en la app');
   await ev('(() => { const f = document.getElementById("account-form"); f.elements.email.value = "qa-no-existe-" + Date.now() + "@example.com"; f.elements.password.value = "prueba-de-la-app-123"; f.querySelector("button[value=login]").click(); return 1; })()');
-  await until('/incorrectos/.test(document.getElementById("account-message").textContent)', 'Firebase contesta desde la app', 30000);
+  // v0.88: sin depender del idioma (el emulador está en inglés y el juego se pone en inglés desde v0.87)
+  const L = s => `(window.ZA ? ZA.L(${JSON.stringify(s)}) : ${JSON.stringify(s)}).replace(/[.?¿]/g, '')`;
+  await until(`document.getElementById("account-message").textContent.includes(${L('Correo o contraseña incorrectos.')})`, 'Firebase contesta desde la app', 30000);
   const msg = await ev('document.getElementById("account-message").textContent');
-  if (!/Olvidaste/.test(msg)) throw Error('Falta la pista para cuentas de Google: ' + msg);
+  if (!await ev(`document.getElementById("account-message").textContent.includes(${L('¿Olvidaste la contraseña?')})`)) throw Error('Falta la pista para cuentas de Google: ' + msg);
   console.log('Cuenta: la app habla con Firebase y explica qué hacer:', msg);
   await ev('document.getElementById("guest-play").click(), 1'); await sleep(800);
 } else if (step === 'home') {
