@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.88 · Inicio de sesión más claro
+- «Correo o contraseña incorrectos» solo cuando lo son de verdad, y explica qué hacer (crear cuenta, recuperar contraseña, cuentas de Google).
+- Si entras pero la nube no carga tu partida: lo dice, botón REINTENTAR y reintento solo (antes parecía una cuenta nueva, «Crea tu piloto»).
+- Casilla «Ver contraseña».
+
 ## v0.87 · Idiomas
 - 7 idiomas: español (España), español (Latinoamérica), inglés, portugués (Brasil), francés, alemán e italiano.
 - AJUSTES › 🌐 IDIOMA. La primera vez se usa el del móvil; quien ya jugaba sigue en español.

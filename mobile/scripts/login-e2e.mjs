@@ -69,10 +69,14 @@ async function typeInto(selector, text) {
   await tap(selector);
   const focused = await ev(`document.activeElement === document.querySelector(${q})`);
   if (!focused) await ev(`document.querySelector(${q}).focus(), 1`);
-  // como un teclado: de 3 en 3 letras (de golpe, el emulador perdía letras en el WebView)
-  for (let i = 0; i < text.length; i += 3) { adb('shell', 'input', 'text', text.slice(i, i + 3).replace(/[^\w@.-]/g, c => '\\' + c)); await sleep(120); }
-  await sleep(600);
-  if (await ev(same)) { typing[selector] = 'teclado (adb)'; return true; }
+  // como un teclado: de 3 en 3 letras (de golpe, el emulador perdía letras en el WebView). Dos intentos: a veces el
+  // teclado del emulador aún no está listo y no escribe nada
+  for (let intento = 0; intento < 2; intento++) {
+    if (intento) { await ev(`(() => { const e = document.querySelector(${q}); e.value = ''; e.focus(); return 1; })()`); await sleep(1500); }
+    for (let i = 0; i < text.length; i += 3) { adb('shell', 'input', 'text', text.slice(i, i + 3).replace(/[^\w@.-]/g, c => '\\' + c)); await sleep(120); }
+    await sleep(600);
+    if (await ev(same)) { typing[selector] = 'teclado (adb)'; return true; }
+  }
   const why = await ev(`JSON.stringify({ tocado: ${!!focused}, foco: document.activeElement && (document.activeElement.id || document.activeElement.tagName), largo: document.querySelector(${q}).value.length, esperado: ${text.length} })`);
   console.log(`   [${LABEL}] el teclado no escribió en ${selector}: ${why}`);
   // plan B: el mismo camino que usa un teclado al confirmar texto (IME)
@@ -96,7 +100,13 @@ async function launch(fresh) {
 async function login(email, pass, how = 'button') {
   if (!await typeInto('#email', email)) throw Error('El correo no se escribió bien');
   if (!await typeInto('#password', pass)) throw Error('La contraseña no se escribió bien');
-  if (how === 'enter') adb('shell', 'input', 'keyevent', '66'); else await tap('#account-form button[value=login]');
+  if (how !== 'enter') { await tap('#account-form button[value=login]'); return 'botón'; }
+  // tecla Ir/Intro del teclado: primero la del emulador; si el teclado del emulador no responde, la misma tecla por DevTools
+  adb('shell', 'input', 'keyevent', '66');
+  if (await until(`!!window.AccountCloud.uid || /…$/.test(document.getElementById('account-message').textContent.trim())`, 8000)) return 'tecla Intro (teclado del emulador)';
+  await ev(`document.getElementById('password').focus(), 1`);
+  for (const type of ['rawKeyDown', 'char', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: type === 'char' ? '\r' : undefined });
+  return 'tecla Intro (DevTools)';
 }
 async function signout() {
   await ev(`document.getElementById('account-button').click(), 1`); await sleep(800);
@@ -145,8 +155,9 @@ try {
 
   // 5) Instalación limpia y entrar (con la tecla «Ir» del teclado)
   if (!await launch(true)) throw Error('La app reinstalada no llegó a la pantalla de cuenta');
-  await login(EMAIL, PASS, 'enter');
-  const ok5 = await loaded(uid, money); note('instalación limpia y entrar (tecla Ir del teclado)', ok5, brief(await state())); shot('6-limpia');
+  const via = await login(EMAIL, PASS, 'enter');
+  const ok5 = await loaded(uid, money); note('instalación limpia y entrar (tecla Ir del teclado)', ok5, `${via} · ` + brief(await state())); shot('6-limpia');
+  if (!ok5) { await login(EMAIL, PASS, 'button'); await loaded(uid, money); }   // para poder seguir con los demás pasos
 
   // 6) Contraseña incorrecta
   await signout();

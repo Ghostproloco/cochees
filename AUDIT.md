@@ -66,6 +66,11 @@ Ninguno abierto. (C-1 se clasificó como grave/crítico por pérdida de progreso
 - **m-5** El diccionario se carga con `document.write` (mismo servidor, antes del juego) para que el primer fotograma ya salga traducido. Si fallara la descarga, el juego sale en español (no se rompe).
 - **m-6** Textos nuevos en el código salen en español hasta que se pase `tools/i18n` (extraer → traducir → construir).
 
+## v0.88 · Inicio de sesión en Android
+- **G-2 · Cuenta buena + nube que no contesta = «Crea tu piloto» con error en inglés** — *implementado, verificado en emuladores de Firebase y en emulador Android (ver NOTAS v0.88)*. Afectaba a la 1.0.14 de Google Play: en una instalación limpia, si Firestore no respondía tras entrar, la cuenta parecía nueva y no se recuperaba sola. No se perdía nada (el formulario solo crea la partida si no existe), pero confundía.
+- **m-7 · «Correo o contraseña incorrectos» también para correos sin cuenta y cuentas de Google** — es lo que devuelve Firebase con la protección contra enumeración (no se puede distinguir sin debilitarla). Mitigación: el mensaje explica las tres salidas. **No** se desactivó la protección.
+- **Sin comprobar:** las cuentas concretas de quien avisó (hace falta mirarlas en la consola de Firebase › Authentication: si existen y si tienen «Correo/contraseña» o solo Google) y la cuenta de revisión de Google.
+
 ## Qué NO se tocó (a propósito)
 - No se cambiaron reglas de Firestore, paquete, firma, versión 1.0.16 ni nada de Google Play.
 - No se activó ningún servicio de pago ni plan nuevo de Firebase.
