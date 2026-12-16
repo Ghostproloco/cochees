@@ -240,7 +240,8 @@ delForm.addEventListener('submit',async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true;
   try{
     const user=auth.currentUser;if(!user)throw Error('Primero entra con tu cuenta.');
-    if(delForm.elements.confirm.value.trim().toUpperCase()!=='BORRAR')throw Error('Escribe BORRAR para confirmar.');
+    const palabra=delForm.elements.confirm.value.trim().toUpperCase();if(palabra!=='BORRAR'&&palabra!==(window.ZA?ZA.L('BORRAR').toUpperCase():'BORRAR'))   // v0.87: vale también la palabra en el idioma del juego
+    throw Error('Escribe BORRAR para confirmar.');
     say('Comprobando que eres tú…');
     if(!delForm.elements.password.hidden)await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,delForm.elements.password.value));
     else await reauthenticateWithPopup(user,new GoogleAuthProvider());

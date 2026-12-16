@@ -677,15 +677,15 @@
       const vg = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
       g.fillStyle = 'rgba(6,10,16,.78)'; g.fillRect(0, H - 40, W, 40);
       g.fillStyle = '#ff7a2f'; g.fillRect(0, H - 40, 5, 40);
-      g.font = 'italic 900 20px "Saira Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.fillText('FOTO DE LLEGADA', 16, H - 26);
+      g.font = 'italic 900 20px "Saira Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.fillText(G.L('FOTO DE LLEGADA'), 16, H - 26);
       const m = R.me, cfg = R.cfg;
       g.font = '700 12px "Saira Condensed", sans-serif'; g.fillStyle = '#9fb2c6';
-      g.fillText(Cars.fullName(G.save.cur) + ' · ' + new Date().toLocaleDateString('es'), 16, H - 10);
+      g.fillText(Cars.fullName(G.save.cur) + ' · ' + new Date().toLocaleDateString(root.ZA ? root.ZA.locale : 'es'), 16, H - 10);
       g.textAlign = 'right'; g.font = 'italic 900 22px "Saira Condensed", sans-serif'; g.fillStyle = '#ffd36b';
       g.fillText(G.fmt(m.finishT) + ' s · ' + G.speed(m.finishV) + ' ' + G.unit(), W - 112, H - 20);
       Cars.drawPlate(g, W - 100, H - 32, 88, cfg.plate || 'normal', cfg.plateTxt || 'RR·000', 0);
       g.textAlign = 'left'; g.font = 'italic 900 13px "Saira Condensed", sans-serif'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('ZONA AZUL', 14, 20);
-      if (G.Vida) { G.Vida.drawPilot(g, W - 30, 32, 38); g.textAlign = 'right'; g.font = '800 10px "Saira Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.fillText(G.save.online && G.save.online.apodo || 'PILOTO', W - 56, 36); } // v0.24: tu piloto
+      if (G.Vida) { G.Vida.drawPilot(g, W - 30, 32, 38); g.textAlign = 'right'; g.font = '800 10px "Saira Condensed", sans-serif'; g.fillStyle = '#ffffff'; g.fillText(G.save.online && G.save.online.apodo || G.L('PILOTO'), W - 56, 36); } // v0.24: tu piloto
       return o;
     } catch (e) { return null; }
   }
@@ -807,7 +807,7 @@
     c.save(); c.lineWidth = 4; c.strokeStyle = `rgba(255,211,107,${0.5 + pulse * 0.5})`; G.rr(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 14); c.stroke(); c.restore();
     const ax = b.x + b.w / 2 + (b.x > W / 2 ? -b.w / 2 - 26 - pulse * 8 : b.w / 2 + 26 + pulse * 8), ay = b.y + Math.min(b.h / 2, 40);
     G.outlined(b.x > W / 2 ? '➜' : '⬅', ax, ay + 10, 30, G.COL.GOLD, 'center', 5);
-    c.font = 'italic 900 20px "Saira Condensed", sans-serif'; const w = c.measureText(t.t).width + 34;
+    c.font = 'italic 900 20px "Saira Condensed", sans-serif'; const w = c.measureText(G.L(t.t)).width + 34;
     G.rr(W / 2 - w / 2, 120, w, 34, 12); c.fillStyle = 'rgba(6,10,16,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = G.COL.GOLD; c.stroke();
     G.text(t.t, W / 2, 144, 20, '#ffffff', 'center', 900, true);
   }

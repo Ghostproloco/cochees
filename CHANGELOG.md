@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.87 · Idiomas
+- 7 idiomas: español (España), español (Latinoamérica), inglés, portugués (Brasil), francés, alemán e italiano.
+- AJUSTES › 🌐 IDIOMA. La primera vez se usa el del móvil; quien ya jugaba sigue en español.
+- Los textos largos se encogen para no salirse de botones y tarjetas.
+
 ## v0.86 · Antitrampas con la partida real
 - El servidor mira la partida de verdad de la nube, no solo lo que dice el móvil.
 - Mercado: la compra y la venta tienen que constar en la nube; el coche anunciado es el de la nube; no se duplican coches.

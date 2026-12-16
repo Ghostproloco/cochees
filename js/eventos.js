@@ -68,7 +68,7 @@
       const p = f[i], y = 66 + i * 34, nm = p.me ? 'TÚ' : p.name, gone = out.has(i);
       G.rr(16, y, 150, 28, 8); c.fillStyle = p.me ? 'rgba(255,122,47,.3)' : 'rgba(255,255,255,.05)'; c.fill();
       G.text(nm, 28, y + 18, 12, gone ? '#5f6f80' : '#ffffff', 'left', 800);
-      if (gone) { c.fillStyle = '#ff4058'; c.fillRect(26, y + 14, G.ctx.measureText(nm).width + 4, 1.5); }
+      if (gone) { c.fillStyle = '#ff4058'; c.fillRect(26, y + 14, G.ctx.measureText(G.L(nm)).width + 4, 1.5); }
       if (i % 2 === 0) { c.strokeStyle = '#33404e'; c.lineWidth = 2; c.beginPath(); c.moveTo(166, y + 14); c.lineTo(186, y + 14); c.lineTo(186, y + 48); c.lineTo(166, y + 48); c.moveTo(186, y + 31); c.lineTo(206, y + 31); c.stroke(); }
     }
     const stage = ['Cuartos', 'Semifinal', 'Final'];

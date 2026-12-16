@@ -107,7 +107,7 @@
       G.rr(x, 306, bw, 48, 9); c.fillStyle = '#121b26'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#2c3a4a'; c.stroke();
       c.fillStyle = NAR; c.fillRect(x + 10, 306, bw - 20, 2);
       icon(ic, x + 22, 330, 30);
-      G.text(t, x + 40, 335, 12, '#ffffff', 'left', 800, true);
+      G.textFit(t, x + 40, 335, 12, bw - 44, '#ffffff', 'left', 800, true);
       G.hit(x, 306, bw, 48, f);
     });
     G.button(8 + 5 * (bw + 4), 306, W - 16 - 5 * (bw + 4), 48, '¡A CORRER!', 'primary', () => go('quick'), 16);

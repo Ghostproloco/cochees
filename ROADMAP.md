@@ -13,6 +13,11 @@ Estados: diseñado · implementado · verificado · desplegado.
 - Revisión de física y sonido con vídeos de móviles reales.
 - 4 coches y 4 motos nuevos cuando lleguen las imágenes (ASSETS_NEEDED.md).
 
+## Idiomas — v0.87
+- [x] 7 idiomas (es, es-419, en, pt, fr, de, it), elegir en AJUSTES, detección del móvil (implementado, verificado en navegador, desplegado al mezclar).
+- [ ] Revisión de las traducciones por hablantes nativos (testers del Discord de cada idioma).
+- [ ] Ficha de Google Play en otros idiomas (necesita autorización).
+
 ## Fase 3 · Seguridad, pagos de prueba, analítica, admin, fallos, Android
 - Economía en el servidor para mercado, liga y compras (riesgo G-1).
 - Google Play Billing en modo prueba con verificación en el servidor (**necesita autorización**).

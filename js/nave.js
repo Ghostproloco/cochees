@@ -89,8 +89,8 @@
     const txt = { redline: 'ZONA AZUL', apodo: (ui.visit ? ui.visit.a : (G.save.story ? G.save.story.apodo : 'PILOTO')).toUpperCase(), nils: 'TALLER NILS', asfalto: 'HAMBRE DE ASFALTO', corona: '♛ CORONA ♛' }[k], col = NEONC[k];
     const fl = 0.85 + 0.15 * Math.sin(t * 13) * (Math.sin(t * 0.7) > 0.95 ? 1 : 0);
     c.save(); c.font = 'italic 900 34px "Saira Condensed", sans-serif'; c.textAlign = 'center';
-    c.shadowColor = col; c.shadowBlur = 22; c.globalAlpha = fl; c.fillStyle = col; c.fillText(txt, W / 2, 62);
-    c.shadowBlur = 6; c.fillStyle = '#ffffff'; c.globalAlpha = 0.7 * fl; c.fillText(txt, W / 2, 62); c.restore();
+    c.shadowColor = col; c.shadowBlur = 22; c.globalAlpha = fl; c.fillStyle = col; c.fillText(G.L(txt), W / 2, 62);
+    c.shadowBlur = 6; c.fillStyle = '#ffffff'; c.globalAlpha = 0.7 * fl; c.fillText(G.L(txt), W / 2, 62); c.restore();
   }
   function posters(c) {
     const k = cur('posters'); if (k === 'no') return;
@@ -100,7 +100,7 @@
       c.fillStyle = '#f2efe6'; c.fillRect(-26, -34, 52, 70); c.fillStyle = cols[i]; c.fillRect(-22, -30, 44, 46);
       const ids = Object.keys(Cars.BODIES), id = ids[(i * 17 + k.length * 5) % ids.length], cfg = Cars.defaultCfg(id); cfg.paint = cols[(i + 1) % 3];
       Cars.draw(c, cfg, 20, 12, 40 / (Cars.BODIES[id].L * Cars.K), 0, {});
-      c.fillStyle = '#1b1e23'; c.font = 'italic 900 9px "Saira Condensed", sans-serif'; c.textAlign = 'center'; c.fillText(k === 'chicas' ? 'PILOTOS' : k.toUpperCase(), 0, 28);
+      c.fillStyle = '#1b1e23'; c.font = 'italic 900 9px "Saira Condensed", sans-serif'; c.textAlign = 'center'; c.fillText(G.L(k === 'chicas' ? 'PILOTOS' : k.toUpperCase()), 0, 28);
       c.restore();
     });
   }

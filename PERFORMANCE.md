@@ -10,6 +10,8 @@ Medidas reales en el entorno de Claude (Chromium sin tarjeta gráfica). **No son
 | Tamaño de la web | 12 MB, ~300 imágenes | igual, pero ~250 se piden después | v0.84 |
 | Memoria si se decodifican todas las imágenes | ~190 MB | se reparte en el tiempo | v0.84 |
 | Partida guardada (todo desbloqueado) | — | 25 KB, 32 claves | v0.85 |
+| Traducir textos al pintar (v0.87, alemán) | — | 0,03–0,08 ms por fotograma (español: 0,01) | v0.87 |
+| Diccionario de idioma (solo el elegido; español no descarga nada) | — | 51 KB (es-419) – 199 KB (fr) | v0.87 |
 | Código JS | — | ~22.400 líneas en `js/` | v0.85 |
 
 ## Qué hay para móviles flojos
@@ -22,4 +24,5 @@ Medidas reales en el entorno de Claude (Chromium sin tarjeta gráfica). **No son
 - Probado y descartado: cachear degradados (21 vs 25 fps, sin mejora: el coste es pintar).
 
 ## Coste
+- v0.87 (idiomas): ninguna petición a Firebase; un archivo más (el diccionario) al abrir, desde GitHub Pages.
 - v0.85 no añade peticiones nuevas a Firebase salvo en el caso raro de subir por escalones (unas pocas escrituras más, una vez).

@@ -7,3 +7,7 @@ node_modules/
 .env
 .env.*
 service-account*.json
+
+# v0.87: trabajo temporal de traducción (lo que vale está en tools/i18n/<idioma>.json)
+tools/i18n/out/
+tools/i18n/chunks/
