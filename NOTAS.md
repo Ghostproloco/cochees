@@ -1,5 +1,15 @@
 # Notas del proyecto
 
+## v0.89 · SEIS MAPAS NUEVOS (Y 4.º CIRCUITO DE SALTOS EN MOTOS)
+- **Mapas:** `canon` (Cañón Rojo), `eolico` (Parque Eólico, atardecer), `casco` (Casco Antiguo, anochecer), `selva` (Selva Húmeda, tierra), `fantasma` (Pueblo Fantasma, noche) y `presa` (La Presa, amanecer). Hechos con el generador 3D `tools/three/mapa.html` (nuevas piezas: aerogeneradores, balas de paja, cipreses, casas de pueblo con balcones, torre con reloj, árboles de selva, helechos, ruinas, saloons, molino de agua, árboles secos, mesetas de roca por capas y la presa con aliviadero). Imágenes en `assets/scenes/<id>_sky.jpg|_far.png|_mid.png`.
+- **Cómo se generan:** copiar `three.module.min.js` (r170) junto a `mapa.html`, servir la carpeta en 127.0.0.1:8766 y `GEN=1 MAP=<id> node tools/three/render.js` (saca `raw_sky/far/mid.png`). far y mid se copian tal cual; el cielo se guarda como JPG (calidad 86). Comprobado que el proceso da lo mismo que lo ya publicado (coral, diferencia 0).
+- **Dónde salen:** todo lo que usa `Scenes.ids` (carrera rápida, libre, distritos, rumores, eventos, trabajos). `fantasma` va en `NIGHT_MAPS` de `libre.js` (siempre de noche). Ya son 31 mapas.
+- **Online (sala en vivo):** NO se han añadido a la lista del servidor (`RedlineRoom.js`, 21 mapas). La app Android lleva el juego dentro: un móvil con una versión vieja no conoce estos mapas, correría en «ciudad» con otro tiempo y la carrera no sería igual para los dos. Añadirlos cuando casi todos tengan la app con v0.89.
+- **Motos:** 4.º circuito de saltos `canon` (Cañón Rojo, 100 s, 502 m, medallas 7k/16k/28k, premio ×2,8), se abre con bronce en Puerto. La pantalla de circuitos reparte el ancho entre los que haya; el título encoge si no cabe (en inglés «INDUSTRIAL PARK» se salía) y la línea del candado usa `G.textFit`.
+- **Idiomas:** nombres traducidos en los 6 diccionarios (es-419: «Centro Histórico» en vez de «Casco Antiguo»). La línea «3 circuitos · ★ x/9» pasa a «{0} circuitos · ★ {1}/{2}».
+- **Probado (navegador, Playwright):** carrera y libre en los 6 mapas con capturas revisadas, las 18 imágenes cargan, selector de mapas (página 7/7), pantalla de saltos en es/en/de, menú de motos en inglés, una salida en el circuito Cañón Rojo; 0 errores de JavaScript. Pruebas de inicio de sesión con los emuladores de Firebase: 3/3.
+- **No probado:** móvil real (Android ni iPhone); terminar el circuito Cañón Rojo con medallas (solo arranca); el online con estos mapas (no están en el servidor).
+
 ## v0.88 · INICIO DE SESIÓN: NO CONFUNDIR FALLOS DE LA NUBE CON «CONTRASEÑA INCORRECTA»
 - **Aviso recibido:** en la app Android, gente con cuenta creada antes recibe «Correo o contraseña incorrectos»; crear una cuenta nueva sí deja seguir.
 - **Qué hay en Google Play:** la 1.0.14 es `cochees` `e374e97` (v0.81), según el registro de la compilación 14 (`git log -1`). Mismo proyecto de Firebase (`redline-rush-4e410`) para registrarse y entrar desde siempre (`firebase.web.json` no ha cambiado).

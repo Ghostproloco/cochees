@@ -175,6 +175,8 @@
     { id: 'poligono', n: 'Polígono', scene: 'poligono', t: 70, med: [4000, 10000, 16000], premio: 1, piezas: [['llano', 26], ['rampa', 3.6, 1.1], ['llano', 26], ['mesa', 4, 1.3, 5, 5], ['llano', 18], ['badenes', 3], ['llano', 24], ['foso', 4, 1.5, 4, 5], ['llano', 26], ['rampa', 4.2, 1.6], ['llano', 30], ['escalon', 4, 1.4, 8], ['llano', 26], ['foso', 4.5, 1.8, 5.5, 6], ['llano', 30], ['rampa', 4.6, 2], ['llano', 30], ['meta']] },
     { id: 'cantera', n: 'Cantera', scene: 'barro', t: 80, med: [5000, 12000, 20000], premio: 1.5, piezas: [['llano', 26], ['olas', 4], ['llano', 22], ['rampa', 4.2, 1.7], ['llano', 30], ['mesa', 4.5, 1.9, 6, 6], ['llano', 26], ['foso', 4.5, 1.9, 6, 7], ['llano', 24], ['olas', 6], ['llano', 24], ['rampa', 5, 2.2], ['llano', 34], ['foso', 5, 2.2, 7.5, 8], ['llano', 28], ['mesa', 5, 2.4, 6, 8], ['llano', 30], ['meta']] },
     { id: 'puerto', n: 'Puerto', scene: 'puerto', t: 90, med: [6000, 14000, 24000], premio: 2.2, piezas: [['llano', 28], ['rampa', 4.4, 1.9], ['llano', 32], ['foso', 5, 2.2, 7, 8], ['llano', 26], ['escalon', 4.5, 2, 6], ['llano', 26], ['rampa', 5.2, 2.5], ['llano', 36], ['foso', 5.5, 2.5, 8.5, 9], ['llano', 24], ['badenes', 4], ['llano', 22], ['mesa', 5.5, 2.7, 7, 9], ['llano', 30], ['foso', 6, 2.8, 10, 10], ['llano', 32], ['meta']] },
+    // v0.89: Cañón Rojo, el más largo y alto (se abre con bronce en Puerto)
+    { id: 'canon', n: 'Cañón Rojo', scene: 'canon', t: 100, med: [7000, 16000, 28000], premio: 2.8, piezas: [['llano', 28], ['rampa', 4.6, 2.1], ['llano', 34], ['mesa', 5.5, 2.6, 7, 9], ['llano', 26], ['olas', 5], ['llano', 24], ['foso', 5.5, 2.6, 9, 9], ['llano', 28], ['escalon', 5, 2.4, 7], ['llano', 28], ['rampa', 5.6, 2.9], ['llano', 38], ['foso', 6, 3, 10.5, 10], ['llano', 26], ['badenes', 4], ['llano', 24], ['mesa', 6, 3.1, 8, 10], ['llano', 32], ['foso', 6.5, 3.2, 11, 11], ['llano', 34], ['meta']] },
   ];
 
   // Arrancón: escalera de 8 rivales (⅛ de milla). Nombres inventados.
@@ -2305,7 +2307,7 @@
     tileM(Xr, 160, BW, 36, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'));
     tileM(Xr, 200, BW, 36, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 60 s', () => start('cab'));
     const meds = CIRCUITOS.reduce((s, C) => s + ((d.best.salt[C.id] || {}).med || 0), 0);
-    tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', '3 circuitos · ★ ' + meds + '/9', () => go('motoSaltos'));
+    tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'));
     tileM(Xr, 280, BW, 36, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'));
     G.text((cur.tipo === 'scooter' ? 'Automática' : '6 marchas: cambias tú') + ' · punta ' + topKmh(d.cur) + ' km/h', Xr + 2, 334, 10, G.COL.MUTED, 'left', 700);
   };
@@ -2363,7 +2365,7 @@
     const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('SALTOS Y MORTALES', () => go('motos'));
     G.text('Llega a la meta haciendo trucos: mortales, caballitos y aterrizajes perfectos. Cada medalla nueva da premio.', 16, 64, 11, G.COL.INK, 'left', 700);
     CIRCUITOS.forEach((C, i) => {
-      const x = 16 + i * 206, y = 76, w = 196, h = 230, rec = d.best.salt[C.id] || { p: 0, med: 0 }, prev = i ? (d.best.salt[CIRCUITOS[i - 1].id] || {}).med || 0 : 1, lock = !prev;
+      const N = CIRCUITOS.length, w = Math.floor((W - 32 - (N - 1) * 8) / N), x = 16 + i * (w + 8), y = 76, h = 230, rec = d.best.salt[C.id] || { p: 0, med: 0 }, prev = i ? (d.best.salt[CIRCUITOS[i - 1].id] || {}).med || 0 : 1, lock = !prev;
       const anim = G.enter(c, x, y, w, h);
       c.save(); G.rr(x, y, w, h, 14); c.clip();
       const sky = Scenes.img(C.scene + '_sky'), mid = Scenes.img(C.scene + '_mid');
@@ -2375,10 +2377,11 @@
       for (let xx = 0; xx <= Cc.fin; xx += 1) { const hh = Cc.h(xx), px = x + 10 + xx * k, py = y + 150 - Math.max(-1.2, hh) * 9; xx ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
       c.restore();
       c.lineWidth = lock ? 1 : 2; c.strokeStyle = lock ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.3)'; G.rr(x, y, w, h, 14); c.stroke();
-      G.outlined(C.n.toUpperCase(), x + 12, y + 30, 22, '#ffffff', 'left', 5);
+      const tn = G.L(C.n).toUpperCase(); c.font = 'italic 900 20px ' + G.FONT; // v0.89: el título encoge si no cabe (4 tarjetas, idiomas largos)
+      G.outlined(tn, x + 12, y + 30, Math.max(11, Math.min(20, 20 * (w - 22) / c.measureText(tn).width)), '#ffffff', 'left', 5);
       G.text(C.t + ' s · ' + Math.round(Cc.fin) + ' m', x + 12, y + 46, 10, G.COL.INK, 'left', 800);
       for (let m = 0; m < 3; m++) G.text('★', x + 14 + m * 22, y + 182, 20, m < rec.med ? G.COL.GOLD : 'rgba(255,255,255,.18)', 'left', 900);
-      G.text(lock ? '🔒 Saca bronce en ' + CIRCUITOS[i - 1].n : rec.p ? 'Récord ' + rec.p.toLocaleString('es-ES') : 'Sin jugar', x + 12, y + 202, 10.5, lock ? G.COL.MUTED : '#ffffff', 'left', 800);
+      G.textFit(lock ? '🔒 Saca bronce en ' + CIRCUITOS[i - 1].n : rec.p ? 'Récord ' + rec.p.toLocaleString('es-ES') : 'Sin jugar', x + 12, y + 202, 10, w - 20, lock ? G.COL.MUTED : '#ffffff', 'left', 800);
       G.text('🥉 ' + C.med[0] / 1000 + 'k · 🥈 ' + C.med[1] / 1000 + 'k · 🥇 ' + C.med[2] / 1000 + 'k', x + 12, y + 218, 9.5, G.COL.MUTED, 'left', 700);
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('salto', { circ: i }));

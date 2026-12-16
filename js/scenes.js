@@ -201,11 +201,42 @@
       far: () => layer(800, 100, 125, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#14161c'); }),
       mid: () => layer(900, 70, 126, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
     },
+    // v0.89: seis mapas más (tools/three/mapa.html)
+    canon: {
+      name: 'Cañón Rojo', sky: ['#285cc8', '#7aa8ea', '#eac69e', '#ffdcae'], band: ['#c87a4a', '#b0603a'], asphalt: '#4a3a34', lane: '#d8c8b0', barrier: ['#e8dcc8', '#c8562e'], pole: 'cactus', midPar: 0.6,
+      far: () => layer(800, 100, 127, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#a8442a'); }),
+      mid: () => layer(900, 70, 128, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    eolico: {
+      name: 'Parque Eólico (atardecer)', sky: ['#384c9e', '#9e8eb8', '#ffb876', '#ffdc9a'], band: ['#c8b060', '#a8944a'], asphalt: '#3a3a40', lane: '#d8d4c8', barrier: ['#f2efe8', '#7a9a4a'], pole: 'marker', midPar: 0.6,
+      far: () => layer(800, 100, 129, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#6a7a52'); }),
+      mid: () => layer(900, 70, 130, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    casco: {
+      name: 'Casco Antiguo (anochecer)', street: true, sky: ['#0f1434', '#38336a', '#b8666a', '#f49e70'], band: ['#7a6a5c', '#6a5a4e'], asphalt: '#2a2630', lane: '#38343e', barrier: ['#a89a88', '#6a3a2a'], pole: 'lamp', glow: 'rgba(255,190,110,', midPar: 0.6,
+      far: () => layer(800, 100, 131, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#3a3446'); }),
+      mid: () => layer(900, 70, 132, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    selva: {
+      name: 'Selva Húmeda (tierra)', dirt: true, road: 'tierra', sky: ['#4c6a8e', '#8ea8b2', '#ccd6c6', '#e6ead6'], band: ['#3a6a2a', '#2e5420'], asphalt: '#5a4430', lane: '#76583c', barrier: ['#6b4a2e', '#4a3220'], pole: 'palm', midPar: 0.55,
+      far: () => layer(800, 100, 133, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#24402e'); }),
+      mid: () => layer(900, 70, 134, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    fantasma: {
+      name: 'Pueblo Fantasma (noche)', street: true, sky: ['#05080f', '#0f142e', '#282847', '#4c425c'], stars: true, band: ['#4a4038', '#3a322c'], asphalt: '#1e1c22', lane: '#2a2830', barrier: ['#5a4a3a', '#3a2e24'], pole: 'marker', glow: 'rgba(180,200,255,', midPar: 0.6,
+      far: () => layer(800, 100, 135, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#1c1a22'); }),
+      mid: () => layer(900, 70, 136, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
+    presa: {
+      name: 'La Presa (amanecer)', sky: ['#334c94', '#8e9ed2', '#f4c2a8', '#ffdcb8'], band: ['#5a6a4a', '#4a5a3a'], asphalt: '#34363e', lane: '#d8d4c8', barrier: ['#c8ccd4', '#3a6a8a'], pole: 'pine', midPar: 0.55,
+      far: () => layer(800, 100, 137, (g, w, h) => { for (let x = -60; x < w; x += 80 + rand() * 60) tri(g, x, h, 160 + rand() * 100, 20 + rand() * 40, '#3e6a4e'); }),
+      mid: () => layer(900, 70, 138, (g, w, h) => { g.fillStyle = '#3a3a44'; for (let x = 20; x < w; x += 140) g.fillRect(x, h - 40, 4, 36); }),
+    },
   };
   // ---------- Imágenes (dibujadas con ChatGPT y preparadas con tools/fondos.py) ----------
   // Se guardan al doble del tamaño lógico. Si una imagen no carga, se usa la versión dibujada por código.
   const IMG = {}, FILES = ['ciudad_sky.jpg', 'ciudad_far.png', 'ciudad_mid.png', 'puerto_sky.jpg', 'puerto_far.png', 'puerto_mid.png',
-    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'niebla_sky.jpg', 'niebla_far.png', 'niebla_mid.png', 'salinas_sky.jpg', 'salinas_far.png', 'salinas_mid.png', 'cumbre_sky.jpg', 'cumbre_far.png', 'cumbre_mid.png', 'vega_sky.jpg', 'vega_far.png', 'vega_mid.png', 'dunas_sky.jpg', 'dunas_far.png', 'dunas_mid.png', 'faro_sky.jpg', 'faro_far.png', 'faro_mid.png', 'aerodromo_sky.jpg', 'aerodromo_far.png', 'aerodromo_mid.png', 'fundicion_sky.jpg', 'fundicion_far.png', 'fundicion_mid.png', 'autocine_sky.jpg', 'autocine_far.png', 'autocine_mid.png', 'oxido_sky.jpg', 'oxido_far.png', 'oxido_mid.png', 'neon_sky.jpg', 'neon_far.png', 'neon_mid.png', 'coral_sky.jpg', 'coral_far.png', 'coral_mid.png', 'canal_sky.jpg', 'canal_far.png', 'canal_mid.png', 'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'lluvia_sky.jpg', 'lluvia_far.png', 'lluvia_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
+    'desierto_sky.jpg', 'desierto_far.png', 'desierto_mid.png', 'montana_sky.jpg', 'montana_far.png', 'montana_mid.png', 'pista_sky.jpg', 'pista_far.png', 'pista_mid.png', 'costa_sky.jpg', 'costa_far.png', 'costa_mid.png', 'autopista_sky.jpg', 'sierra_sky.jpg', 'sierra_far.png', 'sierra_mid.png', 'otono_sky.jpg', 'otono_far.png', 'otono_mid.png', 'niebla_sky.jpg', 'niebla_far.png', 'niebla_mid.png', 'salinas_sky.jpg', 'salinas_far.png', 'salinas_mid.png', 'cumbre_sky.jpg', 'cumbre_far.png', 'cumbre_mid.png', 'vega_sky.jpg', 'vega_far.png', 'vega_mid.png', 'dunas_sky.jpg', 'dunas_far.png', 'dunas_mid.png', 'faro_sky.jpg', 'faro_far.png', 'faro_mid.png', 'aerodromo_sky.jpg', 'aerodromo_far.png', 'aerodromo_mid.png', 'fundicion_sky.jpg', 'fundicion_far.png', 'fundicion_mid.png', 'autocine_sky.jpg', 'autocine_far.png', 'autocine_mid.png', 'oxido_sky.jpg', 'oxido_far.png', 'oxido_mid.png', 'neon_sky.jpg', 'neon_far.png', 'neon_mid.png', 'coral_sky.jpg', 'coral_far.png', 'coral_mid.png', 'canal_sky.jpg', 'canal_far.png', 'canal_mid.png', 'poligono_sky.jpg', 'poligono_far.png', 'poligono_mid.png', 'lluvia_sky.jpg', 'lluvia_far.png', 'lluvia_mid.png', 'canon_sky.jpg', 'canon_far.png', 'canon_mid.png', 'eolico_sky.jpg', 'eolico_far.png', 'eolico_mid.png', 'casco_sky.jpg', 'casco_far.png', 'casco_mid.png', 'selva_sky.jpg', 'selva_far.png', 'selva_mid.png', 'fantasma_sky.jpg', 'fantasma_far.png', 'fantasma_mid.png', 'presa_sky.jpg', 'presa_far.png', 'presa_mid.png', 'autopista_far.png', 'autopista_mid.png', 'asfalto.jpg', 'salpicadura.png',
     'barro_sky.jpg', 'barro_far.png', 'barro_mid.png', 'tierra.jpg', 'barro.jpg', 'charco0.png', 'charco1.png', 'charco2.png', 'charco3.png', 'charco4.png', 'charco5.png',
     'ui/taller.jpg', 'ui/taller3d.jpg', 'ui/mapa_historia.jpg', 'ui/dyno.jpg', 'ui/menu3d.jpg', 'ui/concesionario.jpg', 'ui/inicio.jpg', 'ui/inicio2.jpg',
     'ui/trofeo_oro.png', 'ui/trofeo_plata.png', 'ui/trofeo_bronce.png', 'ui/cara_rata.png', 'ui/cara_toro.png', 'ui/cara_nils.png', 'ui/cara_nova.png', 'ui/cara_reina.png',

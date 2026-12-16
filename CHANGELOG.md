@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.89 · Seis mapas nuevos
+- Cañón Rojo, Parque Eólico (atardecer), Casco Antiguo (anochecer), Selva Húmeda (tierra), Pueblo Fantasma (noche) y La Presa (amanecer).
+- Salen en carrera rápida, conducción libre, distritos, rumores, eventos y trabajos (31 mapas en total).
+- Motos: 4.º circuito de saltos, «Cañón Rojo» (502 m, 100 s), que se abre con bronce en Puerto.
+- Los títulos de los circuitos encogen si no caben (idiomas largos).
+
 ## v0.88 · Inicio de sesión más claro
 - «Correo o contraseña incorrectos» solo cuando lo son de verdad, y explica qué hacer (crear cuenta, recuperar contraseña, cuentas de Google).
 - Si entras pero la nube no carga tu partida: lo dice, botón REINTENTAR y reintento solo (antes parecía una cuenta nueva, «Crea tu piloto»).
