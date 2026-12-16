@@ -30,6 +30,7 @@ async function connect() {
     if (!page) await sleep(1000);
   }
   if (!page) throw Error('No hay WebView');
+  console.log(`   [${LABEL}] WebView: ${page.url}`);
   ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((ok, ko) => { ws.onopen = ok; ws.onerror = ko; });
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wait[m.id]) { wait[m.id](m); delete wait[m.id]; } };
@@ -59,20 +60,35 @@ async function tap(selector) {
   await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await sleep(500);
 }
+const typing = {};
 async function typeInto(selector, text) {
-  await ev(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ''; return 1; })()`);
+  const q = JSON.stringify(selector), same = `document.querySelector(${q}).value === ${JSON.stringify(text)}`;
+  await ev(`(() => { const e = document.querySelector(${q}); e.value = ''; return 1; })()`);
   await tap(selector);
-  const focused = await ev(`document.activeElement === document.querySelector(${JSON.stringify(selector)})`);
-  if (!focused) await ev(`document.querySelector(${JSON.stringify(selector)}).focus(), 1`);
+  const focused = await ev(`document.activeElement === document.querySelector(${q})`);
+  if (!focused) await ev(`document.querySelector(${q}).focus(), 1`);
   adb('shell', 'input', 'text', text);   // como el teclado del móvil
-  await sleep(400);
-  return ev(`document.querySelector(${JSON.stringify(selector)}).value === ${JSON.stringify(text)}`);
+  await sleep(600);
+  if (await ev(same)) { typing[selector] = 'teclado (adb)'; return true; }
+  const why = await ev(`JSON.stringify({ tocado: ${!!focused}, foco: document.activeElement && (document.activeElement.id || document.activeElement.tagName), largo: document.querySelector(${q}).value.length, esperado: ${text.length} })`);
+  console.log(`   [${LABEL}] el teclado no escribió en ${selector}: ${why}`);
+  // plan B: el mismo camino que usa un teclado al confirmar texto (IME)
+  await ev(`(() => { const e = document.querySelector(${q}); e.value = ''; e.focus(); return 1; })()`);
+  await cdp('Input.insertText', { text }); await sleep(300);
+  typing[selector] = 'IME (DevTools)';
+  return ev(same);
 }
 async function launch(fresh) {
   if (fresh) { try { adb('uninstall', PKG); } catch {} adb('install', APK); }
   adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity');
   await sleep(4000); await connect();
-  return until(`!!(window.RR_APP && window.G && window.AccountCloud && document.getElementById('auth-controls') && !document.getElementById('auth-controls').disabled)`, 90000);
+  const ready = `!!(window.RR_APP && window.G && window.AccountCloud && document.getElementById('auth-controls') && !document.getElementById('auth-controls').disabled)`;
+  for (let i = 0; i < 6; i++) {   // la primera vez el WebView puede tardar o cambiar de página: se reconecta
+    if (await until(ready, 20000)) return true;
+    console.log(`   [${LABEL}] esperando a la app: ${await ev('JSON.stringify({ url: location.href, rr: window.RR_APP, g: !!window.G, cuenta: !!window.AccountCloud, controles: document.getElementById("auth-controls") && document.getElementById("auth-controls").disabled })').catch(e => e.message)}`);
+    await connect();
+  }
+  return false;
 }
 async function login(email, pass, how = 'button') {
   if (!await typeInto('#email', email)) throw Error('El correo no se escribió bien');
@@ -155,7 +171,8 @@ try {
 } catch (e) {
   note('recorrido', false, e.message + ' · ' + (ws ? brief(await state().catch(() => ({}))) : '')); shot('error');
 }
-writeFileSync(`${QA}/${LABEL}-login.json`, JSON.stringify({ label: LABEL, email: EMAIL.replace(/^(.{6}).*(@.*)$/, '$1…$2'), results }, null, 1));
+writeFileSync(`${QA}/${LABEL}-login.json`, JSON.stringify({ label: LABEL, email: EMAIL.replace(/^(.{6}).*(@.*)$/, '$1…$2'), typing, results }, null, 1));
+console.log(`   [${LABEL}] cómo se escribió: ${JSON.stringify(typing)}`);
 try { ws && ws.close(); } catch {}
 const failed = results.filter(r => !r.ok && r.must);
 console.log(`[${LABEL}] ${results.length - failed.length}/${results.length} pasos bien${failed.length ? ' · FALLAN: ' + failed.map(r => r.step).join(' | ') : ''}`);
