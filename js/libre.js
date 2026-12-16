@@ -28,7 +28,7 @@
     { id: 'man', t: 'Haz 2 km en cambio MANUAL', ok: S => S.manKm >= 2000, gems: 3 },
   ];
   const RADAR_EVERY = 1400; // metros entre radares
-  const NIGHT_MAPS = { ciudad: 1, pista: 1, autopista: 1 };
+  const NIGHT_MAPS = { ciudad: 1, pista: 1, autopista: 1, fantasma: 1 };
   // v0.19: 10 coleccionables por mapa, siempre en el mismo sitio
   const hashS = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const COLEC = map => Array.from({ length: 10 }, (_, i) => { const h = hashS(map + ':' + i); return { i, d: 650 + i * 1150 + h % 420, lane: (h >> 9) % 4 }; });
