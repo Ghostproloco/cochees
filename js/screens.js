@@ -61,8 +61,8 @@
     g.addColorStop(0, main ? 'rgba(255,122,47,.92)' : 'rgba(14,20,28,.86)'); g.addColorStop(1, main ? 'rgba(200,60,20,.92)' : 'rgba(8,12,18,.78)');
     c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = main ? 'rgba(255,210,170,.6)' : 'rgba(255,255,255,.1)'; c.stroke();
     if (!main) { c.fillStyle = G.COL.ORANGE; G.rr(x, y + 8, 4, h - 16, 2); c.fill(); }
-    G.text(title, x + 16, y + (sub ? h / 2 - 1 : h / 2 + 6), main ? 20 : 15, '#ffffff', 'left', 900, true);
-    if (sub) G.text(sub, x + 16, y + h / 2 + 14, 10, main ? '#fff1e6' : G.COL.MUTED, 'left', 700);
+    G.textFit(title, x + 16, y + (sub ? h / 2 - 1 : h / 2 + 6), main ? 20 : 15, w - 34, '#ffffff', 'left', 900, true);
+    if (sub) G.textFit(sub, x + 16, y + h / 2 + 14, 10, w - 30, main ? '#fff1e6' : G.COL.MUTED, 'left', 700);
     G.text('›', x + w - 14 + (main ? Math.sin(G.clock * 5) * 2 : 0), y + h / 2 + 8, 24, main ? '#ffffff' : G.COL.ORANGE, 'center', 900);
     if (main) G.shine(x, y, w, h, 10, 0.3);
     if (anim) c.restore();
@@ -445,7 +445,7 @@
     G.bar(X, 98, BW, (2000 - sp.mass) / 1100, '#7fe8ff', 'Ligereza', Math.round(sp.mass) + ' kg');
     G.bar(X, 126, BW, (sp.mu - 1.3) / 0.75, G.COL.GREEN, 'Agarre', sp.mu >= 1.75 ? 'Excelente' : sp.mu >= 1.55 ? 'Bueno' : 'Normal');
     G.bar(X, 154, BW, (13 - et) / 3.6, G.COL.GOLD, '¼ de milla (de serie)', G.fmt(et, 2) + ' s');
-    G.text('Motor: ' + SND_NAME[b.snd] + (b.stats.ev ? '' : sp.maxBoost ? ' · sobrealimentado' : ' · atmosférico'), X, 192, 11.5, G.COL.MUTED, 'left', 700);
+    G.textFit('Motor: ' + SND_NAME[b.snd] + (b.stats.ev ? '' : sp.maxBoost ? ' · sobrealimentado' : ' · atmosférico'), X, 192, 11.5, W - X - 10, G.COL.MUTED, 'left', 700);
     G.outlined(G.money(b.price), X, 236, 30, owned ? G.COL.MUTED : G.COL.GOLD);
     if (owned) G.button(X, 252, BW, 46, G.save.cur === id ? 'ES TU COCHE ACTUAL' : 'ES TUYO · USAR', G.save.cur === id ? 'off' : 'green', () => { G.save.cur = id; Save.write(); Snd.click(); }, 17);
     else if (G.save.money >= b.price) G.button(X, 252, BW, 46, 'COMPRAR', 'primary', () => { if (Save.buy(id)) { Snd.cash(); if (G.entrega) G.entrega(id, 'dealer'); else go('garage'); } }, 19);
@@ -481,7 +481,7 @@
       const face = r.face && Scenes.img(r.face), tx = face ? 184 : 142;
       if (face) { c.save(); G.rr(136, y + 3, 43, 43, 8); c.fillStyle = '#0b1118'; c.fill(); c.clip(); c.globalAlpha = locked ? 0.35 : 1; c.drawImage(face, 133, y + 3, 49, 49); c.restore(); }
       G.text((i + 1) + '. ' + r.name, tx, y + 21, 17, locked ? '#5b6b7c' : '#ffffff', 'left', 800, true);
-      if (r.boss) { G.rr(tx + G.ctx.measureText((i + 1) + '. ' + r.name).width + 8, y + 7, 40, 17, 8); c.fillStyle = G.COL.GOLD; c.fill(); G.text('JEFE', tx + G.ctx.measureText((i + 1) + '. ' + r.name).width + 28, y + 20, 11, '#3a2a00', 'center', 900); }
+      if (r.boss) { G.rr(tx + G.ctx.measureText(G.L((i + 1) + '. ' + r.name)).width + 8, y + 7, 40, 17, 8); c.fillStyle = G.COL.GOLD; c.fill(); G.text('JEFE', tx + G.ctx.measureText(G.L((i + 1) + '. ' + r.name)).width + 28, y + 20, 11, '#3a2a00', 'center', 900); }
       G.text(Cars.fullName(cr.body) + ' · ' + Scenes.SCENES[r.map].name, tx, y + 39, 11, G.COL.MUTED, 'left', 700);
       const tro = beaten && Scenes.img(r.boss ? 'trofeo_oro' : 'trofeo_plata');
       if (tro) c.drawImage(tro, 474, y + 11, 28, 28 * tro.height / tro.width);
@@ -563,9 +563,9 @@
     mapRow(Scenes.ids, 54, th, 'lmap');
     const y0 = 54 + th + 26, F = G.save.free;
     G.panel(14, y0, 380, H - y0 - 10, 0.9);
-    G.text('Cuatro carriles, tráfico y coches aparcados. Cuanto más corres, más se aleja la cámara.', 26, y0 + 20, 10.5, G.COL.INK, 'left', 600);
-    G.text('Pasa rozando a los coches para hacer combos y ganar dinero. Los retos dan diamantes.', 26, y0 + 36, 10.5, G.COL.INK, 'left', 600);
-    G.text('Radares: pásalos a más de 160 km/h para cobrar la foto… y cuidado, que a 240 sale la policía.', 26, y0 + 52, 10.5, G.COL.INK, 'left', 600);
+    G.textFit('Cuatro carriles, tráfico y coches aparcados. Cuanto más corres, más se aleja la cámara.', 26, y0 + 20, 10.5, 360, G.COL.INK, 'left', 600);
+    G.textFit('Pasa rozando a los coches para hacer combos y ganar dinero. Los retos dan diamantes.', 26, y0 + 36, 10.5, 360, G.COL.INK, 'left', 600);
+    G.textFit('Radares: pásalos a más de 160 km/h para cobrar la foto… y cuidado, que a 240 sale la policía.', 26, y0 + 52, 10.5, 360, G.COL.INK, 'left', 600);
     G.text('Punta récord: ' + G.speed(F.best || 0) + ' ' + G.unit() + ' · ' + G.fmt((F.km || 0), 1) + ' km · radar ' + G.speed(F.radar || 0), 26, y0 + 72, 11, G.COL.GOLD, 'left', 800);
     // v0.17: bocina y caja de cambios
     G.text('BOCINA', 26, y0 + 102, 11, '#9fb2c6', 'left', 800);
@@ -628,9 +628,9 @@
     if (G.Vida) G.Vida.pilotPanel(c, 14, 146);
     const app = root.navigator && (navigator.standalone || (root.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches));
     const av = G.Avisos && G.Avisos.button(170, 276, 148, 22, 11); // v0.79: notificaciones (solo en la app de Android)
-    G.text(av ? '📲 Jugando en la app' : app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
+    G.textFit(av ? '📲 Jugando en la app' : app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, 310, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
     const D = root.DEVICE; // v0.35: solo horizontal y dispositivo detectado
-    G.text(D ? '📱 ' + D.name + ' · ' + 'calidad ' + (['mínima', 'ahorro', 'alta'][G.calidad ? G.calidad() : D.low ? 1 : 2]) + ' (automática)' + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, G.COL.MUTED, 'left', 600);
+    G.textFit(D ? '📱 ' + D.name + ' · ' + 'calidad ' + (['mínima', 'ahorro', 'alta'][G.calidad ? G.calidad() : D.low ? 1 : 2]) + ' (automática)' + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, 310, G.COL.MUTED, 'left', 600);
     G.button(14, 314, 150, 22, '🎬 CLIPS: ' + (s.clips === false ? 'NO' : 'SÍ'), s.clips === false ? 'ghost' : 'on', () => { s.clips = s.clips === false; Save.write(); if (!s.clips) G.Clip && G.Clip.reset(); }, 11); // v0.70
     if (G.Share) G.Share.discordButton(170, 314, 148, 22, 11);
     G.text('Zona Azul · marcas y modelos inventados', 14, 352, 11, '#4f5d6c', 'left', 600);
@@ -638,9 +638,21 @@
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
     rows.forEach((r, i) => { G.text(r[0], 344, 104 + i * 22, 12.5, G.COL.MUTED, 'left', 600); G.text(String(r[1]), 612, 104 + i * 22, 12.5, '#ffffff', 'right', 800); });
+    if (root.ZA) G.button(330, 316, 296, 24, '🌐 ' + G.L('IDIOMA') + ': ' + ZA.name, 'ghost', () => go('idioma'), 11); // v0.87
     G.button(330, 282, 296, 28, '🔥 BURNOUT ANTES DE SALIR: ' + (s.burnOff ? 'NO' : 'SÍ'), s.burnOff ? 'ghost' : 'on', () => { s.burnOff = !s.burnOff; Save.write(); Snd.click(); }, 11); // v0.40
     G.button(330, 236, 296, 40, ui.confirm ? '¿SEGURO? TOCA OTRA VEZ PARA BORRAR' : 'BORRAR PROGRESO', ui.confirm ? 'primary' : 'ghost', () => {
       if (ui.confirm) { Save.reset(); ui.confirm = 0; go('home'); } else ui.confirm = 1;
     }, 13);
+  };
+  // v0.87: elegir idioma (los nombres van en su propio idioma; al elegir se guarda y se recarga)
+  S.idioma = () => {
+    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('IDIOMA', () => go('settings'));
+    if (!root.ZA) return;
+    ZA.langs.forEach(([code, name], i) => {
+      const x = 40 + (i % 2) * 284, y = 60 + Math.floor(i / 2) * 52;
+      G.button(x, y, 272, 42, name, ZA.lang === code ? 'on' : 'ghost', () => { if (ZA.lang !== code) { G.toast('…'); ZA.set(code); } }, 15);
+    });
+    G.text('El juego cambia de idioma al momento. Tu partida no se toca.', W / 2, 346, 11, G.COL.MUTED, 'center', 600);
   };
 })(window);

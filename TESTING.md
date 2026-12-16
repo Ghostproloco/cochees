@@ -10,7 +10,9 @@ npx firebase emulators:exec --project demo-redline-rush --only auth,firestore "n
 - v0.86: comprar en el mercado sube antes la partida a la nube (la compra apuntada y el dinero ya restado cuando llega la petición). Sin el cambio, falla.
 - `tests/firebase.test.cjs`: reglas (dueño, monedas, edad, incrementos, revisión, datos privados).
 
-Último resultado (2026-12-16, v0.86): **2/2 pasan**. Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
+v0.87: la prueba del navegador fija el idioma en español (`rr.lang = es`), porque el navegador de pruebas está en inglés y el juego ahora se pondría en inglés.
+
+Último resultado (2026-12-16, v0.87): **2/2 pasan**. (v0.86: 2/2.) Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
 
 ## Pruebas del servidor (repositorio `Basketball-game`)
 ```bash
@@ -22,6 +24,13 @@ cd server && npm test
 - **Prueba del mono**: recorre las 49 pantallas y toca cada botón (452 toques). v0.85: 0 errores.
 - **Jugador nuevo**: primeros 5 minutos (v0.83).
 - **Partida dañada**: `rr.save` corrupto → se guarda `rr.save.danada` y el juego arranca (v0.85).
+
+## Idiomas (v0.87, scripts de Claude no versionados)
+- **Idioma de prueba ⟦…⟧**: carga un diccionario que pone corchetes a todo y recorre las 50 pantallas; lo que se pinta sin corchetes se ha escapado. Último: solo nombres propios, unidades (km/h, mph), el logo y el panel de admin.
+- **Textos largos**: recorre las 50 pantallas en cada idioma y apunta los textos que, encogidos al 72 %, siguen siendo más anchos que el español. Último: de 12, fr 5, it 4, pt 2 (pequeños y con sitio).
+- **Capturas** de 12–14 pantallas en en/fr/de revisadas a ojo.
+- **Detección**: móvil en inglés → inglés; partida antigua → español; es-MX → Latinoamérica; ca → España; ja → inglés.
+- Para corregir una traducción: `tools/i18n/LEEME.md`.
 
 ## Android
 El workflow `redline-android.yml` (en `Basketball-game`) compila y prueba en un emulador: arranque, jugar sin cuenta, entrar con correo, atrás. Último: 1.0.16, todo bien. **No es un móvil real.**

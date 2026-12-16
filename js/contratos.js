@@ -43,8 +43,8 @@
       const [name, face] = CLIENTS[ci];
       const pay = Math.round((cost * 1.45 + 3000 + Cars.BODIES[body].price * 0.04) / 100) * 100;
       const startPaint = PAINTS[Math.floor(r() * PAINTS.length)][0];
-      const say = kinds.map(q => LINES[q.k][Math.floor(r() * LINES[q.k].length)]).join(' ');
-      out.push({ id: d + ':' + k, body, name, face: 'cara_' + face, reqs: kinds, pay, gems: 2 + Math.floor(r() * 3), paint: startPaint, say });
+      const sayP = kinds.map(q => LINES[q.k][Math.floor(r() * LINES[q.k].length)]), say = sayP.join(' '); // v0.87: frases sueltas para traducirlas
+      out.push({ id: d + ':' + k, body, name, face: 'cara_' + face, reqs: kinds, pay, gems: 2 + Math.floor(r() * 3), paint: startPaint, say, sayP });
     }
     return out;
   }
@@ -139,7 +139,7 @@
       face(c, o.face, x + 28, y + 28, 18);
       G.text(o.name, x + 54, y + 24, 12.5, '#ffffff', 'left', 900); G.text(Cars.fullName(o.body), x + 54, y + 39, 9.5, G.COL.MUTED, 'left', 700);
       carAt(c, o.body, { paint: o.paint }, x + w / 2, y + 112, 170);
-      G.wrap('«' + o.say + '»', x + 12, y + 132, w - 24, 9, '#c9d6e3', 12, 'left', 600);
+      G.wrap('«' + (o.sayP ? o.sayP.map(G.L).join(' ') : G.L(o.say)) + '»', x + 12, y + 132, w - 24, 9, '#c9d6e3', 12, 'left', 600);
       o.reqs.forEach((q, j) => G.text('• ' + reqText(q), x + 12, y + 182 + j * 15, 10, '#ffffff', 'left', 800));
       G.text(G.money(o.pay) + ' + ' + o.gems + ' ♦', x + w / 2, y + 236, 14, G.COL.GOLD, 'center', 900);
       if (done) G.text('HECHO HOY', x + w / 2, y + 262, 11, G.COL.MUTED, 'center', 900);

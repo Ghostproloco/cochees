@@ -662,7 +662,7 @@
     for (const L of info) {
       const y = H + (laneY(L.l) - 14 - H) * z, mine = L.l === R.lane;
       const chip = (x, align, txt, col, hot) => {
-        c.font = '900 9.5px system-ui, sans-serif'; const w = Math.max(44, c.measureText(txt).width + 12), bx = align === 'right' ? x - w : x;
+        c.font = '900 9.5px system-ui, sans-serif'; const w = Math.max(44, c.measureText(G.L(txt)).width + 12), bx = align === 'right' ? x - w : x;
         c.fillStyle = 'rgba(6,10,16,.78)'; G.rr(bx, y - 9, w, 17, 6); c.fill();
         if (mine || hot) { c.lineWidth = 1.5; c.strokeStyle = hot && blink ? col : mine ? 'rgba(109,255,168,.7)' : 'rgba(255,255,255,.2)'; c.stroke(); }
         G.text(txt, bx + w / 2, y + 3.5, 9.5, col, 'center', 900);

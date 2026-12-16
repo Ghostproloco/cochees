@@ -106,7 +106,7 @@
       const visited = Object.keys(s.hechas).some(id => D.E[id] && D.E[id].lugar === k);
       if (cur) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(L.x, L.y, 2, L.x, L.y, 30 + pulse * 10); g.addColorStop(0, 'rgba(255,122,47,.8)'); g.addColorStop(1, 'rgba(255,122,47,0)'); c.fillStyle = g; c.fillRect(L.x - 44, L.y - 44, 88, 88); c.restore(); }
       c.beginPath(); c.arc(L.x, L.y, cur ? 10 : 7, 0, 7); c.fillStyle = cur ? G.COL.ORANGE : visited ? '#3d8bff' : '#2a3440'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#ffffff'; c.stroke();
-      c.font = '800 11px "Saira Condensed", sans-serif'; const tw = c.measureText(L.n).width + 12;
+      c.font = '800 11px "Saira Condensed", sans-serif'; const tw = c.measureText(G.L(L.n)).width + 12;
       G.rr(L.x - tw / 2, L.y + 13, tw, 16, 8); c.fillStyle = cur ? 'rgba(255,122,47,.92)' : 'rgba(6,10,16,.8)'; c.fill();
       G.text(L.n, L.x, L.y + 25, 11, cur ? '#1a0d05' : '#d5e0ea', 'center', 800);
       if (cur) G.hit(L.x - 40, L.y - 24, 80, 56, () => { auto(); go('talk'); });
@@ -125,7 +125,7 @@
     for (const k of ['nils', 'rata', 'nova', 'toro', 'reina']) {
       if (s.rel[k] === undefined && !(k === 'nils')) continue;
       const v = s.rel[k] || 0; c.fillStyle = HD().PJ[k].col; c.beginPath(); c.arc(x + 4, ry - 4, 4, 0, 7); c.fill();
-      G.text(HD().PJ[k].n + ' ' + (v > 0 ? '+' : '') + v, x + 11, ry, 9.5, v < 0 ? G.COL.RED : '#d5e0ea', 'left', 700); c.font = '700 9.5px "Saira Condensed", sans-serif'; x += c.measureText(HD().PJ[k].n + ' ' + v).width + 22;
+      G.text(HD().PJ[k].n + ' ' + (v > 0 ? '+' : '') + v, x + 11, ry, 9.5, v < 0 ? G.COL.RED : '#d5e0ea', 'left', 700); c.font = '700 9.5px "Saira Condensed", sans-serif'; x += c.measureText(G.L(HD().PJ[k].n + ' ' + (v > 0 ? '+' : '') + v)).width + 22;
     }
     // finales conseguidos
     const F = D.FINALES, got = Object.keys(s.finales).length;
@@ -159,14 +159,15 @@
   };
   function box(c, h) { G.rr(14, H - h - 12, W - 28, h, 12); c.fillStyle = 'rgba(6,10,16,.92)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3a4a'; c.stroke(); }
   function line(c, p) {
-    const [who, txt] = p, P = HD().PJ[who] || HD().PJ.narr, t = sub(txt), key = st().esc + ':' + st().paso;
+    const [who, txt] = p, P = HD().PJ[who] || HD().PJ.narr, t = sub(G.L(txt)), // v0.87: se traduce entero antes de escribirlo letra a letra
+      key = st().esc + ':' + st().paso;
     if (ui.lastKey !== key) { ui.lastKey = key; ui.typed = 0; if (who !== 'narr') Snd.beep(who === 'tu' ? 700 : 520, 0.025); }
     ui.typed = Math.min(t.length, ui.typed + 1.6);
     const npc = who !== 'narr' && who !== 'tu';
     if (npc) portrait(c, who, 128, 178, 214);
     if (who === 'tu') { const b = Cars.BODIES[G.save.cur], Pp = 210 / (b.L * Cars.K); Cars.draw(c, Save.car().look, W - 40, 252, Pp, 0, { beam: true }); }
     box(c, 104);
-    if (P.n) { const nm = sub(P.n); c.font = 'italic 900 16px "Saira Condensed", sans-serif'; const w = c.measureText(nm).width + 26;
+    if (P.n) { const nm = sub(P.n); c.font = 'italic 900 16px "Saira Condensed", sans-serif'; const w = c.measureText(G.L(nm)).width + 26;
       G.rr(28, H - 128, w, 26, 9); c.fillStyle = P.col; c.fill(); G.text(nm, 41, H - 110, 16, '#0b0f14', 'left', 900, true);
       if (P.rol) G.text(P.rol, 36 + w, H - 110, 10.5, G.COL.MUTED, 'left', 700); }
     G.wrap(t.slice(0, ui.typed | 0), 32, H - 84, W - 70, who === 'narr' ? 14 : 15, who === 'narr' ? '#c9d6e3' : '#ffffff', 19, 'left', who === 'narr' ? 600 : 700);

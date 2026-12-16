@@ -6,21 +6,43 @@
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
   G.rr = (x, y, w, h, r) => { const c = G.ctx; c.beginPath(); c.roundRect(x, y, w, h, r); };
-  G.text = (s, x, y, size, color, align, weight, italic) => {
+  // v0.87: idiomas (js/i18n.js). Todo texto que pinta el juego pasa por L(); raw() pinta sin traducir (ya traducido)
+  const L = s => root.ZA ? root.ZA.L(s) : s;
+  G.L = L;
+  const raw = (s, x, y, size, color, align, weight, italic) => {
     const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`;
     c.textAlign = align || 'left'; c.fillStyle = color; c.fillText(s, x, y);
   };
+  // v0.87: si el texto traducido es bastante más ancho que el español, se encoge (hasta el 72 %) para ocupar casi lo mismo.
+  // Las pantallas están medidas para el español; así el alemán o el francés no se salen de botones y tarjetas.
+  const fitK = new Map();
+  const fitScale = (o, t, font) => {
+    const k = font + '\u0001' + t; let f = fitK.get(k);
+    if (f === undefined) {
+      const c = G.ctx, wt = c.measureText(t).width, wo = c.measureText(String(o)).width;
+      // solo textos largos (los cortos, como «PESO» → «GEWICHT», suelen tener sitio de sobra)
+      f = (wo >= 60 && wt > wo * 1.08) || wt - wo > 30 ? Math.max(0.72, wo * 1.04 / wt) : 1;
+      if (f === 0.72 && root.__largos) root.__largos.push([G.mode, String(o), t, Math.round(wt * f - wo)]);   // pruebas: textos que aún no caben
+      if (fitK.size > 4000) fitK.clear(); fitK.set(k, f);
+    }
+    return f;
+  };
+  G.text = (s, x, y, size, color, align, weight, italic) => {
+    const t = L(s);
+    if (t !== s && typeof s === 'string') { G.ctx.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`; size *= fitScale(s, t, G.ctx.font); }
+    raw(t, x, y, size, color, align, weight, italic);
+  };
   // v0.74: texto que se encoge si no cabe en maxW (títulos de tarjetas, nombres de kits…)
   G.textFit = (s, x, y, size, maxW, color, align, weight, italic) => {
-    const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`;
-    const w = c.measureText(s).width; G.text(s, x, y, w > maxW ? Math.max(7, size * maxW / w) : size, color, align, weight, italic);
+    const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`; s = L(s);
+    const w = c.measureText(s).width; raw(s, x, y, w > maxW ? Math.max(7, size * maxW / w) : size, color, align, weight, italic);
   };
   G.outlined = (s, x, y, size, color, align, stroke) => {
-    const c = G.ctx; c.font = `italic 900 ${size}px ${FONT}`; c.textAlign = align || 'left'; c.lineJoin = 'round';
+    const c = G.ctx; s = L(s); c.font = `italic 900 ${size}px ${FONT}`; c.textAlign = align || 'left'; c.lineJoin = 'round';
     c.lineWidth = stroke || 5; c.strokeStyle = '#0a0f16'; c.strokeText(s, x, y); c.fillStyle = color; c.fillText(s, x, y);
   };
   G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
-  G.money = v => Math.round(v).toLocaleString('es-ES') + ' €';
+  G.money = v => Math.round(v).toLocaleString(root.ZA ? root.ZA.locale : 'es-ES') + ' €';
   G.panel = (x, y, w, h, a) => { const c = G.ctx; c.fillStyle = `rgba(8,14,22,${a || 0.88})`; G.rr(x, y, w, h, 14); c.fill(); c.lineWidth = 2; c.strokeStyle = G.COL.LINE; c.stroke(); };
   // ---------- Animaciones de la interfaz (v0.16) ----------
   // Entrada escalonada de cada botón al cambiar de pantalla, botón que se hunde al tocarlo y brillo que recorre los principales.
@@ -55,7 +77,7 @@
     else if (st === 'ghost') { c.fillStyle = 'rgba(255,255,255,.05)'; G.rr(x + 2, y + 2, w - 4, h * 0.4, Math.min(9, h / 4)); c.fill(); }
     if (st === 'primary') { G.shine(x, y, w, h, r); const p = 0.5 + 0.5 * Math.sin(G.clock * 3); c.save(); c.shadowColor = 'rgba(255,122,47,.8)'; c.shadowBlur = 6 + 8 * p; G.rr(x, y, w, h, r); c.strokeStyle = 'rgba(255,190,140,.5)'; c.stroke(); c.restore(); }
     const fs = size || Math.min(22, Math.max(12, h * 0.38));
-    G.text(label, x + w / 2, y + h / 2 + fs * 0.36, fs, ink, 'center', 800, true);
+    G.textFit(label, x + w / 2, y + h / 2 + fs * 0.36, fs, w - 10, ink, 'center', 800, true);   // v0.87: en alemán o francés los textos son más largos
     if (anim) c.restore();
     if (go && st !== 'off') G.ui.push({ x, y, w, h, go });
   };
@@ -105,9 +127,9 @@
   };
   // Texto en varias líneas
   G.wrap = (s, x, y, maxW, size, color, lh, align, weight) => {
-    const c = G.ctx; c.font = `${weight || 600} ${size}px ${FONT}`; let line = '', n = 0;
-    for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { G.text(line, x, y + n * lh, size, color, align, weight || 600); n++; line = w; } else line = t; }
-    if (line) { G.text(line, x, y + n * lh, size, color, align, weight || 600); n++; }
+    const c = G.ctx; c.font = `${weight || 600} ${size}px ${FONT}`; let line = '', n = 0; s = String(L(s));
+    for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { raw(line, x, y + n * lh, size, color, align, weight || 600); n++; line = w; } else line = t; }
+    if (line) { raw(line, x, y + n * lh, size, color, align, weight || 600); n++; }
     return n * lh;
   };
   G.header = (title, back) => {
@@ -175,9 +197,9 @@
   };
   G.drawToast = () => {
     const m = G.toastMsg; if (!m) return; const age = G.clock - m.at; if (age > 2.2) { G.toastMsg = null; return; }
-    const c = G.ctx; c.globalAlpha = Math.min(1, (2.2 - age) * 3); c.font = `800 14px ${FONT}`; const w = c.measureText(m.t).width + 36;
+    const c = G.ctx; c.globalAlpha = Math.min(1, (2.2 - age) * 3); c.font = `800 14px ${FONT}`; const mt = L(m.t), w = c.measureText(mt).width + 36;
     G.rr(G.W / 2 - w / 2, G.H - 52, w, 30, 15); c.fillStyle = 'rgba(8,14,22,.94)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = m.col || G.COL.ORANGE; c.stroke();
-    G.text(m.t, G.W / 2, G.H - 32, 14, '#ffffff', 'center', 800); c.globalAlpha = 1;
+    raw(mt, G.W / 2, G.H - 32, 14, '#ffffff', 'center', 800); c.globalAlpha = 1;
   };
   G.speed = v => G.save.units === 'mph' ? Math.round(v * 2.23694) : Math.round(v * 3.6);
   G.unit = () => G.save.units === 'mph' ? 'mph' : 'km/h';

@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v0.87 · IDIOMAS: español (España y Latinoamérica), inglés, portugués (Brasil), francés, alemán e italiano
+- **Cómo:** el juego sigue escrito en español; `js/i18n.js` traduce cada texto **al pintarlo** (`G.text`, `textFit`, `outlined`, `wrap`, toasts) y los textos/atributos del HTML (cuenta, avisos), sin reescribir las pantallas. Diccionarios en `js/lang/<idioma>.js` (solo se descarga el elegido, 50–200 KB). Frases con huecos («Premio {0}»), MAYÚSCULAS, trozos separados por « · » y símbolos delante/detrás.
+- **Elegir idioma:** AJUSTES › 🌐 IDIOMA (pantalla nueva `idioma`, cambia y recarga sin tocar la partida). Primera vez: el del móvil (español de otros países → Latinoamérica; gallego/catalán/euskera → España; otros → inglés). **Quien ya jugaba sigue en español** (se le guarda `rr.lang = es`). Dinero y fechas con el formato de cada país.
+- **Traducciones:** 3938 textos por idioma (100 %), hechas por IA con guía y glosario (`tools/i18n/GUIA_TRADUCCION.md`); español latino solo cambia 471 textos (auto, celular, ustedes, pretérito…). Proceso en `tools/i18n/LEEME.md`. El logo ZONA AZUL, nombres, marcas inventadas y apodos no se traducen. Incluye los mensajes de error del servidor.
+- **Diseño:** los textos traducidos más anchos que el español se encogen solos (hasta 72 %); botones, tarjetas del inicio y botones del garaje encogen el texto si no cabe.
+- **Borrar cuenta:** vale escribir BORRAR o la palabra del idioma (DELETE, LÖSCHEN, EFFACER, APAGAR…).
+- **Probado:** idioma de prueba ⟦…⟧ en las 50 pantallas (solo quedan sin traducir nombres propios, unidades y el panel de admin); capturas en en/fr/de revisadas a ojo (y arreglos de lo que se salía); detector de textos largos en de/fr/pt/it (quedan 2–12 casos pequeños con sitio); coste < 0,1 ms por fotograma; detección de idioma con 9 casos; emuladores Firebase 2/2 (la prueba fija ahora español); prueba de toques en alemán; la app Android copia `js/lang`.
+- **No probado:** iPhone/Safari y móvil Android real; revisión de las traducciones por nativos (pueden tener frases raras); todas las pantallas una a una en cada idioma.
+
 ## v0.86 · ANTITRAMPAS CON LA PARTIDA REAL DE LA NUBE (servidor + mercado)
 - **Servidor** (`Basketball-game/server/src/rr-cloud.js`, `redline.js`): lee `cloudSaves/{uid}` de Firestore por REST con el token de Firebase del propio jugador (no hace falta ninguna clave nueva: las reglas solo dejan leer la suya).
   - Antitrampas (`/rr/profile`): toma lo mayor entre lo declarado y lo de la nube (lectura cada 5 min como mucho).

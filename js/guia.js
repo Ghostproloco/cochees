@@ -72,7 +72,7 @@
     const ax = x + w / 2, ay = up ? y - 6 - 5 * k : y + h + 6 + 5 * k, d = up ? -1 : 1;
     c.fillStyle = '#ffd36b'; c.beginPath(); c.moveTo(ax - 8, ay + d * 10); c.lineTo(ax + 8, ay + d * 10); c.lineTo(ax, ay); c.closePath(); c.fill();
     if (!msg) return;
-    c.font = 'italic 900 12px ' + G.FONT; const tw = c.measureText(msg).width + 18, ty = up ? ay - 30 : ay + 12;
+    c.font = 'italic 900 12px ' + G.FONT; const tw = c.measureText(G.L(msg)).width + 18, ty = up ? ay - 30 : ay + 12;
     const tx = Math.max(6, Math.min(W - 6 - tw, ax - tw / 2));
     G.rr(tx, ty, tw, 19, 9); c.fillStyle = '#ffd36b'; c.fill();
     G.text(msg, tx + tw / 2, ty + 14, 12, '#1a1205', 'center', 900, true);

@@ -70,7 +70,7 @@
   };
   G.rarezaBadge = (id, x, y, align) => { // etiqueta de color con brillo
     const c = G.ctx, R = G.rareza(id); c.font = `italic 900 11px 'Saira Condensed', system-ui, sans-serif`;
-    const w = c.measureText(R.n).width + 16, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    const w = c.measureText(G.L(R.n)).width + 16, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
     c.save(); c.shadowColor = R.c; c.shadowBlur = 8 + 4 * Math.sin(G.clock * 4);
     G.rr(x0, y, w, 17, 8.5); c.fillStyle = R.c + '33'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = R.c; c.stroke(); c.restore();
     G.text(R.n, x0 + w / 2, y + 12.5, 11, R.c, 'center', 900, true);
@@ -119,7 +119,7 @@
     // brillo que recorre la tarjeta
     const t = (G.clock * 0.35 + x * 0.003) % 1.6; if (t < 1) { c.save(); G.rr(x, y, w, h, 12); c.clip(); const sx = x - 60 + (w + 120) * t; const sg = c.createLinearGradient(sx - 30, 0, sx + 30, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.07)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(sx - 30, y, 60, h); c.restore(); }
   }
-  function ribbon(x, y, txt, col) { const c = G.ctx; c.font = `italic 900 10px 'Saira Condensed', system-ui, sans-serif`; const w = c.measureText(txt).width + 14; G.rr(x - w / 2, y - 8, w, 16, 8); c.fillStyle = col; c.fill(); G.text(txt, x, y + 4, 10, '#160c02', 'center', 900, true); }
+  function ribbon(x, y, txt, col) { const c = G.ctx; c.font = `italic 900 10px 'Saira Condensed', system-ui, sans-serif`; const w = c.measureText(G.L(txt)).width + 14; G.rr(x - w / 2, y - 8, w, 16, 8); c.fillStyle = col; c.fill(); G.text(txt, x, y + 4, 10, '#160c02', 'center', 900, true); }
 
   function tabGemas() {
     const cw = (W - 28 - 16) / 3, ch = 116;

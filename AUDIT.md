@@ -61,6 +61,11 @@ Ninguno abierto. (C-1 se clasificó como grave/crítico por pérdida de progreso
 - **Lo que sigue sin estar resuelto:** quien modifique el juego aún puede sumarse dinero o coches dentro de los límites de las reglas (+1 M€ / +2.000 ♦ por guardado). Las comprobaciones de v0.86 impiden atajos (llamar al servidor sin pasar por la partida, duplicar o inventar coches en el mercado, esconder el saldo), pero **no** hacen imposible la trampa. Lo definitivo es la economía en el servidor (Fase 3).
 - **Por qué no se endurecieron las reglas de Firestore:** se estudió limitar el dinero por segundo, pero el coche, las piezas y casi toda la partida también se pueden editar, así que la ganancia era pequeña y obligaba a publicar reglas a mano. Se deja para la economía en el servidor.
 
+## v0.87 · Idiomas (riesgos nuevos)
+- **m-4** Traducciones hechas por IA: pueden tener frases poco naturales o términos distintos entre pantallas. Mitigación: glosario y guía (`tools/i18n/GUIA_TRADUCCION.md`), revisión pendiente por nativos.
+- **m-5** El diccionario se carga con `document.write` (mismo servidor, antes del juego) para que el primer fotograma ya salga traducido. Si fallara la descarga, el juego sale en español (no se rompe).
+- **m-6** Textos nuevos en el código salen en español hasta que se pase `tools/i18n` (extraer → traducir → construir).
+
 ## Qué NO se tocó (a propósito)
 - No se cambiaron reglas de Firestore, paquete, firma, versión 1.0.16 ni nada de Google Play.
 - No se activó ningún servicio de pago ni plan nuevo de Firebase.
