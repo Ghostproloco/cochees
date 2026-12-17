@@ -21,7 +21,7 @@
     { id: 'm_arr', t: 'Tu primer arrancón', d: 'ARRANCÓN: gana a Lolo', ok: () => MD().liga >= 1, go: () => { root.Motos.giveStarter(); root.Motos.start('arr', { rival: 0 }); }, g: 5 },
     { id: 'm_mejora', t: 'Mejora tu moto', d: 'TALLER: compra una mejora', ok: () => Object.values(MD().own).some(o => Object.values(o.up || {}).some(v => +v > 0)), go: MG('motoTaller'), g: 10, m: 1000 },
     { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 30 m', ok: () => (MD().best.cab || 0) >= 30, go: () => root.Motos.start('cab'), g: 10 },
-    { id: 'm_salto', t: 'Tu primer salto', d: 'SALTOS: llega a la meta en Polígono', ok: () => ((MD().best.salt.poligono || {}).p || 0) > 0, go: MG('motoSaltos'), g: 10 },
+    { id: 'm_salto', t: 'Tu primer salto', d: 'SALTOS: llega a la meta en Polígono', ok: () => { const q = MD().best.salt.poligono || {}; return !!(q.fin || q.med > 0); }, /* v0.94: llegar de verdad a la meta */ go: MG('motoSaltos'), g: 10 },
     { id: 'm_banda', t: 'Tú y tu peña', d: '4 CONTRA 4: gana a Los del Parque', ok: () => (MD().banda | 0) >= 1, go: MG('motoBanda'), g: 15, m: 2000 },
     { id: 'm_moto2', t: 'Tu segunda moto', d: 'Cómprate otra en MOTOS', ok: () => Object.keys(MD().own).length >= 2, go: MG('motos'), g: 25 },
   ];
@@ -40,7 +40,7 @@
     if (G.Metas && G.Metas.pending()) return { t: 'Premios por recoger', d: G.Metas.pending() + ' en METAS', go: () => { G.mode = 'metas'; }, col: '#ff4058' };
     if (G.SOLO_MOTOS && root.Motos) { // v0.90
       const M = root.Motos, d = MD();
-      if (d.liga < M.RIVALES.length) return { t: 'Siguiente rival del ARRANCÓN', d: M.RIVALES[d.liga].n + ' · ' + (d.liga + 1) + ' de ' + M.RIVALES.length, go: MG('motoArr'), col: G.COL.ORANGE };
+      if (d.liga < 8) return { t: 'Siguiente rival del ARRANCÓN', d: M.RIVALES[d.liga].n + ' · ' + (d.liga + 1) + ' de 8', go: MG('motoArr'), col: G.COL.ORANGE };
       if ((d.banda | 0) < M.BANDAS.length) return { t: '4 CONTRA 4: ' + M.BANDAS[d.banda | 0].n, d: 'Tu peña contra la siguiente banda', go: MG('motoBanda'), col: G.COL.ORANGE };
       const next = M.IDS.filter(k => !d.own[k] && M.MOTOS[k].price > G.save.money).sort((a, b) => M.MOTOS[a].price - M.MOTOS[b].price)[0];
       if (next) return { t: 'Ahorra para la ' + M.fullName(next), d: 'Te faltan ' + G.money(M.MOTOS[next].price - G.save.money), go: MG('motos'), col: G.COL.GOLD };

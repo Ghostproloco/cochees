@@ -1,5 +1,42 @@
 # Notas del proyecto
 
+## v0.94 · CAZA DE FALLOS Y ARRANCÓN POR CATEGORÍAS
+- **Por qué:** la persona dueña pidió buscar fallos y glitches de todo y mejorar el juego.
+- **Cómo se buscaron:**
+  - una revisión de código del modo moto;
+  - un «mono» que toca botones al azar 1500-2000 veces (scratchpad, `mono.cjs`);
+  - una simulación rápida de física con piloto automático: 27 motos × arrancón, 4 contra 4, caballitos, saltos y ciudad (`sim.cjs`);
+  - la revisión de textos que no caben en los 6 idiomas.
+- **Fallos arreglados** (`js/motos.js` salvo donde se indica):
+  - Concesionario: al dar la vuelta entera hacia atrás con ‹ el índice salía negativo y la pantalla se rompía. Ahora da la vuelta bien.
+  - Ciudad, semáforo en rojo: se podía «despistar» a la policía en un cruce sin persecución real y cobrar una y otra vez. Ahora hace falta llevar 4 s de persecución y sacarle 20 m (o meterse por tierra).
+  - Caerse justo después de cruzar la meta en arrancón o 4 contra 4 reiniciaba la carrera o la cobraba dos veces. Ahora la carrera ya terminada no se toca (`finishArr` y `finishBanda` salen si ya hay resultado).
+  - 4 contra 4: quedarse parado en la salida podía acabar como empate a favor. Ahora, si no te mueves, pierdes.
+  - Examen de la autoescuela: con dos toques rápidos se contaban dos respuestas. Ahora solo cuenta la primera.
+  - Saltos: el récord guardaba mal si habías acabado el circuito; la guía (`js/guia.js`) no daba el objetivo por cumplido.
+  - Caballitos: se ganaba demasiado dinero (hasta 2500 por intento). Ahora como mucho 1500.
+  - Metas (`js/metas.js`): la cuenta atrás de las misiones del día usaba la hora UTC; ahora llega a la medianoche del móvil.
+  - Medallas (`js/logros.js`, `G.header` en `js/ui.js`): el contador se montaba encima del título. `G.header` devuelve dónde acaba el título.
+  - 4 contra 4: el texto «Si llegas 1º tú…» tapaba la cabecera.
+  - **Discord en la web** (`js/share.js`): `window.open(url, '_blank', 'noopener')` devuelve siempre `null`, así que el juego pensaba que no se había abierto y además se iba él mismo a Discord (perdías la partida). Ahora abre otra pestaña y quita `opener` a mano; si el navegador la bloquea, pregunta antes de salir.
+- **Mejoras:**
+  - **Arrancón por categorías:** pestañas 49 CC, A1 · 125 CC y A2, con 8 rivales nuevos (4 de A1 y 4 de A2, El Jefe el último). Una categoría sin permiso muestra qué falta y lleva a la autoescuela o a las motos. Antes las motos 125 y A2 solo corrían contra los rivales de 49.
+  - **Sonido de 4 tiempos:** las motos de 4 tiempos suenan más graves y redondas (menos vueltas y más «cilindro»); las de 2 tiempos siguen igual.
+  - **Botones de carrera rediseñados:** con el estilo nuevo, flechas dibujadas, color de cada acción y hundidos al pulsar.
+  - Textos cortados en francés, alemán e italiano acortados.
+- **Pruebas hechas:**
+  - mono con 3 semillas: sin excepciones ni páginas rotas (la primera vez descubrió lo de Discord);
+  - simulación de 27 motos en 6 modos: 0 NaN, 0 errores; las motos al máximo de cada categoría ganan a su último rival, salvo A2, donde solo la deportiva y la naked ganan a El Jefe;
+  - textos largos en 6 idiomas: 0 se salen;
+  - Discord con `window.open` real de Chromium: abre otra pestaña y el juego no se mueve;
+  - emulador 3/3; `prepare-web` 2/2.
+- **No probado:** en un móvil real ni en la app Android (no se ha compilado, como se pidió).
+- **Pendiente:**
+  - la banda 6 se pierde aunque llegues 1º (está así a propósito, pero quizá es demasiado difícil);
+  - los escapes del taller no se ven en las 10 motos nuevas;
+  - quedan emojis en algunos textos sueltos (habilidades del piloto, pestañas de la tienda, avisos);
+  - motos del carnet A.
+
 ## v0.93 · DISEÑO NUEVO: «PEGATINA DE BARRIO»
 - **Por qué:** a la persona dueña no le gustaban los botones. El menú «parecía hecho por inteligencia artificial»: botones redondeados con degradado y brillo, emojis como iconos y todas las tarjetas iguales.
 - **Estilo nuevo** (`js/ui.js`, `G.K`, `G.STY`, `G.plate`, `G.slant`, `G.cutBox`):

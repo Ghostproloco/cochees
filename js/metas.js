@@ -99,7 +99,8 @@
     // misiones del día
     G.panel(10, 48, 300, 302, 0.92);
     G.text('MISIONES DE HOY', 24, 70, 14, '#ffffff', 'left', 900, true);
-    const left = 864e5 - (Date.now() % 864e5), hh = left / 36e5 | 0, mm = (left % 36e5) / 6e4 | 0;
+    const nx = new Date(); nx.setHours(24, 0, 0, 0); const left = Math.max(0, nx - Date.now()), // v0.94: medianoche de tu hora, no la de Londres
+      hh = left / 36e5 | 0, mm = (left % 36e5) / 6e4 | 0;
     G.text('Nuevas en ' + hh + ' h ' + mm + ' min', 296, 70, 10, G.COL.MUTED, 'right', 700);
     missions().forEach((m, i) => {
       const y = 84 + i * 62; G.rr(20, y, 280, 54, 10); c.fillStyle = m.got ? 'rgba(31,158,92,.25)' : 'rgba(255,255,255,.04)'; c.fill();
