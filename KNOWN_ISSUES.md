@@ -13,6 +13,11 @@ Lista viva. Al arreglar algo se mueve a «Arreglados» con la versión. Riesgos 
 | Los logros de motos solo cuentan desde v0.90 | logros | Baja | Antes no se apuntaban los eventos de moto |
 | Economía decidida por el cliente (G-1) | economía | Media | Ver `SECURITY.md`. Límites en el servidor y en las reglas de la nube |
 
+## Arreglados en v1.13 (propuesta sin desplegar)
+- Bajo 20 FPS se descartaba tiempo de simulación por el límite de 50 ms por fotograma. Ahora se avanza a pasos de 60 Hz con un máximo de recuperación de 250 ms.
+- Las funciones de economía permitían importes negativos/no finitos. Ahora los rechazan antes de modificar el saldo. No es una solución al riesgo G-1.
+- Las pruebas cubren repetición de premio diario, desbloqueo, resultado de carrera, medallas y eliminación; no se ha demostrado que todos los eventos del juego sean inmunes a duplicados.
+
 ## Arreglados en v1.00
 - 4 contra 4: llegando 1.º se podía perder (también en la banda 1 con una moto muy buena). Ahora el ganador suma +4: llegando 1.º se gana 10 de 10 en la simulación.
 - 4 contra 4 con una 400 contra bandas de 49: ahora es liga de 49 (corres con tu 49 y luego vuelves a tu moto).

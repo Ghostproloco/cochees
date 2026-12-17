@@ -4174,7 +4174,8 @@
   "🧽 ¡Como nuevo!": "js/libre.js",
   "🪪 AUTOESCUELA": "js/motos.js",
   "🪪 IR A LA AUTOESCUELA": "js/motos.js",
-  "🪪 NECESITAS EL": "js/motos.js"
+  "🪪 NECESITAS EL": "js/motos.js",
+  "TU GARAJE": "js/screens.js"
  },
  "tpl": {
   " + {0} diamantes": "js/historia.js",

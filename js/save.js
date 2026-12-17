@@ -2,6 +2,8 @@
 (function (root) {
   'use strict';
   const G = root.G, KEY = 'rr.save';
+  // Rechazar importes inválidos antes de tocar el saldo o escribir la partida.
+  const amount = v => Number.isSafeInteger(v) && v >= 0;
   const SKILL = {
     novato: { rt: [0.38, 0.6], shift: [5600, 6700], perf: 1 },
     medio:  { rt: [0.26, 0.4], shift: [6300, 7200], perf: 1 },
@@ -145,8 +147,8 @@
     reset() { G.save = this.fresh(); this.write(); },
     car(id) { return G.save.cars[id || G.save.cur]; },
     // Diamantes
-    gemsSpend(v) { if (G.save.gems < v) return false; G.save.gems -= v; this.write(); return true; },
-    gemsEarn(v) { G.save.gems += v; this.write(); },
+    gemsSpend(v) { if (!amount(v) || G.save.gems < v) return false; G.save.gems -= v; this.write(); return true; },
+    gemsEarn(v) { if (!amount(v) || !amount(G.save.gems + v)) return false; G.save.gems += v; this.write(); return true; },
     unlocked(k) { return !!G.save.unlocks[k]; },
     unlockGems(k, v) { if (G.save.unlocks[k]) return true; if (!this.gemsSpend(v)) return false; G.save.unlocks[k] = 1; this.write(); return true; },
     // Premio diario: 5 diamantes (+1 por cada día seguido, hasta 12)
@@ -170,8 +172,8 @@
       c.look.kit = k; this.write(); return true;
     },
     kitPrice(k) { const K = Cars.KITS[k]; return K.gems ? 0 : Math.round(K.price * (0.6 + Cars.BODIES[G.save.cur].price / 60000) / 50) * 50; },
-    spend(v) { if (G.save.money < v) return false; G.save.money -= v; this.write(); if (v > 0 && root.Snd && Snd.fx) Snd.fx('caja', 0.4); return true; }, // v0.79: «ka-ching» al pagar
-    earn(v) { G.save.money += v; G.save.stats.earned += v; this.write(); },
+    spend(v) { if (!amount(v) || G.save.money < v) return false; G.save.money -= v; this.write(); if (v > 0 && root.Snd && Snd.fx) Snd.fx('caja', 0.4); return true; }, // v0.79: «ka-ching» al pagar
+    earn(v) { if (!amount(v) || !amount(G.save.money + v) || !amount(G.save.stats.earned + v)) return false; G.save.money += v; G.save.stats.earned += v; this.write(); return true; },
     buy(id) {
       if (G.save.cars[id] || (G.Secretos && G.Secretos.locked(id)) || !this.spend(Cars.BODIES[id].price)) return false; // v0.26: los secretos no se compran
       G.save.cars[id] = { look: Cars.defaultCfg(id), up: {} };

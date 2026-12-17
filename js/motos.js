@@ -2879,13 +2879,13 @@
     const cx = (x0 + x1) / 2, l = c.createRadialGradient(cx, y0 + 10, 4, cx, y0 + 10, (x1 - x0) * 0.7); l.addColorStop(0, 'rgba(255,170,110,.25)'); l.addColorStop(1, 'rgba(255,170,110,0)'); c.fillStyle = l; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   }
   // v0.90: escenario del inicio (solo motos): el taller de fondo y tu moto en el centro, con un caballito de vez en cuando
-  function stage(c, cx, gy) {
+  function stage(c, cx, gy, size) {
     const d = data(); giveStarter(); showroom(c, 0, 0, W, H);
     const id = d.cur, own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col), mt = META()[key], pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4);
     c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(cx, gy, 6, cx, gy, 160); gl.addColorStop(0, `rgba(47,214,255,${0.1 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(47,214,255,0)');
     c.fillStyle = gl; c.save(); c.translate(cx, gy); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 160, 0, 7); c.fill(); c.restore(); c.restore();
     if (!mt) return;
-    const s = 0.42, wb = (mt.f[0] - mt.r[0]) * s, t = G.clock % 9, lift = t > 6 && t < 8 ? Math.sin((t - 6) / 2 * Math.PI) * 0.32 : 0;
+    const s = size || 0.42, wb = (mt.f[0] - mt.r[0]) * s, t = G.clock % 9, lift = !size && t > 6 && t < 8 ? Math.sin((t - 6) / 2 * Math.PI) * 0.32 : 0;
     c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, gy + 1, wb * 0.8, 6, 0, 0, 7); c.fill();
     drawBike(c, key, cx - wb / 2, gy, lift, s, { esc: own.up.escape | 0, st: own.st, pose: lift ? 4 : undefined });
   }

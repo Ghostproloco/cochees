@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
+- Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
+- Moto encuadrada con su piloto y ficha que abre la colección; saldo y piloto con más espacio.
+- Simulación a 60 Hz independiente del dibujo: no pierde tiempo de carrera al bajar de 20 FPS y pausa al ocultar la app.
+- Protección local contra importes inválidos y nuevas pruebas de regresión de juego, economía y guardado.
+
 ## v1.12 · Arreglos
 - ⏱ MÁS MODOS ahora está en el inicio (contrarreloj, ranking y eliminación).
 - El contrarreloj ya no falla la primera vez que lo juegas.
