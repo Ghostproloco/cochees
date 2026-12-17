@@ -66,7 +66,7 @@
   // texto para las pantallas del online cuando no se puede usar
   function why() {
     if (N.st === 'ban') return 'Tu cuenta está suspendida del online' + (N.ban && N.ban.until ? ' hasta el ' + new Date(N.ban.until).toLocaleDateString('es') : '') + (N.ban && N.ban.reason ? '. Motivo: ' + N.ban.reason : '') + '.';
-    if (!signed()) return 'Para jugar online entra con tu cuenta (Google o correo): botón «Cuenta» arriba. Así tus amigos te encuentran y tu progreso se guarda.';
+    if (!signed()) return 'Para jugar online entra con tu cuenta (Google o correo) con el botón de abajo. Así tus amigos te encuentran y tu progreso se guarda.'; // v1.12: antes decía «botón Cuenta arriba», que en motos no existe
     if (N.st === 'error') return 'No se ha podido conectar con el servidor del juego. Revisa tu conexión y vuelve a intentarlo. (' + N.err + ')';
     return 'Conectando…';
   }

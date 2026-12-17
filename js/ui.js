@@ -4,7 +4,7 @@
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {} };
   const ORANGE = '#ffc61a', /* v0.93: el acento pasa del naranja al amarillo de la marca */ INK = '#c5d2df', MUTED = '#7f90a3';
   // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
-  G.VERSION = '1.11'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
+  G.VERSION = '1.12'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
   G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
@@ -245,6 +245,7 @@
     raw(sp[1], tx + 18, 31, 24, '#ffffff', 'left', 900, true);
     const end = tx + 18 + c.measureText(sp[1]).width + 12; // v0.96: se mide antes de pintar el dinero (cambia la letra y salía corto)
     G.moneyBadge(G.W - 10, 12);
+    G.hdrEnd = end; // v1.12: para colocar botones junto al título sin taparlo (otras pantallas lo envuelven)
     return end; // v0.94: dónde acaba el título (para poner algo al lado)
   };
   G.gemIcon = (x, y, r) => { // diamante: rombo tallado
@@ -265,6 +266,7 @@
     const x1 = xr; xr -= G.gemBadge(xr, y) + 6;
     const c = G.ctx, s = G.money(G.save.money);
     c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
+    G.mbLeft = xr - w; // v1.12: borde izquierdo del dinero (para no taparlo)
     G.plate(xr - w, y - 4, w, 26, G.STY.dark, { sk: 6, sh: 2 });
     c.fillStyle = G.K.yellow; c.beginPath(); c.arc(xr - w + 15, y + 9, 6.5, 0, 7); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#000'; c.stroke();
     raw('€', xr - w + 15, y + 13, 10, '#000000', 'center', 900);

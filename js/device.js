@@ -30,7 +30,7 @@
     kind, name, touch, coarse, dpr, low: !!low, notch, standalone, mobile: kind !== 'ordenador',
     portrait: () => D.mobile && root.innerHeight > root.innerWidth,
     hint: kind === 'iphone' || kind === 'ipad' ? '¿No gira? Abre el Centro de control y quita el candado de rotación 🔒'
-      : android ? '¿No gira? Activa «Girar automáticamente» en los ajustes rápidos' : 'Gira la tableta para jugar',
+      : android ? '¿No gira? Activa «Girar automáticamente» en los ajustes rápidos' : 'Gira la pantalla para jugar', // v1.12: antes «tableta» (salía en aparatos que no se reconocen)
     // Android: pantalla completa y orientación bloqueada en horizontal (Safari en iPhone no lo permite: allí avisa #girar)
     lock() {
       if (!android) return;
