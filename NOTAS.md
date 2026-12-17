@@ -1,5 +1,29 @@
 # Notas del proyecto
 
+## v1.02 · P1 (6.ª parte): CABALLITOS 2.0
+- **Por qué:** punto «Caballitos 2.0» del plan maestro (el modo estrella): indicador de equilibrio claro, puntuación con combo, modos de juego y récords.
+- **Punto de vuelta atrás:** `main` en `e830a41` (v1.01).
+- **Física:** la misma de antes (par del gas, ⤴/⬇, gravedad, caída al pasar el punto de vuelco, parada en la matrícula). Solo se añade la postura (ver abajo). No se ha tocado nada de arrancones, 4 contra 4 ni saltos.
+- **Indicador nuevo (`wheelGauge`):** zona segura fina, zona óptima ★ gruesa, precaución amarilla y riesgo rojo rayado con «!». La aguja marca el ángulo real; un triángulo dice si sube o baja, y se ven los grados.
+- **Pantalla nueva `motoCab` (CABALLITOS en el menú de motos):** 3 modos con su récord y dos cajas: CÓMO SE PUNTÚA y TRUCOS.
+  - **Distancia** (60 s): el modo de siempre, ahora con puntos.
+  - **Control lento**: solo cuenta la rueda arriba por debajo de 20 km/h (`SLOW = 5,6 m/s`); recta llana; aviso «¡MÁS DESPACIO!».
+  - **Precisión**: 7 parejas de zonas en recta llana: levanta la rueda en la verde (+150) y bájala en la naranja (+350). Carteles ⤴ LEVANTA / ⬇ BAJA en la calle y «Zona ⤴ en N m» arriba.
+- **Puntos (`endRun`):** metros (o segundos lentos) + control (tiempo con la aguja en la zona ★) + estabilidad (poca oscilación, desde 2 s) + trucos + aterrizaje limpio (+100), todo por el combo.
+  - Trucos: ALTO, LENTO, UNA MANO, DE PIE, CAMBIO DE POSTURA, A MATRÍCULA. Repetir el mismo en los últimos 3 caballitos vale cada vez menos (×0,6).
+  - Combo: si encadenas otro caballito en menos de 3 s con algún truco nuevo, sube 0,5 (máximo x3). Si te caes, pierdes ese caballito y el combo.
+- **Posturas:** botón 🙌 POSTURA durante el caballito: sentado → una mano → de pie. Una mano: ⤴ más flojo (×0,6). De pie: ⬇ más flojo y algo más de gravedad. El piloto usa las poses que ya había (saludo y de pie).
+- **Récords (`sanitize`):** `cabP` / `cabL` / `cabPr` (puntos por modo), `cabS` (más tiempo lento), `cabC` (mejor combo, máx. 3), `cabM` (metros por moto). El récord de metros de siempre (`best.cab`) se conserva.
+- **Premio:** en distancia, la fórmula de antes; en lento y precisión, puntos ÷ 5 (máximo 1500 €).
+- **Pruebas hechas (navegador, piloto automático `cab.cjs`, Pipo de serie):**
+  - distancia: 10.318 puntos, 19 caballitos, el más largo 58 m, combo x2, 5 caídas;
+  - lento: 59,7 s seguidos por debajo de 20 km/h;
+  - precisión: con el piloto un poco adelantado, 7/7 arriba y 7/7 abajo en zona; sin adelantarlo, 7/7 arriba y 0/7 abajo (bajar en zona hay que prepararlo);
+  - capturas de menú, carrera, zonas y resultados en es; textos largos en 6 idiomas; pruebas de monos; simulación; emuladores; app web. 0 errores de página.
+- **No probado:** en móvil real (si el botón POSTURA se pulsa bien con el pulgar mientras se mantiene GAS); con jugadores reales (si la puntuación se entiende). Sin compilar Android.
+- **Imágenes que faltan:** poses de piloto propias para «una mano» y «de pie» en caballito (hoy se reutilizan las de saludo y de pie) y una de celebración; ver `ASSET_REQUIREMENTS.md`.
+- **Pendiente de Caballitos 2.0:** estilo libre, supervivencia, duelo contra fantasma, copa semanal, repetición y validación online.
+
 ## v1.01 · P1 (5.ª parte): ARRANCONES 2.0
 - **Por qué:** punto 9 del plan maestro («Arrancones 2.0»): semáforo, rivales con perfil, más datos en carrera y resultados completos.
 - **Punto de vuelta atrás:** `main` en `f084eb7` (v1.00).

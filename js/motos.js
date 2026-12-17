@@ -108,6 +108,8 @@
     if (b.placa !== undefined) b.placa = num(b.placa, 0, 2000);
     if (b.city !== undefined) b.city = Math.round(num(b.city, 0, 1e6)); // v0.99: veces que has salido a la ciudad
     if (b.rt !== undefined) b.rt = num(b.rt, 0, 3); // v1.01: mejor reacción
+    for (const k of ['cabP', 'cabS', 'cabC', 'cabL', 'cabPr']) if (b[k] !== undefined) b[k] = num(b[k], 0, k === 'cabC' ? 3 : k === 'cabS' ? 600 : 1e6); // v1.02: récords de caballitos
+    if (b.cabM !== undefined) { if (!b.cabM || typeof b.cabM !== 'object' || Array.isArray(b.cabM)) b.cabM = {}; for (const k in b.cabM) if (!MOTOS[k]) delete b.cabM[k]; else b.cabM[k] = num(b.cabM[k], 0, 5000); }
     if (b.arrM !== undefined) { if (!b.arrM || typeof b.arrM !== 'object' || Array.isArray(b.arrM)) b.arrM = {}; for (const k in b.arrM) if (!MOTOS[k]) delete b.arrM[k]; else b.arrM[k] = num(b.arrM[k], 0, 60); } // v1.01: récord del ⅛ con cada moto
     if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
     if (m.ptsDay !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(m.ptsDay))) delete m.ptsDay;
@@ -964,13 +966,14 @@
     const greenAt = 2.2 + Math.random() * 0.6; // v1.01: el verde no sale siempre a la vez: hay que reaccionar, no adivinar
     if (mode === 'banda') { course = build([['llano', 900]]); scene = 'pista'; pack = makePack(opt.banda | 0, me); }
     else if (mode === 'arr') { course = build([['llano', 600]]); scene = opt.scene || 'pista'; const r = RIVALES[opt.rival]; rival = newBike(r.moto, r.up, r.col, 0); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
-    else if (mode === 'cab') { const p = [['llano', 45]]; for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; }
+    else if (mode === 'cab') { const p = [['llano', 45]]; if (opt.v === 'lento' || opt.v === 'prec') p.push(['llano', 2400]); else for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; } // v1.02: lento y precisión, en llano
     else { const C = CIRCUITOS[opt.circ]; course = build(C.piezas); scene = C.scene; }
     R0 = { mode, opt, me, rival, pack, course, scene, t: 0, phase: mode === 'cab' || mode === 'salto' ? 'go' : 'luces', lightT: 0, camX: -3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, cabBest: 0, cabTot: 0, cp: 0, crashes: 0, timeLeft: mode === 'cab' ? 60 : mode === 'salto' ? CIRCUITOS[opt.circ].t : 0,
       res: null, cars: [], greenAt, hint: HO.ay !== 0 && !((G.save.tut || {})['moto_' + mode]) };
     if (mode === 'salto') R0.cars = [];
     if (rival) setRival(rival, RIVALES[opt.rival], R0);
+    if (mode === 'cab') { R0.cv = CABV[opt.v] ? opt.v : 'dist'; R0.cs = { pts: 0, mult: 1, runs: 0, clean: 0, bestC: 1, bestS: 0, slow: 0, recent: [], lastTags: [], lastEnd: -9, gi: 0, gUp: -1, up: 0, dn: 0 }; if (R0.cv === 'prec') R0.gates = gates(); } // v1.02
     weather(R0); if (!isDrag(R0)) coldStart(me); // v0.71: en frío hay que arrancarla a patadas
     if (pack && R0.wxk === 'lluvia') pack.forEach(b => { if (b.ai && b.ai.wet) b.rt = Math.max(0.1, b.rt - b.ai.wet); }); // v1.00: Rocío con lluvia
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
@@ -1089,9 +1092,10 @@
         // par: gas (menos cuanto menos acelera la moto), ⤴ (tirar del manillar), ⬇ (echarse adelante / freno trasero) y peso.
         // Con solo gas se equilibra a unos 20°; por encima sube y por debajo baja. Mucha amortiguación para poder controlarla con el dedo.
         const beta = 0.35, accR = Math.max(0.35, Math.min(1.15, acc / 2.4));
-        let al = (b.thr ? 2 * (0.7 + 0.6 * sp.lift) * accR : 0) - 3.4 * Math.cos(rel + beta);
-        if (ctl.up) al += 2.6 + 2.2 * sp.lift;
-        if (ctl.down && rel > 0.02) al -= 5;
+        // v1.02: posturas (caballitos): con una mano o de pie se controla peor; de pie, el peso va más alto
+        let al = (b.thr ? 2 * (0.7 + 0.6 * sp.lift) * accR : 0) - 3.4 * (b.post === 2 ? 1.12 : 1) * Math.cos(rel + beta);
+        if (ctl.up) al += (2.6 + 2.2 * sp.lift) * (b.post ? 0.6 : 1);
+        if (ctl.down && rel > 0.02) al -= b.post ? 3.5 : 5;
         if (ctl.up && !b.upWas && rel < 0.08 && b.vx > 0.8) b.w += (0.9 + 1.3 * sp.lift) * (b.thr ? 1 : 0.5); // tirón de embrague
         if (rel <= 0 && al < 0) al = 0;
         b.w += al * dt; b.w *= Math.exp(-2.4 * dt);
@@ -1102,7 +1106,7 @@
           if (!b.plate && isMe) { sfx('chapa', Math.min(0.9, 0.35 + b.w * 0.2), 'golpe'); shake(1.5 + b.w); G.vib && G.vib(12); }
           rel = thP; b.w = -Math.max(0, b.w) * 0.15; b.plate = (b.plate || 0) + dt; b.vx = Math.max(0, b.vx - 1.4 * dt); }
         else b.plate = 0;
-        if (rel <= 0) { if (b.w < -1.6 && isMe) { b.sqv = Math.max(b.sqv || 0, -b.w * 2.2); Snd.fx && Snd.fx('golpe', Math.min(0.5, -b.w / 8)); shake(-b.w * 0.7); } rel = 0; b.w = Math.max(0, b.w); }
+        if (rel <= 0) { if ((b.wheelie || 0) > 0.05) b.landW = b.w; /* v1.02: con qué fuerza baja la rueda */ if (b.w < -1.6 && isMe) { b.sqv = Math.max(b.sqv || 0, -b.w * 2.2); Snd.fx && Snd.fx('golpe', Math.min(0.5, -b.w / 8)); shake(-b.w * 0.7); } rel = 0; b.w = Math.max(0, b.w); }
         if (rel > 1.35 + 0.08 * sp.lift) { crash(b, 'loop'); return; }
         // v0.71: STOPPIE: frenando fuerte (⬇ sin gas) a más de unos 40 km/h se levanta la rueda de atrás. Suelta ⬇ para bajarla.
         const hardB = ctl.down && !b.thr && rel <= 0.02 && b.vx > 1 && !(b.seizeT > 0);
@@ -1431,21 +1435,100 @@
     if (why !== 'nula') xp({ win, pos: dnf ? 0 : place, pstart: r.me.react !== undefined && r.me.react < 0.2 });
     silence();
   }
+  // ---------- v1.02: CABALLITOS 2.0 ----------
+  // Cada caballito suma: metros (o segundos despacio) + control (aguja en la zona ★) + estabilidad + trucos + aterrizaje limpio,
+  // por el multiplicador (sube hasta x3 si encadenas caballitos con algo distinto). Repetir el mismo truco vale cada vez menos.
+  const CABV = {
+    dist: { n: 'DISTANCIA', ico: '🔥', t: 'El caballito más largo en 60 s. Suman metros, control, trucos distintos y aterrizar limpio.', col: '#ff5a2a' },
+    lento: { n: 'CONTROL LENTO', ico: '⏱', t: 'Aguanta la rueda arriba muy despacio: solo cuenta por debajo de 20 km/h.', col: '#4fd2ff' },
+    prec: { n: 'PRECISIÓN', ico: '🎯', t: 'Levanta la rueda en la zona verde y bájala en la naranja.', col: '#7dff9a' },
+  };
+  const SLOW = 5.6, OPT = [0.35, 0.93], ZN = 6; // 20 km/h; zona ★ (20°-53°); largo de las zonas de precisión (m)
+  const TRK = { 'ALTO': 200, 'LENTO': 200, 'UNA MANO': 250, 'DE PIE': 300, 'CAMBIO DE POSTURA': 200, 'MATRÍCULA': 150 };
+  const cabLim = b => { const PL = PLACA[b.key], l = 1.35 + 0.08 * b.sp.lift; return PL ? Math.min(l, PL[4], 1.29 + 0.08 * b.sp.lift) : l; };
+  function gates() { const g = []; let x = 40; while (x < 2300) { const a = x, b = a + ZN + 16 + Math.random() * 22; g.push({ a, b }); x = b + ZN + 22 + Math.random() * 14; } return g; }
   function cabLogic(dt) {
-    const r = R0, me = r.me;
+    const r = R0, me = r.me, S = r.cs, v = r.cv;
     if (!me.cold) r.timeLeft -= dt;
     const on = !me.crash && !me.air && me.wheelie > 0.1;
+    if (inp.trick && !r.trWas && on) { me.post = ((me.post || 0) + 1) % 3; if (S.run) S.run.chg++; Snd.click && Snd.click(); G.vib && G.vib(8); } // tocar 🙌: cambia de postura
+    r.trWas = inp.trick;
+    if (me.wheelie <= 0.02 || me.crash) me.post = 0;
     if (on) { r.cabNow += me.vx * dt; r.cabTot += me.vx * dt; r.offT = 0;
-      for (const m of [25, 50, 100, 200, 300, 500, 1000]) if (r.cabNow >= m && r.cabNow - me.vx * dt < m) { pop(m + ' METROS', '', G.COL.GOLD); Snd.fx && Snd.fx('publico', 0.25 + Math.min(0.4, m / 500)); }
-    } else if (r.cabNow > 0) { r.offT = (r.offT || 0) + dt; if (r.offT > 0.2 || me.crash) { if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0; } }
+      if (v === 'dist') for (const m of [25, 50, 100, 200, 300, 500, 1000]) if (r.cabNow >= m && r.cabNow - me.vx * dt < m) { pop(m + ' METROS', '', G.COL.GOLD); Snd.fx && Snd.fx('publico', 0.25 + Math.min(0.4, m / 500)); }
+      if (!S.run) { S.run = { d: 0, t: 0, opt: 0, n: 0, s1: 0, s2: 0, slow: 0, high: 0, one: 0, pie: 0, chg: 0, pl: 0, t0: r.t };
+        const g = r.gates && r.gates[S.gi]; if (g && me.x >= g.a && me.x <= g.a + ZN) { S.gUp = S.gi; S.up++; S.pts += 150; pop('¡ARRIBA EN LA ZONA!', '+150', '#7dff9a'); Snd.fx && Snd.fx('publico', 0.2); } }
+      const R = S.run, a = me.wheelie; R.d += me.vx * dt; R.t += dt; R.n++; R.s1 += a; R.s2 += a * a;
+      if (a >= OPT[0] && a <= OPT[1]) R.opt += dt; if (a > 0.75) R.high += dt;
+      if (me.vx < SLOW) R.slow += dt; else if (v === 'lento' && !R.warn) { R.warn = 1; pop('¡MÁS DESPACIO!', 'Solo cuenta por debajo de 20 km/h', '#ffb347'); }
+      if (me.post === 1) R.one += dt; else if (me.post === 2) R.pie += dt;
+      if (me.plate > 0) R.pl += me.vx * dt;
+    } else if (r.cabNow > 0 || S.run) { r.offT = (r.offT || 0) + dt; if (r.offT > 0.2 || me.crash) { if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0; endRun(r, me); } }
+    if (r.gates) { const g = r.gates[S.gi]; if (g && me.x > g.b + ZN + 1 && !S.run) { if (S.gUp === S.gi) pop('SIN BAJAR EN LA ZONA', '', '#ffb347'); S.gi++; S.gUp = -1; } }
     if (r.timeLeft <= 0) {
       if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0;
-      const d = data(), rec = r.cabBest > (d.best.cab || 0), money = Math.round(Math.min(1500, Math.round(r.cabTot * 2 + r.cabBest * 4)) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
-      if (rec) d.best.cab = Math.round(r.cabBest * 10) / 10; d.best.tot = (d.best.tot || 0) + r.cabTot;
-      Save.earn(money); Save.write(); if (rec) Snd.fx && Snd.fx('fanfarria', 0.5);
-      r.res = { k: 'cab', best: r.cabBest, tot: r.cabTot, money, rec };
-      if (r.cabTot > 5) xp({ win: rec });
+      me.landW = 0; endRun(r, me); // el que estaba en marcha cuenta (se acaba el tiempo, no te caes)
+      const d = data(), b = d.best, rec = r.cabBest > (b.cab || 0), K = v === 'dist' ? 'cabP' : v === 'lento' ? 'cabL' : 'cabPr', recP = S.pts > (b[K] || 0) && S.pts > 0;
+      const money = Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot * 2 + r.cabBest * 4)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
+      if (rec) b.cab = Math.round(r.cabBest * 10) / 10; b.tot = (b.tot || 0) + r.cabTot;
+      if (recP) b[K] = S.pts; if (S.bestS > (b.cabS || 0)) b.cabS = Math.round(S.bestS * 10) / 10; if (S.bestC > (b.cabC || 0)) b.cabC = S.bestC;
+      const M = b.cabM = b.cabM || {}, recM = r.cabBest > (M[d.cur] || 0); if (recM && r.cabBest > 0) M[d.cur] = Math.round(r.cabBest * 10) / 10;
+      Save.earn(money); Save.write(); if (rec || recP) Snd.fx && Snd.fx('fanfarria', 0.5);
+      r.res = { k: 'cab', v, best: r.cabBest, tot: r.cabTot, money, rec, recP, pts: S.pts, bestS: S.bestS, bestC: S.bestC, clean: S.clean, runs: S.runs, slow: S.slow, up: S.up, dn: S.dn, gates: S.gi, recM: recM && !rec && r.cabBest > 2 };
+      if (r.cabTot > 5) xp({ win: rec || recP });
     }
+  }
+  function endRun(r, me) { // se acaba un caballito: se puntúa
+    const S = r.cs, R = S.run; S.run = null; if (!R) return;
+    if (me.crash) { if (R.d > 3) pop('TE CAES', 'Pierdes este caballito y el combo', G.COL.RED); S.mult = 1; S.lastTags = []; S.gUp = -1; return; }
+    if (R.d < 3) return;
+    const v = r.cv, m1 = R.s1 / R.n, sd = Math.sqrt(Math.max(0, R.s2 / R.n - m1 * m1)), tags = [];
+    if (R.high >= 1) tags.push('ALTO'); if (R.slow >= 1.5 && v !== 'lento') tags.push('LENTO'); if (R.one >= 1) tags.push('UNA MANO'); if (R.pie >= 1) tags.push('DE PIE');
+    if (R.chg >= 2) tags.push('CAMBIO DE POSTURA'); if (R.pl >= 3) tags.push('MATRÍCULA');
+    const clean = (me.landW || 0) > -1.0; me.landW = 0; if (clean) S.clean++;
+    const base = v === 'lento' ? Math.round(R.slow * 60) : v === 'prec' ? Math.round(R.d * 3) : Math.round(R.d * 10);
+    const control = Math.round(R.opt * 40), stab = R.t >= 2 ? Math.round(R.t * 25 * Math.max(0, 1 - sd / 0.12)) : 0;
+    let trick = 0; for (const t of tags) { const used = S.recent.filter(x => x.includes(t)).length; trick += Math.round((TRK[t] + (t === 'MATRÍCULA' ? R.pl * 15 : 0)) * Math.pow(0.6, used)); } // repetir vale menos
+    const fresh = tags.some(t => !S.lastTags.includes(t)), near = R.t0 - S.lastEnd <= 3;
+    S.mult = !near ? 1 : fresh ? Math.min(3, S.mult + 0.5) : S.mult; // encadenar con algo distinto sube el combo
+    const pts = Math.round((base + control + stab + trick + (clean ? 100 : 0)) * S.mult);
+    S.pts += pts; S.runs++; S.recent.push(tags); if (S.recent.length > 3) S.recent.shift(); S.lastTags = tags; S.lastEnd = r.t;
+    S.bestC = Math.max(S.bestC, S.mult); S.bestS = Math.max(S.bestS, R.t); S.slow = Math.max(S.slow, R.slow);
+    pop('+' + pts.toLocaleString('es-ES') + (S.mult > 1 ? ' x' + G.fmt(S.mult, 1) : ''), [TR(clean ? 'Limpio' : 'Aterrizaje duro')].concat(tags.map(t => TR(t))).join(' · '), clean ? G.COL.GOLD : '#ffffff');
+    if (r.gates && S.gUp === S.gi) { const g = r.gates[S.gi]; // precisión: ¿bajó en la zona naranja?
+      if (me.x >= g.b && me.x <= g.b + ZN) { S.dn++; S.pts += 350; pop('¡ABAJO EN LA ZONA!', '+350', '#ffb347'); Snd.fx && Snd.fx('publico', 0.3); } else pop(me.x < g.b ? 'BAJASTE ANTES' : 'TE PASASTE', '', '#ff8a9a');
+      S.gUp = -1; S.gi++; }
+  }
+  function wheelGauge(c, me) { // v1.02: zona segura (fina), ★ óptima (gruesa), cuidado y riesgo (rayas y «!»); la aguja es el ángulo real y el triángulo, hacia dónde va
+    const cx = 320, cy = 302, rr = 36, lim = cabLim(me), A = v => Math.PI + Math.PI * Math.min(1, Math.max(0, v / lim)), a = me.wheelie;
+    const seg = (a0, a1, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(cx, cy, rr, A(a0), A(a1)); c.stroke(); };
+    c.save(); c.lineCap = 'butt';
+    seg(0, lim, 'rgba(0,0,0,.5)', 12);
+    seg(0.08, OPT[0], 'rgba(205,215,225,.5)', 4);
+    seg(OPT[0], OPT[1], 'rgba(109,255,168,.85)', 10);
+    seg(OPT[1], lim - 0.13, 'rgba(255,210,80,.7)', 5);
+    for (let k = 0; k < 4; k++) seg(lim - 0.13 + k * 0.033, lim - 0.13 + k * 0.033 + 0.018, 'rgba(255,90,110,.95)', 12);
+    const inOpt = a >= OPT[0] && a <= OPT[1], risk = a > lim - 0.13, am = A((OPT[0] + OPT[1]) / 2), ar = A(lim - 0.065);
+    G.text('★', cx + Math.cos(am) * (rr + 14), cy + Math.sin(am) * (rr + 14) + 4, inOpt ? 13 : 10, inOpt ? G.COL.GOLD : 'rgba(255,255,255,.55)', 'center', 900);
+    G.text('!', cx + Math.cos(ar) * (rr + 14), cy + Math.sin(ar) * (rr + 14) + 4, risk ? 15 : 11, '#ff5a6e', 'center', 900);
+    const na = A(a); c.lineCap = 'round'; c.strokeStyle = risk ? '#ff5a6e' : '#ffffff'; c.lineWidth = risk ? 4 : 3;
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(na) * (rr + 7), cy + Math.sin(na) * (rr + 7)); c.stroke();
+    if (Math.abs(me.w) > 0.25) { const dr = Math.sign(me.w), ta = na + dr * 0.2, tr = rr + 10; c.fillStyle = c.strokeStyle; c.beginPath(); // hacia dónde va la rueda
+      c.moveTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr); c.lineTo(cx + Math.cos(na) * (tr - 5), cy + Math.sin(na) * (tr - 5)); c.lineTo(cx + Math.cos(na) * (tr + 5), cy + Math.sin(na) * (tr + 5)); c.closePath(); c.fill(); }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(cx, cy, 3.5, 0, 7); c.fill();
+    if (HO.lv < 2) G.text(Math.round(a * 57) + '°', cx, cy + 15, 11, '#ffffff', 'center', 900);
+    c.restore();
+  }
+  function cabWorld(c, r, x0, x1) { // v1.02: zonas de precisión pintadas en el suelo (flechas, no solo color) y su cartel
+    if (!r.gates) return;
+    r.gates.forEach((g, i) => { for (const [z, up] of [[g.a, 1], [g.b, 0]]) { if (z + ZN < x0 || z > x1) continue;
+      const a = X(z), w = ZN * PPM, y0 = Y(0), col = up ? '#7dff9a' : '#ffb347', done = i < r.cs.gi;
+      c.save(); c.globalAlpha = done ? 0.35 : 1; c.fillStyle = up ? 'rgba(109,255,168,.22)' : 'rgba(255,170,60,.22)'; c.fillRect(a, y0 - 2, w, 14);
+      c.strokeStyle = col; c.lineWidth = 2; c.strokeRect(a, y0 - 2, w, 14); c.beginPath();
+      for (let k = a + 10; k < a + w - 6; k += 18) { if (up) { c.moveTo(k - 5, y0 + 9); c.lineTo(k, y0 + 1); c.lineTo(k + 5, y0 + 9); } else { c.moveTo(k - 5, y0 + 1); c.lineTo(k, y0 + 9); c.lineTo(k + 5, y0 + 1); } }
+      c.stroke(); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(a + w / 2 - 1, y0 - 44, 2, 42);
+      c.fillStyle = 'rgba(5,9,14,.85)'; G.rr(a + w / 2 - 38, y0 - 62, 76, 20, 5); c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke();
+      G.text(up ? '⤴ LEVANTA' : '⬇ BAJA', a + w / 2, y0 - 48, 10, col, 'center', 900); c.restore(); } });
   }
   function saltoLogic(dt) {
     const r = R0, me = r.me, C = CIRCUITOS[r.opt.circ];
@@ -1549,7 +1632,8 @@
       } finally { c.restore(); }
     }
     if (r.mode === 'ciudad') cityWorld(c, r);
-    if (r.mode === 'cab') for (let m = Math.ceil(x0 / 25) * 25; m < x1; m += 25) if (m > 0) { const a = X(m); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(a, Y(0) - 30, 2, 30); G.text(m + ' m', a + 4, Y(0) - 22, 9, 'rgba(255,255,255,.55)', 'left', 800); }
+    if (r.mode === 'cab') cabWorld(c, r, x0, x1);
+    if (r.mode === 'cab' && !r.gates) for (let m = Math.ceil(x0 / 25) * 25; m < x1; m += 25) if (m > 0) { const a = X(m); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(a, Y(0) - 30, 2, 30); G.text(m + ' m', a + 4, Y(0) - 22, 9, 'rgba(255,255,255,.55)', 'left', 800); }
     if (r.mode === 'salto') for (const cp of C.cps.slice(1)) { if (cp < x0 || cp > x1) continue; const a = X(cp); c.fillStyle = '#2bb86d'; c.fillRect(a, Y(0) - 40, 2, 40); c.beginPath(); c.moveTo(a + 2, Y(0) - 40); c.lineTo(a + 14, Y(0) - 35); c.lineTo(a + 2, Y(0) - 30); c.fill(); }
     // humo detrás de las motos
     drawParts(c, r, true);
@@ -1602,6 +1686,8 @@
     const won = res && ((res.k === 'arr' && (b === r.me ? res.win : !res.win)) || (res.k === 'banda' && b.team !== undefined && (b.team ? !res.win : res.win)) || (b === r.me && ((res.k === 'salto' && res.ok) || (res.k === 'cab' && res.best > 0))));
     if (won) pose = 5;
     else if (b.noHands) pose = 5; // sin manos: brazos arriba
+    else if (b.post === 1) pose = 4; // v1.02: caballito con una mano
+    else if (b.post === 2) pose = 2; // v1.02: caballito de pie
     else if ((b.waveT || 0) > r.t) pose = 4;
     else if (b.air && (b.airT || 0) > 0.12) pose = 2;
     else if (rel > 0.3) pose = 3;
@@ -1687,6 +1773,7 @@
       if (manual) pad(c, 'shift', '▲', 'MARCHA', inp.shiftFlash > G.clock, 'rgba(255,198,26,.9)');
       if (r.mode === 'ciudad') { const fl = inp.laneFlash > G.clock; pad(c, 'lup', '▲', 'CARRIL', fl && inp.laneK < 0, 'rgba(255,210,60,.9)'); pad(c, 'ldn', '▼', 'CARRIL', fl && inp.laneK > 0, 'rgba(255,210,60,.9)'); }
       if (r.mode === 'salto') pad(c, 'trick', '🙌', me.noHands ? '¡SIN MANOS!' : 'SIN MANOS', inp.trick, 'rgba(255,79,163,.9)');
+      else if (r.mode === 'cab') pad(c, 'trick', '🙌', ['POSTURA', 'UNA MANO', 'DE PIE'][me.post || 0], inp.trick, 'rgba(255,79,163,.9)'); // v1.02
       gauges(c, me, r.wx, isDrag(r));
       if (me.temp > 0.85 && !me.crash && me.eng !== false) { const p = 0.5 + 0.5 * Math.sin(G.clock * 14); G.text('🌡 ¡CALIENTE! Suelta gas', 512, 92, 11, `rgba(255,${90 + 100 * p | 0},90,1)`, 'right', 900, true); }
       if (me.seizeT > 0) { const p = 0.5 + 0.5 * Math.sin(G.clock * 30); G.outlined('¡⬇ EMBRAGUE!', W / 2, 152, 30, `rgba(255,${60 + 120 * p | 0},60,1)`, 'center', 6); }
@@ -1694,15 +1781,7 @@
         G.text(me.vx > 4 ? 'Pulsa GAS: arranque en marcha' : 'Pulsa 🦵 GAS para darle una patada' + (me.kicks ? ' (' + me.kicks + ')' : ''), W / 2, 164, 13, `rgba(255,${200 + 55 * p | 0},120,1)`, 'center', 900, true); }
       if (me.oilT > 0 && !me.crash) G.text('🛢 SIN AGARRE', W / 2, 166, 13, '#ffd84a', 'center', 900, true);
       if (manual && me.rpm > 11300 && me.gear < 6 && !me.crash) { const p = 0.5 + 0.5 * Math.sin(G.clock * 20); const sb = layout().shift; G.outlined('¡CAMBIA!', sb[0] + sb[2] / 2, sb[1] - 12, 18, `rgba(255,${180 + 70 * p | 0},80,1)`, 'center', 4); }
-      // indicador de caballito: arco con la zona buena
-      if (me.wheelie > 0.03 && !me.air && !me.crash) {
-        const cx = 320, cy = 300, rr = 34, k2 = Math.min(1, me.wheelie / 1.5);
-        c.lineWidth = 7; c.strokeStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(cx, cy, rr, Math.PI, 2 * Math.PI); c.stroke();
-        c.strokeStyle = 'rgba(109,255,168,.7)'; c.beginPath(); c.arc(cx, cy, rr, Math.PI + Math.PI * 0.22, Math.PI + Math.PI * 0.62); c.stroke();
-        c.strokeStyle = 'rgba(255,90,110,.8)'; c.beginPath(); c.arc(cx, cy, rr, Math.PI + Math.PI * 0.82, 2 * Math.PI); c.stroke();
-        const a = Math.PI + Math.PI * k2; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * (rr + 6), cy + Math.sin(a) * (rr + 6)); c.stroke();
-        if (HO.lv < 2) G.text(Math.round(me.wheelie * 57) + '°', cx, cy + 14, 11, '#ffffff', 'center', 900);
-      }
+      if (me.wheelie > 0.03 && !me.air && !me.crash) wheelGauge(c, me); // v1.02: indicador con zonas (forma y color)
     }
     // marcador del modo
     if (r.mode === 'arr') {
@@ -1720,9 +1799,12 @@
     } else if (r.mode === 'banda') hud4(c, r);
     else if (r.mode === 'cab') {
       G.text('⏱ ' + Math.max(0, Math.ceil(r.timeLeft)) + ' s', 60, 27, 15, r.timeLeft < 10 ? G.COL.RED : '#ffffff', 'left', 900);
-      if (HO.lv === 0) G.text('Récord ' + Math.round(data().best.cab || 0) + ' m · Mejor hoy ' + Math.round(Math.max(r.cabBest, r.cabNow)) + ' m', 130, 27, 11, G.COL.INK, 'left', 800);
-      else if (HO.lv === 1) G.text('Récord ' + Math.round(data().best.cab || 0) + ' m', 130, 27, 11, G.COL.INK, 'left', 800);
-      if (r.cabNow > 0.5) { G.outlined(Math.round(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } // v0.95: más pequeño
+      const S = r.cs, v = r.cv, b = data().best, K = v === 'dist' ? 'cabP' : v === 'lento' ? 'cabL' : 'cabPr'; // v1.02: puntos, combo y récord del modo
+      G.outlined(S.pts.toLocaleString('es-ES'), 196, 30, 22, '#ffffff', 'right', 4); G.text(S.mult > 1 ? 'PTS x' + G.fmt(S.mult, 1) : 'PTS', 200, 29, 10, S.mult > 1 ? G.COL.ORANGE : G.COL.INK, 'left', 900);
+      if (HO.lv < 2) G.text('Récord ' + Math.round(b[K] || 0).toLocaleString('es-ES') + (v === 'dist' ? ' · ' + Math.round(b.cab || 0) + ' m' : ''), 246, 27, 10.5, G.COL.INK, 'left', 800);
+      if (r.cabNow > 0.5) { if (v === 'lento') { const fast = me.vx >= SLOW, sl = S.run ? S.run.slow : 0; G.outlined(G.fmt(sl, 1) + ' s', W / 2, 92, 30, fast ? '#ffb347' : G.COL.GOLD, 'center', 5); G.text(fast ? '¡MÁS DESPACIO!' : 'DESPACIO', W / 2, 106, 9.5, '#ffffff', 'center', 900); }
+        else { G.outlined(Math.round(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } } // v0.95: más pequeño
+      else if (r.gates && r.gates[S.gi] && HO.lv < 2) { const g = r.gates[S.gi], dz = g.a - me.x; if (dz > 0) G.text('Zona ⤴ en ' + Math.round(dz) + ' m', W / 2, 100, 12, '#7dff9a', 'center', 900); }
     } else if (r.mode === 'ciudad') cityHud(c, r);
     else if (r.mode === 'salto') {
       const C = CIRCUITOS[r.opt.circ];
@@ -1792,8 +1874,11 @@
       lines = ['Tu peña ' + R2.pts[0] + ' – ' + R2.pts[1] + ' ' + R2.bn, R2.why === 'fin' ? 'Llegas ' + R2.place + 'º (' + P4(R2.place - 1) + ' pts) · ' + G.fmt(R2.me || 0, 2) + ' s · ' + G.speed(R2.vmax) + ' ' + G.unit() : R2.why === 'nula' ? 'Has acelerado antes del verde.' : 'Sin puntos: tu peña corre con 3.'];
       if (R2.money) lines.push((R2.first ? '🏆 Banda vencida · ' : R2.win ? 'Revancha · ' : '') + '+' + G.money(R2.money));
     } else if (R2.k === 'cab') {
-      title = R2.rec ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec ? G.COL.GOLD : '#ffffff';
-      lines = ['Caballito más largo: ' + Math.round(R2.best) + ' m', 'Total sobre una rueda: ' + Math.round(R2.tot) + ' m', 'Premio: +' + G.money(R2.money)];
+      title = R2.rec || R2.recP ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec || R2.recP ? G.COL.GOLD : '#ffffff'; // v1.02
+      const P = 'Puntos: ' + (R2.pts || 0).toLocaleString('es-ES') + (R2.recP ? ' · ¡récord!' : ''), cmb = 'Mejor combo x' + G.fmt(R2.bestC || 1, 1) + ' · Limpios: ' + (R2.clean || 0) + ' / ' + (R2.runs || 0);
+      lines = R2.v === 'lento' ? [P, 'Más tiempo despacio: ' + G.fmt(R2.slow || 0, 1) + ' s', cmb, 'Premio: +' + G.money(R2.money)]
+        : R2.v === 'prec' ? [P, 'Zonas: arriba ' + (R2.up || 0) + ' · abajo ' + (R2.dn || 0) + ' de ' + (R2.gates || 0), cmb, 'Premio: +' + G.money(R2.money)]
+        : [P, 'Más largo: ' + Math.round(R2.best) + ' m · ' + G.fmt(R2.bestS || 0, 1) + ' s' + (R2.recM ? ' · ' + TR('récord con esta moto') : ''), cmb, 'Premio: +' + G.money(R2.money)];
     } else {
       title = !R2.ok ? 'SE ACABÓ EL TIEMPO' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
       lines = ['Trucos: ' + R2.score.toLocaleString('es-ES') + ' · Tiempo: +' + R2.bonus.toLocaleString('es-ES'), 'Total: ' + R2.total.toLocaleString('es-ES') + (R2.rec ? ' · ¡récord!' : ''), 'Caídas: ' + R2.crashes, 'Premio: +' + G.money(R2.money)];
@@ -1835,7 +1920,7 @@
     const pay = (R2.win ? (R2.first ? '🏆 ' : '') + '+' + G.money(R2.money) : '') + (R2.xp ? (R2.win ? ' · ' : '') + '⭐ +' + R2.xp + ' XP' : '');
     if (pay) G.text(pay, W / 2, 252, 12, G.COL.GOLD, 'center', 900);
   }
-  const m2back = m => m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : HUB();
+  const m2back = m => m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
 
   // ---------- CIUDAD (v0.65): cuadrícula de 12 cruces y 17 calles, semáforos, tráfico, gente por la acera y policía ----------
   // Cada calle une dos cruces (a y b, [fila, columna]) y se puede recorrer en los dos sentidos (siempre se ve hacia la derecha).
@@ -2468,7 +2553,7 @@
 
   // ---------- Entrada ----------
   function which(x, y) {
-    const ex = R0 && R0.mode === 'ciudad' ? ['lup', 'ldn'] : R0 && R0.mode === 'salto' ? ['trick'] : [];
+    const ex = R0 && R0.mode === 'ciudad' ? ['lup', 'ldn'] : R0 && (R0.mode === 'salto' || R0.mode === 'cab') ? ['trick'] : [];
     for (const k of ex) { const [bx, by, w, h] = layout()[k]; if (x >= bx - 4 && x <= bx + w + 4 && y >= by - 4 && y <= by + h + 4) return k; }
     for (const k of ['up', 'down', 'gas', 'shift']) { const [bx, by, w, h] = layout()[k]; if (x >= bx - 8 && x <= bx + w + 8 && y >= by - 8 && y <= by + h + 8) return k; }
     if (x > W * 0.62) return 'gas';
@@ -2568,7 +2653,7 @@
     tileM(Xr, 66, BW, 50, '🏙 CIUDAD ABIERTA', 'Calles, atajos, carreras y policía', () => startCity(), true);
     tileM(Xr, 120, BW, 36, '🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(RIVALES.length, d.liga + 1) + '/' + RIVALES.length, () => go('motoArr'), false, G.K.yellow);
     tileM(Xr, 160, BW, 36, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'), false, G.K.blue);
-    tileM(Xr, 200, BW, 36, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 60 s', () => start('cab'), false, '#ff5a2a');
+    tileM(Xr, 200, BW, 36, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 3 modos', () => go('motoCab'), false, '#ff5a2a');
     const meds = CIRCUITOS.reduce((s, C) => s + ((d.best.salt[C.id] || {}).med || 0), 0);
     tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'), false, G.K.green);
     tileM(Xr, 280, BW, 36, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'), false, '#c9d3df');
@@ -2604,6 +2689,24 @@
       if (cat > (d.lic | 0)) G.button(16, 280, 200, 34, '🪪 IR A LA AUTOESCUELA', 'primary', () => go('motoCarnet'), 13);
       else if (!Object.keys(d.own).some(id => licOf(id) === cat)) G.button(16, 280, 200, 34, '🏍 VER MOTOS ' + CARNETS[cat], 'ghost', () => go('motos'), 13);
     }
+  };
+  // v1.02: CABALLITOS 2.0: elegir modo; récords y cómo se puntúa
+  S.motoCab = () => {
+    const c = G.ctx, d = data(), b = d.best; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('CABALLITOS', () => go(HUB()));
+    const RC = { dist: 'Récord ' + Math.round(b.cab || 0) + ' m · ' + Math.round(b.cabP || 0).toLocaleString('es-ES') + ' pts', lento: 'Récord ' + Math.round(b.cabL || 0).toLocaleString('es-ES') + ' pts', prec: 'Récord ' + Math.round(b.cabPr || 0).toLocaleString('es-ES') + ' pts' };
+    Object.keys(CABV).forEach((k, i) => { const V = CABV[k], x = 16 + i * 206, y = 54, w = 198, h = 176;
+      G.cutBox(x + 3, y + 3, w, h, 14); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(x, y, w, h, 14); c.fillStyle = '#11161e'; c.fill(); c.lineWidth = 2; c.strokeStyle = V.col; c.stroke();
+      c.fillStyle = V.col; c.fillRect(x, y + 10, 4, 26);
+      G.outlined(V.ico + ' ' + V.n, x + 14, y + 30, 16, '#ffffff', 'left', 4);
+      G.wrap(V.t, x + 14, y + 54, w - 26, 11, G.COL.INK, 15, 'left', 700);
+      G.textFit(RC[k], x + 14, y + 128, 11, w - 26, G.COL.GOLD, 'left', 800);
+      G.button(x + 14, y + 136, w - 28, 32, 'JUGAR', i ? 'ghost' : 'primary', () => start('cab', { v: k }), 14); });
+    G.panel(16, 240, 608, 108, 0.92);
+    G.text('CÓMO SE PUNTÚA', 30, 262, 12, G.COL.GOLD, 'left', 900);
+    G.wrap('Metros + control (la aguja en la zona ★) + estabilidad + trucos + aterrizar limpio, por el combo. Encadena caballitos con algo distinto para subir el combo hasta x3; repetir el mismo truco vale cada vez menos. Si te caes, pierdes ese caballito y el combo.', 30, 280, 380, 10.5, G.COL.INK, 14, 'left', 700);
+    G.text('TRUCOS', 430, 262, 12, G.COL.GOLD, 'left', 900);
+    G.wrap('Toca 🙌 en el caballito: UNA MANO, DE PIE. Cambiar de postura también es un truco. Y ALTO, LENTO, A MATRÍCULA.', 430, 280, 182, 10.5, G.COL.INK, 14, 'left', 700);
+    G.textFit('Más tiempo: ' + G.fmt(b.cabS || 0, 1) + ' s · Mejor combo x' + G.fmt(b.cabC || 1, 1) + ' · Con tu ' + fullName(d.cur) + ': ' + Math.round((b.cabM || {})[d.cur] || 0) + ' m', 30, 340, 10, 580, '#8fa0b2', 'left', 700);
   };
   // v0.97: MI PEÑA (menú nuevo): tu peña del 4 contra 4, cómo vais contra las bandas y vuestros récords
   // v0.99: PACO, el mecánico, dibujado (cara redonda, gorra azul, bigote y mono con grasa). cx, cy: centro; r: radio
