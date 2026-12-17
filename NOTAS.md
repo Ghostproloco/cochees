@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## v1.03 · Sin GitHub a la vista de los jugadores
+- **Por qué:** la persona dueña no quiere que los jugadores vean GitHub (el repositorio es público). El juego web pasa a `https://legendcourt.com/zona-azul/jugar/`, servido por el servidor de Legend Court (ver `server/DEPLOY.md` de Basketball-game, «Zona Azul en la web propia»: copia solo los archivos del juego, sin notas ni herramientas).
+- **Qué cambia:** `G.Share.SITE` (retos `#reto=`, compartir resultados y clips) y el texto de la tarjeta de vídeo (`legendcourt.com/zona-azul`); el enlace de garaje (`#garaje=`) usa también esa dirección (antes usaba la dirección de la página; en la app Android era una interna).
+- **Sin cambiar:** la dirección de GitHub Pages sigue funcionando (quien juega ahí sin cuenta conserva su partida, que se guarda en el navegador), y la app Android no cambia (`hostname` de Capacitor intacto).
+- **Probado:** navegador (versión 1.03, `G.Share.SITE` nuevo, 0 errores, ni rastro de «github» en la página); el juego entero desde `/zona-azul/jugar/` con nginx local (ver PR #153 de Basketball-game).
+- **No probado:** en legendcourt.com real hasta que se instale en el servidor; inicio de sesión con Google desde legendcourt.com (hay que añadir el dominio en Firebase › Authentication › Authorized domains). La app Android lleva el cambio cuando se vuelva a compilar.
+
 ## v1.02 · P1 (6.ª parte): CABALLITOS 2.0
 - **Por qué:** punto «Caballitos 2.0» del plan maestro (el modo estrella): indicador de equilibrio claro, puntuación con combo, modos de juego y récords.
 - **Punto de vuelta atrás:** `main` en `e830a41` (v1.01).

@@ -2,6 +2,9 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.03 · Juega en legendcourt.com
+- Los enlaces para compartir (retos, resultados, clips y garaje) llevan a legendcourt.com/zona-azul/jugar/.
+
 ## v1.02 · Caballitos 2.0
 - Indicador de equilibrio nuevo: zona segura, zona óptima ★, precaución y riesgo, con los grados.
 - 3 modos: distancia, control lento (por debajo de 20 km/h) y precisión (levantar y bajar en zonas marcadas).

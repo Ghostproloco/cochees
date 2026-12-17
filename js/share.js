@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const G = root.G, W = 640, H = 360, S = G.screens;
-  const SITE = 'https://ghostproloco.github.io/cochees/';
+  const SITE = 'https://legendcourt.com/zona-azul/jugar/'; // v1.03: la web propia (nada de GitHub a la vista de los jugadores)
   const DISCORD = 'https://api.legendcourt.com/rr/discord';
   const clean = t => String(t || '').replace(/[^\p{L}\p{N} _.\-!]/gu, '').trim().slice(0, 16);
   const myName = () => clean((G.save && G.save.online && G.save.online.apodo) || (root.AccountCloud && AccountCloud.name) || '') || 'Un piloto';
@@ -129,7 +129,7 @@
     txt(G.L(cap).toUpperCase(), 360, 365, cap.length > 18 ? 52 : 66, '#ffd36b');
     txt(G.L('JUEGA GRATIS 🏁'), 360, 970, 64, '#6dffa8');
     g.font = `800 34px ${F}`; g.fillStyle = '#cfe3ff'; g.fillText(G.L('Zona Azul · juego de arrancones'), 360, 1030);
-    g.font = `700 26px ${F}`; g.fillStyle = '#7f90a3'; g.fillText('ghostproloco.github.io/cochees', 360, 1072);
+    g.font = `700 26px ${F}`; g.fillStyle = '#7f90a3'; g.fillText('legendcourt.com/zona-azul', 360, 1072);
     if (t > dur - 0.6) { g.fillStyle = `rgba(255,255,255,${Math.max(0, (t - dur + 0.6) / 0.6) * 0.25})`; g.fillRect(0, 0, 720, 1280); }
   }
   function drawBusy() {
