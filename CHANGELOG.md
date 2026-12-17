@@ -2,6 +2,15 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.95 · Menos texto, más tráfico y mascotas nuevas
+- Mucho menos texto mientras juegas:
+  - el tutorial es una línea corta arriba;
+  - avisos más pequeños y breves;
+  - fuera los avisos repetidos.
+- Mandos de carrera semitransparentes: se ve la carretera.
+- La ciudad tiene coches a la vista todo el rato (antes se escapaban o no salían).
+- Mascotas nuevas con forma real: perro, gato atigrado y guacamayo, que se mueven con el aire.
+
 ## v0.94 · Fallos arreglados y arrancón por categorías
 - Arrancón por categorías: 49 CC, A1 · 125 CC y A2, con 8 rivales nuevos.
 - Las motos de 4 tiempos suenan más graves.
