@@ -61,7 +61,11 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 Fantasmas asíncronos de jugadores reales, clasificaciones por modo. — Pendiente.
 
 ## P4 · Compartir
-Clips y retos por enlace (ya existen), tarjetas de récord. — Pendiente.
+| Tarea | Estado |
+|---|---|
+| Clips y retos por enlace | Ya existían (v0.70) |
+| Repetición con cámara lenta y momentos marcados | Probada (navegador, v1.08). **Necesita prueba en Android barato** |
+| Tarjetas de récord para compartir | Probada (navegador, v1.08) |
 
 ## P5 · Contenido
 Carnet A y 6 motos grandes inventadas, modos nuevos. — Pendiente. Necesita imágenes (`ASSET_REQUIREMENTS.md`).

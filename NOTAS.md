@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v1.08 · P4: REPETICIÓN, CÁMARA LENTA Y TARJETAS DE RÉCORD
+- **Por qué:** P4 del plan maestro («compartir»): ver otra vez la carrera, a cámara lenta, y presumir del récord con una imagen.
+- **Punto de vuelta atrás:** `main` en el commit de v1.07.
+- **Repetición (`js/share.js`, pantalla `S.replay`, botón ⏪ arriba a la izquierda en los resultados de motos):** usa las fotos que ya se guardaban para el clip (últimos 15 s, 768×432). Ahora se guardan aunque el navegador no pueda grabar vídeo, y las motos las piden **antes** de dibujar los mandos y el marcador (`G.Clip.snap()`), así que la repetición y el clip salen limpios. Al aparecer los resultados se deja de grabar (`G.Clip.hold`): la repetición es la carrera, no la pantalla de resultados. Mandos: ❚❚/▶, 1×, ½×, ¼× (a cámara lenta se funde cada foto con la siguiente), ↺, barra para arrastrar y ⭐ «el momento» (va 1,5 s antes a ¼×). Momentos marcados (`G.Clip.mark`): la llegada, la caída y los mortales. Solo se decodifican las fotos de alrededor (unas 10) para no gastar memoria en móviles baratos.
+- **No hay cámara lenta durante el arrancón:** el tiempo del ⅛ se mide en tiempo real y la cámara lenta lo falsearía. En saltos ya había un instante a cámara lenta (v0.59).
+- **Tarjeta de récord (`G.Card`, pantalla `S.tarjeta`):** imagen 1080×1350 con el logo, «¡NUEVO RÉCORD!», el modo, la marca en grande, tu moto con su pintura y el piloto haciendo el caballito, tu apodo, tu título de FAMA, la fecha (en tu idioma) y la web. Sale con el botón 🃏 en los resultados cuando hay récord (⅛ personal o con esa moto, caballito por metros o por puntos, saltos) y en MI PEÑA › RÉCORDS (🃏 TARJETA, con los 4 récords). Se comparte como imagen (en el ordenador se descarga).
+- **Pruebas hechas (navegador, Playwright):** arrancón real jugado en tiempo real → botones ⏪ y 🃏 en los resultados; repetición abierta, «la llegada» a ¼, barra, salir vuelve a los resultados; tarjeta generada (1080×1350, moto dibujada) y descargada como PNG; capturas en español y alemán; textos traducidos a los 7 idiomas (100 %); simulación de 174 carreras sin `NaN`; motos de inicio con los mismos tiempos; prueba de mono (semilla 7) sin fallos ni pantallas sin salida; prueba de la web del móvil 2/2.
+- **No probado:** en móvil real (memoria y fluidez de la repetición en un Android barato; compartir la imagen desde la app). La repetición no tiene sonido.
+
 ## v1.07 · P2: FAMA, DOMINIO, TÍTULOS, RETOS DE LA SEMANA Y RACHA
 - **Por qué:** P2 del plan maestro («volver cada día»): que cada carrera sume a algo que se ve y que haya motivo para volver.
 - **Punto de vuelta atrás:** `main` en el commit de v1.06.
