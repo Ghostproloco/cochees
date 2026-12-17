@@ -4,7 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), acorn = require('acorn');
 const ROOT = path.join(__dirname, '..', '..');
-const SKIP = new Set(['colyseus.js', 'firebase-cloud.js', 'antilag-samples.js', 'i18n.js', 'android-app.js', 'admin.js']);
+const SKIP = new Set(['colyseus.js', 'firebase-cloud.js', 'antilag-samples.js', 'i18n.js', 'android-app.js', 'admin.js', 'diag.js']);
 const files = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && !SKIP.has(f)).map(f => 'js/' + f).concat(['src/firebase-cloud.js']);
 // mensajes del servidor del online (repositorio Basketball-game): se copian a tools/i18n/servidor.js con
 // node tools/i18n/extract.cjs --servidor ../Basketball-game/server/src/redline.js

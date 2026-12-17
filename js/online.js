@@ -183,5 +183,8 @@
   G.Online = { O, init, publish, challenge, play, codeOf, load, apodo,
     badge: () => O.st !== 'ok' ? 0 : O.retosIn.filter(r => !r.resp).length + Object.keys(O.fans).filter(id => !O.mine.includes(id) && O.perf[id]).length };
   // con la sesión iniciada se conecta solo (para avisar de retos y peticiones) y publica el perfil de vez en cuando
-  setInterval(() => { const n = Net(); if (!n || !n.signed()) { O.st = 'off'; return; } if (O.st !== 'ok') { if (n.N.st === 'ok') init(); return; } publish(); load(); }, 20000);
+  // v0.96: en el modo motos los amigos y retos de coches no se ven: cada 5 min y solo el perfil (el servidor vigila con él los saldos)
+  let tick = 0;
+  setInterval(() => { const n = Net(); if (!n || !n.signed()) { O.st = 'off'; return; } const solo = G.SOLO_MOTOS && G.mode !== 'vivo'; if (solo && tick++ % 15) return;
+    if (O.st !== 'ok') { if (n.N.st === 'ok') init(); return; } publish(); if (!solo) load(); }, 20000);
 })(window);
