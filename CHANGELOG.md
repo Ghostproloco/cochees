@@ -2,6 +2,9 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.11 · Logros de motos
+- 7 logros nuevos: contrarreloj, eliminación, medallas de saltos, copas, caballito más largo, dominio de tus motos y fama. Cuentan también lo que ya hubieras hecho.
+
 ## v1.10 · Clasificación del contrarreloj
 - 🏆 Clasificación de cada recorrido del contrarreloj: todos y solo amigos.
 - Tu mejor vuelta se sube sola si tienes cuenta (o con SUBIR MI VUELTA).

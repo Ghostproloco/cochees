@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## v1.11 · P2: LOGROS DE MOTOS AMPLIADOS
+- **Qué:** `js/logros.js`, 7 logros de moto nuevos (bronce, plata y oro; 5, 15 y 40 ♦ como los demás): Contra el reloj (medallas del contrarreloj 2/5/9), El último en pie (eliminaciones ganadas 1/5/15), Aviador (medallas de saltos 3/8/15), Copero (copas distintas 1/2/3), Rueda de atrás (caballito más largo 60/150/300 m), Dominio (niveles de dominio sumados 5/15/35) y Famoso (rango de FAMA 2/4/6).
+- Se calculan con lo que ya guarda la partida, así que cuentan los récords de antes. No se guarda nada nuevo.
+- **Pruebas hechas:** pantalla de LOGROS en español, alemán y francés con una partida de ejemplo (7 medallas para recoger, las 3 páginas, sin errores); traducciones al 100 %; pruebas de siempre.
+- **No probado:** en móvil real.
+- **Sigue pendiente de P2:** pase de temporada con premios propios de motos (necesita vinilos o piezas dibujadas nuevas).
+
 ## v1.10 · P3: CLASIFICACIÓN DEL CONTRARRELOJ Y FANTASMAS DE OTROS JUGADORES
 - **Por qué:** P3 del plan maestro (online sin servidor caro). Se usa el servidor que ya teníamos (api.legendcourt.com, PostgreSQL); nada de pago nuevo.
 - **Punto de vuelta atrás:** `main` en el commit de v1.09. El servidor (repositorio de Legend Court) también tiene su propio cambio.

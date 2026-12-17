@@ -55,7 +55,8 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 |---|---|
 | Reputación con 8 rangos, dominio de cada moto (5 niveles), títulos | Probada (navegador, v1.07). **Necesita jugadores de verdad** para el equilibrio |
 | Retos de la semana (3, iguales para todos) y racha del cofre diario | Probada (navegador, v1.07) |
-| Pase de temporada de motos con premios propios, logros de motos ampliados | Pendiente |
+| Logros de motos ampliados (7 nuevos: contrarreloj, eliminación, saltos, copas, caballito más largo, dominio, fama) | Probada (navegador, v1.11) |
+| Pase de temporada con premios propios de motos | Pendiente: hoy los premios de coche se pagan en dinero o diamantes; para premios propios hacen falta vinilos o piezas dibujadas nuevas |
 
 ## P3 · Online sin servidor caro
 | Tarea | Estado |
