@@ -103,7 +103,7 @@
   function carMini(c, p, x, y, s) { const body = safeBody(p.body), cfg = Object.assign(Cars.defaultCfg(body), p.look || {}, { body }); Cars.draw(c, cfg, x + Cars.BODIES[body].L * Cars.K * s, y, s, 0, {}); }
   S.amigos = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    G.header('AMIGOS · ONLINE', () => go('vivo')); G.moneyBadge(W - 10, 8);
+    G.header('AMIGOS · ONLINE', () => go(G.SOLO_MOTOS ? 'home' : 'vivo')); G.moneyBadge(W - 10, 8);
     if (O.st !== 'ok') {
       if (G.Net.gate(c, W, H)) return;
       if (!O.busy && Date.now() - (O.tried || 0) > 8000) { O.tried = Date.now(); init(); }

@@ -126,13 +126,15 @@
     const ny = 298, nh = 58, nx = 6, nw = (W - 12) / 6, pend = G.Metas && G.Metas.pending(), acc = cuenta();
     const bar = c.createLinearGradient(0, ny - 6, 0, H); bar.addColorStop(0, 'rgba(3,6,10,0)'); bar.addColorStop(0.15, 'rgba(3,6,10,.88)'); bar.addColorStop(1, 'rgba(3,6,10,.97)');
     c.fillStyle = bar; c.fillRect(0, ny - 6, W, H - ny + 6);
+    // v0.97: menú del plan maestro: MOTOS · TALLER · RETOS · MI PEÑA · MI PILOTO (+ AJUSTES, con la cuenta y Discord dentro)
+    const P = G.Piloto, pp = P ? P.points() : 0;
     const nav = [
       ['🏍', 'MOTOS', Object.keys(d.own).length + '/' + M.IDS.length, () => go('motos')],
       ['🔧', 'TALLER', 'Mejoras y estilo', () => go('motoTaller')],
-      ['🎯', 'METAS', pend ? pend + ' premios' : G.Metas ? 'Nivel ' + G.Metas.lvl() : '', () => go('metas'), { dot: !!pend, subCol: pend ? '#ff8a9a' : null }],
-      ['👤', 'CUENTA', acc.sub, () => { const bt = root.document && document.getElementById('account-button'); if (bt) bt.click(); }, { subCol: acc.col }],
-      ['⚙', 'AJUSTES', 'Sonido y datos', () => go('settings')],
-      ['💬', 'DISCORD', 'Únete', () => { if (G.Share) { G.Share.open(G.Share.DISCORD); G.Metas && G.Metas.ev && G.Metas.ev('discord'); } }, { col: ['rgba(88,101,242,.95)', 'rgba(60,70,190,.95)'], ring: 'rgba(200,210,255,.5)', subCol: '#e0e4ff' }],
+      ['🎯', 'RETOS', pend ? pend + ' premios' : G.Metas ? 'Nivel ' + G.Metas.lvl() : '', () => go('metas'), { dot: !!pend, subCol: pend ? '#ff8a9a' : null }],
+      ['👥', 'MI PEÑA', 'Banda ' + Math.min(M.BANDAS.length, (d.banda | 0) + 1) + '/' + M.BANDAS.length, () => go('pena')],
+      ['👤', 'MI PILOTO', P ? (pp ? pp + (pp === 1 ? ' punto' : ' puntos') : 'Nivel ' + P.level()) : '', () => go('piloto'), { dot: !!pp, subCol: pp ? '#ffd36b' : null }],
+      ['⚙', 'AJUSTES', acc.sub, () => go('settings'), { subCol: acc.col }],
     ];
     nav.forEach(([ic, t, sub, fn, o], i) => navItem(nx + i * nw, ny, nw, nh, ic, t, sub, fn, o));
   }

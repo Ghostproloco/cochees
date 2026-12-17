@@ -5,6 +5,8 @@
   'use strict';
   const G = root.G, W = 640, H = 360, S = G.screens;
   const META = () => root.MOTOMETA || {};
+  const PF = k => G.Piloto && G.Piloto.fx && G.Piloto.fx[k] ? G.Piloto.fx[k]() : 1; // v0.97: habilidades de moto del piloto (1 = sin efecto)
+  const xp = o => { const g = G.Piloto && G.Piloto.gain ? G.Piloto.gain(o) : null; if (R0 && R0.res && g) R0.res.xp = g.xp; }; // v0.97: experiencia de piloto
   const go = m => { G.mode = m; Snd.click(); };
 
   // ---------- Motos ----------
@@ -938,7 +940,7 @@
   // temperatura: sube con el motor arriba y gas; la enfría el aire (cuanto más rápido, más); el chiclé pobre la sube
   function heatStep(b, dt) {
     const sp = b.sp, amb = R0 && R0.wx ? R0.wx.amb : 0.25, x = Math.max(0, (b.rpm - 7800) / 4500);
-    const q = b.eng !== false && b.thr ? (0.02 + 0.12 * x * x) * sp.jet.heat * (sp.heat || 1) : 0;
+    const q = b.eng !== false && b.thr ? (0.02 + 0.12 * x * x) * sp.jet.heat * (sp.heat || 1) * (R0 && b === R0.me ? PF('mHeat') : 1) : 0;
     b.temp = Math.max(0, Math.min(1.1, b.temp + (q - (b.temp - amb) * (0.06 + 0.012 * Math.max(0, b.vx))) * dt));
   }
   // gripaje: con el motor al rojo se clava el pistón; tienes medio segundo para apretar el embrague (⬇) o te vas al suelo
@@ -1011,7 +1013,7 @@
       if (burn) { burnStep(b, dt); F = 0; b.vx = Math.max(0, b.vx - 4 * dt); } else { b.burnT = 0; b.burnPop = 0; b.burnR = 0; }
       // tracción: en caballito todo el peso va atrás; la goma caliente agarra más; lluvia y aceite, menos
       const wet = R0 && R0.wx ? R0.wx.mu : 1, oil = b.oilT > 0 ? 0.35 : 1;
-      const load = 0.55 + 0.45 * Math.min(1, Math.max(0, rel) / 0.3), trac = 1.05 * sp.grip * sp.m * GRAV * load * Math.cos(g0) * (1 + 0.12 * (b.tyre || 0)) * wet * oil;
+      const load = 0.55 + 0.45 * Math.min(1, Math.max(0, rel) / 0.3), trac = 1.05 * sp.grip * sp.m * GRAV * load * Math.cos(g0) * (1 + 0.12 * (b.tyre || 0)) * wet * oil * (isMe ? PF('mGrip') : 1);
       if (!burn) b.slip = F > trac ? Math.min(1, (F - trac) / trac + 0.3) : Math.max(0, b.slip - dt * 3);
       if (b.seizeT > 0) b.slip = 0.7; // rueda trasera clavada
       if (F > trac) F = trac;
@@ -1186,7 +1188,7 @@
       b.nhT += dt; R0.combo += 1600 * dt;
     } else if (b.noHands) { b.noHands = 0; if (b.nhT > 0.25) pop('SIN MANOS ' + G.fmt(b.nhT, 1) + ' s', '+' + Math.round(300 + 1600 * b.nhT), '#ff4fa3'); }
   }
-  function bank() { if (R0.combo > 0) { const p = Math.round(R0.combo * R0.mult); R0.score += p; if (p >= 500) pop('COMBO ' + p.toLocaleString('es-ES'), R0.mult > 1 ? 'x' + R0.mult : '', G.COL.ORANGE); } R0.combo = 0; R0.mult = 1; }
+  function bank() { if (R0.combo > 0) { const p = Math.round(R0.combo * R0.mult * PF('mTricks')); R0.score += p; if (p >= 500) pop('COMBO ' + p.toLocaleString('es-ES'), R0.mult > 1 ? 'x' + R0.mult : '', G.COL.ORANGE); } R0.combo = 0; R0.mult = 1; }
 
   // ---------- Actualizar ----------
   function update(dt0) {
@@ -1212,7 +1214,7 @@
       else if (Math.floor(r.lightT / 0.55) !== Math.floor((r.lightT - dt0) / 0.55) && r.lightT > 0.5) Snd.beep && Snd.beep(700, 0.12);
     }
     if (r.phase === 'go') {
-      if (isDrag(r) && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; me.w += (me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift; } // al soltar el embrague se levanta un poco la rueda
+      if (isDrag(r) && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; me.w += ((me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift) * PF('mLaunch'); } // al soltar el embrague se levanta un poco la rueda
       if (r.mode === 'salto') trickInput(me, dt);
       if (me.eng === false && !me.crash && inp.gas && !r.gasWas) kick(me); // v0.71: motor parado: GAS = patada
       const gasOn = inp.gas && me.eng !== false;
@@ -1307,11 +1309,12 @@
     if (!R0 || R0.res) return; // v0.94: nunca se acaba dos veces
     const r = R0, d = data(), rv = r.rival, i = r.opt.rival, ri = RIVALES[i];
     let money = 0, first = false;
-    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; if (!d.best.arr || r.me.fin < d.best.arr) d.best.arr = r.me.fin; Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
+    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; if (!d.best.arr || r.me.fin < d.best.arr) d.best.arr = r.me.fin; money = Math.round(money * PF('mMoney')); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
     r.res = { k: 'arr', win, why, money, first, me: r.me.fin, rv: rv.fin, react: r.me.react, vmax: r.me.vmax || 0, rname: ri.n };
+    if (why !== 'nula') xp({ win, pstart: r.me.react !== undefined && r.me.react < 0.2 });
     silence();
   }
   // v0.79: 4 contra 4
@@ -1344,11 +1347,12 @@
     const place = rows.findIndex(o => o.me) + 1;
     if (win) { first = gi >= (d.banda | 0); money = first ? B.premio : Math.round(B.premio * 0.3 / 10) * 10; if (first) d.banda = gi + 1; Snd.fx && Snd.fx('fanfarria', 0.6); setTimeout(() => sfx('bocinas', 0.5, 'claxon_a'), 700); }
     if (!dnf && place === 1) money += 100; // ganar tú la carrera también paga
-    if (money) Save.earn(money);
+    money = Math.round(money * PF('mMoney')); if (money) Save.earn(money);
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
     r.res = { k: 'banda', win, why, money, first, me: r.me.fin, react: r.me.react, vmax: r.me.vmax || 0, pts, rows, place, bn: B.n, bcol: B.col };
+    if (why !== 'nula') xp({ win, pos: dnf ? 0 : place, pstart: r.me.react !== undefined && r.me.react < 0.2 });
     silence();
   }
   function cabLogic(dt) {
@@ -1360,10 +1364,11 @@
     } else if (r.cabNow > 0) { r.offT = (r.offT || 0) + dt; if (r.offT > 0.2 || me.crash) { if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0; } }
     if (r.timeLeft <= 0) {
       if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0;
-      const d = data(), rec = r.cabBest > (d.best.cab || 0), money = Math.min(1500, Math.round(r.cabTot * 2 + r.cabBest * 4)); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
+      const d = data(), rec = r.cabBest > (d.best.cab || 0), money = Math.round(Math.min(1500, Math.round(r.cabTot * 2 + r.cabBest * 4)) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
       if (rec) d.best.cab = Math.round(r.cabBest * 10) / 10; d.best.tot = (d.best.tot || 0) + r.cabTot;
       Save.earn(money); Save.write(); if (rec) Snd.fx && Snd.fx('fanfarria', 0.5);
       r.res = { k: 'cab', best: r.cabBest, tot: r.cabTot, money, rec };
+      if (r.cabTot > 5) xp({ win: rec });
     }
   }
   function saltoLogic(dt) {
@@ -1382,9 +1387,10 @@
       if (med > rec.med) for (let m = rec.med + 1; m <= med; m++) money += Math.round(MED[m] * C.premio);
       const isRec = total > rec.p;
       d.best.salt[C.id] = { p: Math.max(rec.p, total), med: Math.max(rec.med, med), fin: rec.fin || ok ? 1 : 0 }; // v0.94: fin = has llegado alguna vez
-      Save.earn(money); Save.write(); if (med) Snd.fx && Snd.fx('fanfarria', 0.6);
+      money = Math.round(money * PF('mMoney')); Save.earn(money); Save.write(); if (med) Snd.fx && Snd.fx('fanfarria', 0.6);
       if (ok && G.Metas) G.Metas.ev('m_salto'); // v0.90
       r.res = { k: 'salto', ok, score: r.score, bonus, total, med, money, rec: isRec, crashes: r.crashes };
+      if (ok) xp({ win: med > rec.med || isRec });
     }
   }
 
@@ -1701,6 +1707,7 @@
       G.rr(x, y - 11, 72, 16, 5); c.fillStyle = o.me ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)'; c.fill(); c.fillStyle = o.team ? R2.bcol : MYCOL; c.fillRect(x + 3, y - 8, 3, 10);
       G.text((i + 1) + ' ' + o.n, x + 9, y + 1, 9.5, o.me ? '#ffffff' : G.COL.INK, 'left', o.me ? 900 : 700); G.text(String(o.p), x + 68, y + 1, 9, o.team ? R2.bcol : MYCOL, 'right', 900); });
     lines.forEach((t, i) => G.text(t, W / 2, 150 + i * 22, 14, i === lines.length - 1 && /\+/.test(t) ? G.COL.GOLD : '#ffffff', 'center', 800));
+    if (R2.xp) G.text('⭐ +' + R2.xp + ' XP DE PILOTO', W / 2, Math.min(244, 148 + lines.length * 22), 11, '#ffd36b', 'center', 900); // v0.97
     c.restore();
     const again = () => { const m = r.mode, o = r.opt; start(m, o); }, back = () => { if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode); };
     if (R2.k === 'banda' && R2.win && (r.opt.banda | 0) + 1 < BANDAS.length) {
@@ -1884,7 +1891,7 @@
     Save.write();
   }
   function hurt(n) { // daños de la moto: menos potencia hasta que Paco la arregla
-    const d = data(), o = d && d.own[d.cur]; if (!o) return; const was = o.dmg || 0; o.dmg = Math.min(100, was + n);
+    const d = data(), o = d && d.own[d.cur]; if (!o) return; const was = o.dmg || 0; o.dmg = Math.min(100, was + n * PF('mHurt'));
     if (was < 50 && o.dmg >= 50) setTimeout(() => pop('PACO: «TRÁEMELA AL TALLER»', 'La moto tiene muchos golpes: corre menos', '#ffb347'), 1200);
   }
   // --- personajes del barrio: palomas en la calzada, una abuela que cruza, el perro del vecino y el vecino que riega
@@ -2478,6 +2485,43 @@
       else if (!Object.keys(d.own).some(id => licOf(id) === cat)) G.button(16, 280, 200, 34, '🏍 VER MOTOS ' + CARNETS[cat], 'ghost', () => go('motos'), 13);
     }
   };
+  // v0.97: MI PEÑA (menú nuevo): tu peña del 4 contra 4, cómo vais contra las bandas y vuestros récords
+  const PENA_TXT = ['Nunca frena antes de tiempo', 'La reina del caballito', 'Siempre llega… pero llega'];
+  S.pena = () => {
+    const c = G.ctx, d = data(), lv = d.banda | 0, B = BANDAS[Math.min(lv, BANDAS.length - 1)]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('MI PEÑA', () => go('home'));
+    G.panel(12, 52, 300, 296, 0.92);
+    G.text('LOS DE TU BARRIO', 26, 74, 12, G.COL.GOLD, 'left', 900);
+    const me = d.own[d.cur] || { up: {}, col: 0 }, crew = [{ n: 'Tú', moto: d.cur, up: me.up, col: me.col | 0, st: me.st, t: fullName(d.cur) }]
+      .concat(PENA.map((n, j) => ({ n, moto: B.pena[j].moto, up: B.pena[j].up, col: j % 2, t: PENA_TXT[j] })));
+    crew.forEach((q, i) => {
+      const x = 22 + (i % 2) * 144, y = 84 + Math.floor(i / 2) * 128, w = 138, h = 122, key = keyOf(q.moto, q.col);
+      G.rr(x, y, w, h, 8); c.fillStyle = i ? 'rgba(255,255,255,.05)' : 'rgba(79,210,255,.12)'; c.fill(); c.lineWidth = 1; c.strokeStyle = i ? 'rgba(255,255,255,.12)' : MYCOL; c.stroke();
+      c.fillStyle = MYCOL; c.fillRect(x, y, 4, h);
+      if (META()[key]) drawBike(c, key, x + 14, y + 76, 0, 0.21, { esc: (q.up && q.up.escape) | 0, st: q.st });
+      G.text(q.n, x + 12, y + 96, 13, '#ffffff', 'left', 900, true);
+      G.textFit(q.t, x + 12, y + 112, 9, w - 18, G.COL.MUTED, 'left', 700);
+    });
+    // las bandas
+    G.panel(326, 52, 302, 186, 0.92);
+    G.text('4 CONTRA 4', 340, 74, 12, G.COL.GOLD, 'left', 900);
+    G.text('Bandas vencidas: ' + Math.min(lv, BANDAS.length) + ' / ' + BANDAS.length, 614, 74, 11, '#ffffff', 'right', 800);
+    BANDAS.forEach((b2, i) => { const x = 340 + i * 46, y = 84, beat = i < lv, next = i === lv;
+      G.rr(x, y, 40, 26, 4); c.fillStyle = beat ? b2.col : next ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.05)'; c.fill();
+      if (next) { c.lineWidth = 2; c.strokeStyle = G.COL.ORANGE; c.stroke(); }
+      G.text(beat ? '✔' : String(i + 1), x + 20, y + 18, 12, beat ? '#0b0b0b' : next ? '#ffffff' : G.COL.MUTED, 'center', 900); });
+    if (lv < BANDAS.length) { G.text('Siguiente: ' + B.n, 340, 132, 13, '#ffffff', 'left', 900, true); G.text(B.riders.map(q => q.n).join(' · '), 340, 148, 10, G.COL.MUTED, 'left', 700);
+      G.text('Premio ' + G.money(B.premio), 340, 166, 11, G.COL.GOLD, 'left', 800); }
+    else G.text('¡Habéis vencido a todas las bandas!', 340, 140, 13, G.COL.GREEN, 'left', 900);
+    G.button(340, 184, 274, 40, '👥 A CORRER: 4 CONTRA 4', 'primary', () => go('motoBanda'), 14);
+    // récords
+    G.panel(326, 250, 302, 98, 0.92);
+    G.text('RÉCORDS', 340, 272, 12, G.COL.GOLD, 'left', 900);
+    const meds = CIRCUITOS.reduce((t, C) => t + ((d.best.salt[C.id] || {}).med || 0), 0);
+    [['Arrancón', d.best.arr ? G.fmt(d.best.arr, 2) + ' s' : '—'], ['Caballito', Math.round(d.best.cab || 0) + ' m'], ['Saltos', '★ ' + meds + ' / ' + CIRCUITOS.length * 3], ['Rivales', Math.min(d.liga | 0, RIVALES.length) + ' / ' + RIVALES.length]]
+      .forEach(([k, v], i) => { const x = 340 + (i % 2) * 140, y = 294 + Math.floor(i / 2) * 22; G.text(k, x, y, 11, G.COL.MUTED, 'left', 700); G.text(v, x + 128, y, 11, '#ffffff', 'right', 900); });
+    G.text('Amigos y retos online de moto: llegan con los fantasmas.', W / 2, 356, 9, '#5f6d7c', 'center', 700);
+  };
   S.motoBanda = () => { // v0.79
     const c = G.ctx, d = data(), lv = d.banda | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go(HUB()));
     G.text('Tú, Toni, Rocío y Bubu contra 4 de otra banda. Puntos por puesto 10-8-6-5-4-3-2-1: gana el equipo que sume más.', 16, 64, 11, G.COL.INK, 'left', 700);
@@ -2562,7 +2606,7 @@
     G.text('🧔 PACO', X0, 102, 13, G.COL.GOLD, 'left', 900, true); G.text('el mecánico del barrio', X0 + 66, 102, 9.5, G.COL.MUTED, 'left', 700);
     G.wrap('«' + q + '»', X0, 117, 306, 10, '#ffffff', 12, 'left', 700);
     // estado y reparación
-    const price = Math.round(dmg * (2 + MOTOS[id].price / 2000) / 10) * 10;
+    const price = Math.round(dmg * (2 + MOTOS[id].price / 2000) * PF('mRepair') / 10) * 10;
     G.text('Estado de la moto: ' + (100 - dmg) + ' %' + (dmg ? ' · −' + Math.round(dmg * 0.12) + ' % potencia' : ''), X0, 148, 10.5, dmg >= 50 ? G.COL.RED : dmg ? G.COL.ORANGE : G.COL.GREEN, 'left', 800);
     c.fillStyle = 'rgba(255,255,255,.12)'; G.rr(X0, 154, 170, 6, 3); c.fill(); c.fillStyle = dmg >= 50 ? G.COL.RED : dmg ? G.COL.ORANGE : G.COL.GREEN; G.rr(X0, 154, 170 * (100 - dmg) / 100, 6, 3); c.fill();
     G.button(X0 + 182, 136, 126, 30, dmg ? 'REPARAR · ' + G.money(price) : '✓ COMO NUEVA', dmg && G.save.money >= price ? 'green' : 'off', () => { if (dmg && Save.spend(price)) { own.dmg = 0; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.Metas && G.Metas.ev('reparar'); G.toast('Paco: «Como nueva. No me la rompas»', G.COL.GREEN); } }, 11);
