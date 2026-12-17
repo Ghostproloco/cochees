@@ -1,5 +1,12 @@
 # Notas del proyecto
 
+## App Android 1.0.24 (juego v1.11) · compilada, SIN subir a Google Play
+- **Qué:** compilación nº 24 en Actions del repositorio de Legend Court («Redline Rush Android», rama `main` de este repositorio, commit de v1.11). Misma app (`com.ricjuram.redlinerush`), misma clave de subida (secretos del repositorio, no se ha tocado ninguna clave). `versionCode 24` · `versionName 1.0.24`.
+- **Archivos:** en la versión de prueba `redline-rush-24` del repositorio de Legend Court: `redline-rush-24.aab` (el que se sube a Play Console), `redline-rush-24-firmada.apk` y `redline-rush-24-pruebas.apk` (para instalar a mano).
+- **Pruebas hechas (emulador Android 15, Pixel 6, en Actions):** instalar, abrir, jugar sin cuenta, avisos (permiso, 3 programados y uno mostrado), entrar con correo (Firebase contesta), salir y volver, botón atrás. Permisos: internet, estado de red, notificaciones, arranque, vibración y wake lock (los mismos de antes).
+- **Aviso:** GitHub no guardó las capturas del emulador (se llenó el espacio de artefactos del repositorio; se libera solo en 6-12 h). El AAB y las APK sí están en la versión de prueba.
+- **No probado:** en un móvil Android real. **No subido** a Google Play: eso lo haces tú (Play Console → Prueba interna → Crear versión → subir el `.aab`).
+
 ## v1.11 · P2: LOGROS DE MOTOS AMPLIADOS
 - **Qué:** `js/logros.js`, 7 logros de moto nuevos (bronce, plata y oro; 5, 15 y 40 ♦ como los demás): Contra el reloj (medallas del contrarreloj 2/5/9), El último en pie (eliminaciones ganadas 1/5/15), Aviador (medallas de saltos 3/8/15), Copero (copas distintas 1/2/3), Rueda de atrás (caballito más largo 60/150/300 m), Dominio (niveles de dominio sumados 5/15/35) y Famoso (rango de FAMA 2/4/6).
 - Se calculan con lo que ya guarda la partida, así que cuentan los récords de antes. No se guarda nada nuevo.
