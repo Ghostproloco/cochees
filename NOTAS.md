@@ -1,5 +1,25 @@
 # Notas del proyecto
 
+## v0.92 · AUTOESCUELA (PERMISOS AM → A1 → A2) Y 10 MOTOS DE CALLE
+- **Motos nuevas** (dibujos de ChatGPT que la persona dueña pidió a partir de motos reales; en el juego solo llevan **nombres inventados**, los modelos reales no se guardan en el repositorio): Hormiga 110 (`semiauto`), Pique 115 (`pistera`, la única de 2 tiempos), Café 125 (`cafe125`), Dardo SM 125 (`smoto125`), Urbana 150 (`motoneta`, scooter), Faena 160 (`grau`), Coyote 160 (`chopera`), Sierra 250 (`doble`), Saeta 300 (`sport300`, 39 CV, ~162 km/h) y Lobo 400 (`naked400`, 44 CV, ~160 km/h). Precios de 9.000 a 52.000 €.
+- **Cómo se montan:** `tools/motos_carnet.py` (nuevo) recorta cada imagen, la escala para que la distancia entre ejes en metros × 260 px/m coincida, escribe `assets/motos/<id>.png` y la máscara de pintura `<id>_m.png` (los escapes cromados quedan fuera: `SIN_PINTURA`), y actualiza `MOTOMETA` y `MOTOPILOTO` en `js/motometa.js`. Ejes, asiento y puño marcados a mano (la detección automática fallaba). A la Urbana 150 se le dibuja la barra de la horquilla, que la imagen no tenía. Matrículas: `PLACA` en `js/motos.js`.
+- **Cilindrada y permisos** (`CC`, `ccOf`, `licOf`, `CARNETS` en `js/motos.js`): las de 49 cc piden AM, hasta 125 cc el A1 y el resto el A2. En el concesionario sale «cc · 2T/4T · permiso»; sin permiso, el botón «🪪 NECESITAS EL A1/A2» lleva a la autoescuela. Las grandes tienen kits propios en el taller (`CILG`: de serie, Kit 1, Kit 2, Kit de carreras; `CILKG` ×1 a ×1,45) en vez de los cilindros de 70/86 cc.
+- **Autoescuela** (`S.motoCarnet`; casilla «🪪 AUTOESCUELA» en el concesionario): 4 tarjetas (AM, A1, A2 y A «muy pronto»), requisitos y motos que abre cada una. **A1:** ganar a 4 rivales del arrancón y a 1 banda; tasa 1.500 €. **A2:** ganar a los 8 rivales, a 3 bandas y tener una moto del A1; tasa 4.000 €. Examen de 5 preguntas al azar (de 10 por permiso, de seguridad vial de verdad), se aprueba con 4; suspender cuesta repetir la tasa.
+- **Antitrampas:** `sanitize` deja `d.lic` entre 0 y 2 y, si tienes una moto que lo pide, sube el permiso (no se queda nadie sin poder usar lo que ya tiene).
+- **Probado:**
+  - Bot en el navegador con Lobo 400, Saeta 300, Faena 160, Urbana 150 y Pique 115: arrancón contra el rival 8, caballitos 60 s, saltos (Polígono) y ciudad. 0 errores y 0 NaN. Las de 39–44 CV ganan al último rival; las de 13–15 CV no.
+  - Autoescuela entera: moto bloqueada → examen suspendido → examen aprobado (5/5, cobra las dos tasas) → comprar la Hormiga 110. Capturas revisadas.
+  - Hoja de las 10 motos con piloto, pintura, vinilos y matrícula. Capturas revisadas.
+  - Traducciones al 100 % (en, pt, fr, de, it).
+  - Pruebas con emuladores y prepare-web.
+- **No probado:** móvil real; la app Android (no se compila, por petición).
+- **Pendiente:**
+  - Las grandes suenan con el sonido de 2 tiempos.
+  - Los escapes del taller no se dibujan en estas motos (`e: null`).
+  - No hay rivales nuevos de A1/A2 en el arrancón.
+  - El permiso A y sus motos.
+  - Con el bot, la Faena 160 perdió el arrancón por lenta: el bot cambia mal con ella. Revisarlo jugando.
+
 ## v0.91 · VINILOS DE MOTO MEJORES + REVISIÓN DE FALLOS
 - **Vinilos nuevos** (`VINILOS` en `js/motos.js`): «Bandera de tu país» (24 países: España, Latinoamérica, Brasil, Portugal, Italia y Francia; `PAISES` y `flag()`), «Kit de carreras» (franja + patrocinador inventado + dorsal en el colín; `SPONS`, 10 marcas inventadas), «Tu nombre» (texto de 12 letras con subrayado) y «Grafiti» (letras gordas con chorretones).
 - **Más control:** dorsal 0–99 (Dorsal y Kit), botón MARCA › (patrocinador), país ‹ ›, ✏ para escribir el texto (`cleanTxt`: letras, números, espacio y _.-!), y **segundo color** (contornos y detalles, `vcol2`). Todo gratis una vez comprado el vinilo.
