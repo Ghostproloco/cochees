@@ -1,5 +1,11 @@
 # Notas del proyecto
 
+## App Android 1.0.25 (juego v1.12) · compilada, SIN subir a Google Play
+- **Qué:** v1.12 publicada en la web (PR #134; GitHub Pages y legendcourt.com/zona-azul/jugar/ ya sirven 1.12) y compilación nº 25 en Actions del repositorio de Legend Court, desde el commit `55f6ae8` de `main`. Misma app (`com.ricjuram.redlinerush`), misma clave de subida (huella SHA-256 `9a402f…5354`, la de siempre), versionCode 25, versionName 1.0.25.
+- **Archivos:** versión de prueba `redline-rush-25` del repositorio de Legend Court: `redline-rush-25.aab` (31,7 MB, el que se sube a Play Console), `redline-rush-25-firmada.apk` y `redline-rush-25-pruebas.apk`. **Sustituye a la 1.0.24**, que no lleva los arreglos de v1.12.
+- **Pruebas hechas:** web en vivo con Chromium (carga v1.12 sin errores); emulador Android 15 en Actions: instalar, abrir, jugar sin cuenta, avisos, entrar con correo (Firebase contesta), salir y volver, botón atrás: correcto.
+- **No probado:** en un móvil Android real ni en iPhone. **No subido** a Google Play: eso lo haces tú (Play Console → Prueba interna → Crear versión → subir el `.aab`).
+
 ## v1.12 · Arreglos del informe de pruebas (ChatGPT como invitado, 1363×936)
 - **MÁS MODOS no se veía (confirmado, fallo mío de v1.09):** el acceso estaba solo dentro de la pantalla MOTOS (botón de abajo), no en el inicio. Ahora hay una casilla **⏱ MÁS MODOS** en el inicio (`js/screens.js`, las 4 casillas de modo son algo más bajas). La web publicada SÍ era la última versión (v1.11); no era caché.
 - **Primera vez en el contrarreloj rompía el marcador (encontrado al arreglar lo anterior, fallo mío de v1.09):** faltaba su consejo de inicio y el marcador fallaba en cada fotograma. Añadido el consejo y una protección para modos sin consejo (`js/motos.js`).
