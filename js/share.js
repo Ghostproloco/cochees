@@ -35,7 +35,7 @@
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Zona Azul' }); return true; }
     } catch (e) { if (e && e.name === 'AbortError') return false; console.warn('compartir', e); }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60e3); G.toast('Clip descargado: ' + name, G.COL.GREEN); return true;
+    setTimeout(() => URL.revokeObjectURL(a.href), 60e3); G.toast((/^image/.test(blob.type) ? 'Imagen descargada: ' : 'Clip descargado: ') + name, G.COL.GREEN); return true;
   }
 
   // ---------- CLIP: búfer de los últimos segundos ----------
@@ -58,16 +58,30 @@
       Snd.master.connect(n); n.connect(mute); mute.connect(ac.destination); C.node = n;
     } catch (e) { C.node = false; }
   }
+  // v1.08: las fotos se guardan también sin MediaRecorder (sirven para la REPETICIÓN); el vídeo sigue necesitándolo
+  const recOn = () => G.save && G.save.clips !== false && !!root.createImageBitmap && !!HTMLCanvasElement.prototype.toBlob;
   function tick() { // desde el bucle principal, después de dibujar
     if (C.busy) { drawBusy(); return; }
-    if (!enabled() || !playing()) { if (!playing() && C.frames.length && G.mode !== 'race') reset(); return; }
-    audioTap();
+    if (G.mode === 'replay' || G.mode === 'tarjeta') return;
+    if (C.hold) { if (!playing()) reset(); return; } // v1.08: en los resultados no se graba (la repetición es la carrera)
+    if (!recOn() || !playing()) { if (!playing() && C.frames.length && G.mode !== 'race') reset(); return; }
+    if (enabled()) audioTap();
+    if (G.mode !== 'moto' || !C.ext) grab();
+  }
+  // v1.08: las motos piden la foto antes de dibujar los mandos y el marcador (repetición y clip limpios)
+  function snap() { C.ext = true; if (G.mode === 'moto' && !C.busy && !C.hold && recOn()) grab(); }
+  function grab() {
     const now = performance.now(), D = root.DEVICE, fps = D && D.q === 0 ? 8 : D && D.low ? 12 : FPS; if (now - C.last < 1000 / fps - 4 || C.pend > 2) return; C.last = now; // v0.84: menos fotos por segundo con calidad baja
     if (!small) { small = document.createElement('canvas'); small.width = FW; small.height = FH; }
     const g = small.getContext('2d'); g.drawImage(G.ctx.canvas, 0, 0, FW, FH); C.pend++;
-    small.toBlob(b => { C.pend--; if (!b) return; C.frames.push({ t: now, b }); while (C.frames.length && now - C.frames[0].t > KEEP * 1000) C.frames.shift(); }, 'image/jpeg', 0.72);
+    small.toBlob(b => { C.pend--; if (!b || C.hold) return; C.frames.push({ t: now, b }); while (C.frames.length && now - C.frames[0].t > KEEP * 1000) C.frames.shift();
+      while (C.marks.length && C.frames.length && C.marks[0].t < C.frames[0].t) C.marks.shift(); }, 'image/jpeg', 0.72);
   }
-  function reset() { C.frames = []; C.aFill = 0; }
+  function reset() { C.frames = []; C.aFill = 0; C.marks = []; C.hold = false; }
+  C.marks = [];
+  // v1.08: momentos de la carrera (meta, récord, salto…) para saltar a ellos en la repetición
+  function mark(l) { if (recOn() && playing() && !C.hold) { C.marks.push({ t: performance.now(), l: String(l || '').slice(0, 24) }); if (C.marks.length > 12) C.marks.shift(); } }
+  function hold(on) { C.hold = !!on; }
   // texto del clip (lo ponen los modos: «¡9,84 s!», «¡Caballito de 52 m!»…)
   function caption(t) { C.cap = String(t || '').slice(0, 40); C.capAt = G.clock; }
   const ready = () => enabled() && C.frames.length > FPS * 2;
@@ -147,6 +161,104 @@
     G.text('🎬', x, y + r * 0.36, r, '#fff', 'center', 800); c.restore();
     G.ui.push({ x: x - r - 4, y: y - r - 4, w: 2 * r + 8, h: 2 * r + 8, go: () => makeClip() });
   }
+
+  // ---------- v1.08 · REPETICIÓN con cámara lenta ----------
+  // Usa las mismas fotos del clip (los últimos 15 s, en pequeño). Se decodifican solo las de alrededor del punto que se ve,
+  // para no llenar la memoria de un móvil barato. A ½ y ¼ se funde cada foto con la siguiente para que no vaya a saltos.
+  const RP = { on: false };
+  const replayReady = () => recOn() && C.frames.length > 10;
+  function replay(back) {
+    if (!replayReady()) { G.toast('No hay repetición de esta carrera', G.COL.MUTED); return; }
+    const fr = C.frames.slice();
+    Object.assign(RP, { on: true, fr, marks: C.marks.filter(m => m.t >= fr[0].t), back: back || G.mode, pos: 0, sp: 1, play: true, last: performance.now(), cache: new Map(), pend: new Set(), ui: 1 });
+    G.mode = 'replay'; G.Metas && G.Metas.ev && G.Metas.ev('replay');
+  }
+  function rpClose() { for (const b of RP.cache.values()) b.close && b.close(); RP.cache.clear(); RP.on = false; G.mode = RP.back; }
+  const rpDur = () => RP.fr[RP.fr.length - 1].t - RP.fr[0].t;
+  function rpIdx(ms) { const t = RP.fr[0].t + ms, f = RP.fr; let lo = 0, hi = f.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (f[m].t <= t) lo = m; else hi = m - 1; } return lo; }
+  function rpWant(i) {
+    if (i < 0 || i >= RP.fr.length || RP.cache.has(i) || RP.pend.has(i)) return; RP.pend.add(i);
+    createImageBitmap(RP.fr[i].b).then(bm => { RP.pend.delete(i); if (!RP.on) { bm.close && bm.close(); return; } RP.cache.set(i, bm); }).catch(() => RP.pend.delete(i));
+  }
+  function rpGet(i) { for (let k = i; k >= Math.max(0, i - 8); k--) if (RP.cache.has(k)) return RP.cache.get(k); return null; }
+  function rpSeek(ms, sp) { RP.pos = Math.max(0, Math.min(rpDur(), ms)); if (sp) RP.sp = sp; RP.play = true; RP.ui = 1; }
+  S.replay = () => {
+    const c = G.ctx; if (!RP.on || !RP.fr || !RP.fr.length) { G.mode = RP.back || 'home'; return; }
+    const now = performance.now(), dt = Math.min(100, now - RP.last); RP.last = now;
+    if (RP.play) { RP.pos += dt * RP.sp; if (RP.pos >= rpDur()) { RP.pos = rpDur(); RP.play = false; } }
+    const i = rpIdx(RP.pos), f = RP.fr;
+    for (let k = -1; k <= 4; k++) rpWant(i + k);
+    for (const k of [...RP.cache.keys()]) if (k < i - 3 || k > i + 8) { const b = RP.cache.get(k); b.close && b.close(); RP.cache.delete(k); }
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    const a = rpGet(i);
+    if (a) {
+      c.drawImage(a, 0, 0, W, H);
+      const b = RP.sp < 1 && i + 1 < f.length && RP.cache.get(i + 1);
+      if (b) { const k = (f[0].t + RP.pos - f[i].t) / Math.max(1, f[i + 1].t - f[i].t); c.save(); c.globalAlpha = Math.max(0, Math.min(1, k)); c.drawImage(b, 0, 0, W, H); c.restore(); }
+    } else G.text('…', W / 2, H / 2, 20, '#ffffff', 'center', 900);
+    // franjas de cine y marca de repetición
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, W, 30);
+    if ((G.clock * 2 | 0) % 2 || !RP.play) { c.beginPath(); c.arc(18, 15, 5, 0, 7); c.fillStyle = RP.play ? '#ff3d3d' : '#888'; c.fill(); }
+    G.text('REPETICIÓN', 30, 20, 13, '#ffffff', 'left', 900);
+    if (RP.sp < 1) G.outlined(RP.sp === 0.5 ? '½ ' + G.L('CÁMARA LENTA') : '¼ ' + G.L('CÁMARA LENTA'), W / 2, 21, 14, G.COL.GOLD, 'center', 4);
+    G.button(W - 92, 4, 84, 22, '✕ ' + G.L('SALIR'), 'ghost', rpClose, 11);
+    // barra de abajo: tiempo, momentos y mandos
+    const y = H - 64; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, y, W, 64);
+    const bx = 16, bw = W - 32, D = Math.max(1, rpDur());
+    c.fillStyle = 'rgba(255,255,255,.2)'; G.rr(bx, y + 10, bw, 6, 3); c.fill();
+    c.fillStyle = G.COL.ORANGE; G.rr(bx, y + 10, bw * RP.pos / D, 6, 3); c.fill();
+    for (const m of RP.marks) { const mx = bx + bw * (m.t - f[0].t) / D; c.fillStyle = G.COL.GOLD; c.beginPath(); c.moveTo(mx, y + 8); c.lineTo(mx - 4, y + 1); c.lineTo(mx + 4, y + 1); c.fill(); }
+    c.beginPath(); c.arc(bx + bw * RP.pos / D, y + 13, 7, 0, 7); c.fillStyle = '#fff'; c.fill();
+    G.ui.push({ x: bx - 6, y: y, w: bw + 12, h: 24, drag: x => { RP.pos = Math.max(0, Math.min(1, (x - bx) / bw)) * D; RP.play = false; } });
+    const by = y + 26;
+    G.button(16, by, 44, 30, RP.play ? '❚❚' : '▶', 'primary', () => { if (!RP.play && RP.pos >= rpDur()) RP.pos = 0; RP.play = !RP.play; }, 14);
+    [[1, '1×'], [0.5, '½×'], [0.25, '¼×']].forEach(([v, l], k) => G.button(68 + k * 50, by, 46, 30, l, RP.sp === v ? 'primary' : 'ghost', () => { RP.sp = v; }, 13));
+    G.button(222, by, 44, 30, '↺', 'ghost', () => rpSeek(0), 15);
+    const last = RP.marks[RP.marks.length - 1];
+    if (last) G.button(274, by, 170, 30, '⭐ ' + G.L(last.l || 'EL MOMENTO'), 'ghost', () => rpSeek(last.t - f[0].t - 1500, 0.25), 12);
+    if (enabled() && ready()) G.button(W - 168, by, 152, 30, '🎬 ' + G.L('GUARDAR CLIP'), 'ghost', () => makeClip(), 12);
+    G.text(G.fmt(RP.pos / 1000, 1) + ' / ' + G.fmt(D / 1000, 1) + ' s', W - 16, y - 6, 10, '#ffffff', 'right', 800);
+  };
+
+  // ---------- v1.08 · TARJETA DE RÉCORD (imagen 1080×1350 para compartir) ----------
+  // o = { mode: 'ARRANCÓN · ⅛ DE MILLA', val: '16,873 s', sub: 'con …', bike: 'zip', st: {…}, rows: [[k, v]…] (en lugar de val), title }
+  const CD = { o: null, cv: null };
+  function cardCanvas(o) {
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const g = cv.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 1350); gr.addColorStop(0, '#0a1524'); gr.addColorStop(0.55, '#05090e'); gr.addColorStop(1, '#141018'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
+    g.save(); g.globalAlpha = 0.07; g.fillStyle = '#ffc61a'; for (let x = -1350; x < 1080; x += 90) { g.beginPath(); g.moveTo(x, 1350); g.lineTo(x + 40, 1350); g.lineTo(x + 1390, 0); g.lineTo(x + 1350, 0); g.fill(); } g.restore();
+    g.fillStyle = '#ffc61a'; g.fillRect(0, 0, 1080, 14); g.fillRect(0, 1336, 1080, 14);
+    g.textAlign = 'center'; g.lineJoin = 'round';
+    const txt = (str, x, y, size, fill, al, w) => { g.textAlign = al || 'center'; g.font = `italic 900 ${size}px ${F}`; let s2 = size; while (w && g.measureText(str).width > w && s2 > 20) { s2 -= 2; g.font = `italic 900 ${s2}px ${F}`; } g.lineWidth = Math.max(6, s2 / 7); g.strokeStyle = '#05070c'; g.strokeText(str, x, y); g.fillStyle = fill; g.fillText(str, x, y); };
+    txt('ZONA', 528, 130, 104, '#ffffff', 'right'); txt('AZUL', 556, 130, 104, '#2fd6ff', 'left');
+    txt(G.L(o.title || '¡NUEVO RÉCORD!').toUpperCase(), 540, 250, 92, '#ffd36b', 'center', 960);
+    txt(G.L(o.mode || '').toUpperCase(), 540, 320, 46, '#cfe3ff', 'center', 960);
+    // la moto, en grande, con su sombra
+    g.save(); g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.ellipse(540, 700, 440, 300, 0, 0, 7); g.fill(); g.restore();
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(540, 874, 280, 22, 0, 0, 7); g.fill();
+    if (o.bike && G.Moto && G.Moto.cardBike) try { G.Moto.cardBike(g, o.bike, 540, 870, 400); } catch (e) { /* dibujo opcional */ }
+    if (o.rows) o.rows.slice(0, 4).forEach(([k, v], i) => { const yy = 940 + i * 66; g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(150, yy - 48, 780, 58);
+      g.textAlign = 'left'; g.font = `800 36px ${F}`; g.fillStyle = '#9fb3c8'; g.fillText(G.L(k), 176, yy - 6); txt(String(v), 904, yy - 4, 46, '#ffffff', 'right'); });
+    else { txt(String(o.val || ''), 540, 1020, 150, '#ffffff', 'center', 980); if (o.sub) { g.font = `800 40px ${F}`; g.fillStyle = '#cfe3ff'; g.textAlign = 'center'; g.fillText(G.L(o.sub), 540, 1080); } }
+    const who = G.L(myName()), tit = G.Fama ? G.L(G.Fama.title()) : '';
+    txt(who.toUpperCase(), 540, 1200, 56, '#ffc61a', 'center', 900);
+    g.font = `800 34px ${F}`; g.fillStyle = '#9fb3c8'; g.textAlign = 'center';
+    let fecha = ''; try { fecha = new Date().toLocaleDateString((root.ZA && ZA.locale) || 'es', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { fecha = new Date().toISOString().slice(0, 10); }
+    g.fillText((tit ? '«' + tit + '» · ' : '') + fecha, 540, 1248);
+    g.font = `700 30px ${F}`; g.fillStyle = '#6dffa8'; g.fillText(G.L('JUEGA GRATIS') + ' · legendcourt.com/zona-azul', 540, 1306);
+    return cv;
+  }
+  function card(o, back) { try { CD.o = o; CD.cv = cardCanvas(o); CD.back = back || G.mode; G.mode = 'tarjeta'; } catch (e) { console.error(e); G.toast('No se pudo hacer la tarjeta', G.COL.RED); } }
+  S.tarjeta = () => {
+    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('TARJETA DE RÉCORD', () => { G.mode = CD.back || 'home'; });
+    if (!CD.cv) return;
+    const h = 290, w = h * 1080 / 1350; c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 18; c.drawImage(CD.cv, 60, 58, w, h); c.restore();
+    G.wrap('Comparte tu récord: es una imagen para tus estados, Instagram o el grupo de la peña.', 330, 96, 290, 13, G.COL.INK, 18, 'left', 700);
+    G.button(330, 190, 280, 44, '📤 ' + G.L('COMPARTIR'), 'primary', () => {
+      CD.cv.toBlob(b => { if (!b) return; G.Metas && G.Metas.ev && G.Metas.ev('tarjeta'); shareFile(b, 'zona-azul-record-' + Date.now().toString(36) + '.png', G.L(CD.o.title || '¡NUEVO RÉCORD!') + ' ' + (CD.o.val || '') + ' 🏁 ' + G.L('¿Me ganas en Zona Azul?') + ' ' + SITE); }, 'image/png'); }, 16);
+    G.button(330, 246, 280, 36, 'VOLVER', 'ghost', () => { G.mode = CD.back || 'home'; }, 14);
+  };
 
   // ---------- RETO CON ENLACE ----------
   const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -230,5 +342,6 @@
 
   checkHash(); addEventListener('hashchange', checkHash);
   G.Share = { open, shareText, shareFile, SITE, DISCORD, discordButton };
-  G.Clip = { tick: () => { tick(); watch(); }, button, caption, make: makeClip, ready, reset, shareRun };
+  G.Clip = { tick: () => { tick(); watch(); }, snap, button, caption, make: makeClip, ready, reset, shareRun, mark, hold, replay, replayReady };
+  G.Card = { open: card, canvas: cardCanvas };
 })(window);

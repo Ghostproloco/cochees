@@ -995,7 +995,7 @@
   }
   setInterval(() => { const d = G.save && data(); if (d && d.curBack && G.mode !== 'moto') { if (d.own[d.curBack]) d.cur = d.curBack; delete d.curBack; Save.write(); } }, 500);
   function start(mode, opt) {
-    preload();
+    preload(); if (G.Clip && G.Clip.reset) G.Clip.reset(); // v1.08: la repetición es solo de esta carrera
     if (mode === 'banda') { const d = data(), m = moto49(); if (m && m !== d.cur) { if (!d.curBack) d.curBack = d.cur; d.cur = m; } }
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
     const me = newBike(d.cur, own.up, own.col, 0, own.st, own.ch); me.sp.W *= 1 - (own.dmg || 0) * 0.0012;
@@ -1227,7 +1227,7 @@
     if (isMe) landed(b, rel, vn);
   }
   function crash(b, why) {
-    const sp = b.sp;
+    const sp = b.sp; if (b === (R0 && R0.me) && G.Clip && G.Clip.mark) G.Clip.mark('LA CAÍDA'); // v1.08
     b.crash = { t: 0, why, x: b.x + sp.wb * 0.5 * Math.cos(b.a), y: Math.max(b.y, 0) + 0.55, vx: b.vx * 0.7, vy: Math.max(2, b.vy * 0.4 + 3), a: b.a, w: (why === 'loop' || why === 'atras' ? 1 : -1) * (5 + Math.random() * 4) };
     b.thr = 0; b.air = false; b.slip = 0; b.stop = 0; b.sw = 0; b.seizeT = 0; b.oilT = 0;
     // el piloto sale despedido por su cuenta (v0.66): hacia delante si cae de morro, hacia arriba y atrás si es de espaldas
@@ -1292,7 +1292,7 @@
     if (n > (b.flips || 0)) {
       b.flips = n; const back = turns > 0, pts = (back ? 1500 : 1800) * n * (b.noHands ? 2 : 1);
       R0.combo += pts; pop((n > 1 ? (back ? '¡DOBLE MORTAL ATRÁS' : '¡DOBLE MORTAL ADELANTE') : back ? '¡MORTAL ATRÁS' : '¡MORTAL ADELANTE') + (b.noHands ? ' SIN MANOS!' : '!'), '+' + pts, G.COL.GOLD);
-      R0.slow = 0.45; R0.slowT = 0.35; Snd.fx && Snd.fx('publico', 0.35); G.vib && G.vib(25);
+      R0.slow = 0.45; R0.slowT = 0.35; Snd.fx && Snd.fx('publico', 0.35); G.vib && G.vib(25); G.Clip && G.Clip.mark && G.Clip.mark('EL MORTAL'); // v1.08
     }
   }
   function landed(b, rel, vn) {
@@ -1441,7 +1441,7 @@
     if (me.sp.gears && me.fin === undefined && me.rpm >= LIMIT - 80 && !me.crash) me.limT = (me.limT || 0) + (dt || 0); // tiempo pegado al limitador
     if (me.eng === false && !me.crash && me.fin === undefined) { finishArr(false, 'gripada'); return; }
     if (rv.fin !== undefined && me.fin === undefined && r.t - r.goAt - rv.fin > (me.x < 5 ? 3 : 20)) { finishArr(false, 'lento'); return; } // no salió nunca (v1.01: si sí salió, se le deja llegar; 20 s si se para)
-    for (const b of [me, rv]) if (b.fin === undefined && b.x >= D) { b.fin = r.t - r.goAt; b.vfin = b.vx; if (b === me) Snd.fx && Snd.fx('flash', 0.4); }
+    for (const b of [me, rv]) if (b.fin === undefined && b.x >= D) { b.fin = r.t - r.goAt; b.vfin = b.vx; if (b === me) { Snd.fx && Snd.fx('flash', 0.4); G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA'); } }
     me.vmax = Math.max(me.vmax || 0, me.vx);
     if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(!!rv.foul || rv.fin === undefined || me.fin < rv.fin, 'fin'); // v1.01: el que se adelanta pierde
   }
@@ -1649,6 +1649,7 @@
       const fl = r.flash ? r.t - r.flash : 9; // relámpago: dos destellos
       if (fl < 0.45) { c.fillStyle = `rgba(225,235,255,${(fl < 0.08 ? 0.55 : fl > 0.16 && fl < 0.24 ? 0.4 : 0.12) * (1 - fl / 0.45)})`; c.fillRect(0, 0, W, H); }
     }
+    if (G.Clip && G.Clip.snap) G.Clip.snap(); // v1.08: foto para la repetición, sin los mandos
     hud(c, r);
     if (r.map) cityMap(c, r);
     if (r.res) results(c, r);
@@ -1943,6 +1944,7 @@
     const R2 = r.res, won = ((R2.k === 'arr' || R2.k === 'banda') && R2.win) || (R2.k === 'salto' && R2.ok) || (R2.k === 'cab' && R2.best > 0);
     const a = Math.min(1, (r.t - (r.resAt || (r.resAt = r.t)) - (won ? 1.4 : 0)) / 0.3); // si ganas, primero se ve al piloto celebrarlo
     if (a <= 0) return;
+    if (G.Clip && G.Clip.hold) G.Clip.hold(true); // v1.08: lo que se graba para la repetición acaba aquí
     c.fillStyle = `rgba(3,6,10,${0.7 * a})`; c.fillRect(0, 0, W, H);
     c.save(); c.globalAlpha = a; G.panel(150, 50, 340, 262);
     let title, col, lines = [];
@@ -1989,8 +1991,19 @@
       G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'REVANCHA', 'ghost', again, 15);
       G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('arr', Object.assign({}, r.opt, { rival: r.opt.rival + 1 })), 15);
     } else { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 264, 136, 36, R2.k === 'arr' ? 'REVANCHA' : 'OTRA VEZ', 'primary', again, 16); }
+    if (G.Clip && G.Clip.replayReady && G.Clip.replayReady()) G.button(158, 58, 32, 28, '⏪', 'ghost', () => G.Clip.replay('moto'), 13); // v1.08: repetición
+    const cd = recCard(R2); if (cd && G.Card) G.button(arrFin ? 414 : 450, 58, 32, 28, '🃏', 'primary', () => G.Card.open(cd, 'moto'), 13); // v1.08: tarjeta de récord
     if (arrFin && G.Share) G.button(450, 58, 32, 28, '📤', 'ghost', () => { // v1.01: compartir tu tiempo
       G.Share.shareText(TR('Mi ⅛ de milla: ' + G.fmt(R2.me, 3) + ' s con mi ' + fullName(R2.bike)) + ' · ' + TR('¿Me ganas en Zona Azul?'), G.Share.SITE); }, 13);
+  }
+  function recCard(R2) { // v1.08: datos de la tarjeta de récord (solo si hay récord en esta carrera)
+    const d = data(), own = d.own[d.cur] || {}, base = { bike: d.cur, st: own.st, sub: fullName(d.cur) };
+    if (R2.k === 'arr' && R2.why === 'fin' && (R2.rec || R2.recM)) return Object.assign(base, { bike: R2.bike, sub: fullName(R2.bike), title: R2.rec ? '¡NUEVO RÉCORD!' : '¡Récord con esta moto!', mode: 'ARRANCÓN · ⅛ DE MILLA', val: G.fmt(R2.me, 3) + ' s' });
+    if (R2.k === 'cab' && (R2.rec || R2.recP)) { const V = CABV[R2.v] || CABV.dist;
+      return Object.assign(base, { mode: TR('CABALLITOS') + ' · ' + TR(V.n), val: R2.rec ? Math.round(R2.best) + ' m' : (R2.pts || 0).toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
+    if (R2.k === 'salto' && R2.rec) { const C = CIRCUITOS[R0 && R0.opt ? R0.opt.circ | 0 : 0] || CIRCUITOS[0];
+      return Object.assign(base, { mode: TR('SALTOS') + ' · ' + TR(C.n), val: R2.total.toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
+    return null;
   }
   function arrStats(c, R2) { // v1.01: ganador, tiempo, reacción, 60 pies, parcial, velocidad final, cambios, récord y premio
     const rn = R2.rname, gap = R2.rv !== undefined ? Math.abs(R2.me - R2.rv) : 0;
@@ -2982,6 +2995,8 @@
     G.panel(326, 250, 302, 98, 0.92);
     G.text('RÉCORDS', 340, 272, 12, G.COL.GOLD, 'left', 900);
     const meds = CIRCUITOS.reduce((t, C) => t + ((d.best.salt[C.id] || {}).med || 0), 0);
+    if (G.Card && (d.best.arr || d.best.cab)) G.button(540, 257, 78, 22, '🃏 ' + TR('TARJETA'), 'ghost', () => G.Card.open({ title: 'MIS RÉCORDS', mode: fullName(d.cur), bike: d.cur, st: (d.own[d.cur] || {}).st, // v1.08
+      rows: [['Arrancón ⅛', d.best.arr ? G.fmt(d.best.arr, 3) + ' s' : '—'], ['Reacción', d.best.rt ? G.fmt(d.best.rt, 3) + ' s' : '—'], ['Caballito', Math.round(d.best.cab || 0) + ' m'], ['Saltos', '★ ' + meds + ' / ' + CIRCUITOS.length * 3]] }, G.mode), 10);
     [['Arrancón', d.best.arr ? G.fmt(d.best.arr, 2) + ' s' : '—'], ['Caballito', Math.round(d.best.cab || 0) + ' m'], ['Saltos', '★ ' + meds + ' / ' + CIRCUITOS.length * 3], ['Rivales', Math.min(d.liga | 0, RIVALES.length) + ' / ' + RIVALES.length]]
       .forEach(([k, v], i) => { const x = 340 + (i % 2) * 140, y = 294 + Math.floor(i / 2) * 22; G.text(k, x, y, 11, G.COL.MUTED, 'left', 700); G.text(v, x + 128, y, 11, '#ffffff', 'right', 900); });
     G.text('Amigos y retos online de moto: llegan con los fantasmas.', W / 2, 356, 9, '#5f6d7c', 'center', 700);
@@ -3359,5 +3374,9 @@
   };
 
   root.Motos = { hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
-  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
+  function cardBike(g, id, cx, gy, wbPx) { // v1.08: la moto (con su pintura y piloto) haciendo el caballito, para la tarjeta de récord
+    const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
+    const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });
+  }
+  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike, cardBike };
 })(window);

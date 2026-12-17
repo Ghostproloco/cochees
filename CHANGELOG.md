@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.08 · Repetición y tarjetas
+- ⏪ Repetición de la carrera de moto con cámara lenta (½ y ¼), barra para moverte y salto directo a la llegada, la caída o el mortal.
+- 🃏 Tarjeta de récord: una imagen con tu moto, tu marca y tu título para compartir.
+- El clip de vídeo ya sale sin los botones de la pantalla.
+
 ## v1.07 · Fama
 - Nueva pantalla FAMA: 8 rangos de reputación (de NOVATO a MITO) según todo lo que has ganado.
 - Dominio de cada moto: 5 niveles con premios al correr con ella.
