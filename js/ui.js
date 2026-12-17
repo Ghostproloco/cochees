@@ -4,6 +4,7 @@
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {} };
   const ORANGE = '#ffc61a', /* v0.93: el acento pasa del naranja al amarillo de la marca */ INK = '#c5d2df', MUTED = '#7f90a3';
   // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
+  G.VERSION = '0.96'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
   G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
@@ -11,9 +12,27 @@
   // v0.87: idiomas (js/i18n.js). Todo texto que pinta el juego pasa por L(); raw() pinta sin traducir (ya traducido)
   const L = s => root.ZA ? root.ZA.L(s) : s;
   G.L = L;
+  // v0.96: los emojis que tienen icono dibujado (js/iconos.js) se pintan con él, al principio o en mitad del texto, como en los botones;
+  // los emojis cambian según el móvil y dejaban avisos y consejos con otro estilo.
+  const EMOJ = /((?:\p{Extended_Pictographic}|[\u2B05-\u2B07])\uFE0F?)/u, ANY = /[\u2190-\u2BFF\uD83C-\uD83E]/;
   const raw = (s, x, y, size, color, align, weight, italic) => {
     const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`;
-    c.textAlign = align || 'left'; c.fillStyle = color; c.fillText(s, x, y);
+    c.textAlign = align || 'left'; c.fillStyle = color;
+    if (typeof s === 'string' && G.iconOf && ANY.test(s)) {
+      const parts = s.split(EMOJ); let n = 0;
+      for (let i = 1; i < parts.length; i += 2) { const ic = G.iconOf(parts[i]); if (ic) { parts[i] = { ic }; n++; } }
+      if (n) {
+        const ic = size * 0.95, pad = size * 0.06; let w = 0;
+        for (const p of parts) w += typeof p === 'string' ? (p ? c.measureText(p).width : 0) : ic + pad * 2;
+        let xx = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; c.textAlign = 'left';
+        for (const p of parts) {
+          if (typeof p === 'string') { if (p) { c.fillStyle = color; c.fillText(p, xx, y); xx += c.measureText(p).width; } }
+          else { G.icon(p.ic, xx + pad + ic / 2, y - size * 0.33, ic, color); xx += ic + pad * 2; }
+        }
+        return;
+      }
+    }
+    c.fillText(s, x, y);
   };
   // v0.87: si el texto traducido es bastante más ancho que el español, se encoge (hasta el 72 %) para ocupar casi lo mismo.
   // Las pantallas están medidas para el español; así el alemán o el francés no se salen de botones y tarjetas.
@@ -41,6 +60,9 @@
   };
   G.outlined = (s, x, y, size, color, align, stroke) => {
     const c = G.ctx; s = L(s); c.font = `italic 900 ${size}px ${FONT}`; c.textAlign = align || 'left'; c.lineJoin = 'round';
+    const sp = G.splitIcon && typeof s === 'string' && s.charCodeAt(0) >= 0x2190 ? G.splitIcon(s) : null; // v0.96: emoji del principio → icono dibujado
+    if (sp && sp[0]) { const ic = size * 0.9, gap = size * 0.25, w = ic + gap + c.measureText(sp[1]).width, x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+      G.icon(sp[0], x0 + ic / 2 + 2, y - size * 0.33 + 2, ic, '#0a0f16'); G.icon(sp[0], x0 + ic / 2, y - size * 0.33, ic, color); s = sp[1]; x = x0 + ic + gap; c.textAlign = 'left'; }
     c.lineWidth = stroke || 5; c.strokeStyle = '#0a0f16'; c.strokeText(s, x, y); c.fillStyle = color; c.fillText(s, x, y);
   };
   G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
@@ -221,8 +243,9 @@
     c.fillStyle = G.K.yellow; c.beginPath(); c.moveTo(tx + 6, 10); c.lineTo(tx + 12, 10); c.lineTo(tx + 6, 33); c.lineTo(tx, 33); c.closePath(); c.fill();
     const sp = G.splitIcon ? G.splitIcon(L(title)) : [null, L(title)];
     raw(sp[1], tx + 18, 31, 24, '#ffffff', 'left', 900, true);
+    const end = tx + 18 + c.measureText(sp[1]).width + 12; // v0.96: se mide antes de pintar el dinero (cambia la letra y salía corto)
     G.moneyBadge(G.W - 10, 12);
-    return tx + 18 + c.measureText(sp[1]).width + 12; // v0.94: dónde acaba el título (para poner algo al lado)
+    return end; // v0.94: dónde acaba el título (para poner algo al lado)
   };
   G.gemIcon = (x, y, r) => { // diamante: rombo tallado
     const c = G.ctx; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y - r * 0.25); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y - r * 0.25); c.closePath();

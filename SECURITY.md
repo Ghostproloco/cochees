@@ -23,6 +23,12 @@ Ningún sistema es imposible de hackear. Esto describe lo que hay y lo que falta
 - **G-1** Economía decidida por el cliente: un cliente modificado puede sumar dinero dentro de los límites; el mercado no comprueba el pago del comprador.
 - Plan: economía en el servidor para lo que tiene valor online (mercado, liga, compras reales) — ROADMAP Fase 3.
 
+## Panel de diagnóstico (v0.96)
+- `?diag=1` enseña FPS, calidad, pantalla, imágenes cargadas y estado de la red. No enseña datos personales ni secretos. Es para desarrollo; queda apagado salvo que se pida en la dirección.
+
+## Devoluciones automáticas (v0.96)
+- El escape de diseño pagado en una moto de 4 tiempos se devuelve una vez (620–1.220 €) y se quita de la moto. Cabe de sobra en los límites del servidor y de la nube.
+
 ## Pagos
 - No hay cobros reales activos. En producción la tienda dice «próximamente». No se guardan datos bancarios. Google Play Billing con verificación en el servidor queda pendiente de autorización.
 

@@ -85,6 +85,9 @@
       if (o.dmg !== undefined) o.dmg = Math.round(num(o.dmg, 0, 100)); // v0.72: daños (los arregla Paco)
       if (o.ch !== undefined) o.ch = Math.round(num(o.ch, JET[0], JET[1]) / 2) * 2; // v0.71: chiclé del carburador
       sanStyle(o);
+      // v0.96: las motos con escape de 4 tiempos dibujado (sin hueco mt.e) no admiten los diseños de expansión: si alguien lo pagó, se le devuelve
+      const mt0 = META()[MOTOS[id].imgs[o.col] || id];
+      if (o.st.esc && mt0 && !mt0.e) { d.money = (Number(d.money) || 0) + 500 + o.st.esc * 120; delete o.st.esc; }
     }
     if (!m.own[m.cur]) m.cur = Object.keys(m.own)[0] || 'zip';
     const b = m.best = m.best && typeof m.best === 'object' ? m.best : {};
@@ -223,13 +226,13 @@
     Bn('Las Avispas', '#ffe14a', 900, [['Yeray', 'jogrr', { escape: 1, carbu: 1 }, [0.28, 0.42], 0.92], ['Sole', 'ark', { escape: 1, carbu: 1 }, [0.3, 0.44], 0.9], ['Chusta', 'speedfight', { escape: 1 }, [0.28, 0.4], 0.92], ['Mery', 'jogrr', { escape: 1 }, [0.3, 0.46], 0.9]],
       [['jogrr', { escape: 1 }, [0.3, 0.46], 0.9], ['ark', { escape: 1 }, [0.32, 0.46], 0.9], ['speedfight', {}, [0.3, 0.44], 0.9]]),
     Bn('Los del Muelle', '#ffa020', 1300, [['Kiko', 'aerox', { escape: 2, carbu: 2 }, [0.22, 0.32], 0.94], ['Tano', 'sr50', { escape: 2, carbu: 1 }, [0.24, 0.36], 0.93], ['Paqui', 'runner', { escape: 1, carbu: 1 }, [0.24, 0.36], 0.93], ['Gus', 'speedfight', { escape: 2, carbu: 1, vari: 1 }, [0.24, 0.34], 0.94]],
-      [['sr50', { escape: 1 }, [0.26, 0.38], 0.92], ['runner', { escape: 1 }, [0.26, 0.38], 0.92], ['aerox', { escape: 1 }, [0.24, 0.36], 0.93]]),
+      [['sr50', { escape: 2, carbu: 1 }, [0.24, 0.36], 0.93], ['runner', { escape: 1, carbu: 1 }, [0.25, 0.37], 0.93], ['aerox', { escape: 2, carbu: 1 }, [0.24, 0.35], 0.93]]),
     Bn('Motard Crew', '#b07bff', 1800, [['Mamen', 'sendasm', { escape: 2, carbu: 2, vari: 2 }, [0.18, 0.28], 0.95], ['Dani', 'mrt', { escape: 2, carbu: 2 }, [0.2, 0.3], 0.95], ['Jessi', 'shercosm', { escape: 2, carbu: 2, vari: 1 }, [0.18, 0.28], 0.96], ['Bolo', 'sendar', { escape: 2 }, [0.2, 0.3], 0.94]],
-      [['sendasm', { escape: 1, carbu: 1 }, [0.22, 0.32], 0.94], ['mrt', { escape: 1 }, [0.22, 0.32], 0.94], ['shercosm', { escape: 1 }, [0.2, 0.3], 0.95]]),
+      [['sendasm', { escape: 2, carbu: 2, vari: 1 }, [0.2, 0.3], 0.95], ['mrt', { escape: 1, carbu: 1 }, [0.22, 0.32], 0.94], ['shercosm', { escape: 2, carbu: 1, vari: 1 }, [0.2, 0.3], 0.95]]),
     Bn('Los Carenados', '#2bd67b', 2600, [['Rayo', 'gpr', { escape: 2, carbu: 2, vari: 2, cilindro: 1 }, [0.16, 0.24], 0.97], ['Vane', 'rs50', { escape: 3, carbu: 2, vari: 2, gomas: 2, cilindro: 1 }, [0.16, 0.24], 0.97], ['Pipe', 'aerox', { escape: 3, carbu: 3, vari: 3, cilindro: 1 }, [0.17, 0.25], 0.96], ['Moha', 'rs50', { escape: 2, carbu: 2 }, [0.18, 0.26], 0.96]],
       [['rs50', { escape: 2, carbu: 1 }, [0.2, 0.28], 0.95], ['gpr', { escape: 2, carbu: 1 }, [0.19, 0.27], 0.95], ['aerox', { escape: 2, carbu: 2, vari: 2 }, [0.2, 0.28], 0.95]]),
     Bn('La Banda del Humo', '#ff4fd8', 4000, [['El Niño', 'gpr', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 2, encendido: 1 }, [0.13, 0.2], 0.98], ['Sandra', 'rs50', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 2 }, [0.14, 0.21], 0.98], ['Toñín', 'gpr', { escape: 3, carbu: 2, vari: 2, cilindro: 1 }, [0.15, 0.22], 0.97], ['Chino', 'shercosm', { escape: 3, carbu: 3, vari: 2, cilindro: 2 }, [0.15, 0.22], 0.97]],
-      [['gpr', { escape: 3, carbu: 2, vari: 2, cilindro: 1 }, [0.17, 0.24], 0.97], ['rs50', { escape: 3, carbu: 2, cilindro: 1 }, [0.17, 0.24], 0.96], ['aerox', { escape: 3, carbu: 3, vari: 3, cilindro: 1 }, [0.18, 0.25], 0.96]]),
+      [['gpr', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 2 }, [0.14, 0.21], 0.98], ['rs50', { escape: 3, carbu: 3, vari: 2, gomas: 2, cilindro: 2 }, [0.15, 0.22], 0.97], ['aerox', { escape: 3, carbu: 3, vari: 3, gomas: 2, cilindro: 1 }, [0.16, 0.23], 0.97]]),
   ];
   const MYCOL = '#4fd2ff';
 
@@ -2663,6 +2666,10 @@
       const pages = Math.ceil(opts.length / per); if (pages > 1) { G.button(X0, Y0 + 128, 40, 24, '‹', 'ghost', () => { TS.rpage = (page + pages - 1) % pages; }, 14); G.button(X0 + 272, Y0 + 128, 40, 24, '›', 'ghost', () => { TS.rpage = (page + 1) % pages; }, 14); G.text((page + 1) + '/' + pages, X0 + 156, Y0 + 144, 10, G.COL.MUTED, 'center', 800); }
       G.text('COLOR DE LLANTA', X0, Y0 + 168, 10, G.COL.GOLD, 'left', 900);
       [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.3, yy = Y0 + 174, on = (st.llanta || null) === col; G.rr(xx, yy, 15, 15, 4); c.fillStyle = col || '#555'; c.fill(); c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); G.hit(xx, yy, 16, 18, () => buyStyle(own, 'llanta', col, col ? 150 : 0, 'Color de llanta')); });
+    } else if (TS.sub === 'escape' && !(META()[keyOf(id, own.col)] || {}).e) { // v0.96: escape de 4 tiempos ya dibujado
+      G.text('ESCAPE DE SERIE', X0, Y0 + 4, 11, G.COL.GOLD, 'left', 900);
+      G.wrap('Esta moto lleva su escape de 4 tiempos de fábrica. Los diseños de expansión son para las 49 cc.', X0, Y0 + 26, 300, 10, '#ffffff', 14);
+      G.wrap('La potencia del escape se sube igual en la pestaña MOTOR.', X0, Y0 + 66, 300, 9, G.COL.MUTED, 13);
     } else if (TS.sub === 'escape') {
       const names = P.escapesN || [], at = img('escapes'), fam = (META()[keyOf(id, own.col)] || {}).et === 'm' ? 1 : 0;
       [0].concat(names.map((_, i) => i + 1)).forEach((e, i) => { const x = X0 + (i % 2) * 158, y = Y0 - 6 + Math.floor(i / 2) * 50, on = (st.esc || 0) === e, price = e ? 500 + e * 120 : 0;

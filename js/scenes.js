@@ -247,11 +247,15 @@
   function loadImages(base) {
     base = base || 'assets/'; const pre = root.SCENEIMG || {};
     const first = Object.keys(SCENES)[0], later = [];
-    const ESS = /^(ui\/(inicio|inicio2|menu3d|taller3d|cara_nils|trofeo_\w+)\.|fx\/|charco)/; // v0.84: lo primero que se ve
+    const solo = !!(root.G && root.G.SOLO_MOTOS);
+    const ESS = solo ? /^(ui\/(menu3d|taller3d|cara_nils)\.|fx\/|charco)/ : /^(ui\/(inicio|inicio2|menu3d|taller3d|cara_nils|trofeo_\w+)\.|fx\/|charco)/; // v0.84: lo primero que se ve
+    // v0.96: en el modo motos solo se adelantan los escenarios de las calles y circuitos de moto; lo de coches
+    // (piezas, caras de la historia, concesionario, escenarios que no usa la moto) se pide solo si algo lo dibuja (img()).
+    const MOTO = /^(costa|puerto|faro|ciudad|neon|autopista|poligono|oxido|fundicion|canal|sierra|vega|barro|canon|pista)_|^(tierra|barro|charco\d)\.|^ui\/(taller|trofeo_\w+)\./;
     for (const f of FILES) {
       const key = (f.startsWith('fx/') ? 'fx_' : '') + f.replace(/^.*\//, '').replace(/\..*$/, ''), path = f.includes('/') ? f : 'scenes/' + f, im = new Image();
       im.__src = pre[path] || base + path; IMG[key] = im;
-      if (ESS.test(f) || f.startsWith(first + '_')) im.src = im.__src; else later.push(im);
+      if (ESS.test(f) || (!solo && f.startsWith(first + '_'))) im.src = im.__src; else if (!solo || MOTO.test(f)) later.push(im);
     }
     root.G.afterLoad(() => later.forEach(im => { if (!im.src) im.src = im.__src; }));
   }

@@ -1,5 +1,35 @@
 # Notas del proyecto
 
+## v0.96 · FASE CERO DE «LEYENDAS DEL BARRIO»: BASE ESTABLE, MENOS COCHES Y FALLOS CONOCIDOS
+- **Por qué:** la persona dueña trajo un plan maestro (hecho con ChatGPT) para una actualización grande y pidió empezar por la fase cero: ver el estado real, separar lo de coches, cargar menos y arreglar los fallos conocidos. Plan y estados en `MASTER_PLAN.md`.
+- **Documentos nuevos:** `MASTER_PLAN.md`, `KNOWN_ISSUES.md`, `GAME_DESIGN.md`, `TECHNICAL_ARCHITECTURE.md`, `ASSET_REQUIREMENTS.md`, `QA_TEST_PLAN.md`, `ECONOMY_BALANCE.md`. Actualizados `SECURITY.md`, `PERFORMANCE.md`, `CHANGELOG.md`.
+- **Punto de vuelta atrás:** `main` en `83c81f0` (v0.95).
+- **Carga (`js/cars.js`, `js/scenes.js`):** en modo motos no se descargan las imágenes de coches ni sus escenarios; se piden solo si algo las usa. Al abrir y a los 30 s: **13,5 MB / 250 archivos → 8,4 MB / 128** (Chromium en el servidor, no un móvil).
+- **Online (`js/online.js`):** en modo motos ya no consulta amigos y retos cada 20 s; cada 5 min solo publica el perfil. En el modo en vivo sigue igual.
+- **Panel de diagnóstico (`js/diag.js`, solo desarrollo):** `?diag=1` lo enciende (se recuerda), `?diag=0` lo apaga. FPS, ms por fotograma, fotogramas lentos, calidad, pantalla, partículas, tráfico, gente, avisos, imágenes cargadas y KB, tiempo de carga, red y versión.
+- **Gráficos (AJUSTES › Gráficos):** AUTO (como antes), BAJO, MEDIO o ALTO fijos. Con uno fijo el automático no lo cambia.
+- **Banda 6 (y banda 4) del 4 contra 4:** se perdían siempre aunque llegaras 1º. Simulación de 20 carreras por banda: banda 4 0/20 y banda 6 0/20. Se subió el nivel de **tu peña** en las bandas 3, 4 y 6 (no el de los rivales ni los premios). Ahora, llegando 1º con la moto al máximo, 10/10; llegando 2º en la banda 6, se pierde 19-20. Tabla en `ECONOMY_BALANCE.md`.
+- **Escapes que no se veían (`js/motos.js`):** las 10 motos de 4 tiempos llevan su escape dibujado y los diseños del taller son de 2 tiempos, así que se cobraban y no se veían. En esas motos la pestaña ESCAPE explica que llevan el de fábrica, sin vender nada. Quien lo pagó recibe el dinero al abrir el juego (620–1.220 €).
+- **Emojis (`js/ui.js`, `js/iconos.js`):** todos los textos, avisos y títulos grandes pintan los emojis con los iconos dibujados del juego, también en mitad de una frase («Suelta 🙌 antes de caer»). 15 iconos nuevos: flechas, manos, patada, temperatura, aceite, altavoz, calavera… Los que no tienen icono se quedan como estaban.
+- **Coches en el juego de motos:**
+  - LOGROS: 12 logros de moto (ganador, el barrio, jefe de peña, caballitos, saltos, stoppies, por los pelos, fugitivo, repartidor, palomazo, coleccionista, cliente de Paco) con los eventos que el juego ya contaba;
+  - PASE: los premios de coche (bocinas, relojes, matrículas, llantas, el coche del nivel 30) se pagan en dinero o diamantes; el texto ya no promete un coche;
+  - aviso del cambio de nombre: «Tu partida sigue igual» en vez de «tus coches».
+- **Otros:** «Medallas: 0 / 36» pisaba el título de LOGROS: `G.header` medía el título con la letra del dinero.
+- **Pruebas hechas:**
+  - simulación de bandas (script nuevo): curva de arriba;
+  - simulación de 27 motos en 6 modos: 162 carreras, 0 NaN, 0 errores;
+  - mono con 3 semillas (1.500 toques cada una): 0 errores, 0 pantallas sin salida, 0 dinero imposible;
+  - textos largos en 6 idiomas: 0 se salen (2 acortados: francés y alemán);
+  - idiomas 100 % (28 textos nuevos traducidos);
+  - emuladores 3/3; `prepare-web` 2/2;
+  - capturas: ajustes con gráficos, logros de moto, premio diario con icono, textos con iconos, panel de diagnóstico.
+- **No probado:** en un móvil real ni en la app de Android (no se compila, como se pidió); la devolución del escape con una partida real que lo tuviera pagado (probado el código con la limpieza de la partida, no con una cuenta real).
+- **Pendiente:**
+  - eventos duplicados: no se ha reproducido ninguno;
+  - en el 4 contra 4 se puede llevar una A2 de 400 cc contra bandas de 49 cc y se gana sin mejoras (para «4 contra 4 2.0»);
+  - fase P1 del plan (menú nuevo, HUD por niveles, primeros 5 minutos, física 2.0…).
+
 ## v0.95 · MENOS TEXTO AL JUGAR, TRÁFICO QUE SE VE Y MASCOTAS NUEVAS
 - **Por qué:** la persona dueña pidió:
   - que no se llene la pantalla de texto mientras juegas;

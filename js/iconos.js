@@ -88,6 +88,18 @@
     tire(c, k) { c.beginPath(); c.arc(12, 12, 10, 0, 7); c.fill(); c.fillStyle = k.bg; c.beginPath(); c.arc(12, 12, 5.5, 0, 7); c.fill(); c.fillStyle = k.col; c.beginPath(); c.arc(12, 12, 2, 0, 7); c.fill(); },
     shield(c) { c.beginPath(); c.moveTo(12, 2); c.lineTo(20.5, 5); c.lineTo(20, 12); c.quadraticCurveTo(19, 19, 12, 22.5); c.quadraticCurveTo(5, 19, 4, 12); c.lineTo(3.5, 5); c.closePath(); c.fill(); },
     globe(c) { ring(c, 12, 12, 9.5); c.beginPath(); c.ellipse(12, 12, 4, 9.5, 0, 0, 7); c.moveTo(2.5, 12); c.lineTo(21.5, 12); c.stroke(); },
+    // v0.96: flechas de los mandos, manos, patada, temperatura, aceite y altavoz (salían como emoji en avisos y consejos)
+    down(c) { c.beginPath(); c.moveTo(8.5, 2.5); c.lineTo(15.5, 2.5); c.lineTo(15.5, 11); c.lineTo(21, 11); c.lineTo(12, 21.5); c.lineTo(3, 11); c.lineTo(8.5, 11); c.closePath(); c.fill(); },
+    up(c) { c.beginPath(); c.moveTo(8.5, 21.5); c.lineTo(15.5, 21.5); c.lineTo(15.5, 13); c.lineTo(21, 13); c.lineTo(12, 2.5); c.lineTo(3, 13); c.lineTo(8.5, 13); c.closePath(); c.fill(); },
+    left(c) { c.beginPath(); c.moveTo(21.5, 8.5); c.lineTo(21.5, 15.5); c.lineTo(13, 15.5); c.lineTo(13, 21); c.lineTo(2.5, 12); c.lineTo(13, 3); c.lineTo(13, 8.5); c.closePath(); c.fill(); },
+    right(c) { c.beginPath(); c.moveTo(2.5, 8.5); c.lineTo(2.5, 15.5); c.lineTo(11, 15.5); c.lineTo(11, 21); c.lineTo(21.5, 12); c.lineTo(11, 3); c.lineTo(11, 8.5); c.closePath(); c.fill(); },
+    lift(c) { c.save(); c.lineWidth *= 1.4; c.beginPath(); c.moveTo(4, 20); c.quadraticCurveTo(5, 7, 17, 6); c.stroke(); c.restore(); c.beginPath(); c.moveTo(14, 1.5); c.lineTo(21.5, 6.5); c.lineTo(14, 11); c.closePath(); c.fill(); },
+    hands(c, k) { [5.5, 18.5].forEach(x => { c.beginPath(); c.roundRect(x - 4, 9, 8, 13, 3); c.fill(); for (let i = 0; i < 4; i++) { c.beginPath(); c.roundRect(x - 4 + i * 2.1, 2.5 + (i === 1 || i === 2 ? 0 : 1.5), 1.8, 8, 0.9); c.fill(); } }); },
+    leg(c) { c.beginPath(); c.moveTo(7, 1.5); c.lineTo(13, 1.5); c.lineTo(12.5, 12); c.lineTo(15.5, 17); c.lineTo(22, 18); c.lineTo(22, 22.5); c.lineTo(9, 22.5); c.lineTo(6.5, 13); c.closePath(); c.fill(); },
+    temp(c, k) { c.beginPath(); c.roundRect(9, 1.5, 6, 15, 3); c.fill(); c.beginPath(); c.arc(12, 18.5, 4.5, 0, 7); c.fill(); c.fillStyle = k.bg; c.fillRect(11, 4, 2, 10); c.fillRect(16.5, 4, 4, 1.6); c.fillRect(16.5, 8, 3, 1.6); c.fillRect(16.5, 12, 4, 1.6); },
+    oil(c, k) { c.beginPath(); c.moveTo(12, 1.5); c.bezierCurveTo(12, 1.5, 4.5, 11, 4.5, 15); c.bezierCurveTo(4.5, 19.5, 8, 22.5, 12, 22.5); c.bezierCurveTo(16, 22.5, 19.5, 19.5, 19.5, 15); c.bezierCurveTo(19.5, 11, 12, 1.5, 12, 1.5); c.fill(); c.fillStyle = k.bg; c.beginPath(); c.arc(9.3, 15.5, 2, 0, 7); c.fill(); },
+    speaker(c) { c.beginPath(); c.moveTo(2.5, 9); c.lineTo(7, 9); c.lineTo(13, 3.5); c.lineTo(13, 20.5); c.lineTo(7, 15); c.lineTo(2.5, 15); c.closePath(); c.fill(); c.beginPath(); c.arc(13, 12, 5, -0.8, 0.8); c.stroke(); c.beginPath(); c.arc(13, 12, 9, -0.8, 0.8); c.stroke(); },
+    skull(c, k) { c.beginPath(); c.arc(12, 10, 8.5, Math.PI * 0.8, Math.PI * 2.2); c.lineTo(17, 22); c.lineTo(7, 22); c.closePath(); c.fill(); c.fillStyle = k.bg; c.beginPath(); c.arc(8.6, 11, 2.6, 0, 7); c.arc(15.4, 11, 2.6, 0, 7); c.fill(); c.fillRect(10, 18, 1.4, 4); c.fillRect(12.6, 18, 1.4, 4); },
     gem(c) { c.beginPath(); c.moveTo(6, 4); c.lineTo(18, 4); c.lineTo(22, 9); c.lineTo(12, 21.5); c.lineTo(2, 9); c.closePath(); c.fill(); },
   };
   function line(c, a, b, x, y) { c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.stroke(); }
@@ -106,6 +118,8 @@
     '👑': 'crown', '♛': 'crown', '⚠': 'warn', '🔑': 'key', '🏷': 'tag', '📸': 'camera', '📷': 'camera', '🎬': 'camera', '📤': 'share', '🔗': 'link', '🔍': 'search', '🔔': 'bell', '📢': 'bell',
     '⚡': 'bolt', '🔋': 'bolt', '💰': 'coin', '💶': 'coin', '⛽': 'fuel', '▶': 'play', '🍕': 'pizza', '🚨': 'siren', '🚔': 'siren', '✏': 'pen', '👁': 'eye', '👀': 'eye', '📱': 'phone', '📲': 'phone',
     '🛞': 'tire', '🛡': 'shield', '🌐': 'globe', '💎': 'gem', '♦': 'gem',
+    '⬇': 'down', '⬆': 'up', '⬅': 'left', '➡': 'right', '➜': 'right', '◀': 'left', '⤴': 'lift', '🙌': 'hands', '🦵': 'leg', '🌡': 'temp', '🛢': 'oil', '🔊': 'speaker', '📳': 'phone',
+    '🧔': 'user', '💼': 'coin', '🔕': 'bell', '💀': 'skull', '📦': 'gift', '🔁': 'next', '🔀': 'next',
   };
   const EMO = /^((?:\p{Extended_Pictographic}|[\u2600-\u27BF\u2190-\u21FF\u2B00-\u2BFF])[\uFE0F\u200D\p{Extended_Pictographic}]*)\s*/u;
   G.iconOf = e => OF[String(e).replace(/\uFE0F/g, '')] || null;

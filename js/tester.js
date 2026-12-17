@@ -43,7 +43,7 @@
     // v0.81: el juego cambia de nombre. Aviso una sola vez a quien ya jugaba (tenía la primera carrera hecha).
     if (G.mode === 'home' && s && !s.nombreZA && G.clock - (G.modeAt || 0) > 1.2) {
       s.nombreZA = 1; if (root.Save && Save.write) Save.write();
-      if (s.tut && s.tut.race && G.toast) G.toast('🔵 Redline Rush ahora se llama ZONA AZUL. Tu garaje y tus coches siguen igual.', '#2fd6ff');
+      if (s.tut && s.tut.race && G.toast) G.toast('🔵 Redline Rush ahora se llama ZONA AZUL. Tu partida sigue igual.', '#2fd6ff');
     }
     if (G.mode !== 'home' || !pendiente() || !s.tut || !(s.tut.race || (s.guia && s.guia.intro)) || G.clock - (G.modeAt || 0) < 0.6) return r;
     if (G.ui.some(u => !u.x && !u.y && u.w >= G.W && u.h >= G.H)) return r; // hay otra ventana encima (calendario, avisos…): después
