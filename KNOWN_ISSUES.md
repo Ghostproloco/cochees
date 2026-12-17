@@ -8,12 +8,14 @@ Lista viva. Al arreglar algo se mueve a «Arreglados» con la versión. Riesgos 
 | Nada probado en un iPhone ni en un Android barato reales | todo | Alta | Las medidas son de Chromium en un servidor. Lo prueba la persona dueña o testers |
 | La app de Android lleva la web de cuando se compiló | app | Media | Los arreglos de la web no llegan a la app hasta compilar otra (por ahora no se compila, a petición de la persona dueña) |
 | Eventos duplicados | — | Baja | Venía en la lista del plan maestro; no se ha reproducido ninguno. Falta una prueba específica |
-| La banda 1 a veces se pierde llegando 1º con una moto muy buena | 4 contra 4 | Baja | Tu peña es floja a propósito en la primera banda; con la moto de inicio y una mejora se gana 8 de 8 |
 | Pase de temporada: sin premios propios de motos | pase | Baja | En modo motos, los premios de coche se pagan en dinero o diamantes. Premios de moto propios: fase P2 |
 | Emblemas de peña con emoji (lobo, águila, dragón…) | social | Baja | Son la «cara» del club; no tienen icono dibujado todavía |
 | Los logros de motos solo cuentan desde v0.90 | logros | Baja | Antes no se apuntaban los eventos de moto |
-| En el 4 contra 4 se puede ir con una A2 de 400 cc contra bandas de 49 cc | 4 contra 4 | Media | Gana la banda 6 sin mejoras. Para «4 contra 4 2.0» (P1): bandas por categoría o límite de cilindrada |
 | Economía decidida por el cliente (G-1) | economía | Media | Ver `SECURITY.md`. Límites en el servidor y en las reglas de la nube |
+
+## Arreglados en v1.00
+- 4 contra 4: llegando 1.º se podía perder (también en la banda 1 con una moto muy buena). Ahora el ganador suma +4: llegando 1.º se gana 10 de 10 en la simulación.
+- 4 contra 4 con una 400 contra bandas de 49: ahora es liga de 49 (corres con tu 49 y luego vuelves a tu moto).
 
 ## Arreglados en v0.96 (fase cero)
 - Banda 6 imposible: tu equipo perdía aunque llegaras 1º. La banda 4 también (no estaba apuntado).

@@ -8,6 +8,7 @@
   const PF = k => G.Piloto && G.Piloto.fx && G.Piloto.fx[k] ? G.Piloto.fx[k]() : 1; // v0.97: habilidades de moto del piloto (1 = sin efecto)
   const xp = o => { const g = G.Piloto && G.Piloto.gain ? G.Piloto.gain(o) : null; if (R0 && R0.res && g) R0.res.xp = g.xp; }; // v0.97: experiencia de piloto
   const go = m => { G.mode = m; Snd.click(); };
+  const TR = s => (root.ZA && root.ZA.t ? root.ZA.t(s) : s); // v1.00: traduce un trozo antes de juntarlo
 
   // ---------- Motos ----------
   // Las MARCAS van todas aquí: si una tienda pide quitar nombres reales, se cambian en este sitio y en ninguno más.
@@ -95,6 +96,9 @@
       if (o.st.esc && mt0 && !mt0.e) { d.money = (Number(d.money) || 0) + 500 + o.st.esc * 120; delete o.st.esc; }
     }
     if (!m.own[m.cur]) m.cur = Object.keys(m.own)[0] || 'zip';
+    if (m.crew !== undefined && !(Array.isArray(m.crew) && m.crew.length === 3 && new Set(m.crew).size === 3 && m.crew.every(n => typeof n === 'string' && CREW[n]))) delete m.crew; // v1.00
+    if (m.curBack !== undefined && !m.own[m.curBack]) delete m.curBack; // v1.00: la moto a la que se vuelve tras el 4 contra 4
+    if (m.m49 !== undefined && !(m.own[m.m49] && licOf(m.m49) === 0)) delete m.m49;
     const b = m.best = m.best && typeof m.best === 'object' ? m.best : {};
     b.cab = num(b.cab, 0, 5000); b.arr = num(b.arr, 0, 60); b.tot = num(b.tot, 0, 1e7);
     b.salt = b.salt && typeof b.salt === 'object' ? b.salt : {};
@@ -224,7 +228,23 @@
   const rivOk = (i, d) => i <= (d.liga | 0) && rivCat(i) <= (d.lic | 0); // se puede correr contra él
 
   // v0.79: 4 CONTRA 4: tú y tu peña (Toni, Rocío y Bubu) contra una banda, ¼ de milla. Puntos por puesto; gana el equipo que sume más.
-  const PTS4 = [10, 8, 6, 5, 4, 3, 2, 1], D4 = 402.336, PENA = ['Toni', 'Rocío', 'Bubu']; // suman 39: con los 8 en meta no hay empate
+  const PTS4 = [10, 8, 6, 5, 4, 3, 2, 1], D4 = 402.336, WIN4 = 4; // suman 39 (+4 al equipo del ganador = 43): nunca hay empate
+  const P4 = i => PTS4[i] + (i === 0 ? WIN4 : 0); // v1.00: quien gana la carrera vale 14: llegar 1.º casi siempre da la victoria a su peña
+  // v1.00: GUERRAS DE PEÑAS. Seis compañeros, cada uno útil en lo suyo; llevas a tres. Su especialidad cambia de verdad cómo corren
+  // (reflejos, cambios, mejoras de la moto, agarre). Los que no están desde el principio se unen al vencer a una banda.
+  // Ventajas pequeñas y parecidas (≈0,2-0,3 s en el ¼ de milla): pw = potencia ×, rt = reacción, wet = con lluvia sale antes.
+  const CREW = {
+    'Toni': { t: 'Constante: siempre sale bien', f: q => { q.rt = [q.rt[0], q.rt[0] + 0.02]; q.pw = 1.015; } },
+    'Rocío': { t: 'Agarre: con lluvia es la mejor', f: q => { q.up.gomas = Math.min(3, (q.up.gomas | 0) + 1); q.pw = 1.015; q.wet = 0.15; } },
+    'Bubu': { t: 'Veterano: no falla un cambio', f: q => { q.pw = 1.025; q.sh = Math.min(0.995, q.sh + 0.03); } },
+    'Chispa': { t: 'Reflejos: sale como un rayo', f: q => { q.rt = [Math.max(0.1, q.rt[0] - 0.12), Math.max(0.12, q.rt[1] - 0.12)]; q.pw = 1.01; }, need: 2 },
+    'Tuercas': { t: 'Mecánico: su moto va más fina', f: q => { q.pw = 1.035; }, need: 3 },
+    'Kevin': { t: 'Novato: mejora al ganar bandas', f: (q, r, d) => { const n = Math.min(5, d.banda | 0); q.pw = 0.99 + 0.009 * n; q.rt = [q.rt[0] + 0.03 - 0.012 * n, q.rt[1] + 0.03 - 0.012 * n]; } },
+  };
+  const PENA_PW = 0.975; // la base de tu peña: con su especialidad quedan como antes de v1.00 (de media)
+  const CREW_IDS = Object.keys(CREW), CREW0 = ['Toni', 'Rocío', 'Bubu'];
+  const crewOk = (n, d) => CREW[n] && (d.banda | 0) >= (CREW[n].need || 0);
+  function crew() { const d = data(), c = Array.isArray(d.crew) ? d.crew : CREW0; return c.length === 3 && new Set(c).size === 3 && c.every(n => crewOk(n, d)) ? c : CREW0; }
   const Bn = (n, col, premio, riders, pena) => ({ n, col, premio, riders: riders.map(a => ({ n: a[0], moto: a[1], up: a[2], rt: a[3], sh: a[4] })), pena: pena.map(a => ({ moto: a[0], up: a[1], rt: a[2], sh: a[3] })) });
   const BANDAS = [
     Bn('Los del Parque', '#ff5a6e', 600, [['Lolo', 'zip', {}, [0.4, 0.6], 0.86], ['Nacho', 'neos', {}, [0.38, 0.56], 0.87], ['La Pecas', 'neos', {}, [0.34, 0.5], 0.88], ['Rulo', 'booster', { escape: 1 }, [0.32, 0.46], 0.9]],
@@ -899,8 +919,17 @@
     const sp = spec(id, up, ch);
     return { temp: 0.3, tyre: 0, stop: 0, sw: 0, seizeT: 0, eng: true, kicks: 0, id, key: keyOf(id, col), sp, st: st || null, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
   }
+  // v1.00: 4 CONTRA 4 = LIGA DE 49 cc (las bandas llevan 49). Con una moto grande corres con tu 49 (la elegida o la más potente)
+  // y al salir del 4 contra 4 vuelves a la tuya
+  function moto49() {
+    const d = data(); if (d.own[d.cur] && licOf(d.cur) === 0) return d.cur;
+    if (d.m49 && d.own[d.m49] && licOf(d.m49) === 0) return d.m49;
+    return Object.keys(d.own).filter(id => licOf(id) === 0).sort((a, b) => spec(b, d.own[b].up).cv - spec(a, d.own[a].up).cv)[0] || null;
+  }
+  setInterval(() => { const d = G.save && data(); if (d && d.curBack && G.mode !== 'moto') { if (d.own[d.curBack]) d.cur = d.curBack; delete d.curBack; Save.write(); } }, 500);
   function start(mode, opt) {
     preload();
+    if (mode === 'banda') { const d = data(), m = moto49(); if (m && m !== d.cur) { if (!d.curBack) d.curBack = d.cur; d.cur = m; } }
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
     const me = newBike(d.cur, own.up, own.col, 0, own.st, own.ch); me.sp.W *= 1 - (own.dmg || 0) * 0.0012;
     let course, scene = 'ciudad', rival = null, pack = null;
@@ -913,6 +942,7 @@
       res: null, cars: [], hint: HO.ay !== 0 && !((G.save.tut || {})['moto_' + mode]) };
     if (mode === 'salto') R0.cars = [];
     weather(R0); if (!isDrag(R0)) coldStart(me); // v0.71: en frío hay que arrancarla a patadas
+    if (pack && R0.wxk === 'lluvia') pack.forEach(b => { if (b.ai && b.ai.wet) b.rt = Math.max(0.1, b.rt - b.ai.wet); }); // v1.00: Rocío con lluvia
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
     Snd.init && Snd.init();
     G.mode = 'moto'; Snd.music && Snd.music(false);
@@ -920,9 +950,10 @@
   const isDrag = r => !!r && (r.mode === 'arr' || r.mode === 'banda');
   // v0.79: 8 carriles en la recta: tú en el de delante; los demás detrás, más pequeños y desplazados (perspectiva). Equipos mezclados.
   function makePack(gi, me) {
-    const B = BANDAS[gi] || BANDAS[0], L = [], mk = (q, team, n) => { const b = newBike(q.moto, q.up, Math.random() * 2 | 0, 0); b.ai = q; b.rt = q.rt[0] + Math.random() * (q.rt[1] - q.rt[0]); b.team = team; b.nm = n; return b; };
+    const B = BANDAS[gi] || BANDAS[0], L = [], mk = (q, team, n) => { const b = newBike(q.moto, q.up, Math.random() * 2 | 0, 0); b.ai = q; b.rt = q.rt[0] + Math.random() * (q.rt[1] - q.rt[0]); if (q.pw) b.sp.W *= q.pw; b.team = team; b.nm = n; return b; };
     // tu peña lleva las mismas mejoras que la banda: tu puesto es el que decide
-    for (let i = 0; i < 4; i++) { L.push(mk(B.riders[i], 1, B.riders[i].n)); if (i < 3) L.push(mk(Object.assign({}, B.pena[i], { up: Object.assign({}, B.riders[i + 1].up, B.pena[i].up) }), 0, PENA[i])); }
+    const C3 = crew(), d = data();
+    for (let i = 0; i < 4; i++) { L.push(mk(B.riders[i], 1, B.riders[i].n)); if (i < 3) { const q = Object.assign({}, B.pena[i], { up: Object.assign({}, B.riders[i + 1].up, B.pena[i].up), rt: B.pena[i].rt.slice() }); CREW[C3[i]].f(q, null, d); q.pw = (q.pw || 1) * PENA_PW; L.push(mk(q, 0, C3[i])); } }
     me.team = 0; me.nm = 'Tú';
     L.forEach((b, i) => { b.sl = i; b.gy = (i - 7) * 9; b.gs = 1 - (7 - i) * 0.025; });
     return L;
@@ -1343,7 +1374,7 @@
     if (!R0 || R0.res) return; // v0.94
     const r = R0, d = data(), gi = r.opt.banda | 0, B = BANDAS[gi], order = bandaOrder(r), dnf = why !== 'fin';
     const pts = [0, 0], rows = [];
-    order.filter(b => !(dnf && b === r.me)).forEach((b, i) => { pts[b.team] += PTS4[i]; rows.push({ n: b.nm, team: b.team, me: b === r.me, p: PTS4[i] }); });
+    order.filter(b => !(dnf && b === r.me)).forEach((b, i) => { pts[b.team] += P4(i); rows.push({ n: b.nm, team: b.team, me: b === r.me, p: P4(i) }); });
     if (dnf) rows.push({ n: 'Tú', team: 0, me: true, p: 0 });
     if (win === null) win = pts[0] > pts[1];
     if (why === 'nula') win = false;
@@ -1690,7 +1721,7 @@
   }
   function hud4(c, r) { // v0.79: barra con las 8 motos y los puntos de cada equipo en vivo
     const me = r.me, x0 = 120, w = 220, y = 12, B = BANDAS[r.opt.banda | 0] || BANDAS[0], order = bandaOrder(r), pts = [0, 0];
-    order.forEach((b, i) => { pts[b.team] += PTS4[i]; });
+    order.forEach((b, i) => { pts[b.team] += P4(i); });
     c.fillStyle = 'rgba(0,0,0,.5)'; G.rr(x0 - 6, y - 6, w + 12, 30, 8); c.fill();
     c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x0, y + 6, w, 3); c.fillStyle = '#fff'; c.fillRect(x0 + w - 1, y, 2, 15);
     for (const b of r.pack.concat([me])) { const k = Math.min(1, Math.max(0, (b.crash ? b.crash.x : b.x) / D4)), xx = x0 + w * k, yy = y + 7.5 + (b === me ? 0 : b.team ? 5 : -5);
@@ -1716,7 +1747,7 @@
       if (R2.win) lines.push((R2.first ? '🏆 Rival vencido · ' : 'Revancha · ') + '+' + G.money(R2.money));
     } else if (R2.k === 'banda') {
       title = R2.why === 'nula' ? 'SALIDA NULA' : R2.why === 'caida' ? 'TE HAS CAÍDO' : R2.why === 'gripada' ? '¡GRIPADA!' : R2.win ? '¡GANA TU PEÑA!' : 'GANA LA BANDA'; col = R2.win ? G.COL.GREEN : G.COL.RED;
-      lines = ['Tu peña ' + R2.pts[0] + ' – ' + R2.pts[1] + ' ' + R2.bn, R2.why === 'fin' ? 'Llegas ' + R2.place + 'º (' + PTS4[R2.place - 1] + ' pts) · ' + G.fmt(R2.me || 0, 2) + ' s · ' + G.speed(R2.vmax) + ' ' + G.unit() : R2.why === 'nula' ? 'Has acelerado antes del verde.' : 'Sin puntos: tu peña corre con 3.'];
+      lines = ['Tu peña ' + R2.pts[0] + ' – ' + R2.pts[1] + ' ' + R2.bn, R2.why === 'fin' ? 'Llegas ' + R2.place + 'º (' + P4(R2.place - 1) + ' pts) · ' + G.fmt(R2.me || 0, 2) + ' s · ' + G.speed(R2.vmax) + ' ' + G.unit() : R2.why === 'nula' ? 'Has acelerado antes del verde.' : 'Sin puntos: tu peña corre con 3.'];
       if (R2.money) lines.push((R2.first ? '🏆 Banda vencida · ' : R2.win ? 'Revancha · ' : '') + '+' + G.money(R2.money));
     } else if (R2.k === 'cab') {
       title = R2.rec ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec ? G.COL.GOLD : '#ffffff';
@@ -2512,7 +2543,6 @@
     }
   };
   // v0.97: MI PEÑA (menú nuevo): tu peña del 4 contra 4, cómo vais contra las bandas y vuestros récords
-  const PENA_TXT = ['Nunca frena antes de tiempo', 'La reina del caballito', 'Siempre llega… pero llega'];
   // v0.99: PACO, el mecánico, dibujado (cara redonda, gorra azul, bigote y mono con grasa). cx, cy: centro; r: radio
   function paco(c, cx, cy, r) {
     c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = '#24405e'; c.fill(); c.clip();
@@ -2613,16 +2643,25 @@
     G.header('MI PEÑA', () => go('home'));
     G.panel(12, 52, 300, 296, 0.92);
     G.text('LOS DE TU BARRIO', 26, 74, 12, G.COL.GOLD, 'left', 900);
-    const me = d.own[d.cur] || { up: {}, col: 0 }, crew = [{ n: 'Tú', moto: d.cur, up: me.up, col: me.col | 0, st: me.st, t: fullName(d.cur) }]
-      .concat(PENA.map((n, j) => ({ n, moto: B.pena[j].moto, up: B.pena[j].up, col: j % 2, t: PENA_TXT[j] })));
-    crew.forEach((q, i) => {
+    const m49 = moto49() || d.cur, me = d.own[m49] || { up: {}, col: 0 }, C3 = crew(), team = [{ n: 'Tú', moto: m49, up: me.up, col: me.col | 0, st: me.st, t: fullName(m49) }] // v1.00: tu 49
+      .concat(C3.map((n, j) => ({ n, moto: B.pena[j].moto, up: B.pena[j].up, col: j % 2, t: CREW[n].t, slot: j }))); // v1.00: tus 3 compañeros
+    const libres = CREW_IDS.filter(n => crewOk(n, d)), bloq = CREW_IDS.filter(n => !crewOk(n, d));
+    team.forEach((q, i) => {
       const x = 22 + (i % 2) * 144, y = 84 + Math.floor(i / 2) * 128, w = 138, h = 122, key = keyOf(q.moto, q.col);
       G.rr(x, y, w, h, 8); c.fillStyle = i ? 'rgba(255,255,255,.05)' : 'rgba(79,210,255,.12)'; c.fill(); c.lineWidth = 1; c.strokeStyle = i ? 'rgba(255,255,255,.12)' : MYCOL; c.stroke();
       c.fillStyle = MYCOL; c.fillRect(x, y, 4, h);
       if (META()[key]) drawBike(c, key, x + 14, y + 76, 0, 0.21, { esc: (q.up && q.up.escape) | 0, st: q.st });
       G.text(q.n, x + 12, y + 96, 13, '#ffffff', 'left', 900, true);
       G.textFit(q.t, x + 12, y + 112, 9, w - 18, G.COL.MUTED, 'left', 700);
+      if (q.slot !== undefined && libres.length > 3) { // v1.00: toca para cambiar de compañero
+        G.text('⇄', x + w - 10, y + 18, 13, G.COL.ORANGE, 'right', 900);
+        G.hit(x, y, w, h, () => { const cur = C3.slice(), others = cur.filter((n, k) => k !== q.slot);
+          const pool = libres.filter(n => !others.includes(n)), k = pool.indexOf(cur[q.slot]);
+          cur[q.slot] = pool[(k + 1) % pool.length]; d.crew = cur; Save.write(); Snd.click(); });
+      }
     });
+    if (bloq.length) G.textFit('Se unen al vencer bandas: ' + bloq.map(n => n + ' (' + BANDAS[CREW[n].need - 1].n + ')').join(' · '), 26, 340, 9, 278, '#8fa0b2', 'left', 700);
+    else if (libres.length > 3) G.textFit('Toca un compañero para cambiarlo', 26, 340, 9, 278, '#8fa0b2', 'left', 700);
     // las bandas
     G.panel(326, 52, 302, 186, 0.92);
     G.text('4 CONTRA 4', 340, 74, 12, G.COL.GOLD, 'left', 900);
@@ -2645,7 +2684,10 @@
   };
   S.motoBanda = () => { // v0.79
     const c = G.ctx, d = data(), lv = d.banda | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go(HUB()));
-    G.text('Tú, Toni, Rocío y Bubu contra 4 de otra banda. Puntos por puesto 10-8-6-5-4-3-2-1: gana el equipo que sume más.', 16, 64, 11, G.COL.INK, 'left', 700);
+    // v1.00: liga de 49 cc: con qué moto corres y botón para cambiarla (solo entre tus 49)
+    const m = moto49(), l49 = Object.keys(d.own).filter(id => licOf(id) === 0);
+    G.textFit(TR('LIGA DE 49 cc · corres con tu ' + (m ? fullName(m) : '—')) + (licOf(d.cur) > 0 ? ' (' + TR('luego vuelves a tu ' + fullName(d.cur)) + ')' : ''), 16, 64, 11, l49.length > 1 ? 470 : 608, G.COL.INK, 'left', 700);
+    if (l49.length > 1) G.button(W - 136, 49, 120, 22, 'CAMBIAR DE 49 ›', 'ghost', () => { const i = l49.indexOf(m), n = l49[(i + 1) % l49.length]; if (licOf(d.cur) === 0) d.cur = n; else d.m49 = n; Save.write(); Snd.click(); G.toast(fullName(n), G.COL.GREEN); }, 9.5);
     BANDAS.forEach((B, i) => {
       const x = 16 + (i % 3) * 206, y = 76 + Math.floor(i / 3) * 136, w = 198, h = 128, beat = i < lv, next = i === lv, lock = i > lv;
       const anim = G.enter(c, x, y, w, h);
@@ -2660,6 +2702,7 @@
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('banda', { banda: i }));
     });
+    G.textFit('Puntos: 10-8-6-5-4-3-2-1 · +4 a quien gane', 16, 355, 10, 300, G.COL.MUTED, 'left', 800);
     G.text('Si llegas 1º tú: +' + G.money(100), W - 16, 355, 10, G.COL.GOLD, 'right', 800); // v0.94: abajo (arriba pisaba la cabecera)
   };
   S.motoSaltos = () => {

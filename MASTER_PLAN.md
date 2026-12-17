@@ -48,7 +48,7 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | Sonido y animaciones | Pendiente |
 | Caballitos 2.0 | Pendiente |
 | Arrancones 2.0 | Pendiente |
-| Equilibrio del 4 contra 4 | Implementada (curva de bandas, v0.96); falta revisar con jugadores |
+| 4 contra 4 2.0 · Guerras de peñas: liga de 49, +4 al ganador, 6 compañeros con especialidad | Probada (navegador y simulación, v1.00). Falta: elegir estrategia y copas nuevas; revisar con jugadores |
 
 ## P2 · Volver cada día
 Retos diarios y semanales con racha, pase de temporada de motos con premios propios (hoy se pagan en dinero y diamantes), logros de motos ampliados. — Pendiente.
