@@ -17,6 +17,9 @@ Zona Azul es un juego de motos de barrio en 2D, de lado. Se juega en horizontal 
 | Ciudad | Calles con cruces, tráfico, peatones, policía, repartos de pizza, palomas | `js/motos.js` |
 | Autoescuela | Examen teórico y prácticas para cada carnet | `js/motos.js` |
 
+## Categorías de moto (v1.04)
+Scooter, Ciclomotor, Supermotard, Enduro, Trail, Deportiva, Naked, Custom y Café racer. Cada una cambia el caballito, el recorrido de la suspensión y el aguante en baches y caídas; la velocidad en recta la dan la potencia, el peso y la aerodinámica de cada moto. La ficha enseña su ventaja y su pega.
+
 ## Taller
 - **Motor:** escape, carburador, variador, gomas, suspensión, cilindro, encendido. Cada nivel cuesta dinero del juego.
 - **Estilo:** pintura en dos colores, acabados, 18 vinilos, casco, llantas, escape de diseño (solo 49 cc de 2 tiempos), neón y humo, extras y claxon.
