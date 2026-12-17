@@ -499,7 +499,51 @@
   // v0.76: vinilos rehechos (se ven en el colín y en el frontal, con contorno de pegatina) y 5 nuevos
   const VINILOS = [['rayas', 'Rayas GP', 250], ['llamas', 'Llamas', 400], ['cuadros', 'Bandera', 300], ['rayo', 'Rayo', 300], ['tribal', 'Tribal', 350],
     ['numero', 'Dorsal 49', 200], ['camo', 'Camuflaje', 350], ['puntos', 'Trama', 250], ['fade', 'Degradado', 300],
-    ['tiburon', 'Tiburón', 450], ['chevron', 'Flechas', 300], ['salpica', 'Salpicadura', 350], ['hex', 'Panal', 300], ['ola', 'Ola', 300]];
+    ['tiburon', 'Tiburón', 450], ['chevron', 'Flechas', 300], ['salpica', 'Salpicadura', 350], ['hex', 'Panal', 300], ['ola', 'Ola', 300],
+    // v0.91: bandera de tu país, kit de carreras con patrocinador inventado, tu nombre y grafiti
+    ['pais', 'Bandera de tu país', 350], ['kit', 'Kit de carreras', 500], ['texto', 'Tu nombre', 300], ['grafiti', 'Grafiti', 400]];
+  const PAISES = [['es', 'España'], ['mx', 'México'], ['co', 'Colombia'], ['ar', 'Argentina'], ['ve', 'Venezuela'], ['pe', 'Perú'], ['cl', 'Chile'], ['ec', 'Ecuador'], ['bo', 'Bolivia'], ['py', 'Paraguay'], ['uy', 'Uruguay'],
+    ['do', 'República Dominicana'], ['pr', 'Puerto Rico'], ['cu', 'Cuba'], ['gt', 'Guatemala'], ['hn', 'Honduras'], ['sv', 'El Salvador'], ['ni', 'Nicaragua'], ['cr', 'Costa Rica'], ['pa', 'Panamá'], ['br', 'Brasil'], ['pt', 'Portugal'], ['it', 'Italia'], ['fr', 'Francia']];
+  const SPONS = ['TALLER EL PRIMO', 'LLANTAS LOLO', 'GASOLINERA LA 49', 'PIZZERÍA RAYO', 'TURBO AREPA', 'ESCAPES CHISPA', 'RADIO BARRIO FM', 'TACOS EL PISTÓN', 'GRÚAS ROCÍO', 'LAVADO EL CHARCO']; // inventados
+  const cleanTxt = t => String(t || '').replace(/[^\p{L}\p{N} _.\-!]/gu, '').trim().slice(0, 12);
+  // Banderas simplificadas, dibujadas en el recuadro (fx, fy, fw, fh)
+  function flag(x, code, fx, fy, fw, fh) {
+    const hs = (cols, wt) => { wt = wt || cols.map(() => 1); const T = wt.reduce((a, b) => a + b, 0); let y = fy; cols.forEach((c, i) => { const hh = fh * wt[i] / T; x.fillStyle = c; x.fillRect(fx, y, fw, hh + 0.6); y += hh; }); };
+    const vs = (cols, wt) => { wt = wt || cols.map(() => 1); const T = wt.reduce((a, b) => a + b, 0); let xx = fx; cols.forEach((c, i) => { const ww = fw * wt[i] / T; x.fillStyle = c; x.fillRect(xx, fy, ww + 0.6, fh); xx += ww; }); };
+    const star = (cx, cy, r, c) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; x[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fillStyle = c; x.fill(); };
+    const disc = (cx, cy, r, c) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = c; x.fill(); };
+    const sun = (cx, cy, r, c) => { x.save(); x.translate(cx, cy); x.fillStyle = c; for (let i = 0; i < 16; i++) { x.rotate(Math.PI / 8); x.beginPath(); x.moveTo(-r * 0.25, 0); x.lineTo(0, -r * 1.6); x.lineTo(r * 0.25, 0); x.fill(); } x.restore(); disc(cx, cy, r, c); };
+    const tri = (c, k) => { x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + fw * k, fy + fh / 2); x.lineTo(fx, fy + fh); x.closePath(); x.fillStyle = c; x.fill(); };
+    const quads = (a, b, c2, d) => { x.fillStyle = a; x.fillRect(fx, fy, fw / 2, fh / 2); x.fillStyle = b; x.fillRect(fx + fw / 2, fy, fw / 2, fh / 2); x.fillStyle = c2; x.fillRect(fx, fy + fh / 2, fw / 2, fh / 2); x.fillStyle = d; x.fillRect(fx + fw / 2, fy + fh / 2, fw / 2, fh / 2); };
+    const mx = fx + fw / 2, my = fy + fh / 2;
+    switch (code) {
+      case 'es': hs(['#c60b1e', '#ffc400', '#c60b1e'], [1, 2, 1]); break;
+      case 'mx': vs(['#006847', '#ffffff', '#ce1126']); disc(mx, my, fh * 0.16, '#8c5a2b'); disc(mx, my, fh * 0.09, '#5a8a3a'); break;
+      case 'co': hs(['#fcd116', '#003893', '#ce1126'], [2, 1, 1]); break;
+      case 'ec': hs(['#fcd116', '#034ea2', '#ed1c24'], [2, 1, 1]); disc(mx, my, fh * 0.14, '#7a5a2a'); break;
+      case 'ar': hs(['#74acdf', '#ffffff', '#74acdf']); sun(mx, my, fh * 0.09, '#f6b40e'); break;
+      case 've': hs(['#ffcc00', '#00247d', '#cf142b']); for (let i = 0; i < 8; i++) { const a = Math.PI * (0.15 + 0.7 * i / 7); star(mx - Math.cos(a) * fh * 0.3, my + fh * 0.08 - Math.sin(a) * fh * 0.22, fh * 0.045, '#ffffff'); } break;
+      case 'pe': vs(['#d91023', '#ffffff', '#d91023']); break;
+      case 'cl': hs(['#ffffff', '#d52b1e']); x.fillStyle = '#0039a6'; x.fillRect(fx, fy, fh / 2, fh / 2); star(fx + fh / 4, fy + fh / 4, fh * 0.13, '#ffffff'); break;
+      case 'bo': hs(['#d52b1e', '#f9e300', '#007934']); break;
+      case 'py': hs(['#d52b1e', '#ffffff', '#0038a8']); disc(mx, my, fh * 0.1, '#e8c93a'); break;
+      case 'uy': hs(['#ffffff', '#0038a8', '#ffffff', '#0038a8', '#ffffff', '#0038a8', '#ffffff', '#0038a8', '#ffffff']); x.fillStyle = '#ffffff'; x.fillRect(fx, fy, fh * 5 / 9, fh * 5 / 9); sun(fx + fh * 5 / 18, fy + fh * 5 / 18, fh * 0.09, '#fcd116'); break;
+      case 'do': quads('#002d62', '#ce1126', '#ce1126', '#002d62'); x.fillStyle = '#ffffff'; x.fillRect(mx - fh * 0.08, fy, fh * 0.16, fh); x.fillRect(fx, my - fh * 0.08, fw, fh * 0.16); break;
+      case 'pr': hs(['#ed0000', '#ffffff', '#ed0000', '#ffffff', '#ed0000']); tri('#0050f0', 0.43); star(fx + fw * 0.15, my, fh * 0.13, '#ffffff'); break;
+      case 'cu': hs(['#002a8f', '#ffffff', '#002a8f', '#ffffff', '#002a8f']); tri('#cf142b', 0.43); star(fx + fw * 0.15, my, fh * 0.13, '#ffffff'); break;
+      case 'gt': vs(['#4997d0', '#ffffff', '#4997d0']); disc(mx, my, fh * 0.1, '#6a9a4a'); break;
+      case 'hn': hs(['#0073cf', '#ffffff', '#0073cf']); [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => star(mx + a * fh * 0.14, my + b * fh * 0.07, fh * 0.04, '#0073cf')); break;
+      case 'sv': hs(['#0047ab', '#ffffff', '#0047ab']); disc(mx, my, fh * 0.09, '#d4b03a'); break;
+      case 'ni': hs(['#0067c6', '#ffffff', '#0067c6']); disc(mx, my, fh * 0.09, '#3a8ad8'); break;
+      case 'cr': hs(['#002b7f', '#ffffff', '#ce1126', '#ffffff', '#002b7f'], [1, 1, 2, 1, 1]); break;
+      case 'pa': quads('#ffffff', '#da121a', '#072357', '#ffffff'); star(fx + fw / 4, fy + fh / 4, fh * 0.1, '#072357'); star(fx + fw * 3 / 4, fy + fh * 3 / 4, fh * 0.1, '#da121a'); break;
+      case 'br': x.fillStyle = '#009c3b'; x.fillRect(fx, fy, fw, fh); x.beginPath(); x.moveTo(mx, fy + fh * 0.1); x.lineTo(fx + fw * 0.92, my); x.lineTo(mx, fy + fh * 0.9); x.lineTo(fx + fw * 0.08, my); x.closePath(); x.fillStyle = '#ffdf00'; x.fill(); disc(mx, my, fh * 0.22, '#002776'); break;
+      case 'pt': vs(['#006600', '#ff0000'], [2, 3]); disc(fx + fw * 0.4, my, fh * 0.2, '#ffcc29'); disc(fx + fw * 0.4, my, fh * 0.12, '#ff0000'); break;
+      case 'it': vs(['#009246', '#ffffff', '#ce2b37']); break;
+      case 'fr': vs(['#0055a4', '#ffffff', '#ef4135']); break;
+      default: hs(['#c60b1e', '#ffc400', '#c60b1e'], [1, 2, 1]);
+    }
+  }
   const ESCN = { avispa: 'Avispa R', halcon: 'Halcón Z', tifon: 'Tifón Corsa', mamba: 'Mamba X', lince: 'Lince Extra', trueno: 'Trueno R/T' }; // v0.76: nombres inventados
   const RUEDAN = { r5: '5 radios', y6: 'Y de 6', estrella: 'Estrella', cuchillas: 'Cuchillas', gemelos: 'Gemelos', helice: 'Hélice', trebol: 'Trébol', tornado: 'Tornado',
     directa: 'Direccional', cruz: 'Cruz', forjada: 'Forjada', satelite: 'Satélite', hilos_t: 'Radios de campo', y6_t: 'Supermotard' };
@@ -535,11 +579,11 @@
     const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
     const q = l < 0.5 ? l * (1 + sa) : l + sa - l * sa, p2 = 2 * l - q; return [f(p2, q, h + 1 / 3) * 255, f(p2, q, h) * 255, f(p2, q, h - 1 / 3) * 255];
   }
-  function sticker(x, k, cx, cy, sz) { // pegatina dibujada en (cx, cy), tamaño sz px (imagen)
+  function sticker(x, k, cx, cy, sz, num) { // pegatina dibujada en (cx, cy), tamaño sz px (imagen)
     x.save(); x.translate(cx, cy); x.rotate(-0.08); x.textAlign = 'center'; x.textBaseline = 'middle';
     const E = { rayo: '⚡', llama: '🔥', ojos: '👀', calavera: '💀', estrella: '⭐', pizza: '🍕' }[k];
     if (E) { x.font = Math.round(sz) + 'px sans-serif'; x.fillText(E, 0, 0); }
-    else { const t = k === 'num' ? '#49' : '2T POWER', f = k === 'num' ? sz * 0.8 : sz * 0.3; x.font = 'italic 900 ' + Math.round(f) + 'px sans-serif';
+    else { const t = k === 'num' ? '#' + (num === undefined ? 49 : num) : '2T POWER', f = k === 'num' ? sz * 0.8 : sz * 0.3; x.font = 'italic 900 ' + Math.round(f) + 'px sans-serif';
       if (k === 'num') { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(0, 0, sz * 0.62, 0, 7); x.fill(); x.lineWidth = sz * 0.06; x.strokeStyle = '#111'; x.stroke(); x.fillStyle = '#111'; x.fillText(t, 0, sz * 0.04); }
       else { x.lineWidth = f * 0.25; x.strokeStyle = '#111'; x.strokeText(t, 0, 0); x.fillStyle = '#ffd23a'; x.fillText(t, 0, 0); } }
     x.restore();
@@ -561,7 +605,8 @@
     const out = Z.filter(z => z.n > tot * 0.08); if (!out.length) out.push(box(0, cw)); return out.filter(Boolean);
   }
   // Vinilos (v0.76): cada diseño se pinta en cada zona; contorno oscuro de pegatina y un segundo color que contrasta.
-  function vinyl(x, kind, zones, col, acc, bh) {
+  function vinyl(x, kind, zones, col, acc, bh, o) {
+    o = o || {}; const num = String(o.num === undefined ? 49 : o.num), txt = o.txt || 'BARRIO';
     const ink = 'rgba(10,10,14,.92)', lw = Math.max(1.6, bh * 0.014), R = rnd(kind.length * 977 + 13);
     const out = (path, fill, wid) => { x.beginPath(); path(); x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = (wid || lw) * 2; x.strokeStyle = ink; x.stroke(); x.fillStyle = fill; x.fill(); };
     const band = (z, k, off, th) => () => { const L = z.x0 - z.w * 0.2, Rr = z.x1 + z.w * 0.2, yy = xx => z.cy + off + (xx - z.cx) * k;
@@ -588,9 +633,9 @@
           x.quadraticCurveTo(z.x1 - L * 0.42, yc + t * 0.2, z.x1 - L * 0.22, yc + t * 0.2); x.quadraticCurveTo(z.x1 - L * 0.1, yc + t * 0.9, z.x1 + 8, yc + t); x.closePath(); }, col); } }
       else if (kind === 'numero') { if (zi === 0) { const rx = Math.min(w * 0.3, h * 0.62), ry = rx * 0.72, cx = z.x0 + w * 0.5, cy = z.cy;
           out(() => x.ellipse(cx, cy, rx, ry, -0.12, 0, 7), col); x.save(); x.translate(cx, cy); x.rotate(-0.12); x.font = 'italic 900 ' + Math.round(ry * 1.35) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-          x.lineWidth = lw * 1.6; x.strokeStyle = col; x.strokeText('49', 0, ry * 0.06); x.fillStyle = acc; x.fillText('49', 0, ry * 0.06); x.restore(); }
+          x.lineWidth = lw * 1.6; x.strokeStyle = col; x.strokeText(num, 0, ry * 0.06); x.fillStyle = acc; x.fillText(num, 0, ry * 0.06); x.restore(); }
         else { x.save(); x.translate(z.cx, z.cy); x.rotate(-0.2); x.font = 'italic 900 ' + Math.round(Math.min(h * 0.4, w * 0.4)) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-          x.lineWidth = lw * 2.4; x.strokeStyle = ink; x.strokeText('49', 0, 0); x.fillStyle = col; x.fillText('49', 0, 0); x.restore(); } }
+          x.lineWidth = lw * 2.4; x.strokeStyle = ink; x.strokeText(num, 0, 0); x.fillStyle = col; x.fillText(num, 0, 0); x.restore(); } }
       else if (kind === 'camo') { const q = Math.max(3, h * 0.075), dk = mixHex(col, '#000000', 0.5), lt = mixHex(col, '#ffffff', 0.35), a = R() * 6, b2 = R() * 6;
         for (let yy = z.y0 - q; yy < z.y1 + q; yy += q) for (let xx = z.x0 - q; xx < z.x1 + q; xx += q) { const i = xx / q, j = yy / q, v = Math.sin(i * 0.55 + a) + Math.sin(j * 0.9 + b2) + Math.sin((i + j) * 0.37) + (R() - 0.5) * 0.9;
           const c2 = v > 0.95 ? col : v < -0.95 ? dk : v > 0.15 && v < 0.5 ? lt : null; if (c2) { x.fillStyle = c2; x.fillRect(xx, yy, q + 0.5, q + 0.5); } } }
@@ -622,12 +667,35 @@
       else if (kind === 'ola') { const wave = (off, amp, th, fq) => () => { const L = z.x0 - 10, Rr = z.x1 + 10, f = xx => z.cy + off + Math.sin((xx - z.x0) / w * Math.PI * 2 * fq + zi) * amp;
           x.moveTo(L, f(L) - th / 2); for (let xx = L; xx <= Rr; xx += 3) x.lineTo(xx, f(xx) - th / 2 * (0.4 + 0.6 * (xx - L) / (Rr - L))); for (let xx = Rr; xx >= L; xx -= 3) x.lineTo(xx, f(xx) + th / 2 * (0.4 + 0.6 * (xx - L) / (Rr - L))); x.closePath(); };
         out(wave(0, h * 0.14, h * 0.3, 1.1), col); out(wave(h * 0.2, h * 0.1, h * 0.08, 1.1), acc, lw * 0.7); }
+      // v0.91
+      else if (kind === 'pais') { const fw = w * (front ? 0.8 : 0.95), fh = Math.min(h * 0.62, fw * 0.62); x.save(); x.translate(z.cx, z.cy); x.rotate(Math.atan(k) * 0.6);
+        x.beginPath(); x.roundRect(-fw / 2, -fh / 2, fw, fh, fh * 0.12); x.lineWidth = lw * 2; x.strokeStyle = ink; x.stroke(); x.save(); x.clip(); flag(x, o.pais || 'es', -fw / 2, -fh / 2, fw, fh); x.restore();
+        x.beginPath(); x.roundRect(-fw / 2, -fh / 2, fw, fh, fh * 0.12); x.lineWidth = lw * 0.8; x.strokeStyle = 'rgba(255,255,255,.55)'; x.stroke(); x.restore(); }
+      else if (kind === 'kit') { const sp = SPONS[(o.spon | 0) % SPONS.length];
+        out(band(z, k, -h * 0.02, h * 0.42), col); x.beginPath(); band(z, k, h * 0.24, h * 0.05)(); x.fillStyle = acc; x.fill();
+        x.save(); x.translate(z.cx, z.cy - h * 0.02 + 0); x.rotate(Math.atan(k)); x.textAlign = 'center'; x.textBaseline = 'middle';
+        let fs = Math.min(h * 0.26, w * 1.55 / Math.max(6, sp.length)); x.font = 'italic 900 ' + Math.round(fs) + 'px sans-serif'; { const mw = w * (front ? 0.54 : 0.5), tw0 = x.measureText(sp).width; if (tw0 > mw) { fs *= mw / tw0; x.font = 'italic 900 ' + Math.round(fs) + 'px sans-serif'; } } x.translate(w * (front ? 0.17 : 0.06), 0); // lejos de las piernas del piloto
+        x.lineWidth = fs * 0.22; x.strokeStyle = ink; x.strokeText(sp, 0, 0); x.fillStyle = acc; x.fillText(sp, 0, 0); x.restore();
+        if (!front) { const rx = Math.min(w * 0.16, h * 0.36), cx = z.x0 + w * 0.2, cy = z.cy + h * 0.02; out(() => x.ellipse(cx, cy, rx, rx * 0.78, -0.12, 0, 7), '#f4f4f6');
+          x.save(); x.translate(cx, cy); x.rotate(-0.12); x.font = 'italic 900 ' + Math.round(rx * 1.15) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#16161a'; x.fillText(num, 0, rx * 0.05); x.restore(); } }
+      else if (kind === 'texto' || kind === 'grafiti') { if (front && zones.length > 1 && kind === 'texto') return;
+        const t = txt.toUpperCase(), gr = kind === 'grafiti'; let fs = Math.max(6, Math.min(h * (gr ? 0.5 : 0.42), w * (gr ? 1.5 : 1.7) / Math.max(3, t.length)));
+        x.save(); x.translate(z.cx + w * (front ? 0.12 : -0.08), z.cy); x.rotate(gr && !front ? -0.12 : Math.atan(k) * 0.7); x.textAlign = 'center'; x.textBaseline = 'middle'; const fnt = f => (gr ? '900 ' : 'italic 900 ') + Math.round(f) + 'px sans-serif'; x.font = fnt(fs);
+        { const mw = w * (front ? 0.66 : 0.72), tw0 = x.measureText(t).width; if (tw0 > mw) { fs = Math.max(5, fs * mw / tw0); x.font = fnt(fs); } }
+        if (gr) { // letras gordas: sombra, contorno doble, brillo y chorretones
+          x.lineJoin = 'round'; x.lineWidth = fs * 0.36; x.strokeStyle = ink; x.strokeText(t, fs * 0.06, fs * 0.08); x.lineWidth = fs * 0.2; x.strokeStyle = acc; x.strokeText(t, 0, 0); x.lineWidth = fs * 0.06; x.strokeStyle = ink; x.strokeText(t, 0, 0);
+          x.fillStyle = col; x.fillText(t, 0, 0); const tw = x.measureText(t).width, R2 = rnd(t.length * 31 + 7);
+          for (let i = 0; i < 5; i++) { const dx = (R2() - 0.5) * tw * 0.9, L = fs * (0.25 + R2() * 0.45); x.fillStyle = col; x.fillRect(dx - fs * 0.04, fs * 0.3, fs * 0.08, L); x.beginPath(); x.arc(dx, fs * 0.3 + L, fs * 0.07, 0, 7); x.fill(); }
+          x.globalAlpha = 0.55; x.fillStyle = '#ffffff'; x.font = (gr ? '900 ' : '') + Math.round(fs * 0.3) + 'px sans-serif'; x.fillText('✦', tw * 0.42, -fs * 0.3); x.globalAlpha = 1; }
+        else { x.lineWidth = fs * 0.24; x.strokeStyle = ink; x.strokeText(t, 0, 0); x.fillStyle = col; x.fillText(t, 0, 0);
+          const tw = x.measureText(t).width; x.beginPath(); x.moveTo(-tw * 0.5, fs * 0.5); x.quadraticCurveTo(0, fs * 0.72, tw * 0.55, fs * 0.42); x.lineWidth = fs * 0.12; x.strokeStyle = acc; x.stroke(); }
+        x.restore(); }
     });
   }
   const styled = st => st && (isHex(st.c1) || isHex(st.c2) || isHex(st.casco) || isHex(st.cascoR) || st.vinilo || st.fin || st.pg);
   function painted(key, st) {
     const im = img(key), mk = img(key + '_m'); if (!im || !mk || !root.document) return null;
-    const ck = key + '|' + [st.c1, st.c2, st.casco, st.cascoR, st.vinilo, st.vcol, st.fin, st.pg, st.pgs].join(',');
+    const ck = key + '|' + [st.c1, st.c2, st.casco, st.cascoR, st.vinilo, st.vcol, st.fin, st.pg, st.pgs, st.vcol2, st.num, st.pais, st.spon, st.txt].join(',');
     if (PCACHE[ck] !== undefined) return PCACHE[ck];
     let cv = null;
     try {
@@ -651,8 +719,8 @@
         for (let p = 0; p < w * h; p++) { if (VM[p] === 4) VM[p] = 0; if (VM[p]) { const px = p % w, py = (p / w) | 0; if (px < vx0) vx0 = px; if (px > vx1) vx1 = px; if (py < vy0) vy0 = py; if (py > vy1) vy1 = py; } }
         let n1 = 0, s1 = 0; for (let i = 0; i < 256; i++) { n1 += H1[i]; s1 += H1[i] * i; } const bodyL = isHex(st.c1) ? lumOf(st.c1) : s1 / Math.max(1, n1);
         const vc0 = isHex(st.vcol) ? st.vcol : st.vinilo === 'llamas' ? (bodyL > 150 ? '#e0242f' : '#ff7a1a') : bodyL > 150 ? '#16161a' : '#f4f4f6';
-        const acc = lumOf(vc0) > 140 ? '#16161a' : '#ffffff';
-        const vc = document.createElement('canvas'); vc.width = w; vc.height = h; const vx = vc.getContext('2d'); vinyl(vx, st.vinilo, zonesOf(VM, w, [vx0, vy0, vx1, vy1]), vc0, acc, h); V = vx.getImageData(0, 0, w, h).data; }
+        const acc = isHex(st.vcol2) ? st.vcol2 : lumOf(vc0) > 140 ? '#16161a' : '#ffffff'; // v0.91: segundo color a elegir
+        const vc = document.createElement('canvas'); vc.width = w; vc.height = h; const vx = vc.getContext('2d'); vinyl(vx, st.vinilo, zonesOf(VM, w, [vx0, vy0, vx1, vy1]), vc0, acc, h, { num: st.num, pais: st.pais, spon: st.spon, txt: st.txt }); V = vx.getImageData(0, 0, w, h).data; }
       const C1 = isHex(st.c1) && hex(st.c1), C2 = isHex(st.c2) && hex(st.c2), CH = isHex(st.casco) && hex(st.casco), CR = isHex(st.cascoR) && hex(st.cascoR);
       const shade = (C, k, o, i) => { const g = Math.pow(Math.min(1.25, k), 1.1), hi = Math.max(0, g - 1) * 2.2; for (let c = 0; c < 3; c++) o[c] = Math.min(255, C[c] * Math.min(1, g) + (255 - C[c]) * Math.min(0.6, hi)); };
       const o = [0, 0, 0];
@@ -678,7 +746,7 @@
       x.putImageData(D, 0, 0);
       if (st.pg && bx1 > bx0) { // v0.73: pegatina recortada a la pintura principal
         const sc = document.createElement('canvas'); sc.width = w; sc.height = h; const sx2 = sc.getContext('2d'), bh = by1 - by0, bw = bx1 - bx0;
-        sticker(sx2, st.pg, bx0 + bw * [0.5, 0.7, 0.3][st.pgs | 0], by0 + bh * 0.45, Math.min(bh * 0.42, bw * 0.2));
+        sticker(sx2, st.pg, bx0 + bw * [0.5, 0.7, 0.3][st.pgs | 0], by0 + bh * 0.45, Math.min(bh * 0.42, bw * 0.2), st.num);
         const SD = sx2.getImageData(0, 0, w, h), sd = SD.data; for (let i = 0; i < sd.length; i += 4) sd[i + 3] = sd[i + 3] * M[i] / 255; sx2.putImageData(SD, 0, 0); x.drawImage(sc, 0, 0); }
     } catch (e) { cv = null; } PCACHE[ck] = cv; PORDER.push(ck); if (PORDER.length > 30) delete PCACHE[PORDER.shift()]; // v0.76: antes no se guardaba y se repintaba cada fotograma
     return cv;
@@ -703,13 +771,19 @@
   }
   function sanStyle(o) { // antitrampas: el estilo guardado solo puede tener valores del juego
     const st = o.st = o.st && typeof o.st === 'object' ? o.st : {};
-    for (const k of ['c1', 'c2', 'casco', 'cascoR', 'llanta', 'vcol', 'chq', 'pan', 'neon', 'humo']) if (st[k] !== undefined && !isHex(st[k])) delete st[k];
+    for (const k of ['c1', 'c2', 'casco', 'cascoR', 'llanta', 'vcol', 'vcol2', 'chq', 'pan', 'neon', 'humo']) if (st[k] !== undefined && !isHex(st[k])) delete st[k];
+    if (st.num !== undefined) { const n = Math.round(Number(st.num)); if (!(n >= 0 && n <= 99)) delete st.num; else st.num = n; } // v0.91
+    if (st.pais !== undefined && !PAISES.some(v => v[0] === st.pais)) delete st.pais;
+    if (st.spon !== undefined) { const n = Math.round(Number(st.spon)); if (!(n >= 0 && n < SPONS.length)) delete st.spon; else st.spon = n; }
+    if (st.txt !== undefined) { st.txt = cleanTxt(st.txt); if (!st.txt) delete st.txt; }
     if (st.cd !== undefined && !CDIS.some(v => v[0] === st.cd)) delete st.cd;
     if (st.vis !== undefined && !VISE.some(v => v[0] === st.vis)) delete st.vis;
     if (st.acc !== undefined && !ACCS.some(v => v[0] === st.acc)) delete st.acc;
     if (st.pet !== undefined && st.pet !== 1) delete st.pet;
     if (st.post !== undefined && ![0, 1, 2].includes(st.post)) delete st.post;
     if (st.vinilo && !VINILOS.some(v => v[0] === st.vinilo)) delete st.vinilo;
+    // v0.91: vinilos ya comprados (volver a uno no se cobra otra vez); solo ids del juego
+    st.vins = Array.isArray(st.vins) ? st.vins.filter((v, i, a) => VINILOS.some(w => w[0] === v) && a.indexOf(v) === i) : []; if (st.vinilo && st.vins.indexOf(st.vinilo) < 0) st.vins.push(st.vinilo); if (!st.vins.length) delete st.vins;
     const P = root.MOTOPIEZAS || {}; const nr = Object.keys(P.ruedas || {}).length || 24, ne = (P.escapesN || []).length || 6;
     st.rueda = Math.max(0, Math.min(nr, Math.round(Number(st.rueda) || 0))); st.esc = Math.max(0, Math.min(ne, Math.round(Number(st.esc) || 0)));
     if (st.claxon && !CLAX.some(v => v[0] === st.claxon)) delete st.claxon;
@@ -2467,7 +2541,7 @@
     const st = sanStyle(own); if (st[k] === v) return;
     if (price && !Save.spend(price)) { G.toast('Te faltan ' + G.money(price - G.save.money), G.COL.RED); return; }
     if (v === null || v === 0 || v === '') delete st[k]; else st[k] = v; Save.write();
-    const snd = { c1: 'spray', c2: 'spray', fin: 'spray', llanta: 'spray', vinilo: 'pegatina', vcol: 'spray', pg: 'pegatina' }[k]; // v0.78
+    const snd = { c1: 'spray', c2: 'spray', fin: 'spray', llanta: 'spray', vinilo: 'pegatina', vcol: 'spray', vcol2: 'spray', pg: 'pegatina' }[k]; // v0.78
     if (snd) sfx(snd, 0.55, 'pieza'); else Snd.fx && Snd.fx('pieza', 0.5); if (label) G.toast(label + (price ? ' · −' + G.money(price) : ''), G.COL.GREEN);
   }
   function swatches(c, x, y, cur, price, pick, allowNone) {
@@ -2494,13 +2568,28 @@
       G.text('COLOR SECUNDARIO', X0, Y0 + 104, 11, G.COL.GOLD, 'left', 900);
       swatches(c, X0, Y0 + 112, st.c2, 120, col => buyStyle(own, 'c2', col, col ? 120 : 0, 'Pintura secundaria'), true);
     } else if (TS.sub === 'vinilo') {
-      const L = [['', 'Sin vinilo', 0]].concat(VINILOS); // v0.76: 15 opciones en 3 columnas
-      L.forEach(([k, n, p], i) => { const x = X0 + (i % 3) * 106, y = Y0 - 6 + Math.floor(i / 3) * 27, on = (st.vinilo || '') === k;
-        G.button(x, y, 102, 24, (on ? '✓ ' : '') + n + (p && !on ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => buyStyle(own, 'vinilo', k, p, n), 8.5); });
-      G.text('COLOR DEL VINILO (gratis)', X0, Y0 + 142, 9.5, G.COL.GOLD, 'left', 900);
-      [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.6, yy = Y0 + 148, on = (st.vcol || null) === col; G.rr(xx, yy, 16, 16, 4); c.fillStyle = col || 'rgba(255,255,255,.08)'; c.fill();
-        c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); if (!col) G.text('AUTO', xx + 8, yy + 10.5, 5.5, '#ffffff', 'center', 900);
-        G.hit(xx, yy, 17, 18, () => buyStyle(own, 'vcol', col, 0)); });
+      // v0.91: por páginas (12 por página), dos colores y, según el diseño, número, país, patrocinador o texto
+      const L = [['', 'Sin vinilo', 0]].concat(VINILOS), per = 12, pages = Math.ceil(L.length / per);
+      if (TS.vpage === undefined) TS.vpage = Math.max(0, Math.floor(L.findIndex(v => v[0] === (st.vinilo || '')) / per));
+      const pg = Math.max(0, Math.min(pages - 1, TS.vpage | 0));
+      L.slice(pg * per, pg * per + per).forEach(([k, n, p], i) => { const x = X0 + (i % 3) * 106, y = Y0 - 8 + Math.floor(i / 3) * 26, on = (st.vinilo || '') === k, mine = !k || (st.vins || []).indexOf(k) >= 0;
+        G.button(x, y, 102, 23, (on ? '✓ ' : '') + n + (p && !on && !mine ? ' · ' + G.money(p) : ''), on ? 'primary' : 'ghost', () => { const m0 = G.save.money; buyStyle(own, 'vinilo', k, mine ? 0 : p, n);
+          if (k && st.vinilo === k && (mine || G.save.money < m0)) { st.vins = st.vins || []; if (st.vins.indexOf(k) < 0) st.vins.push(k); Save.write(); } }, 8.5); });
+      const ry = Y0 + 98;
+      G.button(X0, ry, 26, 22, '‹', 'ghost', () => { TS.vpage = (pg + pages - 1) % pages; Snd.click(); }, 13);
+      G.text((pg + 1) + '/' + pages, X0 + 41, ry + 15, 10, G.COL.MUTED, 'center', 800);
+      G.button(X0 + 56, ry, 26, 22, '›', pg < pages - 1 ? 'green' : 'ghost', () => { TS.vpage = (pg + 1) % pages; Snd.click(); }, 13);
+      const V = st.vinilo, ox = X0 + 92, step = (k, n, fn) => { G.button(ox, ry, 24, 22, '‹', 'ghost', () => { fn(-1); }, 12); G.textFit(n, ox + 80, ry + 15, 10, 104, '#ffffff', 'center', 800); G.button(ox + 136, ry, 24, 22, '›', 'ghost', () => { fn(1); }, 12); };
+      const setSt = (k, v) => { if (v === undefined || v === '') delete st[k]; else st[k] = v; Save.write(); sfx('pegatina', 0.4, 'pieza'); };
+      if (V === 'numero' || V === 'kit') { const n = st.num === undefined ? 49 : st.num; step('num', (V === 'kit' ? '#' : 'Dorsal ') + n, d2 => setSt('num', (n + d2 + 100) % 100));
+        if (V === 'kit') { const si = st.spon | 0; G.button(ox + 166, ry, 54, 22, 'MARCA ›', 'ghost', () => setSt('spon', (si + 1) % SPONS.length), 8.5); } }
+      else if (V === 'pais') { const pi = Math.max(0, PAISES.findIndex(v => v[0] === (st.pais || 'es'))); step('pais', PAISES[pi][1], d2 => setSt('pais', PAISES[(pi + d2 + PAISES.length) % PAISES.length][0])); }
+      else if (V === 'texto' || V === 'grafiti') G.button(ox, ry, 160, 22, '✏ ' + (st.txt || 'BARRIO'), 'ghost', () => G.ask('Texto del vinilo (12 letras)', st.txt || '', t => { if (t === null) return; setSt('txt', cleanTxt(t)); }, 12), 10);
+      const crowV = (y, t, k) => { G.text(t, X0, y, 9, G.COL.GOLD, 'left', 900);
+        [null].concat(COLORES).forEach((col, i) => { const xx = X0 + i * 18.6, yy = y + 4, on = (st[k] || null) === col; G.rr(xx, yy, 16, 16, 4); c.fillStyle = col || 'rgba(255,255,255,.08)'; c.fill();
+          c.lineWidth = on ? 2.5 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.25)'; c.stroke(); if (!col) G.text('AUTO', xx + 8, yy + 10.5, 5.5, '#ffffff', 'center', 900);
+          G.hit(xx, yy, 17, 18, () => buyStyle(own, k, col, 0)); }); };
+      crowV(Y0 + 132, 'COLOR 1 DEL VINILO (gratis)', 'vcol'); crowV(Y0 + 160, 'COLOR 2: CONTORNOS Y DETALLES (gratis)', 'vcol2');
     } else if (TS.sub === 'casco') { // v0.68: color, diseño, visera y adorno
       const cs = TS.csub || 'color';
       [['color', 'COLOR'], ['diseno', 'DISEÑO'], ['visera', 'VISERA'], ['adorno', 'ADORNO']].forEach(([k, t], i) => G.button(X0 + i * 80, Y0 - 8, 76, 24, t, cs === k ? 'green' : 'ghost', () => { TS.csub = k; Snd.click(); }, 9.5));

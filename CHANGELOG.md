@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.91 · Vinilos de moto
+- Vinilos nuevos: bandera de tu país (24 países), kit de carreras con patrocinador y dorsal, tu nombre y grafiti.
+- Elige dorsal, marca, país, texto y un segundo color (contornos y detalles).
+- Los vinilos comprados quedan guardados: volver a uno no se cobra.
+- Pestaña de vinilos por páginas.
+
 ## v0.90 · Zona Azul pasa a ser de motos
 - El juego abre en las motos: tu moto en el taller, CIUDAD ABIERTA, ARRANCÓN, 4 CONTRA 4, CABALLITOS y SALTOS; abajo MOTOS, TALLER, METAS, CUENTA, AJUSTES y DISCORD.
 - Los coches se esconden (no se borran): las partidas, el dinero y los diamantes siguen igual.

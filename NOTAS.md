@@ -1,5 +1,17 @@
 # Notas del proyecto
 
+## v0.91 · VINILOS DE MOTO MEJORES + REVISIÓN DE FALLOS
+- **Vinilos nuevos** (`VINILOS` en `js/motos.js`): «Bandera de tu país» (24 países: España, Latinoamérica, Brasil, Portugal, Italia y Francia; `PAISES` y `flag()`), «Kit de carreras» (franja + patrocinador inventado + dorsal en el colín; `SPONS`, 10 marcas inventadas), «Tu nombre» (texto de 12 letras con subrayado) y «Grafiti» (letras gordas con chorretones).
+- **Más control:** dorsal 0–99 (Dorsal y Kit), botón MARCA › (patrocinador), país ‹ ›, ✏ para escribir el texto (`cleanTxt`: letras, números, espacio y _.-!), y **segundo color** (contornos y detalles, `vcol2`). Todo gratis una vez comprado el vinilo.
+- **Vinilos comprados se guardan** (`st.vins`): si cambias a otro y vuelves, no se cobra otra vez. Al cargar una partida vieja, el vinilo puesto cuenta como comprado.
+- **Pestaña VINILOS** por páginas (12 por página, ‹ 1/2 ›). Los textos se encogen para caber y se apartan de las piernas del piloto.
+- **Antitrampas:** `sanStyle` valida `vcol2`, `num`, `pais`, `spon`, `txt` y `vins`.
+- **Imágenes:** en `IMAGENES_CHATGPT.md` (sección 7) están los prompts para 10 motos nuevas (Latinoamérica, España y más) y una hoja de pegatinas.
+- **Revisión de fallos (bot en el navegador):** arrancón (gana a Lolo, pierde con Yeray), 4 contra 4, caballitos (60 s), los 4 circuitos de saltos hasta el final del tiempo y 40 s de ciudad: 0 errores de JavaScript y 0 valores rotos (NaN) en posición, velocidad, ángulo y vueltas.
+- **Observación (sin cambiar):** caballitos paga mucho más que el arrancón (el bot sacó 2.273 € en un minuto; un arrancón ganado da 250 €). Decidir si se ajusta.
+- **Probado:** taller en es/en/de/fr (móvil apaisado y tableta), comprar kit/texto/bandera, MARCA, dorsal, texto, volver gratis a un vinilo comprado, hoja de motos con todos los vinilos nuevos (capturas revisadas); traducciones al 100 %.
+- **No probado:** móvil real; la app Android (no se ha compilado, por petición).
+
 ## v0.90 · SOLO MOTOS (LOS COCHES SE ESCONDEN)
 - **Decisión de la persona dueña:** el juego se centra en las motos; los coches se esconden (los que tienen cuenta son amigos suyos y están de acuerdo). Después vendrá el **carnet** AM → A1 → A2 → A con 125 y motos más grandes.
 - **Interruptor:** `G.SOLO_MOTOS` (en `js/ui.js`). Está encendido; con `?coches=1` en la dirección se ve el juego de antes (para probar o volver atrás). No se ha borrado código ni datos: `G.save.cars`, el dinero y los diamantes siguen.
