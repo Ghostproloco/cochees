@@ -84,7 +84,8 @@
     G.text(L.into + ' / ' + L.next + ' XP', 100, 204, 11, G.COL.MUTED, 'center', 700);
     G.outlined(String(p), 100, 242, 30, p ? G.COL.GREEN : '#ffffff', 'center');
     G.text(p === 1 ? 'punto para gastar' : 'puntos para gastar', 100, 258, 11, G.COL.INK, 'center', 700);
-    if (G.SOLO_MOTOS) { G.text('Cada carrera de moto da XP:', 100, 284, 9.5, G.COL.MUTED, 'center', 600); G.text('más si ganas o sales perfecto.', 100, 297, 9.5, G.COL.MUTED, 'center', 600); }
+    if (G.SOLO_MOTOS && G.Fama) { const r = G.Fama.rango(); G.button(26, 272, 148, 30, '🏅 ' + G.L(r.R.n) + ' ›', 'ghost', () => G.Fama.open('piloto'), 10.5); } // v1.07: fama, títulos y dominio
+    else if (G.SOLO_MOTOS) { G.text('Cada carrera de moto da XP:', 100, 284, 9.5, G.COL.MUTED, 'center', 600); G.text('más si ganas o sales perfecto.', 100, 297, 9.5, G.COL.MUTED, 'center', 600); }
     else { G.text('Cada carrera da XP: más si ganas,', 100, 284, 9.5, G.COL.MUTED, 'center', 600);
       G.text('sales perfecto o cambias en azul.', 100, 297, 9.5, G.COL.MUTED, 'center', 600); }
     G.button(26, 310, 148, 26, spent() ? 'REPARTIR DE NUEVO · ' + RESET_GEMS + ' ♦' : 'REPARTIR DE NUEVO', spent() ? 'ghost' : 'off', reset, 11);

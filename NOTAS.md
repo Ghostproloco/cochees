@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v1.07 · P2: FAMA, DOMINIO, TÍTULOS, RETOS DE LA SEMANA Y RACHA
+- **Por qué:** P2 del plan maestro («volver cada día»): que cada carrera sume a algo que se ve y que haya motivo para volver.
+- **Punto de vuelta atrás:** `main` en el commit de v1.06.
+- **Archivo nuevo `js/fama.js` (`G.Fama`), pantalla `S.fama` (MI PILOTO › 🏅 rango, o RETOS › 📅 SEMANA):**
+  - **Reputación y 8 rangos:** NOVATO, DEL BARRIO, CONOCIDO, RESPETADO, TEMIDO, LEYENDA LOCAL, REY DE LA ZONA, MITO (0/150/400/800/1300/2000/3000/4500). Se calcula de lo que ya hay en la partida (no se guarda un número que se pueda inflar): liga ×50, bandas ganadas ×100, copas (250 + 50 por repetición), medallas ×30, carnet ×150, niveles de dominio ×25, retos semanales ×40, mejor racha ×15 (máx. 30 días), récord de caballito (máx. 300).
+  - **Dominio de cada moto (5 niveles):** la XP de MI PILOTO también suma a la moto con la que corres (100/300/600/1000/1500). Premios una sola vez: 300 €, 800 €, 5 ♦, 2.000 €, 15 ♦.
+  - **Títulos:** el del rango y 7 más (Maestro de una moto, Coleccionista, Campeón de copa, Gato callejero, Equilibrista, Constante, Acróbata). Se elige uno y se ve en MI PILOTO.
+  - **Retos de la semana:** 3 de 7, elegidos con la fecha del lunes (todos los jugadores tienen los mismos). Cuentan con los mismos eventos que los retos diarios (`G.Metas.ev`). 3.000 € + 5 ♦ cada uno y +15 ♦ por completar los tres. No cuentan si el reloj del móvil está adelantado (`Save.clockOK`).
+- **Racha (`js/metas.js`):** abrir el cofre diario en días seguidos sube la racha (`G.save.racha = {day, n, best}`); da hasta +6 ♦ extra en el cofre. Se ve en el cofre y en el botón nuevo `📅 SEMANA · 🔥 n · FAMA ›`.
+- **Guardado en la nube:** todo va dentro de `save.moto.fama` y `save.racha`; la partida sigue con 19-21 claves arriba (las reglas permiten 100). Pruebas del emulador 3/3.
+- **Pruebas hechas (navegador, Playwright):** jugador nuevo = NOVATO; partida avanzada = 1.480 puntos (TEMIDO) con sus títulos; un arrancón de verdad da 40 de dominio a la moto; dominio a nivel 3 paga 1.100 € y los diamantes una sola vez; retos de la semana completados y cobrados (15 ♦ y aviso del extra); racha 4 → 5 con cofre de 14 ♦; textos largos en 6 idiomas (corregido un corte en alemán e italiano); simulación de 174 carreras sin `NaN`; motos de inicio con los mismos tiempos; prueba de mono (semilla 11) sin fallos, entró 11 veces en FAMA; emulador de Firebase 3/3.
+- **No probado:** en móvil real; el equilibrio de los puntos con jugadores de verdad. **Pendiente de P2:** pase de temporada de motos con premios propios y más logros de motos.
+
 ## v1.06 · P1 (9.ª parte): RESTOS DE ARRANCONES, 4 CONTRA 4 Y CABALLITOS
 - **Por qué:** lo que faltaba de P1 en `MASTER_PLAN.md`: ajustes previos, comparar motos y ayudas en el arrancón; estrategia y copas en el 4 contra 4; más modos de caballitos.
 - **Punto de vuelta atrás:** `main` en el commit de v1.05.

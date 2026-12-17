@@ -75,8 +75,12 @@
   function chestReady() { const M = st(); return !M.chest && M.list.every(id => M.got[id]); }
   function openChest() { // cofre del día: diamantes y algo de dinero
     if (!chestReady()) return null; const M = st(); M.chest = 1;
-    const g = 6 + (Math.random() * 7 | 0), m = (5 + (Math.random() * 16 | 0)) * 1000; Save.gemsEarn(g); Save.earn(m); xp(XP.cofre); Snd.fx('cofre', 0.7); Save.write();
-    return { g, m };
+    // v1.07: RACHA · días seguidos abriendo el cofre del día; cada día de racha suma un diamante más (hasta +6)
+    const R = G.save.racha = G.save.racha && typeof G.save.racha === 'object' ? G.save.racha : { day: '', n: 0, best: 0 }, td = today(), yd = Save.dayOf(Date.now() - 864e5);
+    if (R.day !== td) { R.n = R.day === yd ? (R.n | 0) + 1 : 1; R.day = td; R.best = Math.max(R.best | 0, R.n); }
+    const bonus = Math.min(6, R.n - 1);
+    const g = 6 + (Math.random() * 7 | 0) + bonus, m = (5 + (Math.random() * 16 | 0)) * 1000; Save.gemsEarn(g); Save.earn(m); xp(XP.cofre); Snd.fx('cofre', 0.7); Save.write();
+    return { g, m, racha: R.n };
   }
   function rewardText(r) {
     if (!r) return '';
@@ -93,7 +97,7 @@
   }
   const hornOk = k => !Snd.HORN_LOCK[k] || !!(G.save.unlocks || {})['horn_' + k];
   const plateOk = k => k === 'normal' || k === 'negra' || !!(G.save.unlocks || {})['plate_' + k];
-  const pending = () => { st(); let n = missions().filter(m => m.done && !m.got).length + (chestReady() ? 1 : 0); for (let L = 1; L <= lvl(); L++) if (!G.save.pase.got[L]) n++; return n; };
+  const pending = () => { st(); let n = missions().filter(m => m.done && !m.got).length + (chestReady() ? 1 : 0) + (G.Fama ? G.Fama.pending() : 0); for (let L = 1; L <= lvl(); L++) if (!G.save.pase.got[L]) n++; return n; };
 
   // ---------- Pantalla METAS ----------
   const ui = { page: 0 };
@@ -115,7 +119,10 @@
       else G.button(234, y + 26, 58, 22, m.done ? '+3 ♦' : '—', m.done ? 'green' : 'off', () => claim(m.id), 11);
     });
     const ready = chestReady(), opened = st().chest;
-    G.button(20, 278, 280, 62, opened ? 'COFRE ABIERTO · vuelve mañana' : ready ? '¡ABRIR EL COFRE DEL DÍA!' : 'Cofre: completa las 3 misiones', ready ? 'primary' : 'off', () => { const r = openChest(); if (r) ui.chest = { r, at: G.clock }; }, 13);
+    const big = !G.Fama; // v1.07: debajo, los retos de la semana y la racha
+    G.button(20, 278, 280, big ? 62 : 34, opened ? 'COFRE ABIERTO · vuelve mañana' : ready ? '¡ABRIR EL COFRE DEL DÍA!' : 'Cofre: completa las 3 misiones', ready ? 'primary' : 'off', () => { const r = openChest(); if (r) ui.chest = { r, at: G.clock }; }, 13);
+    if (!big) { const fp = G.Fama.pending(), rn = ((G.save.racha || {}).n | 0);
+      G.button(20, 316, 280, 28, '📅 ' + G.L('SEMANA') + (fp ? ' · ' + fp + ' ' + G.L('premios') : '') + ' · 🔥 ' + rn + ' · ' + G.L('FAMA') + ' ›', fp ? 'green' : 'ghost', () => G.Fama.open('metas'), 11); }
     // temporada
     G.panel(318, 48, 312, 302, 0.92);
     const L = lvl(), P = G.save.pase, into = L >= MAX ? PER_LVL : P.xp % PER_LVL;
@@ -143,7 +150,7 @@
       c.globalAlpha = a; c.fillStyle = 'rgba(3,6,10,.7)'; c.fillRect(0, 0, W, H);
       c.save(); c.translate(W / 2, H / 2); c.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); c.rotate(Math.sin(G.clock * 3) * 0.02);
       G.panel(-150, -70, 300, 140, 0.97); G.outlined('¡COFRE!', 0, -30, 28, G.COL.GOLD, 'center', 5);
-      G.text('+' + ui.chest.r.g + ' diamantes · +' + G.money(ui.chest.r.m), 0, 10, 15, '#ffffff', 'center', 900, true); G.text('+100 XP de temporada', 0, 36, 11, G.COL.MUTED, 'center', 700);
+      G.text('+' + ui.chest.r.g + ' diamantes · +' + G.money(ui.chest.r.m), 0, 10, 15, '#ffffff', 'center', 900, true); G.text(ui.chest.r.racha > 1 ? '🔥 Racha de ' + ui.chest.r.racha + ' días · +100 XP' : '+100 XP de temporada', 0, 36, 11, ui.chest.r.racha > 1 ? '#ffa24a' : G.COL.MUTED, 'center', 700);
       c.restore(); c.globalAlpha = 1;
     }
   };

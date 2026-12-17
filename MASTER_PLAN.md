@@ -51,7 +51,11 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | 4 contra 4 2.0 · Guerras de peñas: liga de 49, +4 al ganador, 6 compañeros con especialidad | Probada (navegador y simulación, v1.00). Estrategia de peña y 3 copas: v1.06. Falta: revisar con jugadores |
 
 ## P2 · Volver cada día
-Retos diarios y semanales con racha, pase de temporada de motos con premios propios (hoy se pagan en dinero y diamantes), logros de motos ampliados. — Pendiente.
+| Tarea | Estado |
+|---|---|
+| Reputación con 8 rangos, dominio de cada moto (5 niveles), títulos | Probada (navegador, v1.07). **Necesita jugadores de verdad** para el equilibrio |
+| Retos de la semana (3, iguales para todos) y racha del cofre diario | Probada (navegador, v1.07) |
+| Pase de temporada de motos con premios propios, logros de motos ampliados | Pendiente |
 
 ## P3 · Online sin servidor caro
 Fantasmas asíncronos de jugadores reales, clasificaciones por modo. — Pendiente.

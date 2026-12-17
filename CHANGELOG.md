@@ -2,6 +2,13 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.07 · Fama
+- Nueva pantalla FAMA: 8 rangos de reputación (de NOVATO a MITO) según todo lo que has ganado.
+- Dominio de cada moto: 5 niveles con premios al correr con ella.
+- Títulos para elegir y lucir en MI PILOTO.
+- 3 retos de la semana, iguales para todos, con premio extra si haces los tres.
+- Racha: abre el cofre diario días seguidos y gana diamantes extra.
+
 ## v1.06 · Ajustes, estrategias y copas
 - Antes de cada arrancón: tu moto contra la del rival (potencia, peso, punta, kilos por cv) y ajustes: cambio MANUAL o AYUDA, salida TÚ o AYUDA y desarrollo CORTO / NORMAL / LARGO.
 - 4 contra 4: elige la estrategia de tu peña (TODOS A UNA, SALIDA RELÁMPAGO, MOTOS AL LÍMITE, A LO SEGURO). Las arriesgadas pueden salir mal.
