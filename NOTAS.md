@@ -1,5 +1,34 @@
 # Notas del proyecto
 
+## v0.93 · DISEÑO NUEVO: «PEGATINA DE BARRIO»
+- **Por qué:** a la persona dueña no le gustaban los botones. El menú «parecía hecho por inteligencia artificial»: botones redondeados con degradado y brillo, emojis como iconos y todas las tarjetas iguales.
+- **Estilo nuevo** (`js/ui.js`, `G.K`, `G.STY`, `G.plate`, `G.slant`, `G.cutBox`):
+  - botones como pegatinas de taller: inclinados, de color plano, con contorno negro y sombra dura;
+  - al tocarlos se hunden en la sombra; sin brillos ni resplandores;
+  - colores con significado: amarillo = la acción buena (jugar, comprar); azul = lo elegido; verde = confirmar; oscuro = el resto;
+  - el acento naranja pasa a amarillo (`G.COL.ORANGE`);
+  - todas las esquinas son duras: `G.rr` redondea como mucho 4 px, así cambia todo el juego de una vez.
+- **Iconos dibujados** (`js/iconos.js`, nuevo):
+  - 50 iconos vectoriales (bandera, piloto, llama, rampa, llave, diana, engranaje, carrito, candado…) sustituyen a los emojis en botones, casillas, la barra de abajo y las cabeceras;
+  - `G.splitIcon` separa el emoji del texto ya traducido, así no cambia ninguna traducción;
+  - los emojis sin icono se quedan como estaban.
+- **Casillas** (`G.card`):
+  - caja oscura con la esquina cortada pintada del color del modo: arrancón amarillo, 4 contra 4 azul, caballitos rojo, saltos verde;
+  - la principal (CIUDAD ABIERTA) es una pegatina amarilla grande con rayas de velocidad.
+- **Cabecera:** barra negra con filo amarillo y una marca inclinada delante del título.
+- **Marcadores:** dinero y diamantes en placas inclinadas; las barras de datos van a tramos.
+- **Logo** (`G.logo`): «ZONA» en blanco y «AZUL» dentro de una placa azul, como las señales de zona azul de aparcar.
+- **Portada nueva** (`portadaMoto`): calle de neón que se mueve, una deportiva haciendo un caballito con humo y lluvia (antes salía un coche). Botón «TOCA PARA EMPEZAR» amarillo, que ya no pisa la barra de cuenta. Esa barra (HTML) también cambia de estilo.
+- **Arreglos:**
+  - en el arrancón, el nombre del rival se montaba con el de su moto;
+  - la tarjeta de objetivo, el chip del piloto y la ficha de la moto, al estilo nuevo.
+- **Probado:**
+  - capturas de portada, inicio, concesionario, taller (motor y estilo), arrancón, 4 contra 4, autoescuela, metas, piloto, tienda, premio diario, carrera y resultado, en español y alemán; 0 errores;
+  - autoescuela de principio a fin pulsando botones (siguen funcionando);
+  - emuladores 3/3 y prepare-web 2/2.
+- **No probado:** móvil real; la app Android (no se compila, por petición).
+- **Pendiente:** quedan emojis en textos sueltos (habilidades del piloto, pestañas de la tienda, avisos). Los mandos de la carrera (LEVANTAR, FRENAR, GAS) siguen con el estilo de antes.
+
 ## v0.92 · AUTOESCUELA (PERMISOS AM → A1 → A2) Y 10 MOTOS DE CALLE
 - **Motos nuevas** (dibujos de ChatGPT que la persona dueña pidió a partir de motos reales; en el juego solo llevan **nombres inventados**, los modelos reales no se guardan en el repositorio): Hormiga 110 (`semiauto`), Pique 115 (`pistera`, la única de 2 tiempos), Café 125 (`cafe125`), Dardo SM 125 (`smoto125`), Urbana 150 (`motoneta`, scooter), Faena 160 (`grau`), Coyote 160 (`chopera`), Sierra 250 (`doble`), Saeta 300 (`sport300`, 39 CV, ~162 km/h) y Lobo 400 (`naked400`, 44 CV, ~160 km/h). Precios de 9.000 a 52.000 €.
 - **Cómo se montan:** `tools/motos_carnet.py` (nuevo) recorta cada imagen, la escala para que la distancia entre ejes en metros × 260 px/m coincida, escribe `assets/motos/<id>.png` y la máscara de pintura `<id>_m.png` (los escapes cromados quedan fuera: `SIN_PINTURA`), y actualiza `MOTOMETA` y `MOTOPILOTO` en `js/motometa.js`. Ejes, asiento y puño marcados a mano (la detección automática fallaba). A la Urbana 150 se le dibuja la barra de la horquilla, que la imagen no tenía. Matrículas: `PLACA` en `js/motos.js`.

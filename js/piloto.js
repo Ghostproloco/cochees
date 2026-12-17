@@ -48,10 +48,10 @@
   // Chip en el menú: nivel y aviso si hay puntos
   function chip(x, y) {
     const c = G.ctx, p = points(), L = lvlOf(st().xp), pulse = 0.5 + 0.5 * Math.sin(G.clock * 5);
-    G.rr(x, y, 132, 26, 13); c.fillStyle = 'rgba(5,9,14,.8)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = p ? `rgba(255,211,107,${0.5 + 0.5 * pulse})` : 'rgba(255,255,255,.18)'; c.stroke();
+    G.plate(x, y, 132, 26, { f: '#0c1118', d: '#080b10', ink: '#fff', o: p ? `rgba(255,210,31,${0.5 + 0.5 * pulse})` : '#2a3546' }, { sk: 6, sh: 2 }); // v0.93
     G.text('PILOTO NV ' + L.L, x + 12, y + 17, 12, '#ffffff', 'left', 900);
     c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x + 92, y + 11, 32, 5); c.fillStyle = '#ffd36b'; c.fillRect(x + 92, y + 11, 32 * L.into / L.next, 5);
-    if (p) { c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * pulse})`; c.beginPath(); c.arc(x + 128, y + 4, 6, 0, 7); c.fill(); G.text(String(p), x + 128, y + 8, 9, '#fff', 'center', 900); }
+    if (p) { c.fillStyle = `rgba(255,59,82,${0.75 + 0.25 * pulse})`; c.fillRect(x + 121, y - 3, 13, 13); c.lineWidth = 1.5; c.strokeStyle = '#000'; c.strokeRect(x + 121, y - 3, 13, 13); G.text(String(p), x + 127.5, y + 7.5, 9, '#fff', 'center', 900); }
     G.hit(x, y, 132, 26, () => { G.mode = 'piloto'; Snd.click(); });
   }
   S.piloto = () => {

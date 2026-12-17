@@ -2,12 +2,12 @@
 (function (root) {
   'use strict';
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {} };
-  const ORANGE = '#ff7a2f', INK = '#c5d2df', MUTED = '#7f90a3';
+  const ORANGE = '#ffc61a', /* v0.93: el acento pasa del naranja al amarillo de la marca */ INK = '#c5d2df', MUTED = '#7f90a3';
   // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
   G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
-  G.rr = (x, y, w, h, r) => { const c = G.ctx; c.beginPath(); c.roundRect(x, y, w, h, r); };
+  G.rr = (x, y, w, h, r) => { const c = G.ctx; c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r || 0, 4, w / 2, h / 2))); }; // v0.93: esquinas duras en todo el juego
   // v0.87: idiomas (js/i18n.js). Todo texto que pinta el juego pasa por L(); raw() pinta sin traducir (ya traducido)
   const L = s => root.ZA ? root.ZA.L(s) : s;
   G.L = L;
@@ -45,7 +45,10 @@
   };
   G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
   G.money = v => Math.round(v).toLocaleString(root.ZA ? root.ZA.locale : 'es-ES') + ' €';
-  G.panel = (x, y, w, h, a) => { const c = G.ctx; c.fillStyle = `rgba(8,14,22,${a || 0.88})`; G.rr(x, y, w, h, 14); c.fill(); c.lineWidth = 2; c.strokeStyle = G.COL.LINE; c.stroke(); };
+  G.panel = (x, y, w, h, a) => { // v0.93: panel plano con la esquina cortada y sombra dura
+    const c = G.ctx, k = Math.min(14, h * 0.2); G.cutBox(x + 4, y + 4, w, h, k); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill();
+    G.cutBox(x, y, w, h, k); c.fillStyle = `rgba(12,17,24,${Math.max(0.94, a || 0.88)})`; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3849'; c.stroke();
+    c.fillStyle = G.K.yellow; c.beginPath(); c.moveTo(x + w - k, y); c.lineTo(x + w, y + k); c.lineTo(x + w, y + k + 5); c.lineTo(x + w - k - 5, y); c.closePath(); c.fill(); };
   // ---------- Animaciones de la interfaz (v0.16) ----------
   // Entrada escalonada de cada botón al cambiar de pantalla, botón que se hunde al tocarlo y brillo que recorre los principales.
   const ease = k => 1 - Math.pow(1 - k, 3), back = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
@@ -65,23 +68,100 @@
     g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, `rgba(255,255,255,${a || 0.35})`); g.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = g; c.transform(1, 0, -0.35, 1, y * 0.35, 0); c.fillRect(sx - 26, y, 52, h); c.restore();
   };
-  // Botón: estilo 'primary' (naranja), 'ghost' (oscuro), 'on' (seleccionado), 'off' (desactivado)
+  // ---------- v0.93: ESTILO «PEGATINA DE BARRIO» ----------
+  // Botones como pegatinas de taller: inclinados, color plano, contorno negro y sombra dura (sin brillos ni degradados).
+  // Amarillo = la acción buena (jugar, comprar); azul «zona azul» = lo elegido; verde = confirmar; oscuro = el resto.
+  const K = G.K = { ink: '#07090d', paper: '#f4f0e6', yellow: '#ffd21f', yellowD: '#c99700', blue: '#2b78ff', blueD: '#1a4fc4',
+    green: '#33dd86', greenD: '#179a55', red: '#ff3b52', surf: '#151c26', surf2: '#1d2633', line: '#36445a', mute: '#8b98a9' };
+  G.STY = {
+    primary: { f: K.yellow, d: K.yellowD, ink: '#0b0b0b', o: K.ink }, on: { f: K.blue, d: K.blueD, ink: '#ffffff', o: K.ink },
+    green: { f: K.green, d: K.greenD, ink: '#06210f', o: K.ink }, ghost: { f: K.surf2, d: '#141b25', ink: K.paper, o: '#4a5a72' },
+    off: { f: '#121820', d: '#0f141b', ink: '#4c5a6b', o: '#232d3a' }, red: { f: K.red, d: '#b8202f', ink: '#ffffff', o: K.ink },
+    blue: { f: K.blue, d: K.blueD, ink: '#ffffff', o: K.ink }, dark: { f: '#0c1118', d: '#080b10', ink: K.paper, o: '#2a3546' },
+  };
+  // paralelogramo (sk = cuánto se inclina) con las esquinas apenas redondeadas
+  G.slant = (x, y, w, h, sk) => {
+    const c = G.ctx; c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + w, y); c.lineTo(x + w - sk, y + h); c.lineTo(x, y + h); c.closePath();
+  };
+  // placa: fondo + contorno + sombra dura, en cualquier forma (slant o caja con una esquina cortada)
+  G.plate = (x, y, w, h, s, o) => {
+    const c = G.ctx; o = o || {}; const sk = o.sk === undefined ? Math.min(8, h * 0.22) : o.sk, sh = o.sh === undefined ? 3 : o.sh;
+    const path = (px, py) => o.cut ? G.cutBox(px, py, w, h, o.cut) : G.slant(px, py, w, h, sk);
+    if (sh) { path(x + sh, y + sh); c.fillStyle = o.shadow || 'rgba(0,0,0,.72)'; c.fill(); }
+    path(x, y); c.fillStyle = s.f; c.fill();
+    c.save(); path(x, y); c.clip(); c.fillStyle = s.d; c.fillRect(x - 2, y + h * 0.72, w + 4, h); // franja de abajo más oscura (da cuerpo)
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x - 2, y, w + 4, 1.6); c.restore(); // filo de luz arriba
+    path(x, y); c.lineWidth = o.lw || 2; c.strokeStyle = s.o; c.stroke();
+  };
+  // caja con la esquina de arriba a la derecha cortada (casillas y paneles)
+  G.cutBox = (x, y, w, h, k) => { const c = G.ctx; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w - k, y); c.lineTo(x + w, y + k); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); };
+  // etiqueta con icono dibujado delante (si empieza por un emoji que tenga icono). Devuelve el ancho pintado.
+  G.iconText = (label, cx, y, size, maxW, ink, bg, align) => {
+    const c = G.ctx, sp = G.splitIcon ? G.splitIcon(L(label)) : [null, L(label)], ico = sp[0], t = sp[1];
+    c.font = `italic 900 ${size}px ${FONT}`; let tw = c.measureText(t).width;
+    const iw = ico ? size * 1.05 : 0, gap = ico && t ? size * 0.3 : 0, room = maxW - iw - gap, k = tw > room ? Math.max(0.45, room / tw) : 1, fs = size * k; tw *= k;
+    const total = iw + gap + tw, x0 = align === 'left' ? cx : cx - total / 2;
+    if (ico) G.icon(ico, x0 + iw / 2, y - size * 0.36, iw, ink, bg);
+    if (t) raw(t, x0 + iw + gap, y, fs, ink, 'left', 900, true);
+    return total;
+  };
+  // Botón: 'primary' (amarillo), 'ghost' (oscuro), 'on' (elegido, azul), 'green', 'off' (desactivado), 'red', 'blue', 'dark'
   G.button = (x, y, w, h, label, style, go, size) => {
-    const c = G.ctx, st = style || 'ghost', anim = G.enter(c, x, y, w, h), r = Math.min(12, h / 3);
-    const top = { primary: '#ff9a52', on: '#ff9a52', ghost: '#222e3c', off: '#141b23', green: '#2bb86d' }[st];
-    const fill = { primary: '#e85e1c', on: '#e85e1c', ghost: '#151d27', off: '#11171e', green: '#17804a' }[st];
-    const stroke = { primary: '#ffc09a', on: '#ffc09a', ghost: '#3a4858', off: '#222c38', green: '#6dffa8' }[st];
-    const ink = { primary: '#1a0d05', on: '#1a0d05', ghost: INK, off: '#4f5d6c', green: '#eafff3' }[st];
-    if (st !== 'off') { c.fillStyle = 'rgba(0,0,0,.35)'; G.rr(x, y + 2.5, w, h, r); c.fill(); } // sombra
-    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, top); g.addColorStop(1, fill);
-    G.rr(x, y, w, h, r); c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = stroke; c.stroke();
-    if (st === 'primary' || st === 'on' || st === 'green') { c.fillStyle = 'rgba(255,255,255,.16)'; G.rr(x + 3, y + 3, w - 6, h * 0.38, Math.min(9, h / 4)); c.fill(); }
-    else if (st === 'ghost') { c.fillStyle = 'rgba(255,255,255,.05)'; G.rr(x + 2, y + 2, w - 4, h * 0.4, Math.min(9, h / 4)); c.fill(); }
-    if (st === 'primary') { G.shine(x, y, w, h, r); const p = 0.5 + 0.5 * Math.sin(G.clock * 3); c.save(); c.shadowColor = 'rgba(255,122,47,.8)'; c.shadowBlur = 6 + 8 * p; G.rr(x, y, w, h, r); c.strokeStyle = 'rgba(255,190,140,.5)'; c.stroke(); c.restore(); }
-    const fs = size || Math.min(22, Math.max(12, h * 0.38));
-    G.textFit(label, x + w / 2, y + h / 2 + fs * 0.36, fs, w - 10, ink, 'center', 800, true);   // v0.87: en alemán o francés los textos son más largos
+    const c = G.ctx, st = G.STY[style] ? style : 'ghost', s = G.STY[st], anim = G.enter(c, x, y, w, h);
+    const p = G.press, down = p && p.x === x && p.y === y && p.w === w && G.clock - p.at < 0.12 ? 2 : 0; // al tocarlo se hunde en su sombra
+    const sk = Math.min(8, h * 0.22);
+    G.plate(x + down, y + down, w, h, s, { sk, sh: st === 'off' ? 0 : 3 - down });
+    const fs = size || Math.min(22, Math.max(12, h * 0.4)), lab = String(label);
+    if (lab === '‹' || lab === '›') G.icon(lab === '‹' ? 'back' : 'next', x + down + w / 2, y + down + h / 2, Math.min(h * 0.62, 20), s.ink, s.f);
+    else G.iconText(lab, x + down + w / 2, y + down + h / 2 + fs * 0.36, fs, w - sk * 2 - 8, s.ink, s.f);
     if (anim) c.restore();
     if (go && st !== 'off') G.ui.push({ x, y, w, h, go });
+  };
+  // v0.93: CASILLA (modos del inicio, accesos del concesionario…). o = { sub, main, col, tall }
+  // Normal: caja oscura con la esquina cortada pintada del color del modo, icono dibujado y flecha.
+  // main: pegatina amarilla grande (la acción principal de la pantalla).
+  G.card = (x, y, w, h, title, go, o) => {
+    o = o || {}; const c = G.ctx, anim = G.enter(c, x, y, w, h), col = o.col || G.K.yellow, sp = G.splitIcon ? G.splitIcon(L(title)) : [null, L(title)];
+    const p = G.press, dn = p && p.x === x && p.y === y && p.w === w && G.clock - p.at < 0.12 ? 2 : 0; x += dn; y += dn;
+    if (o.main) {
+      const S = { f: G.K.yellow, d: G.K.yellowD, ink: '#0b0b0b', o: G.K.ink }; G.plate(x, y, w, h, S, { sk: 12, sh: 4 - dn, lw: 2.5 });
+      c.save(); G.slant(x, y, w, h, 12); c.clip(); c.fillStyle = 'rgba(0,0,0,.09)'; // rayas de velocidad
+      for (let i = 0; i < 5; i++) { const sx = x + w - 70 + i * 13 + ((G.clock * 26) % 13); c.beginPath(); c.moveTo(sx, y); c.lineTo(sx + 6, y); c.lineTo(sx - 8, y + h); c.lineTo(sx - 14, y + h); c.fill(); }
+      c.restore();
+      const ih = Math.min(30, h * 0.56); let tx = x + 18; if (sp[0]) { G.icon(sp[0], x + 18 + ih / 2, y + h / 2, ih, '#0b0b0b', G.K.yellow); tx += ih + 9; }
+      G.textFit(sp[1], tx, y + (o.sub ? h / 2 + 2 : h / 2 + 7), Math.min(22, h * 0.4), w - (tx - x) - 34, '#0b0b0b', 'left', 900, true);
+      if (o.sub) G.textFit(o.sub, tx + 1, y + h / 2 + 16, 10, w - (tx - x) - 34, '#3b2c00', 'left', 800);
+      G.icon('next', x + w - 22 + Math.sin(G.clock * 5) * 2, y + h / 2, 18, '#0b0b0b', G.K.yellow);
+    } else {
+      const k = Math.min(16, h * 0.32);
+      G.cutBox(x + 3, y + 3, w, h, k); c.fillStyle = 'rgba(0,0,0,.6)'; c.fill();
+      G.cutBox(x, y, w, h, k); c.fillStyle = o.locked ? 'rgba(14,18,24,.95)' : 'rgba(17,23,32,.95)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2e3a4c'; c.stroke();
+      c.fillStyle = col; c.beginPath(); c.moveTo(x + w - k - 7, y); c.lineTo(x + w - k, y); c.lineTo(x + w, y + k); c.lineTo(x + w, y + k + 7); c.closePath(); c.fill(); // la esquina, de color
+      if (o.tall) { // icono grande arriba, nombre y detalle abajo
+        if (sp[0]) G.icon(sp[0], x + 25, y + 26, 28, col, '#111720');
+        G.textFit(sp[1], x + 12, y + h - 24, 15, w - 20, '#ffffff', 'left', 900, true);
+        if (o.sub) G.textFit(o.sub, x + 12, y + h - 10, 9.5, w - 18, o.subCol || G.K.mute, 'left', 700);
+        c.fillStyle = col; c.fillRect(x + 12, y + h - 42, 18, 3);
+      } else {
+        const ih = Math.min(22, h * 0.55); let tx = x + 12; if (sp[0]) { G.icon(sp[0], x + 12 + ih / 2, y + h / 2, ih, col, '#111720'); tx += ih + 9; }
+        G.textFit(sp[1], tx, y + (o.sub ? h / 2 + 1 : h / 2 + 6), Math.min(16, h * 0.42), w - (tx - x) - 30, '#ffffff', 'left', 900, true);
+        if (o.sub) G.textFit(o.sub, tx + 1, y + h / 2 + 13, 9.5, w - (tx - x) - 28, o.subCol || G.K.mute, 'left', 700);
+        G.icon('next', x + w - 16, y + h / 2 + 2, 14, col, '#111720');
+      }
+    }
+    if (anim) c.restore();
+    if (go) G.hit(x - dn, y - dn, w, h, go);
+  };
+  // v0.93: LOGO. «ZONA» en blanco y «AZUL» dentro de una placa azul como las de la zona azul de aparcar.
+  G.logo = (x, y, sz, sub) => {
+    const c = G.ctx; c.font = `italic 900 ${sz}px ${FONT}`; const w1 = c.measureText('ZONA').width, w2 = c.measureText('AZUL').width;
+    G.outlined('ZONA', x, y, sz, '#ffffff', 'left', Math.max(4, sz / 7));
+    const px = x + w1 + sz * 0.22, ph = sz * 1.02, py = y - sz * 0.84, pw = w2 + sz * 0.5, sk = sz * 0.18;
+    G.plate(px, py, pw, ph, { f: '#1d5fe8', d: '#1647b5', o: '#05070b' }, { sk, sh: Math.max(3, sz / 10), lw: Math.max(2, sz / 16) });
+    c.save(); G.slant(px + sz * 0.1, py + sz * 0.1, pw - sz * 0.2, ph - sz * 0.2, sk * 0.85); c.lineWidth = Math.max(1, sz / 26); c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke(); c.restore();
+    raw('AZUL', px + sk * 0.5 + sz * 0.22, y, sz, '#ffffff', 'left', 900, true);
+    if (sub) { const sw = sub.length * sz * 0.2 + 16; G.plate(x + 2, y + sz * 0.22, sw, sz * 0.36, G.STY.primary, { sk: 5, sh: 2, lw: 1.5 }); raw(sub, x + 11, y + sz * 0.22 + sz * 0.27, sz * 0.26, '#0b0b0b', 'left', 900, true); }
+    return px + pw - x;
   };
   // Al cambiar de pantalla: la anterior se va con un corte en diagonal y una franja naranja
   let snap = null, snapMode = null;
@@ -134,11 +214,13 @@
     if (line) { raw(line, x, y + n * lh, size, color, align, weight || 600); n++; }
     return n * lh;
   };
-  G.header = (title, back) => {
-    const c = G.ctx; c.fillStyle = '#0b1620'; c.fillRect(0, 0, G.W, 42);
-    c.fillStyle = G.COL.LINE; c.fillRect(0, 42, G.W, 1);
-    if (back) { G.button(8, 6, 38, 30, '‹', 'ghost', back, 24); }
-    G.outlined(title, back ? 56 : 14, 31, 24, '#ffffff');
+  G.header = (title, back) => { // v0.93: barra negra, filo amarillo inclinado y título en cursiva gorda
+    const c = G.ctx; c.fillStyle = '#080b10'; c.fillRect(0, 0, G.W, 42);
+    c.fillStyle = G.K.yellow; c.fillRect(0, 42, G.W, 2); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, 44, G.W, 3);
+    let tx = 14; if (back) { G.button(8, 7, 36, 28, '‹', 'ghost', back, 22); tx = 58; }
+    c.fillStyle = G.K.yellow; c.beginPath(); c.moveTo(tx + 6, 10); c.lineTo(tx + 12, 10); c.lineTo(tx + 6, 33); c.lineTo(tx, 33); c.closePath(); c.fill();
+    const sp = G.splitIcon ? G.splitIcon(L(title)) : [null, L(title)];
+    raw(sp[1], tx + 18, 31, 24, '#ffffff', 'left', 900, true);
     G.moneyBadge(G.W - 10, 12);
   };
   G.gemIcon = (x, y, r) => { // diamante: rombo tallado
@@ -150,8 +232,8 @@
   G.gemBadge = (xr, y) => {
     const c = G.ctx, s = String(G.save.gems | 0);
     c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
-    G.rr(xr - w, y - 4, w, 26, 13); c.fillStyle = '#0f1922'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#2a5a7a'; c.stroke();
-    G.gemIcon(xr - w + 13, y + 9, 7);
+    G.plate(xr - w, y - 4, w, 26, G.STY.dark, { sk: 6, sh: 2 });
+    G.gemIcon(xr - w + 15, y + 9, 7);
     G.text(s, xr - 10, y + 14.5, 15, '#bff1ff', 'right', 800);
     return w;
   };
@@ -159,22 +241,24 @@
     const x1 = xr; xr -= G.gemBadge(xr, y) + 6;
     const c = G.ctx, s = G.money(G.save.money);
     c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
-    G.rr(xr - w, y - 4, w, 26, 13); c.fillStyle = '#0f1922'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#3a4a5c'; c.stroke();
-    c.fillStyle = G.COL.GOLD; c.beginPath(); c.arc(xr - w + 13, y + 9, 6, 0, 7); c.fill();
-    G.text('€', xr - w + 13, y + 13, 10, '#5a3d00', 'center', 900);
+    G.plate(xr - w, y - 4, w, 26, G.STY.dark, { sk: 6, sh: 2 });
+    c.fillStyle = G.K.yellow; c.beginPath(); c.arc(xr - w + 15, y + 9, 6.5, 0, 7); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#000'; c.stroke();
+    raw('€', xr - w + 15, y + 13, 10, '#000000', 'center', 900);
     G.text(s, xr - 10, y + 14.5, 15, '#ffffff', 'right', 800);
     // v0.38: tocar el dinero o los diamantes abre la TIENDA; corona si eres VIP
     if (G.vip && G.vip()) G.text('👑', xr - w - 4, y + 15, 15, '#ffc53d', 'right', 900);
     if (G.abrirTienda && !['tienda', 'race', 'entrega', 'libre'].includes(G.mode)) {
-      G.ctx.fillStyle = '#2bb86d'; G.ctx.beginPath(); G.ctx.arc(x1 - 2, y + 18, 6, 0, 7); G.ctx.fill(); G.text('+', x1 - 2, y + 21.5, 11, '#ffffff', 'center', 900);
+      G.ctx.fillStyle = G.K.green; G.ctx.fillRect(x1 - 9, y + 11, 13, 13); G.ctx.lineWidth = 1.5; G.ctx.strokeStyle = '#000'; G.ctx.strokeRect(x1 - 9, y + 11, 13, 13); raw('+', x1 - 2.5, y + 22, 13, '#06210f', 'center', 900);
       G.hit(xr - w, y - 6, x1 - (xr - w) + 4, 30, () => G.abrirTienda(null, G.mode));
     }
     return x1 - (xr - w);
   };
   G.bar = (x, y, w, k, col, label, val) => {
     const c = G.ctx; G.text(label, x, y, 12, MUTED, 'left', 700); G.text(val, x + w, y, 12, INK, 'right', 800);
-    c.fillStyle = '#1c2632'; G.rr(x, y + 5, w, 6, 3); c.fill();
-    c.fillStyle = col; G.rr(x, y + 5, Math.max(6, w * Math.min(1, k)), 6, 3); c.fill();
+    c.fillStyle = '#0a0e14'; c.fillRect(x, y + 5, w, 7); // v0.93: barra a tramos, como un cuentarrevoluciones
+    c.fillStyle = col; c.fillRect(x, y + 5, Math.max(4, w * Math.min(1, k)), 7);
+    c.fillStyle = '#0a0e14'; for (let i = 1; i < 12; i++) c.fillRect(x + w * i / 12 - 0.75, y + 5, 1.5, 7);
+    c.lineWidth = 1; c.strokeStyle = '#2c3849'; c.strokeRect(x + 0.5, y + 5.5, w - 1, 6);
   };
   // Aviso corto abajo (p. ej. "Te faltan diamantes"); main.js lo pinta encima de todo
   G.toast = (t, col) => { G.toastMsg = { t, col, at: G.clock }; };
