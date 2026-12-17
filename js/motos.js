@@ -6,7 +6,7 @@
   const G = root.G, W = 640, H = 360, S = G.screens;
   const META = () => root.MOTOMETA || {};
   const PF = k => G.Piloto && G.Piloto.fx && G.Piloto.fx[k] ? G.Piloto.fx[k]() : 1; // v0.97: habilidades de moto del piloto (1 = sin efecto)
-  const xp = o => { const g = G.Piloto && G.Piloto.gain ? G.Piloto.gain(o) : null; if (R0 && R0.res && g) R0.res.xp = g.xp; }; // v0.97: experiencia de piloto
+  const xp = o => { const g = G.Piloto && G.Piloto.gain ? G.Piloto.gain(o) : null; if (R0 && R0.res && g) R0.res.xp = g.xp; if (g && G.Fama) G.Fama.domGain(data().cur, g.xp); }; // v0.97: experiencia de piloto (v1.07: y dominio de la moto)
   const go = m => { G.mode = m; Snd.click(); };
   const TR = s => (root.ZA && root.ZA.t ? root.ZA.t(s) : s); // v1.00: traduce un trozo antes de juntarlo
   const OUT = k => (Snd.out ? Snd.out(k) : Snd.master); // v1.05: grupo del mezclador (motor, fx, amb)
