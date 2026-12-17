@@ -41,7 +41,7 @@
     } catch (e) { return null; }
   }
   function share() {
-    const c = code(), url = location.href.split('#')[0] + '#garaje=' + c;
+    const c = code(), url = ((G.Share && G.Share.SITE) || location.href.split('#')[0]) + '#garaje=' + c; // v1.03: siempre la web propia (en la app, location es interna)
     ui.code = url;
     if (navigator.share) navigator.share({ title: 'Mi garaje de Zona Azul', url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => G.toast('Enlace copiado: pégalo donde quieras', G.COL.GREEN), () => {});
