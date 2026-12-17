@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.98 · Mandos y marcador a tu gusto
+- AJUSTES › MANDOS Y MARCADOR, con vista previa.
+- Marcador: COMPLETO, NORMAL (por defecto) o MÍNIMO.
+- Mandos: pequeños, normales o grandes; sólidos, normales o suaves.
+- Portugués de Brasil corregido en los textos nuevos.
+
 ## v0.97 · Menú nuevo, MI PILOTO y MI PEÑA
 - Menú de abajo nuevo: MOTOS, TALLER, RETOS, MI PEÑA, MI PILOTO y AJUSTES (la cuenta y Discord están en AJUSTES).
 - MI PILOTO de motos: 6 habilidades (Tacto, Salida limpia, Sangre fría, Acróbata, Mecánico, Negociante). Cada carrera de moto da XP.

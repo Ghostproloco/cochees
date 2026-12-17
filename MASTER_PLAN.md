@@ -42,7 +42,7 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | Menú nuevo: MOTOS / TALLER / RETOS / MI PEÑA / MI PILOTO / AJUSTES | Probada (navegador, v0.97). **Necesita prueba en móvil real** |
 | MI PILOTO de motos: 6 habilidades y XP en cada carrera de moto | Probada (navegador, v0.97) |
 | MI PEÑA: peña, 6 bandas y récords | Probada (navegador, v0.97). Amigos online: con los fantasmas (P3) |
-| HUD mínimo con 3 niveles; tamaño y transparencia de los mandos | Pendiente (v0.95 ya quitó texto y aclaró los mandos) |
+| HUD mínimo con 3 niveles; tamaño y transparencia de los mandos | Probada (navegador, v0.98). **Necesita prueba en móvil real** (tamaño del dedo) |
 | Primeros 5 minutos: 3 motos de inicio y Paco | Pendiente |
 | Física 2.0 y suspensión | Pendiente |
 | Sonido y animaciones | Pendiente |

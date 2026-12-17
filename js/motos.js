@@ -1550,13 +1550,25 @@
     }
   }
   // ---------- Controles y marcador ----------
-  const BTN = { up: [10, 168, 96, 86], down: [10, 262, 96, 88], gas: [522, 222, 110, 128], shift: [414, 262, 98, 88], lup: [420, 214, 94, 64], ldn: [420, 286, 94, 64], trick: [414, 262, 98, 88] };
+  const BTN0 = { up: [10, 168, 96, 86], down: [10, 262, 96, 88], gas: [522, 222, 110, 128], shift: [414, 262, 98, 88], lup: [420, 214, 94, 64], ldn: [420, 286, 94, 64], trick: [414, 262, 98, 88] };
+  // v0.98: marcador con 3 niveles (0 completo, 1 normal, 2 mínimo) y mandos con 3 tamaños y 3 transparencias. Se guarda en este móvil
+  // (no en la cuenta): cada pantalla y cada mano es distinta
+  const HUDK = 'rr.hud', HUD0 = { lv: 1, sz: 1, al: 1 };
+  let HO = (() => { try { const o = JSON.parse(localStorage.getItem(HUDK) || 'null'); if (o) return { lv: [0, 1, 2].includes(o.lv) ? o.lv : 1, sz: [0, 1, 2].includes(o.sz) ? o.sz : 1, al: [0, 1, 2].includes(o.al) ? o.al : 1 }; } catch (e) {} return Object.assign({}, HUD0); })();
+  const hudSet = (k, v) => { HO[k] = v; BTNk = -1; try { localStorage.setItem(HUDK, JSON.stringify(HO)); } catch (e) {} };
+  const SZ = [0.85, 1, 1.15];
+  let BTN = BTN0, BTNk = -1;
+  function layout() { // los de la izquierda crecen desde la esquina de abajo a la izquierda; los de la derecha, desde la de abajo a la derecha
+    if (BTNk === HO.sz) return BTN; BTNk = HO.sz; const k = SZ[HO.sz]; BTN = {};
+    for (const n in BTN0) { const [x, y, w, h] = BTN0[n], ax = x < W / 2 ? 10 : 632, ay = 350; BTN[n] = [ax + (x - ax) * k, ay + (y - ay) * k, w * k, h * k]; }
+    return BTN;
+  }
   function pad(c, k, label, sub, on, col) { // v0.93/0.94: mandos al estilo nuevo: caja con esquina cortada, color del mando y flecha dibujada
-    const [x0, y0, w, h] = BTN[k], dn = on ? 2 : 0, x = x0 + dn, y = y0 + dn, cut = 14, acc = col.replace(/rgba?\(([^)]+?),\s*[\d.]+\)/, 'rgb($1)');
-    c.save();
+    const [x0, y0, w, h] = layout()[k], dn = on ? 2 : 0, x = x0 + dn, y = y0 + dn, cut = 14, acc = col.replace(/rgba?\(([^)]+?),\s*[\d.]+\)/, 'rgb($1)');
+    c.save(); if (!on && HO.al === 2) c.globalAlpha = 0.45; const ga = c.globalAlpha; // v0.98: mandos suaves
     // v0.95: más transparentes para que se vea la carretera (y los coches) por debajo
     if (!on) { G.cutBox(x0 + 3, y0 + 3, w, h, cut); c.fillStyle = 'rgba(0,0,0,.16)'; c.fill(); }
-    G.cutBox(x, y, w, h, cut); c.fillStyle = on ? col : 'rgba(8,12,18,.26)'; c.globalAlpha = on ? 0.6 : 1; c.fill(); c.globalAlpha = 1; c.lineWidth = 2; c.strokeStyle = on ? '#07090d' : acc; c.globalAlpha = on ? 1 : 0.75; c.stroke(); c.globalAlpha = 1;
+    G.cutBox(x, y, w, h, cut); c.fillStyle = on ? col : HO.al === 0 ? 'rgba(8,12,18,.62)' : 'rgba(8,12,18,.26)'; c.globalAlpha = ga * (on ? 0.6 : 1); c.fill(); c.lineWidth = 2; c.strokeStyle = on ? '#07090d' : acc; c.globalAlpha = ga * (on || HO.al === 0 ? 1 : 0.75); c.stroke(); c.globalAlpha = ga;
     c.fillStyle = acc; c.beginPath(); c.moveTo(x + w - cut, y); c.lineTo(x + w, y + cut); c.lineTo(x + w, y); c.closePath(); c.fill();
     const ink = on ? '#07090d' : '#ffffff', cx = x + w / 2, cy = y + h / 2 - 6, A = 15;
     c.strokeStyle = c.fillStyle = ink; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
@@ -1565,8 +1577,26 @@
     else if (label === '⬇') { c.beginPath(); c.moveTo(cx, cy - A); c.lineTo(cx, cy + A * 0.4); c.stroke(); head(cx, cy + A * 0.7, Math.PI / 2); }
     else if (label === '▲' || label === '▼') { const d = label === '▲' ? -1 : 1; c.beginPath(); c.moveTo(cx - A, cy - d * A * 0.45); c.lineTo(cx, cy + d * A * 0.45); c.lineTo(cx + A, cy - d * A * 0.45); c.stroke(); }
     else G.textFit(label, cx, y + h / 2 + 4, k === 'gas' ? 26 : 24, w - 12, ink, 'center', 900, true);
-    G.textFit(sub, cx, y + h - 10, 10, w - 10, on ? ink : 'rgba(255,255,255,.8)', 'center', 900, true);
+    if (HO.lv < 2 || /PATADA|BURNOUT|SIN MANOS/.test(sub)) G.textFit(sub, cx, y + h - 10, 10, w - 10, on ? ink : 'rgba(255,255,255,.8)', 'center', 900, true); // v0.98: en MÍNIMO sin rótulo (salvo los que cambian lo que hace)
     c.restore();
+  }
+  function gauges(c, me, wx, drag) { // velocímetro, régimen y temperatura. v0.98: según el nivel del marcador
+    const lv = HO.lv, v = G.speed(me.vx), gears = me.sp.gears;
+    G.outlined(String(v), 470, 52, lv === 2 ? 28 : 34, '#ffffff', 'right', 5); G.text(G.unit(), 474, 52, 12, G.COL.INK, 'left', 800);
+    const rk = Math.min(1, me.rpm / 12500), bx = 360, by = 60, band = me.rpm > 9000 && me.rpm < 11800;
+    if (lv < 2 || (gears && drag)) {
+      c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(bx, by, 150, 7, 3.5); c.fill();
+      c.fillStyle = me.rpm > 12000 ? G.COL.RED : band ? G.COL.GREEN : G.COL.ORANGE; G.rr(bx, by, 150 * rk, 7, 3.5); c.fill();
+    }
+    if (lv === 0) G.text((gears ? 'Marcha ' + me.gear + ' · ' : 'Automática · ') + Math.round(me.rpm / 100) * 100 + ' rpm', bx, by + 19, 10, band ? G.COL.GREEN : G.COL.MUTED, 'left', 800);
+    else if (gears && (lv === 1 || drag)) G.text('Marcha ' + me.gear, bx, by + 19, 10, band ? G.COL.GREEN : G.COL.MUTED, 'left', 800);
+    // v0.71: temperatura del motor (y el tiempo que hace). En MÍNIMO solo si se calienta
+    if (lv < 2 || me.temp > 0.6) {
+      const tk = Math.min(1, me.temp), tc = me.temp > 0.85 ? G.COL.RED : me.temp > 0.65 ? G.COL.ORANGE : '#6dd3ff', tx = 516, ty = 40;
+      c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(tx, ty, 8, 30, 4); c.fill(); c.fillStyle = tc; G.rr(tx, ty + 30 * (1 - tk), 8, 30 * tk, 4); c.fill();
+      c.beginPath(); c.arc(tx + 4, ty + 33, 5.5, 0, 7); c.fill();
+      if (wx && wx.ico && lv < 2) G.text(wx.ico, tx + 4, ty - 4, 10, '#fff', 'center', 700);
+    }
   }
   function hud(c, r) {
     const me = r.me;
@@ -1581,24 +1611,13 @@
       if (manual) pad(c, 'shift', '▲', 'MARCHA', inp.shiftFlash > G.clock, 'rgba(255,198,26,.9)');
       if (r.mode === 'ciudad') { const fl = inp.laneFlash > G.clock; pad(c, 'lup', '▲', 'CARRIL', fl && inp.laneK < 0, 'rgba(255,210,60,.9)'); pad(c, 'ldn', '▼', 'CARRIL', fl && inp.laneK > 0, 'rgba(255,210,60,.9)'); }
       if (r.mode === 'salto') pad(c, 'trick', '🙌', me.noHands ? '¡SIN MANOS!' : 'SIN MANOS', inp.trick, 'rgba(255,79,163,.9)');
-      // velocímetro y régimen
-      const v = G.speed(me.vx);
-      G.outlined(String(v), 470, 52, 34, '#ffffff', 'right', 5); G.text(G.unit(), 474, 52, 12, G.COL.INK, 'left', 800);
-      const rk = Math.min(1, me.rpm / 12500), bx = 360, by = 60;
-      c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(bx, by, 150, 7, 3.5); c.fill();
-      const band = me.rpm > 9000 && me.rpm < 11800; c.fillStyle = me.rpm > 12000 ? G.COL.RED : band ? G.COL.GREEN : G.COL.ORANGE; G.rr(bx, by, 150 * rk, 7, 3.5); c.fill();
-      G.text((me.sp.gears ? 'Marcha ' + me.gear + ' · ' : 'Automática · ') + Math.round(me.rpm / 100) * 100 + ' rpm', bx, by + 19, 10, band ? G.COL.GREEN : G.COL.MUTED, 'left', 800);
-      // v0.71: temperatura del motor (y el tiempo que hace)
-      const tk = Math.min(1, me.temp), tc = me.temp > 0.85 ? G.COL.RED : me.temp > 0.65 ? G.COL.ORANGE : '#6dd3ff', tx = 516, ty = 40;
-      c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(tx, ty, 8, 30, 4); c.fill(); c.fillStyle = tc; G.rr(tx, ty + 30 * (1 - tk), 8, 30 * tk, 4); c.fill();
-      c.beginPath(); c.arc(tx + 4, ty + 33, 5.5, 0, 7); c.fill();
-      if (r.wx && r.wx.ico) G.text(r.wx.ico, tx + 4, ty - 4, 10, '#fff', 'center', 700);
+      gauges(c, me, r.wx, isDrag(r));
       if (me.temp > 0.85 && !me.crash && me.eng !== false) { const p = 0.5 + 0.5 * Math.sin(G.clock * 14); G.text('🌡 ¡CALIENTE! Suelta gas', 512, 92, 11, `rgba(255,${90 + 100 * p | 0},90,1)`, 'right', 900, true); }
       if (me.seizeT > 0) { const p = 0.5 + 0.5 * Math.sin(G.clock * 30); G.outlined('¡⬇ EMBRAGUE!', W / 2, 152, 30, `rgba(255,${60 + 120 * p | 0},60,1)`, 'center', 6); }
       if (off && r.phase === 'go') { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); G.outlined(me.seized ? 'MOTOR GRIPADO' : 'MOTOR APAGADO', W / 2, 146, 24, '#ffffff', 'center', 5);
         G.text(me.vx > 4 ? 'Pulsa GAS: arranque en marcha' : 'Pulsa 🦵 GAS para darle una patada' + (me.kicks ? ' (' + me.kicks + ')' : ''), W / 2, 164, 13, `rgba(255,${200 + 55 * p | 0},120,1)`, 'center', 900, true); }
       if (me.oilT > 0 && !me.crash) G.text('🛢 SIN AGARRE', W / 2, 166, 13, '#ffd84a', 'center', 900, true);
-      if (manual && me.rpm > 11300 && me.gear < 6 && !me.crash) { const p = 0.5 + 0.5 * Math.sin(G.clock * 20); G.outlined('¡CAMBIA!', 462, 250, 18, `rgba(255,${180 + 70 * p | 0},80,1)`, 'center', 4); }
+      if (manual && me.rpm > 11300 && me.gear < 6 && !me.crash) { const p = 0.5 + 0.5 * Math.sin(G.clock * 20); const sb = layout().shift; G.outlined('¡CAMBIA!', sb[0] + sb[2] / 2, sb[1] - 12, 18, `rgba(255,${180 + 70 * p | 0},80,1)`, 'center', 4); }
       // indicador de caballito: arco con la zona buena
       if (me.wheelie > 0.03 && !me.air && !me.crash) {
         const cx = 320, cy = 300, rr = 34, k2 = Math.min(1, me.wheelie / 1.5);
@@ -1606,7 +1625,7 @@
         c.strokeStyle = 'rgba(109,255,168,.7)'; c.beginPath(); c.arc(cx, cy, rr, Math.PI + Math.PI * 0.22, Math.PI + Math.PI * 0.62); c.stroke();
         c.strokeStyle = 'rgba(255,90,110,.8)'; c.beginPath(); c.arc(cx, cy, rr, Math.PI + Math.PI * 0.82, 2 * Math.PI); c.stroke();
         const a = Math.PI + Math.PI * k2; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * (rr + 6), cy + Math.sin(a) * (rr + 6)); c.stroke();
-        G.text(Math.round(me.wheelie * 57) + '°', cx, cy + 14, 11, '#ffffff', 'center', 900);
+        if (HO.lv < 2) G.text(Math.round(me.wheelie * 57) + '°', cx, cy + 14, 11, '#ffffff', 'center', 900);
       }
     }
     // marcador del modo
@@ -1623,7 +1642,8 @@
     } else if (r.mode === 'banda') hud4(c, r);
     else if (r.mode === 'cab') {
       G.text('⏱ ' + Math.max(0, Math.ceil(r.timeLeft)) + ' s', 60, 27, 15, r.timeLeft < 10 ? G.COL.RED : '#ffffff', 'left', 900);
-      G.text('Récord ' + Math.round(data().best.cab || 0) + ' m · Mejor hoy ' + Math.round(Math.max(r.cabBest, r.cabNow)) + ' m', 130, 27, 11, G.COL.INK, 'left', 800);
+      if (HO.lv === 0) G.text('Récord ' + Math.round(data().best.cab || 0) + ' m · Mejor hoy ' + Math.round(Math.max(r.cabBest, r.cabNow)) + ' m', 130, 27, 11, G.COL.INK, 'left', 800);
+      else if (HO.lv === 1) G.text('Récord ' + Math.round(data().best.cab || 0) + ' m', 130, 27, 11, G.COL.INK, 'left', 800);
       if (r.cabNow > 0.5) { G.outlined(Math.round(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } // v0.95: más pequeño
     } else if (r.mode === 'ciudad') cityHud(c, r);
     else if (r.mode === 'salto') {
@@ -1632,8 +1652,8 @@
       G.outlined(r.score.toLocaleString('es-ES'), 230, 30, 22, '#ffffff', 'right', 4); G.text('PUNTOS', 234, 29, 10, G.COL.INK, 'left', 800);
       if (r.combo > 0) { G.outlined('+' + Math.round(r.combo).toLocaleString('es-ES') + (r.mult > 1 ? ' x' + r.mult : ''), W / 2, 92, 22, G.COL.ORANGE, 'center', 4); }
       const k = Math.min(1, Math.max(0, me.x / r.course.fin)); c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(120, 40, 200, 5, 2.5); c.fill(); c.fillStyle = G.COL.ORANGE; G.rr(120, 40, 200 * k, 5, 2.5); c.fill();
-      const md = C.med.findIndex(v => r.score < v); G.text(md < 0 ? '🥇 Oro asegurado' : ['🥉 Bronce', '🥈 Plata', '🥇 Oro'][md] + ' a ' + C.med[md].toLocaleString('es-ES'), 120, 58, 9.5, G.COL.MUTED, 'left', 800);
-      if (me.air && me.airT > 0.3 && !me.crash) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 57) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
+      const md = C.med.findIndex(v => r.score < v); if (HO.lv < 2) G.text(md < 0 ? '🥇 Oro asegurado' : ['🥉 Bronce', '🥈 Plata', '🥇 Oro'][md] + ' a ' + C.med[md].toLocaleString('es-ES'), 120, 58, 9.5, G.COL.MUTED, 'left', 800);
+      if (me.air && me.airT > 0.3 && !me.crash && HO.lv < 2) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 57) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
     }
     // avisos (trucos). v0.95: más pequeños y que duran menos: solo el último va grande; el anterior, pequeño y sin subtítulo
     const LIFE = 1.4, vis = r.pops.filter(p => r.t - p.at <= LIFE).slice(-2);
@@ -2304,13 +2324,14 @@
     for (const cr of T.car) { if (Math.abs(me.x - cr.at) < 10) {
       const ok = me.vx < 7 && !r.cop;
       G.button(222, y, 196, 40, r.cop ? '¡TE SIGUE LA POLICÍA!' : ok ? '▶ ' + cr.n.toUpperCase() : 'FRENA PARA ECHARLA', ok ? 'primary' : 'off', () => { if (ok) cityRace(cr); }, 11); y += 48; } }
-    G.button(540, 172, 82, 40, '📢 PITA', 'ghost', () => honk(), 12);
+    const dy = Math.max(0, 218 - layout().gas[1]); // v0.98: con mandos grandes, PITA y REPARTO suben para no pisar el GAS
+    G.button(540, 172 - dy, 82, 40, '📢 PITA', 'ghost', () => honk(), 12);
     // v0.72: reparto de pizzas y carnet por puntos
     { const pp = pts(); c.fillStyle = 'rgba(5,9,14,.62)'; G.rr(MX + 180, 87, 40, 30, 7); c.fill(); G.text('🪪', MX + 200, 99, 10, '#fff', 'center', 700); G.text(pp + ' pts', MX + 200, 112, 9, pp <= 4 ? G.COL.RED : '#ffffff', 'center', 900); }
-    if (r.job) { const j = r.job, left = Math.max(0, Math.ceil(j.lim - (r.t - j.t0))); c.fillStyle = 'rgba(5,9,14,.7)'; G.rr(W - 150, 122, 142, 44, 8); c.fill(); c.strokeStyle = '#ffb347'; c.lineWidth = 1.2; c.stroke();
-      G.text('🍕 ' + j.name, W - 144, 137, 10, '#ffb347', 'left', 900); G.text('⏱ ' + left + ' s · pizza ' + Math.round(j.pz) + ' %', W - 144, 153, 10, left < 10 ? G.COL.RED : '#ffffff', 'left', 800);
-      c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(W - 144, 158, 130, 3); c.fillStyle = j.pz > 70 ? G.COL.GREEN : j.pz > 40 ? G.COL.ORANGE : G.COL.RED; c.fillRect(W - 144, 158, 1.3 * j.pz, 3); }
-    else if (!r.cop) G.button(540, 124, 82, 40, '🍕 REPARTO', 'primary', () => newJob(r), 11);
+    if (r.job) { const j = r.job, left = Math.max(0, Math.ceil(j.lim - (r.t - j.t0))); c.fillStyle = 'rgba(5,9,14,.7)'; G.rr(W - 150, 122 - dy, 142, 44, 8); c.fill(); c.strokeStyle = '#ffb347'; c.lineWidth = 1.2; c.stroke();
+      G.text('🍕 ' + j.name, W - 144, 137 - dy, 10, '#ffb347', 'left', 900); G.text('⏱ ' + left + ' s · pizza ' + Math.round(j.pz) + ' %', W - 144, 153 - dy, 10, left < 10 ? G.COL.RED : '#ffffff', 'left', 800);
+      c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(W - 144, 158 - dy, 130, 3); c.fillStyle = j.pz > 70 ? G.COL.GREEN : j.pz > 40 ? G.COL.ORANGE : G.COL.RED; c.fillRect(W - 144, 158 - dy, 1.3 * j.pz, 3); }
+    else if (!r.cop) G.button(540, 124 - dy, 82, 40, '🍕 REPARTO', 'primary', () => newJob(r), 11);
     if (r.splat > r.t) { const a = Math.min(1, (r.splat - r.t) / 1.2); c.save(); c.globalAlpha = 0.92 * a; c.fillStyle = '#f4f4ee'; const rr = rnd(7);
       for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(470 + rr() * 60, 190 + rr() * 40 + i * 3, 6 + rr() * 14, 0, 7); c.fill(); } c.fillStyle = '#d9d6c4'; c.beginPath(); c.arc(500, 215, 9, 0, 7); c.fill(); c.restore(); }
     if (r.wet > r.t) { c.save(); c.globalAlpha = Math.min(1, (r.wet - r.t) / 1.5) * 0.6; c.fillStyle = '#bfe0ff'; const rr = rnd(3); for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(rr() * W, rr() * H + (r.t * 30 * rr()) % 40, 2 + rr() * 4, 0, 7); c.fill(); } c.restore(); }
@@ -2350,10 +2371,10 @@
   // ---------- Entrada ----------
   function which(x, y) {
     const ex = R0 && R0.mode === 'ciudad' ? ['lup', 'ldn'] : R0 && R0.mode === 'salto' ? ['trick'] : [];
-    for (const k of ex) { const [bx, by, w, h] = BTN[k]; if (x >= bx - 4 && x <= bx + w + 4 && y >= by - 4 && y <= by + h + 4) return k; }
-    for (const k of ['up', 'down', 'gas', 'shift']) { const [bx, by, w, h] = BTN[k]; if (x >= bx - 8 && x <= bx + w + 8 && y >= by - 8 && y <= by + h + 8) return k; }
+    for (const k of ex) { const [bx, by, w, h] = layout()[k]; if (x >= bx - 4 && x <= bx + w + 4 && y >= by - 4 && y <= by + h + 4) return k; }
+    for (const k of ['up', 'down', 'gas', 'shift']) { const [bx, by, w, h] = layout()[k]; if (x >= bx - 8 && x <= bx + w + 8 && y >= by - 8 && y <= by + h + 8) return k; }
     if (x > W * 0.62) return 'gas';
-    if (x < W * 0.3) return y < 258 ? 'up' : 'down';
+    if (x < W * 0.3) return y < (layout().up[1] + layout().up[3] + layout().down[1]) / 2 ? 'up' : 'down'; // v0.98: entre los dos mandos (cambian de tamaño)
     return null;
   }
   function press(x, y, id) {
@@ -2487,6 +2508,35 @@
   };
   // v0.97: MI PEÑA (menú nuevo): tu peña del 4 contra 4, cómo vais contra las bandas y vuestros récords
   const PENA_TXT = ['Nunca frena antes de tiempo', 'La reina del caballito', 'Siempre llega… pero llega'];
+  // v0.98: MANDOS Y MARCADOR (desde AJUSTES): 3 niveles de marcador, tamaño y transparencia de los mandos, con vista previa
+  S.mandos = () => {
+    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('MANDOS Y MARCADOR', () => go('settings'));
+    G.panel(12, 52, 300, 296, 0.92);
+    const row = (y, t, k, names) => { G.text(t, 24, y, 12, G.COL.GOLD, 'left', 900);
+      names.forEach((n, i) => G.button(24 + i * 94, y + 8, 88, 28, n, HO[k] === i ? 'on' : 'ghost', () => { hudSet(k, i); Snd.click(); }, 11)); };
+    row(76, 'MARCADOR', 'lv', ['COMPLETO', 'NORMAL', 'MÍNIMO']);
+    G.wrap(['Todo: vueltas del motor, grados del caballito, récords y rótulos.', 'Lo importante: velocidad, marcha y temperatura.', 'Solo velocidad y avisos. Mandos sin rótulo.'][HO.lv], 24, 128, 276, 10, G.COL.MUTED, 13, 'left', 700);
+    row(164, 'TAMAÑO DE LOS MANDOS', 'sz', ['PEQUEÑOS', 'NORMALES', 'GRANDES']);
+    row(226, 'MANDOS', 'al', ['SÓLIDOS', 'NORMALES', 'SUAVES']);
+    const same = HO.lv === HUD0.lv && HO.sz === HUD0.sz && HO.al === HUD0.al;
+    G.button(24, 296, 276, 30, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; for (const k in HUD0) hudSet(k, HUD0[k]); Snd.click(); }, 11);
+    // vista previa: la pantalla de carrera en pequeño
+    const px = 324, py = 56, k = 304 / W, pw = 304, ph = H * k;
+    c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip(); c.translate(px, py); c.scale(k, k);
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d3354'); g.addColorStop(0.7, '#0d1626'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#262c35'; c.fillRect(0, 286, W, 74); c.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 318, 44, 5);
+    const d = data(), q = d.own[d.cur], key = q ? keyOf(d.cur, q.col | 0) : null;
+    if (key && META()[key]) drawBike(c, key, 190, 290, 0, 0.42, { esc: (q.up && q.up.escape) | 0, st: q.st });
+    G.button(8, 6, 38, 30, '‹', 'ghost', null, 24);
+    pad(c, 'up', '⤴', 'LEVANTAR', 0, 'rgba(61,139,255,.85)'); pad(c, 'down', '⬇', 'FRENAR', 0, 'rgba(255,90,110,.85)');
+    pad(c, 'gas', 'GAS', 'ACELERAR', 0, 'rgba(43,184,109,.9)'); pad(c, 'shift', '▲', 'MARCHA', 0, 'rgba(255,198,26,.9)');
+    gauges(c, { vx: 19, rpm: 10200, gear: 3, temp: 0.45, sp: { gears: true } }, { ico: '☀' }, true);
+    c.restore();
+    G.rr(px, py, pw, ph, 6); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.25)'; c.stroke();
+    G.text('Así se ve en carrera', px + pw / 2, py + ph + 18, 11, G.COL.INK, 'center', 800);
+    G.wrap('Se guarda en este móvil. En la ciudad y en los saltos salen también sus mandos.', px + pw / 2, py + ph + 40, pw - 10, 10, G.COL.MUTED, 13, 'center', 600);
+  };
   S.pena = () => {
     const c = G.ctx, d = data(), lv = d.banda | 0, B = BANDAS[Math.min(lv, BANDAS.length - 1)]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('MI PEÑA', () => go('home'));
@@ -2842,6 +2892,6 @@
     G.text(!ok ? 'Cumple antes los requisitos' : G.save.money < P.tasa ? 'Te faltan ' + G.money(P.tasa - G.save.money) : '5 preguntas · apruebas con 4', 515, 282, 10, ok && G.save.money >= P.tasa ? G.COL.MUTED : G.COL.RED, 'center', 800);
   };
 
-  root.Motos = { drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
+  root.Motos = { hud: { get: () => Object.assign({}, HO), set: hudSet }, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
   G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
 })(window);
