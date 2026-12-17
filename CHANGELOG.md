@@ -2,6 +2,14 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.12 · Arreglos
+- ⏱ MÁS MODOS ahora está en el inicio (contrarreloj, ranking y eliminación).
+- El contrarreloj ya no falla la primera vez que lo juegas.
+- En inglés, el botón de logros ya no tapa el título de retos.
+- Las medallas de saltos y del contrarreloj se traducen bien.
+- El caballito más largo sale igual en el resultado y en el menú.
+- Control lento: solo puntúa lo que haces por debajo de 20 km/h.
+
 ## v1.11 · Logros de motos
 - 7 logros nuevos: contrarreloj, eliminación, medallas de saltos, copas, caballito más largo, dominio de tus motos y fama. Cuentan también lo que ya hubieras hecho.
 

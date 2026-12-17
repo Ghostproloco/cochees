@@ -111,8 +111,8 @@
     G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.COL.INK, 'left', 800);
     if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
     // modos
-    const X = 418, BW = 208, sw = 101, gp = 6, th = 86;
-    tile(X, 48, BW, 56, '🏙 CIUDAD ABIERTA', 'Calles, pizzas, carreras y policía', () => { Snd.click(); M.startCity(); }, true);
+    const X = 418, BW = 208, sw = 101, gp = 6, th = 74; // v1.12: casillas algo más bajas para que quepa MÁS MODOS
+    tile(X, 46, BW, 46, '🏙 CIUDAD ABIERTA', 'Calles, pizzas, carreras y policía', () => { Snd.click(); M.startCity(); }, true);
     const meds = M.CIRCUITOS.reduce((t, C) => t + ((d.best.salt[C.id] || {}).med || 0), 0);
     const modes = [
       ['🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(M.RIVALES.length, d.liga + 1) + '/' + M.RIVALES.length, () => go('motoArr')],
@@ -121,7 +121,9 @@
       ['🚀 SALTOS', '★ ' + meds + '/' + M.CIRCUITOS.length * 3, () => go('motoSaltos')],
     ];
     const MCOL = [G.K.yellow, G.K.blue, '#ff5a2a', G.K.green]; // cada modo, su color
-    modes.forEach(([t, sub, fn], i) => modeTile(X + (i % 2) * (sw + gp), 110 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn, MCOL[i]));
+    modes.forEach(([t, sub, fn], i) => modeTile(X + (i % 2) * (sw + gp), 98 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn, MCOL[i]));
+    // v1.12: MÁS MODOS (contrarreloj, clasificación y eliminación) a la vista en el inicio; antes solo estaba dentro de MOTOS
+    if (G.screens.motoModos) tile(X, 98 + 2 * (th + gp), BW, 36, '⏱ MÁS MODOS', 'Contrarreloj, ranking y eliminación', () => go('motoModos'));
     // barra de abajo
     const ny = 298, nh = 58, nx = 6, nw = (W - 12) / 6, pend = G.Metas && G.Metas.pending(), acc = cuenta();
     const bar = c.createLinearGradient(0, ny - 6, 0, H); bar.addColorStop(0, 'rgba(3,6,10,0)'); bar.addColorStop(0.15, 'rgba(3,6,10,.88)'); bar.addColorStop(1, 'rgba(3,6,10,.97)');

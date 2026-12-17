@@ -75,6 +75,12 @@
   const CARNETS = ['AM', 'A1', 'A2', 'A'], licOf = id => ccOf(id) <= 50 ? 0 : ccOf(id) <= 125 ? 1 : 2;
   const IDS = Object.keys(MOTOS);
   const fullName = id => MARCAS[MOTOS[id].m] + ' ' + MOTOS[id].n;
+  // v1.12: «🥉 Bronce a 4.000» como frase entera (antes se montaba a trozos y en otros idiomas salía en español)
+  const LOC = () => (root.ZA && ZA.locale) || 'es-ES';
+  // v1.12: metros de caballito en pantalla: el récord se guarda con 1 decimal y luego se redondea; el resultado y el marcador
+  // hacen lo mismo con el valor sin guardar (87,46 → 87,5 → 88 en todas partes; antes el resultado decía 87 y el menú 88)
+  const mM = v => Math.round(Math.round((+v || 0) * 10) / 10);
+  const medAt = (m, v) => m === 0 ? '🥉 Bronce a ' + v : m === 1 ? '🥈 Plata a ' + v : '🥇 Oro a ' + v;
   const UPS = {
     escape: { n: 'Escape de expansión', d: '+8 % de potencia', max: 3, p: 260 },
     carbu: { n: 'Carburador', d: '+6 % de potencia', max: 3, p: 220 },
@@ -1568,13 +1574,17 @@
     const v = r.cv, m1 = R.s1 / R.n, sd = Math.sqrt(Math.max(0, R.s2 / R.n - m1 * m1)), tags = [];
     if (R.high >= 1) tags.push('ALTO'); if (R.slow >= 1.5 && v !== 'lento') tags.push('LENTO'); if (R.one >= 1) tags.push('UNA MANO'); if (R.pie >= 1) tags.push('DE PIE');
     if (R.chg >= 2) tags.push('CAMBIO DE POSTURA'); if (R.pl >= 3) tags.push('MATRÍCULA');
+    // v1.12: CONTROL LENTO: solo cuenta lo hecho por debajo de 20 km/h. Antes la base sí, pero las bonificaciones (ángulo, estabilidad,
+    // posturas y aterrizaje) se sumaban también a toda velocidad: un caballito a 46 km/h daba ~700 puntos. Ahora van en proporción.
+    const kSlow = v === 'lento' ? Math.min(1, R.slow / Math.max(R.t, 1e-6)) : 1;
+    if (v === 'lento' && kSlow < 0.05) { me.landW = 0; S.mult = 1; S.lastTags = []; S.lastEnd = r.t; pop(TR('DEMASIADO RÁPIDO') + ': 0', 'Solo cuenta por debajo de 20 km/h', '#ffb347'); return; }
     const clean = (me.landW || 0) > -1.0; me.landW = 0; if (clean) S.clean++;
     const base = v === 'lento' ? Math.round(R.slow * 60) : v === 'prec' ? Math.round(R.d * 3) : Math.round(R.d * 10);
     const control = Math.round(R.opt * 40), stab = R.t >= 2 ? Math.round(R.t * 25 * Math.max(0, 1 - sd / 0.12)) : 0;
     let trick = 0; for (const t of tags) { const used = S.recent.filter(x => x.includes(t)).length; trick += Math.round((TRK[t] + (t === 'MATRÍCULA' ? R.pl * 15 : 0)) * Math.pow(0.6, used)); } // repetir vale menos
     const fresh = tags.some(t => !S.lastTags.includes(t)), near = R.t0 - S.lastEnd <= 3;
     S.mult = !near ? 1 : fresh ? Math.min(3, S.mult + 0.5) : S.mult; // encadenar con algo distinto sube el combo
-    const pts = Math.round((base + control + stab + trick + (clean ? 100 : 0)) * S.mult);
+    const pts = Math.round((base + (control + stab + trick + (clean ? 100 : 0)) * kSlow) * S.mult);
     S.pts += pts; S.runs++; S.recent.push(tags); if (S.recent.length > 3) S.recent.shift(); S.lastTags = tags; S.lastEnd = r.t;
     S.bestC = Math.max(S.bestC, S.mult); S.bestS = Math.max(S.bestS, R.t); S.slow = Math.max(S.slow, R.slow);
     pop('+' + pts.toLocaleString('es-ES') + (S.mult > 1 ? ' x' + G.fmt(S.mult, 1) : ''), [TR(clean ? 'Limpio' : 'Aterrizaje duro')].concat(tags.map(t => TR(t))).join(' · '), clean ? G.COL.GOLD : '#ffffff');
@@ -1747,11 +1757,11 @@
     const E = R2.elim; c.save(); c.globalAlpha = a; G.panel(150, 40, 340, 278);
     const title = E.win ? '🏆 ¡GANAS LA ELIMINACIÓN!' : E.meOut ? 'ELIMINADO' : TR('RONDA') + ' ' + E.round + ' ' + TR('SUPERADA');
     G.textFit(title, W / 2, 80, 28, 310, E.win ? G.COL.GOLD : E.meOut ? G.COL.RED : G.COL.GREEN, 'center', 900, true);
-    G.text(TR('Tu caballito más largo') + ': ' + Math.round(R2.best) + ' m', W / 2, 102, 12, '#ffffff', 'center', 800);
+    G.text(TR('Tu caballito más largo') + ': ' + mM(R2.best) + ' m', W / 2, 102, 12, '#ffffff', 'center', 800);
     E.rows.forEach((o, i) => { const y = 124 + i * 19, x = 200;
       G.rr(x, y - 12, 240, 17, 5); c.fillStyle = o.me ? 'rgba(255,211,107,.18)' : 'rgba(255,255,255,.05)'; c.fill();
       G.text((i + 1) + '. ' + o.n, x + 8, y + 1, 11, o.out ? G.COL.RED : o.me ? G.COL.GOLD : '#ffffff', 'left', o.me ? 900 : 700);
-      G.text((o.out ? '❌ ' : '') + Math.round(o.m) + ' m', x + 232, y + 1, 11, o.out ? G.COL.RED : '#ffffff', 'right', 900); });
+      G.text((o.out ? '❌ ' : '') + mM(o.m) + ' m', x + 232, y + 1, 11, o.out ? G.COL.RED : '#ffffff', 'right', 900); });
     const y2 = Math.min(258, 124 + E.rows.length * 19 + 10);
     if (E.win || E.meOut) G.text(E.win ? (E.firstWin ? '+' + G.money(E.money) + ' · +10 ♦' : '+' + G.money(E.money)) : E.money ? TR('Rondas superadas') + ': ' + (E.round - 1) + ' · +' + G.money(E.money) : TR('A la próxima'), W / 2, y2, 13, G.COL.GOLD, 'center', 900);
     else G.text(TR('Quedáis') + ' ' + (E.rows.length - 1) + ' · ' + TR('se va el más corto'), W / 2, y2, 12, G.COL.INK, 'center', 800);
@@ -2040,7 +2050,7 @@
       G.outlined(S.pts.toLocaleString('es-ES'), 196, 30, 22, '#ffffff', 'right', 4); G.text(S.mult > 1 ? 'PTS x' + G.fmt(S.mult, 1) : 'PTS', 200, 29, 10, S.mult > 1 ? G.COL.ORANGE : G.COL.INK, 'left', 900);
       if (HO.lv < 2 && v !== 'libre') G.text(v === 'superv' ? 'Récord ' + Math.round(b.cabSv || 0) + ' m' : 'Récord ' + Math.round(b[K] || 0).toLocaleString('es-ES') + (v === 'dist' ? ' · ' + Math.round(b.cab || 0) + ' m' : ''), 246, 27, 10.5, G.COL.INK, 'left', 800);
       if (r.cabNow > 0.5) { if (v === 'lento') { const fast = me.vx >= SLOW, sl = S.run ? S.run.slow : 0; G.outlined(G.fmt(sl, 1) + ' s', W / 2, 92, 30, fast ? '#ffb347' : G.COL.GOLD, 'center', 5); G.text(fast ? '¡MÁS DESPACIO!' : 'DESPACIO', W / 2, 106, 9.5, '#ffffff', 'center', 900); }
-        else { G.outlined(Math.round(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } } // v0.95: más pequeño
+        else { G.outlined(mM(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } } // v0.95: más pequeño
       else if (r.gates && r.gates[S.gi] && HO.lv < 2) { const g = r.gates[S.gi], dz = g.a - me.x; if (dz > 0) G.text('Zona ⤴ en ' + Math.round(dz) + ' m', W / 2, 100, 12, '#7dff9a', 'center', 900); }
       if (r.opt.elim && EL && HO.lv < 2) G.text(TR('ELIMINACIÓN') + ' · ' + TR('RONDA') + ' ' + EL.round + ' · ' + TR('quedáis') + ' ' + (EL.ai.filter(a => !a.out).length + 1), W / 2, 58, 10.5, G.COL.GOLD, 'center', 900); // v1.09
     } else if (r.mode === 'crono') cronoHud(c, r); // v1.09
@@ -2051,7 +2061,7 @@
       G.outlined(r.score.toLocaleString('es-ES'), 230, 30, 22, '#ffffff', 'right', 4); G.text('PUNTOS', 234, 29, 10, G.COL.INK, 'left', 800);
       if (r.combo > 0) { G.outlined('+' + Math.round(r.combo).toLocaleString('es-ES') + (r.mult > 1 ? ' x' + r.mult : ''), W / 2, 92, 22, G.COL.ORANGE, 'center', 4); }
       const k = Math.min(1, Math.max(0, me.x / r.course.fin)); c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(120, 40, 200, 5, 2.5); c.fill(); c.fillStyle = G.COL.ORANGE; G.rr(120, 40, 200 * k, 5, 2.5); c.fill();
-      const md = C.med.findIndex(v => r.score < v); if (HO.lv < 2) G.text(md < 0 ? '🥇 Oro asegurado' : ['🥉 Bronce', '🥈 Plata', '🥇 Oro'][md] + ' a ' + C.med[md].toLocaleString('es-ES'), 120, 58, 9.5, G.COL.MUTED, 'left', 800);
+      const md = C.med.findIndex(v => r.score < v); if (HO.lv < 2) G.text(md < 0 ? '🥇 Oro asegurado' : medAt(md, C.med[md].toLocaleString(LOC())), 120, 58, 9.5, G.COL.MUTED, 'left', 800);
       if (me.air && me.airT > 0.3 && !me.crash && HO.lv < 2) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 57) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
     }
     // avisos (trucos). v0.95: más pequeños y que duran menos: solo el último va grande; el anterior, pequeño y sin subtítulo
@@ -2073,7 +2083,9 @@
         arr: ['ARRANCÓN', me.sp.gears ? 'GAS justo al verde · cambia con ▲ en la zona verde' : 'GAS justo al verde · la tuya es automática'],
         cab: ['CABALLITOS', 'Mantén ⤴ para levantarla · la aguja en la zona verde'],
         ciudad: ['CIUDAD', '▲ ▼ cambia de carril · adelanta pegado para ganar dinero'],
-        salto: ['SALTOS', '⤴ al final de la rampa · en el aire ⤴ ⬇ giran · cae recto'] }[r.mode];
+        salto: ['SALTOS', '⤴ al final de la rampa · en el aire ⤴ ⬇ giran · cae recto'],
+        crono: ['CONTRARRELOJ', 'De la salida a la meta · frena antes de los badenes'] }[r.mode]; // v1.12: faltaba el contrarreloj (fallaba la 1.ª vez)
+      if (!T) r.hint = false; else { // v1.12: un modo sin consejo ya no rompe el marcador
       const life = r.mode === 'ciudad' ? 6 : 4.5, al = Math.min(1, r.t / 0.3, (life - r.t) / 0.5);
       c.save(); c.globalAlpha = Math.max(0, al); c.font = '800 10.5px "Saira Condensed",sans-serif';
       const tw = Math.min(400, c.measureText(G.L ? G.L(T[1]) : T[1]).width + 24), hcx = r.mode === 'ciudad' ? W / 2 : 290, hx = hcx - tw / 2, hy = r.mode === 'ciudad' ? 150 : 46; // en la ciudad, debajo del mapa
@@ -2081,6 +2093,7 @@
       G.text(T[0], hcx, hy + 13, 10, G.COL.GOLD, 'center', 900); G.textFit(T[1], hcx, hy + 27, 10.5, 380, '#ffffff', 'center', 800);
       c.restore();
       if (r.t > life || (r.phase === 'go' && r.me.x > 40)) { r.hint = false; (G.save.tut = G.save.tut || {})['moto_' + r.mode + (r.mode === 'ciudad' ? '2' : '')] = 1; Save.write(); }
+      }
     }
   }
   function hud4(c, r) { // v0.79: barra con las 8 motos y los puntos de cada equipo en vivo
@@ -2119,15 +2132,15 @@
       const T = CRONO[R2.tr] || CRONO[0];
       title = R2.rec && !R2.first ? '¡NUEVO RÉCORD!' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = R2.rec && !R2.first ? G.COL.GOLD : ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
       lines = [TR(T.n) + ' · ' + G.fmt(R2.t, 3) + ' s', R2.prev ? (R2.rec ? TR('Antes') + ': ' + G.fmt(R2.prev, 3) + ' s · −' + G.fmt(R2.prev - R2.t, 3) + ' s' : TR('Tu récord') + ': ' + G.fmt(R2.prev, 3) + ' s · +' + G.fmt(R2.t - R2.prev, 3) + ' s') : TR('Primera vuelta: ya tienes fantasma'),
-        T.med[R2.med] !== undefined ? ['🥉', '🥈', '🥇'][R2.med] + ' ' + TR('a') + ' ' + G.fmt(T.med[R2.med], 1) + ' s' : '🥇 ' + TR('Oro'), 'Premio: +' + G.money(R2.money)];
+        T.med[R2.med] !== undefined ? medAt(R2.med, G.fmt(T.med[R2.med], 1) + ' s') : '🥇 ' + TR('Oro'), 'Premio: +' + G.money(R2.money)];
       if (R2.rv) { lines.splice(1, 1, (R2.win ? TR('Ganas a') : TR('Pierdes contra')) + ' ' + R2.rv.name + ' · ' + (R2.win ? '−' : '+') + G.fmt(Math.abs(R2.t - R2.rv.t), 3) + ' s'); if (R2.win) { title = '¡LE GANAS!'; col = G.COL.GREEN; } } // v1.10
     } else if (R2.k === 'cab') {
       title = R2.rec || R2.recP ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec || R2.recP ? G.COL.GOLD : '#ffffff'; // v1.02
       const P = 'Puntos: ' + (R2.pts || 0).toLocaleString('es-ES') + (R2.recP ? ' · ¡récord!' : ''), cmb = 'Mejor combo x' + G.fmt(R2.bestC || 1, 1) + ' · Limpios: ' + (R2.clean || 0) + ' / ' + (R2.runs || 0);
       lines = R2.v === 'lento' ? [P, 'Más tiempo despacio: ' + G.fmt(R2.slow || 0, 1) + ' s', cmb, 'Premio: +' + G.money(R2.money)]
-        : R2.v === 'superv' ? ['Has aguantado ' + Math.round(R2.best) + ' m · ' + G.fmt(R2.bestS || 0, 1) + ' s' + (R2.rec ? ' · ¡récord!' : ''), P, 'Premio: +' + G.money(R2.money)]
+        : R2.v === 'superv' ? ['Has aguantado ' + mM(R2.best) + ' m · ' + G.fmt(R2.bestS || 0, 1) + ' s' + (R2.rec ? ' · ¡récord!' : ''), P, 'Premio: +' + G.money(R2.money)]
         : R2.v === 'prec' ? [P, 'Zonas: arriba ' + (R2.up || 0) + ' · abajo ' + (R2.dn || 0) + ' de ' + (R2.gates || 0), cmb, 'Premio: +' + G.money(R2.money)]
-        : [P, 'Más largo: ' + Math.round(R2.best) + ' m · ' + G.fmt(R2.bestS || 0, 1) + ' s' + (R2.recM ? ' · ' + TR('récord con esta moto') : ''), cmb, 'Premio: +' + G.money(R2.money)];
+        : [P, 'Más largo: ' + mM(R2.best) + ' m · ' + G.fmt(R2.bestS || 0, 1) + ' s' + (R2.recM ? ' · ' + TR('récord con esta moto') : ''), cmb, 'Premio: +' + G.money(R2.money)];
     } else {
       title = !R2.ok ? 'SE ACABÓ EL TIEMPO' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
       lines = ['Trucos: ' + R2.score.toLocaleString('es-ES') + ' · Tiempo: +' + R2.bonus.toLocaleString('es-ES'), 'Total: ' + R2.total.toLocaleString('es-ES') + (R2.rec ? ' · ¡récord!' : ''), 'Caídas: ' + R2.crashes, 'Premio: +' + G.money(R2.money)];
@@ -2166,7 +2179,7 @@
     const d = data(), own = d.own[d.cur] || {}, base = { bike: d.cur, st: own.st, sub: fullName(d.cur) };
     if (R2.k === 'arr' && R2.why === 'fin' && (R2.rec || R2.recM)) return Object.assign(base, { bike: R2.bike, sub: fullName(R2.bike), title: R2.rec ? '¡NUEVO RÉCORD!' : '¡Récord con esta moto!', mode: 'ARRANCÓN · ⅛ DE MILLA', val: G.fmt(R2.me, 3) + ' s' });
     if (R2.k === 'cab' && (R2.rec || R2.recP)) { const V = CABV[R2.v] || CABV.dist;
-      return Object.assign(base, { mode: TR('CABALLITOS') + ' · ' + TR(V.n), val: R2.rec ? Math.round(R2.best) + ' m' : (R2.pts || 0).toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
+      return Object.assign(base, { mode: TR('CABALLITOS') + ' · ' + TR(V.n), val: R2.rec ? mM(R2.best) + ' m' : (R2.pts || 0).toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
     if (R2.k === 'crono' && R2.rec && !R2.first) return Object.assign(base, { mode: TR('CONTRARRELOJ') + ' · ' + TR((CRONO[R2.tr] || CRONO[0]).n), val: G.fmt(R2.t, 3) + ' s' }); // v1.09
     if (R2.k === 'salto' && R2.rec) { const C = CIRCUITOS[R0 && R0.opt ? R0.opt.circ | 0 : 0] || CIRCUITOS[0];
       return Object.assign(base, { mode: TR('SALTOS') + ' · ' + TR(C.n), val: R2.total.toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }

@@ -67,7 +67,7 @@
         case 'f:melim': return (d.elim || {}).w | 0;
         case 'f:msaltm': return Object.values(B.salt || {}).reduce((t, v) => t + ((v && v.med) | 0), 0);
         case 'f:mcopa': return Object.values(d.copas || {}).filter(n => n > 0).length;
-        case 'f:mcabr': return Math.floor(+B.cab || 0);
+        case 'f:mcabr': return Math.round(+B.cab || 0); // v1.12: igual que en el menú de caballitos
         case 'f:mdom': return G.Fama ? Object.keys(d.own || {}).reduce((t, id) => t + (G.Fama.domLv(id).L | 0), 0) : 0;
         case 'f:mfama': return G.Fama ? G.Fama.rango().i : 0;
       } } catch (e) { return 0; }
@@ -122,7 +122,9 @@
   if (metas) S.metas = function () {
     const r = metas.apply(this, arguments); const n = pending(), p = 0.5 + 0.5 * Math.sin(G.clock * 4), c = G.ctx;
     c.save(); if (n) { c.shadowColor = G.COL.GREEN; c.shadowBlur = 6 + 8 * p; }
-    G.button(170, 8, 150, 28, '🏅 LOGROS' + (n ? ' · ' + n : ''), n ? 'green' : 'primary', () => { G.mode = 'logros'; Snd.click(); }, 12); c.restore();
+    // v1.12: el botón va DESPUÉS del título (en inglés «CHALLENGES» lo tapaba) y antes del dinero; si no cabe, se estrecha
+    const bx = Math.max(170, (G.hdrEnd || 170) + 4), lim = (G.mbLeft || W - 170) - 10, bw = Math.max(96, Math.min(150, lim - bx));
+    G.button(bx, 8, bw, 28, '🏅 LOGROS' + (n ? ' · ' + n : ''), n ? 'green' : 'primary', () => { G.mode = 'logros'; Snd.click(); }, 12); c.restore();
     return r;
   };
   G.Logros = { L: LL, pending, claim, tier, val };
