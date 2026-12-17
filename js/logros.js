@@ -38,6 +38,14 @@
     { id: 'mpaloma', k: 'm_paloma', t: 'Palomazo', d: 'Espanta palomas en la CIUDAD', n: [5, 25, 100], ic: '🎯' },
     { id: 'mgaraje', k: 'f:motos', t: 'Coleccionista', d: 'Ten motos en tu garaje', n: [3, 8, 15], ic: '🏍' },
     { id: 'mpaco', k: 'reparar', t: 'Cliente de Paco', d: 'Arregla tu moto en el taller', n: [3, 15, 50], ic: '🔧' },
+    // v1.11: logros de motos ampliados (se calculan con lo que ya guarda la partida: valen también los récords de antes)
+    { id: 'mcrono', k: 'f:mcrono', t: 'Contra el reloj', d: 'Medallas del CONTRARRELOJ', n: [2, 5, 9], ic: '⏱' },
+    { id: 'melim', k: 'f:melim', t: 'El último en pie', d: 'Gana la ELIMINACIÓN', n: [1, 5, 15], ic: '🔥' },
+    { id: 'msaltm', k: 'f:msaltm', t: 'Aviador', d: 'Medallas en SALTOS', n: [3, 8, 15], ic: '🥇' },
+    { id: 'mcopa', k: 'f:mcopa', t: 'Copero', d: 'Copas distintas ganadas', n: [1, 2, 3], ic: '🏆' },
+    { id: 'mcabr', k: 'f:mcabr', t: 'Rueda de atrás', d: 'Tu caballito más largo (m)', n: [60, 150, 300], ic: '📏' },
+    { id: 'mdom', k: 'f:mdom', t: 'Dominio', d: 'Niveles de dominio de tus motos', n: [5, 15, 35], ic: '🧰' },
+    { id: 'mfama', k: 'f:mfama', t: 'Famoso', d: 'Sube de rango de FAMA', n: [2, 4, 6], ic: '⭐' },
   ];
   const LL = G.SOLO_MOTOS ? LM : L;
   const MED = [{ n: 'BRONCE', c: '#d08a4a', g: 5 }, { n: 'PLATA', c: '#c9d3de', g: 15 }, { n: 'ORO', c: '#ffd36b', g: 40 }];
@@ -51,7 +59,19 @@
     const s = G.save;
     if (a.k === 'f:liga') return s.career | 0;
     if (a.k === 'f:coches') return Object.keys(s.cars).filter(k => !s.cars[k].cliente).length;
-    if (a.k.startsWith('f:m') && root.Motos && Motos.data) { const d = Motos.data() || {}; return a.k === 'f:mliga' ? d.liga | 0 : a.k === 'f:mbanda' ? d.banda | 0 : Object.keys(d.own || {}).length; }
+    if (a.k.startsWith('f:m') && root.Motos && Motos.data) { const d = Motos.data() || {}, B = d.best || {}; try {
+      switch (a.k) {
+        case 'f:mliga': return d.liga | 0;
+        case 'f:mbanda': return d.banda | 0;
+        case 'f:mcrono': return Object.values(B.crono || {}).reduce((t, v) => t + ((v && v.med) | 0), 0);
+        case 'f:melim': return (d.elim || {}).w | 0;
+        case 'f:msaltm': return Object.values(B.salt || {}).reduce((t, v) => t + ((v && v.med) | 0), 0);
+        case 'f:mcopa': return Object.values(d.copas || {}).filter(n => n > 0).length;
+        case 'f:mcabr': return Math.floor(+B.cab || 0);
+        case 'f:mdom': return G.Fama ? Object.keys(d.own || {}).reduce((t, id) => t + (G.Fama.domLv(id).L | 0), 0) : 0;
+        case 'f:mfama': return G.Fama ? G.Fama.rango().i : 0;
+      } } catch (e) { return 0; }
+      return Object.keys(d.own || {}).length; }
     return st().c[a.k] || 0;
   }
   const tier = a => { const v = val(a); let t = 0; while (t < 3 && v >= a.n[t]) t++; return t; }; // medallas alcanzadas
