@@ -9,6 +9,7 @@
   const xp = o => { const g = G.Piloto && G.Piloto.gain ? G.Piloto.gain(o) : null; if (R0 && R0.res && g) R0.res.xp = g.xp; }; // v0.97: experiencia de piloto
   const go = m => { G.mode = m; Snd.click(); };
   const TR = s => (root.ZA && root.ZA.t ? root.ZA.t(s) : s); // v1.00: traduce un trozo antes de juntarlo
+  const OUT = k => (Snd.out ? Snd.out(k) : Snd.master); // v1.05: grupo del mezclador (motor, fx, amb)
 
   // ---------- Motos ----------
   // Las MARCAS van todas aquí: si una tienda pide quitar nombres reales, se cambian en este sitio y en ninguno más.
@@ -322,7 +323,7 @@
     v.lp = c.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.Q.value = 2;
     v.vol = gain(0); v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
     v.o1.connect(v.g1); v.o2.connect(v.g2); v.g1.connect(v.am); v.g2.connect(v.am); v.am.connect(v.sh); v.sh.connect(v.bp); v.bp.connect(v.lp); v.lp.connect(v.vol);
-    if (v.pan) { v.vol.connect(v.pan); v.pan.connect(Snd.master); } else v.vol.connect(Snd.master);
+    if (v.pan) { v.vol.connect(v.pan); v.pan.connect(OUT('motor')); } else v.vol.connect(OUT('motor'));
     if (Snd.noise) { v.ns = c.createBufferSource(); v.ns.buffer = Snd.noise; v.ns.loop = true; v.nf = c.createBiquadFilter(); v.nf.type = 'bandpass'; v.nf.Q.value = 1.2; v.ng = gain(0); v.ns.connect(v.nf); v.nf.connect(v.ng); v.ng.connect(v.vol); v.ns.start(); }
     v.lt = c.currentTime; v.dip = 0;
     return (voices[id] = v);
@@ -386,18 +387,18 @@
     v.sh = c.createWaveShaper(); const cu = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 127.5 - 1; cu[i] = Math.tanh(x * 4); } v.sh.curve = cu;
     v.bk = c.createBiquadFilter(); v.bk.type = 'peaking'; v.bk.frequency.value = 900; v.bk.Q.value = 1.1; v.bk.gain.value = 8; v.bg = c.createGain(); v.bg.gain.value = 0;
     v.out.connect(v.sh); v.sh.connect(v.bk); v.bk.connect(v.bg); v.bg.connect(v.lp);
-    if (v.pan) { v.lp.connect(v.pan); v.pan.connect(Snd.master); } else v.lp.connect(Snd.master);
+    if (v.pan) { v.lp.connect(v.pan); v.pan.connect(OUT('motor')); } else v.lp.connect(OUT('motor'));
     bufs.forEach((b, i) => { const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = b._ls; src.loopEnd = b._le; const g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(v.out); src.start(0, b._ls + Math.random() * (b._le - b._ls) * 0.5); v.layers.push({ src, g }); });
     return (voices['smp_' + id] = v);
   }
   function bang(vol) { // petardeo del escape (v0.68): estallido corto de ruido grave
     const c = Snd.ctx; if (!c || !Snd.noise) return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = Snd.noise; f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 700; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    s.connect(f); f.connect(g); g.connect(Snd.master); s.start(t, Math.random() * 0.4, 0.12);
+    s.connect(f); f.connect(g); g.connect(OUT('motor')); s.start(t, Math.random() * 0.4, 0.12);
   }
   function sfx(name, vol, fallback) { // golpe suelto grabado (o el sintetizado de siempre)
     const c = Snd.ctx, b = sbuf(name);
-    if (c && b) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(Snd.master); s.start(); return; }
+    if (c && b) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(OUT('fx')); s.start(); return; }
     if (fallback && Snd.fx) Snd.fx(fallback, vol);
   }
   // v0.75: ambiente de tráfico de la ciudad en bucle (grabación CC0 de IgnasD, opengameart.org)
@@ -405,7 +406,7 @@
   function ambOn(name, vol) {
     const c = Snd.ctx; if (!c || ambSrc) return; const b = sbuf(name); if (!b) return; // se intenta otra vez en el siguiente fotograma
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; g.gain.setTargetAtTime(vol, c.currentTime, 0.8);
-    s.connect(g); g.connect(Snd.master); s.start(); ambSrc = { s, g };
+    s.connect(g); g.connect(OUT('amb')); s.start(); ambSrc = { s, g };
   }
   // v0.78: viento al ir rápido (bucle sintetizado: tools/sonidos_sinte.py); más fuerte y más agudo cuanto más corres
   let wind = null;
@@ -413,14 +414,14 @@
     const c = Snd.ctx; if (!c) return; const k = Math.max(0, Math.min(1, (v - 11) / 33)), g = 0.32 * Math.pow(k, 1.4) * (air ? 1.25 : 1);
     if (!wind) { if (g < 0.01) return; const b = sbuf('viento'); if (!b) return;
       const s = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le;
-      f.type = 'lowpass'; f.Q.value = 0.7; gn.gain.value = 0; s.connect(f); f.connect(gn); gn.connect(Snd.master); s.start(); wind = { s, f, gn }; }
+      f.type = 'lowpass'; f.Q.value = 0.7; gn.gain.value = 0; s.connect(f); f.connect(gn); gn.connect(OUT('amb')); s.start(); wind = { s, f, gn }; }
     const t = c.currentTime; wind.gn.gain.setTargetAtTime(g, t, 0.25); wind.f.frequency.setTargetAtTime(500 + 5000 * k, t, 0.3); wind.s.playbackRate.setTargetAtTime(0.85 + 0.35 * k, t, 0.3);
   }
   // v0.79: bucles sueltos (raspado de la matrícula o de la moto en el suelo...): vol 0 = se apaga
   const LOOPS = {};
   function loopFx(name, vol, rate) {
     const c = Snd.ctx; if (!c) return; let L = LOOPS[name];
-    if (!L) { if (vol < 0.01) return; const b = sbuf(name); if (!b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; s.connect(g); g.connect(Snd.master); s.start(); L = LOOPS[name] = { s, g }; }
+    if (!L) { if (vol < 0.01) return; const b = sbuf(name); if (!b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; s.connect(g); g.connect(OUT('fx')); s.start(); L = LOOPS[name] = { s, g }; }
     const t = c.currentTime; L.g.gain.setTargetAtTime(vol, t, vol > 0.01 ? 0.03 : 0.08); if (rate) L.s.playbackRate.setTargetAtTime(rate, t, 0.1);
   }
   function loopsOff() { const c = Snd.ctx; for (const k in LOOPS) { const L = LOOPS[k]; delete LOOPS[k]; try { L.g.gain.setTargetAtTime(0, c.currentTime, 0.05); L.s.stop(c.currentTime + 0.4); } catch (e) { } } }
@@ -1248,7 +1249,10 @@
     R0.camX = x + 1.5;
     if (R0.mode === 'ciudad') { R0.traffic = R0.traffic.filter(c => Math.abs(c.x - x) > 28); if (R0.cop) R0.cop.x = Math.min(R0.cop.x, x - 20); } // sitio libre al volver
   }
-  function shake(k) { if (R0) R0.shake = Math.max(R0.shake, k); }
+  // v1.05: cámara NORMAL / SUAVE / QUIETA (para quien se marea): menos temblores y zoom más lento
+  const CAMK = 'rr.cam'; let CAM = (() => { try { const v = +localStorage.getItem(CAMK); return [0, 1, 2].includes(v) ? v : 0; } catch (e) { return 0; } })();
+  const camSet = v => { CAM = v; try { localStorage.setItem(CAMK, String(v)); } catch (e) {} };
+  function shake(k) { if (R0) R0.shake = Math.max(R0.shake, k * [1, 0.35, 0][CAM]); }
 
   // ---------- Trucos (caballitos y saltos) ----------
   function takeoff(b) {
@@ -1270,6 +1274,7 @@
     const air = b.airT, flips = b.flips || 0; b.flips = 0;
     for (let i = 0; i < 12; i++) part(R0.scene === 'barro' ? 'barro' : 'polvo', b.x + Math.random() * b.sp.wb, R0.course.h(b.x), (Math.random() - 0.5) * 4 + b.vx * 0.2, Math.random() * 1.6, 0.6 + Math.random() * 0.5, 4 + Math.random() * 6 * Math.min(1, vn / 6));
     sfx('aterriza', Math.min(0.9, 0.25 + vn / 10), 'golpe'); shake(Math.min(7, vn * 0.8)); G.vib && G.vib(Math.min(60, 10 + vn * 6));
+    if (vn > 1.5 || (b.airT || 0) > 0.3) b.landT = R0.t + Math.min(0.4, 0.15 + vn * 0.04 + (b.airT || 0) * 0.08); // v1.05: el piloto amortigua con las piernas
     if (R0.job && air > 0.4) pizzaHit(12, '¡LA PIZZA HA SALTADO EN LA CAJA!');
     if (R0.mode !== 'salto' || air < 0.35) return;
     const big = b.maxY > 4 ? 300 : 0, ap = Math.round(air * 120) + big;
@@ -1313,7 +1318,7 @@
       else if (rv) drive(rv.sp, rv, dt0);
       if (r.pack) { for (const b of r.pack) { b.thr = r.lightT > 0.6 && Math.random() < 0.3 ? 1 : 0; drive(b.sp, b, dt0); } // la banda da gas en la línea
         if (!r.honked && r.lightT > 0.15) { r.honked = 1; sfx('bocinas', 0.55, 'claxon_a'); } }
-      if (r.lightT >= (r.greenAt || 2.2)) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); if (rv && rv.foul) rv.rt = rv.foul - r.t; }
+      if (r.lightT >= (r.greenAt || 2.2)) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); G.vib && G.vib(35); if (rv && rv.foul) rv.rt = rv.foul - r.t; }
       else if (Math.floor(r.lightT / 0.55) !== Math.floor((r.lightT - dt0) / 0.55) && r.lightT > 0.5) Snd.beep && Snd.beep(700, 0.12);
     }
     if (r.phase === 'go') {
@@ -1371,7 +1376,7 @@
     // la moto va a la izquierda y se ve lo que viene (más cuanto más rápido); sin retraso: la cámara se mueve con la moto
     const vx = me.crash ? me.crash.vx : me.vx, lead = r.mode === 'ciudad' ? Math.min(2.4, vx * 0.13) : Math.min(1.6, vx * 0.09) /* en la ciudad se ve más por delante para esquivar */, tx = (me.crash ? me.crash.x - 0.6 : me.x) + 0.2 + lead, by = me.crash ? me.crash.y : me.y;
     r.camX += vx * dt; r.camX += (tx - r.camX) * Math.min(1, dt0 * 3);
-    const zt = Math.max(0.74, Math.min(1, 1 - (by - 1.4) * 0.07)); r.zoom += (zt - r.zoom) * Math.min(1, dt0 * 2.5);
+    const zt = Math.max(0.74, Math.min(1, 1 - (by - 1.4) * 0.07)); r.zoom += (zt - r.zoom) * Math.min(1, dt0 * [2.5, 1.4, 0.8][CAM]);
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
@@ -1423,6 +1428,7 @@
     const me = r.me, fin = why === 'fin' && me.fin; let rec = false, recM = false;
     if (fin) { rec = !d.best.arr || fin < d.best.arr; if (rec) d.best.arr = fin; const M = d.best.arrM = d.best.arrM || {}; recM = !M[d.cur] || fin < M[d.cur]; if (recM) M[d.cur] = fin;
       if (me.react !== undefined && (!d.best.rt || me.react < d.best.rt)) d.best.rt = me.react; }
+    if (rec) G.vib && G.vib([30, 40, 30, 40, 70]); // v1.05: récord
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
@@ -1723,11 +1729,15 @@
     else if (b.post === 2) pose = 2; // v1.02: caballito de pie
     else if ((b.waveT || 0) > r.t) pose = 4;
     else if (b.air && (b.airT || 0) > 0.12) pose = 2;
+    else if ((b.landT || 0) > r.t) pose = 1; // v1.05: recepción: se agacha al caer
     else if (rel > 0.3) pose = 3;
     else if (rel < -0.18 || b.stop > 0.15) pose = 1;
     else if (base === 0 && b.thr && b.vx > 0.62 * b.sp.vtop) pose = 1; // a fondo se agacha solo
     const lean = pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0);
-    const bob = (b.sq || 0) * 1.5 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0);
+    const idle = !won && !b.air && b.vx < 0.3 && !b.thr; // v1.05: parado: respira y se echa un poco atrás
+    const land = Math.max(0, (b.landT || 0) - r.t);
+    const bob = (b.sq || 0) * 1.5 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0) + (idle ? Math.sin(G.clock * 2.2) * 0.7 : 0) + land * 6;
+    if (idle && pose === base && pose < 4) return { pose, lean: -0.04 + Math.sin(G.clock * 0.9) * 0.02, bob };
     return { pose, lean, bob };
   }
   function drawParts(c, r, back) {
@@ -2325,7 +2335,7 @@
   let siren = null;
   function sirenOn(vol) {
     const c = Snd.ctx, b = sbuf('sirena'); if (!c || !b) return;
-    if (!siren) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; s.connect(g); g.connect(Snd.master); s.start(); siren = { s, g }; }
+    if (!siren) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = b._le; g.gain.value = 0; s.connect(g); g.connect(OUT('amb')); s.start(); siren = { s, g }; }
     siren.g.gain.setTargetAtTime(vol, c.currentTime, 0.1);
   }
   function sirenOff() { if (siren && Snd.ctx) { const s = siren; s.g.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.15); setTimeout(() => { try { s.s.stop(); } catch (e) {} }, 600); siren = null; } }
@@ -2605,7 +2615,7 @@
   function doShift() {
     const me = R0 && R0.me; if (!me || !me.sp.gears || me.gear >= 6 || me.crash) return;
     const ok = me.rpm > 10800, q = me.shq = me.shq || { n: 0, ok: 0 }; q.n++; if (ok) q.ok++; // v1.01: calidad de los cambios (en el limitador también cuenta como bueno, pero pierdes tiempo pegado a él)
-    me.gear++; me.shiftT = 0.1; inp.shiftFlash = G.clock + 0.15; sfx('cambio', 0.55, 'cambio');
+    me.gear++; me.shiftT = 0.1; inp.shiftFlash = G.clock + 0.15; sfx('cambio', 0.55, 'cambio'); G.vib && G.vib(ok ? [10, 25, 10] : 22); // v1.05
     if (ok && me.rpm < LIMIT - 80) pop('CAMBIO PERFECTO', '', G.COL.GREEN); else if (!ok && HO.lv < 2) pop('CAMBIO PRONTO', '', '#ffb347');
   }
   function key(k, down) {
@@ -2837,6 +2847,27 @@
     G.rr(px, py, pw, ph, 6); c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.25)'; c.stroke();
     G.text('Así se ve en carrera', px + pw / 2, py + ph + 18, 11, G.COL.INK, 'center', 800);
     G.wrap('Se guarda en este móvil. En la ciudad y en los saltos salen también sus mandos.', px + pw / 2, py + ph + 40, pw - 10, 10, G.COL.MUTED, 13, 'center', 600);
+  };
+  // v1.05: mezclador (cada grupo de sonidos con su volumen), cámara y vibración
+  S.mezcla = () => {
+    const c = G.ctx, m = Snd.mix ? Snd.mix() : null, sv = G.save; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.header('SONIDO Y CÁMARA', () => go('settings'));
+    G.panel(12, 52, 300, 296, 0.92); G.panel(324, 52, 304, 296, 0.92);
+    G.text('VOLUMEN (%)', 24, 74, 12, G.COL.GOLD, 'left', 900);
+    const test = { motor: () => Snd.fx('cambio', 0.7, 1, 0, 'motor'), fx: () => Snd.fx('golpe', 0.6), amb: () => Snd.fx('viento', 0.7, 1, 0, 'amb'), mus: () => {}, ui: () => {} };
+    [['motor', 'MOTOR'], ['fx', 'EFECTOS'], ['amb', 'AMBIENTE'], ['mus', 'MÚSICA'], ['ui', 'BOTONES']].forEach(([k, n], i) => {
+      const y = 96 + i * 48; G.text(n, 24, y, 11, '#ffffff', 'left', 800);
+      [0, 0.25, 0.5, 0.75, 1].forEach((v, j) => G.button(24 + j * 55, y + 6, 52, 26, String(v * 100), m && m[k] === v ? 'on' : 'ghost', () => { if (!Snd.setMix) return; Snd.init && Snd.init(); Snd.setMix(k, v); test[k](); }, 11));
+    });
+    if (sv.sound === false) G.textFit('El sonido está apagado en AJUSTES', 24, 340, 10, 276, '#ffb347', 'left', 700);
+    G.text('CÁMARA', 336, 74, 12, G.COL.GOLD, 'left', 900);
+    ['NORMAL', 'SUAVE', 'QUIETA'].forEach((n, i) => G.button(336 + i * 96, 82, 90, 28, n, CAM === i ? 'on' : 'ghost', () => { camSet(i); Snd.click(); }, 11));
+    G.wrap(['Tiembla en los golpes y en las caídas.', 'Tiembla poco. El zoom se mueve despacio.', 'No tiembla. Para quien se marea.'][CAM], 336, 128, 280, 10, G.COL.MUTED, 13, 'left', 700);
+    G.text('VIBRACIÓN', 336, 170, 12, G.COL.GOLD, 'left', 900);
+    [['SÍ', true], ['NO', false]].forEach(([n, v], i) => G.button(336 + i * 66, 178, 60, 28, n, (sv.vibra !== false) === v ? 'on' : 'ghost', () => { sv.vibra = v; Save.write(); if (v) G.vib && G.vib([30]); }, 11));
+    G.wrap('Al cambiar de marcha, al salir en verde, al caer de un salto y al batir un récord.', 336, 224, 280, 10, G.COL.MUTED, 13, 'left', 700);
+    const same = CAM === 0 && (!m || Snd.MIX.every(k => m[k] === 1));
+    G.button(336, 310, 280, 28, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; camSet(0); if (Snd.setMix) Snd.MIX.forEach(k => Snd.setMix(k, 1)); Snd.click(); }, 11);
   };
   S.pena = () => {
     const c = G.ctx, d = data(), lv = d.banda | 0, B = BANDAS[Math.min(lv, BANDAS.length - 1)]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);

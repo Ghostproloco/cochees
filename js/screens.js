@@ -666,7 +666,8 @@
   S.settings = () => {
     const c = G.ctx, s = G.save; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('AJUSTES', () => { ui.confirm = 0; go('home'); });
-    G.text('Sonido', 14, 76, 14, '#ffffff', 'left', 800);
+    if (G.SOLO_MOTOS && S.mezcla) G.button(14, 56, 86, 30, '🎚 SONIDO', 'ghost', () => go('mezcla'), 11); // v1.05: mezclador y cámara
+    else G.text('Sonido', 14, 76, 14, '#ffffff', 'left', 800);
     const snd = (on, mus) => { s.sound = on; s.musica = mus; Snd.setOn(on); Snd.music && Snd.music(true); Save.write(); }; // v0.25: música aparte
     G.button(104, 56, 68, 30, 'TODO', s.sound && s.musica !== false ? 'on' : 'ghost', () => snd(true, true), 12);
     G.button(176, 56, 78, 30, 'SIN MÚSICA', s.sound && s.musica === false ? 'on' : 'ghost', () => snd(true, false), 11);

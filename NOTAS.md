@@ -1,5 +1,18 @@
 # Notas del proyecto
 
+## v1.05 · P1 (8.ª parte): SONIDO Y ANIMACIONES
+- **Por qué:** puntos 18-19 del plan maestro: mezclador de sonido, opción de reducir movimientos de cámara, más vibración y más posturas del piloto.
+- **Punto de vuelta atrás:** `main` en el commit de v1.04.
+- **Mezclador (`js/audio.js`):** cuatro grupos (`Snd.bus`: motor, fx, amb, ui) entre cada sonido y el volumen general; la música usa su propio volumen × el del mezclador. `Snd.mix()`, `Snd.setMix(k, v)` y `Snd.out(k)`. Se guarda en este aparato (`localStorage` `rr.mix`, pasos de 25 %).
+  - Motor: voces de motor (coches y motos), petardeo de las motos y golpe de la caja de cambios. Efectos: el resto de sonidos grabados, chirrido, eco de los petardazos. Ambiente: lluvia, viento, sirena y ambiente del mapa. Botones: el toque de los menús.
+  - `js/motos.js` usa `OUT(k)` en lugar de `Snd.master`.
+- **Pantalla `S.mezcla` (AJUSTES › 🎚 SONIDO):** 5 filas de 0 a 100 (al tocar suena una muestra de ese grupo), cámara, vibración y «COMO AL PRINCIPIO».
+- **Cámara (`rr.cam`):** NORMAL (como antes), SUAVE (temblor × 0,35 y zoom más lento) y QUIETA (sin temblor, zoom aún más lento).
+- **Vibración nueva:** al cambiar de marcha a mano (doble toque corto si es perfecto), al salir en verde (arrancón y 4 contra 4) y al batir el récord del arrancón. Ya vibraba en caídas, aterrizajes, baches, impulso, sin manos, policía, etc.
+- **Piloto:** al caer de un salto se agacha 0,15-0,4 s (según la fuerza) y baja con la suspensión; parado (sin gas) respira despacio y se echa un poco atrás.
+- **Pruebas hechas (navegador, Playwright):** tocar MOTOR 50, AMBIENTE 0 y SUAVE en la pantalla nueva cambia `localStorage` y el volumen real de cada grupo (`Snd.bus.motor` = 0,5, `amb` = 0); saltos con piloto automático: recepción tras cada salto y temblor ~1,7 con SUAVE; simulación de 174 carreras sin `NaN`; motos de inicio (mismos tiempos); textos largos en 6 idiomas (0 cortes, pantalla nueva incluida); prueba de mono (semilla 11) sin fallos, entró 20 veces en la pantalla nueva.
+- **No probado:** no puedo escuchar: el reparto de volúmenes está comprobado en los valores, no de oído. Vibración solo en móvil real (Android; en iPhone Safari no vibra). Sin compilar Android.
+
 ## v1.04 · P1 (7.ª parte): FÍSICA 2.0 Y SUSPENSIÓN
 - **Por qué:** punto 7 del plan maestro: que cada moto se sienta distinta y que la suspensión se vea, con peso y sin deformar las ruedas.
 - **Punto de vuelta atrás:** `main` en el commit de v1.03.

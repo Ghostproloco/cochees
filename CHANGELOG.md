@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.05 · Sonido y cámara
+- Nueva pantalla AJUSTES › 🎚 SONIDO: volumen aparte para motor, efectos, ambiente, música y botones.
+- Cámara NORMAL, SUAVE o QUIETA (para quien se marea): menos temblor y zoom más lento.
+- Vibración al cambiar de marcha (perfecto o no), al salir en verde y al batir un récord de arrancón.
+- El piloto amortigua con las piernas al caer de un salto y, parado, respira y se relaja.
+
 ## v1.04 · Física 2.0
 - Cada moto tiene categoría (scooter, supermotard, enduro, deportiva, custom…) con su ventaja y su pega: cambia el caballito, la suspensión y cómo aguanta baches y caídas.
 - Suspensión nueva: la horquilla se hunde al frenar, la trasera al acelerar, se estiran en el aire y se comprimen en baches. Las ruedas ya no se deforman.

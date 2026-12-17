@@ -155,6 +155,8 @@
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.15;
       const make = c.createGain(); make.gain.value = 1.35; // ganancia tras el compresor: todo suena más lleno
       this.master.connect(comp); comp.connect(make); make.connect(c.destination);
+      // v1.05: mezclador. Cada grupo (motor, efectos, ambiente, interfaz) pasa por su propio volumen antes del general.
+      this.bus = {}; const mx = this.mix(); for (const k of ['motor', 'fx', 'amb', 'ui']) { const g = c.createGain(); g.gain.value = mx[k]; g.connect(this.master); this.bus[k] = g; }
       const len = c.sampleRate * 0.6, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
@@ -162,13 +164,21 @@
       this.sq = c.createBufferSource(); this.sq.buffer = buf; this.sq.loop = true;
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 6;
       this.sqg = c.createGain(); this.sqg.gain.value = 0;
-      this.sq.connect(bp); bp.connect(this.sqg); this.sqg.connect(this.master); this.sq.start();
+      this.sq.connect(bp); bp.connect(this.sqg); this.sqg.connect(this.out('fx')); this.sq.start();
       // eco de calle para los petardazos: reverberación generada (rebotes en las fachadas + cola)
       this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.4);
-      this.verbIn = c.createGain(); this.verbIn.gain.value = 0.5; this.verbIn.connect(this.verb); this.verb.connect(this.master);
+      this.verbIn = c.createGain(); this.verbIn.gain.value = 0.5; this.verbIn.connect(this.verb); this.verb.connect(this.out('fx'));
       this.loadSfx(); this.loadFx();
       if (this.pending) for (const k in this.pending) this.voice(k, ...this.pending[k]);
     },
+    // v1.05: volúmenes del mezclador (0..1 en pasos de 25 %), guardados en este aparato
+    MIX: ['motor', 'fx', 'amb', 'mus', 'ui'],
+    mix() { let m = {}; try { m = JSON.parse(localStorage.getItem('rr.mix') || '{}') || {}; } catch (e) {}
+      const o = {}; for (const k of this.MIX) o[k] = typeof m[k] === 'number' ? Math.max(0, Math.min(1, m[k])) : 1; return o; },
+    setMix(k, v) { const m = this.mix(); m[k] = Math.max(0, Math.min(1, Math.round(v * 4) / 4)); try { localStorage.setItem('rr.mix', JSON.stringify(m)); } catch (e) {}
+      if (k === 'mus') { if (this.mus && this.musEl && !this.musEl.paused) this.music(true); }
+      else if (this.ctx && this.bus && this.bus[k]) this.bus[k].gain.setTargetAtTime(m[k], this.ctx.currentTime, 0.05); },
+    out(k) { return (this.bus && this.bus[k]) || this.master; },
     setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.05); },
     // v0.25: música del menú (assets/music/menu.mp3, «Nocturnal Gear»). Va por un <audio> enganchado al contexto para poder
     // bajar el volumen también en iPhone (allí <audio>.volume no hace nada). Suena en los menús y se apaga en carrera y en libre.
@@ -183,7 +193,7 @@
       }
       const a = this.musEl, t = this.ctx.currentTime;
       this.mus.gain.cancelScheduledValues && this.mus.gain.cancelScheduledValues(t);
-      this.mus.gain.setTargetAtTime(on ? 0.42 : 0, t, on ? 0.6 : 0.25);
+      this.mus.gain.setTargetAtTime(on ? 0.42 * this.mix().mus : 0, t, on ? 0.6 : 0.25);
       clearTimeout(this.musT);
       if (on) { if (a.paused) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } }
       else this.musT = setTimeout(() => { try { a.pause(); } catch (e) {} }, 1200);
@@ -195,7 +205,7 @@
       if (v && v.prof === prof && v.turbo === turbo && v.key === key) return;
       if (v) v.stop();
       this.loadEngine(prof);
-      this.voices[id] = new Voice(this.ctx, this.master, prof, turbo, ch, this.noise); this.voices[id].key = key;
+      this.voices[id] = new Voice(this.ctx, this.out('motor'), prof, turbo, ch, this.noise); this.voices[id].key = key;
     },
     engine(id, rpm, thr, boost, on, gain) { const v = this.voices[id]; if (v) v.set(rpm, thr, boost, on, gain === undefined ? 1 : gain); },
     // v0.51: dónde está el coche respecto a la cámara: pan -1..1 (delante = derecha) y lejos 0..1 (más apagado)
@@ -208,7 +218,7 @@
       const c = this.ctx, src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
       src.buffer = this.noise; bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
       g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-      src.connect(bp); bp.connect(g); g.connect(this.master); src.start(); src.stop(c.currentTime + dur + 0.05);
+      src.connect(bp); bp.connect(g); g.connect(this.out('fx')); src.start(); src.stop(c.currentTime + dur + 0.05);
     },
     popsOf(prof) { return (PROFILES[prof] || PROFILES.i4).pops; },
     pssh(vol) { if (this.sfx && this.sfx.bov) this.play(this.sfx.bov, 0.55 * vol, 0.95 + Math.random() * 0.12, 0.1, 0.15); else this.burst(3200, 0.8, 0.22 * vol, 0.35); },           // válvula de descarga del turbo
@@ -230,11 +240,11 @@
       (root.ANTILAG_SAMPLES || S.pops).forEach(p => dec(p, b => this.sfx.pops.push(b)));
       dec(S.bov, b => { this.sfx.bov = b; }); dec(S.nos, b => { this.sfx.nos = b; });
     },
-    play(buf, vol, rate, pan, wet, at) {
+    play(buf, vol, rate, pan, wet, at, bus) {
       const c = this.ctx, src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; src.playbackRate.value = rate || 1; g.gain.value = vol;
       src.connect(g); let dst = g;
       if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); dst = p; }
-      dst.connect(this.master);
+      dst.connect(this.out(bus || 'fx'));
       if (wet) { const sd = c.createGain(); sd.gain.value = wet; g.connect(sd); sd.connect(this.verbIn); }
       src.start(at === undefined ? c.currentTime : at);
     },
@@ -261,14 +271,14 @@
         const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
         o.frequency.setValueAtTime(110 + Math.random() * 40, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.1);
         g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(1.5, k) * 0.4, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.16);
+        o.connect(g); g.connect(this.out('fx')); o.start(t); o.stop(t + 0.16);
         return;
       }
       const c = this.ctx, t = (at === undefined ? c.currentTime : at) + 0.005, r = Math.random;
       const out = c.createGain(); out.gain.value = Math.min(1.4, k) * 0.55;
       let dst = out;
       if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan || 0; out.connect(p); dst = p; }
-      dst.connect(this.master);
+      dst.connect(this.out('fx'));
       const send = c.createGain(); send.gain.value = wet === undefined ? 0.6 : wet; out.connect(send); send.connect(this.verbIn);
       // 1) chasquido: ruido muy corto, saturado
       const n = c.createBufferSource(); n.buffer = this.noise; n.playbackRate.value = 0.8 + r() * 0.5;
@@ -301,28 +311,28 @@
       if (!this.rg) {
         const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(); this.rg = c.createGain();
         src.buffer = this.noise; src.loop = true; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.4;
-        this.rg.gain.value = 0; src.connect(f); f.connect(this.rg); this.rg.connect(this.master); src.start();
+        this.rg.gain.value = 0; src.connect(f); f.connect(this.rg); this.rg.connect(this.out('amb')); src.start();
       }
       this.rg.gain.setTargetAtTime(0.05 * k, this.ctx.currentTime, 0.3);
-      if (this.fxb.lluvia && !this.rl) { const c = this.ctx, src = c.createBufferSource(); this.rl = c.createGain(); this.rl.gain.value = 0; src.buffer = this.fxb.lluvia; src.loop = true; src.connect(this.rl); this.rl.connect(this.master); src.start(); }
+      if (this.fxb.lluvia && !this.rl) { const c = this.ctx, src = c.createBufferSource(); this.rl = c.createGain(); this.rl.gain.value = 0; src.buffer = this.fxb.lluvia; src.loop = true; src.connect(this.rl); this.rl.connect(this.out('amb')); src.start(); }
       if (this.rl) this.rl.gain.setTargetAtTime(0.35 * k, this.ctx.currentTime, 0.4);
     },
-    beep(freq, dur) {
+    beep(freq, dur, bus) {
       if (!this.ctx) return;
       const c = this.ctx, o = c.createOscillator(), g = c.createGain();
       o.type = 'square'; o.frequency.value = freq;
       g.gain.setValueAtTime(0.07, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-      o.connect(g); g.connect(this.master); o.start(); o.stop(c.currentTime + dur + 0.02);
+      o.connect(g); g.connect(this.out(bus || 'fx')); o.start(); o.stop(c.currentTime + dur + 0.02);
     },
     // Cambio de marcha: golpe seco de la caja (grave) y chasquido metálico
     shift(k) {
       if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime;
       const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.08);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * k, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.14);
+      o.connect(g); g.connect(this.out('motor')); o.start(t); o.stop(t + 0.14);
       this.burst(2400, 4, 0.08 * k, 0.03);
     },
-    click() { const t = performance.now(); if (t - (this._ck || 0) < 60) return; this._ck = t; if (this.fx('ui_tap', 0.45, 0.95 + Math.random() * 0.1)) return; this.beep(1400, 0.025); setTimeout(() => this.beep(2100, 0.02), 18); }, // v0.79: toque grabado
+    click() { const t = performance.now(); if (t - (this._ck || 0) < 60) return; this._ck = t; if (this.fx('ui_tap', 0.45, 0.95 + Math.random() * 0.1, 0, 'ui')) return; this.beep(1400, 0.025, 'ui'); setTimeout(() => this.beep(2100, 0.02, 'ui'), 18); }, // v0.79: toque grabado
     cash() { this.beep(1320, 0.08); setTimeout(() => this.beep(1760, 0.12), 90); },
     // Efectos sueltos grabados (v0.14, ElevenLabs): assets/snd/fx_<nombre>.mp3. Si no cargan, no suena nada (o el sintetizado de quien llama).
     FX: ['ui_tap', 'whoosh', 'caja', 'choque', 'roce', 'claxon', 'publico', 'persiana', 'turbo', 'nitro', 'frenazo', 'monedas', 'lluvia', 'claxon2', 'claxon3', 'claxon4', 'bov', 'petardeo', 'arranque', 'sirena', 'flash', 'cambio', 'derrape', 'claxon_tren', 'claxon_barco', 'claxon_bici', 'claxon_fanfarria', 'claxon_pato', 'cofre', 'nivel', 'trueno', 'golpe', 'viento', 'surtidor', 'lavado', 'grava', 'fanfarria', 'turbo_grande', 'pieza', 'aparcar'], fxb: {}, // v0.28: 7 sonidos más
@@ -331,7 +341,7 @@
       for (const k of this.FX) fetch('assets/snd/fx_' + k + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
         .then(b => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko))).then(buf => { this.fxb[k] = buf; }).catch(() => {});
     },
-    fx(k, vol, rate, pan) { const b = this.fxb[k]; if (!this.ctx || !b) return false; this.play(b, vol === undefined ? 0.8 : vol, rate || 1, pan || 0, 0.15); return true; },
+    fx(k, vol, rate, pan, bus) { const b = this.fxb[k]; if (!this.ctx || !b) return false; this.play(b, vol === undefined ? 0.8 : vol, rate || 1, pan || 0, bus === 'ui' ? 0 : 0.15, undefined, bus); return true; },
     gem() { if (!this.fx('monedas', 0.6)) this.cash(); },
     // v0.17: bocina elegida en el taller (save.horn)
     HORNS: { claxon3: 'Deportiva', claxon: 'Normal', claxon4: 'Clásica', claxon2: 'Camión', claxon_bici: 'Timbre', claxon_pato: 'Patito', claxon_tren: 'Tren', claxon_barco: 'Barco', claxon_fanfarria: 'Fanfarria' },
