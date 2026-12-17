@@ -68,7 +68,12 @@ Fantasmas asíncronos de jugadores reales, clasificaciones por modo. — Pendien
 | Tarjetas de récord para compartir | Probada (navegador, v1.08) |
 
 ## P5 · Contenido
-Carnet A y 6 motos grandes inventadas, modos nuevos. — Pendiente. Necesita imágenes (`ASSET_REQUIREMENTS.md`).
+| Tarea | Estado |
+|---|---|
+| Contrarreloj: 3 recorridos, parciales, fantasma personal, medallas | Probada (navegador, v1.09). Fantasma de amigos: con P3 |
+| Eliminación (caballitos) | Probada (navegador, v1.09). Variantes de saltos, precisión y arrancón: pendientes |
+| Trial, gymkhana, motocross, resistencia, exhibición, desguace | Pendiente: necesitan obstáculos dibujados o física nueva |
+| Carnet A y 6 motos grandes inventadas | Pendiente. Necesita imágenes (`ASSET_REQUIREMENTS.md`) |
 
 ## P6 · Futuro
 Lo que quede del documento maestro. — Pendiente.
