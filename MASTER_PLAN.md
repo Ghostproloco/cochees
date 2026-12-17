@@ -44,7 +44,7 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | MI PEÑA: peña, 6 bandas y récords | Probada (navegador, v0.97). Amigos online: con los fantasmas (P3) |
 | HUD mínimo con 3 niveles; tamaño y transparencia de los mandos | Probada (navegador, v0.98). **Necesita prueba en móvil real** (tamaño del dedo) |
 | Primeros 5 minutos: 3 motos de inicio y Paco | Probada (navegador, v0.99). **Necesita jugadores nuevos de verdad** |
-| Física 2.0 y suspensión | Pendiente |
+| Física 2.0 y suspensión: 9 categorías con ventaja y pega, suspensión delantera y trasera, baches, ruedas ancladas, agua y polvo | Probada (navegador y simulación, v1.04). **Necesita prueba en móvil real**. Falta: cambio automático opcional en el arrancón |
 | Sonido y animaciones | Pendiente |
 | Caballitos 2.0: indicador de equilibrio, puntos con combo, 3 modos (distancia, lento, precisión), posturas, récords | Probada (navegador y piloto automático, v1.02). Falta: estilo libre, supervivencia, duelo contra fantasma, copa semanal, repetición, validación online |
 | Arrancones 2.0: semáforo, 7 perfiles de rival, parcial, resultados completos, récords | Probada (navegador y simulación, v1.01). Falta: ajustes previos, comparar motos, elegir ayudas |

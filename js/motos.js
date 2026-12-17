@@ -50,6 +50,24 @@
     sport300: M('aprilia', 'Saeta 300', 'marchas', 39, 172, 0.4, 0.55, 1.16, 0.42, 42000, ['sport300'], 'Deportiva carenada de verdad: pasa de 160.'),
     naked400: M('beta', 'Lobo 400', 'marchas', 44, 163, 0.55, 0.8, 1.16, 0.5, 52000, ['naked400'], 'Naked de 400: la más bestia del barrio.'),
   };
+  // v1.04: FÍSICA 2.0 · CATEGORÍAS. Cambian cómo se siente la moto (caballito, suspensión, baches y caídas), NO la velocidad en recta:
+  // eso ya lo dan la potencia, el peso y la aerodinámica de cada una (y así los arrancones siguen equilibrados).
+  // g: peso en el caballito (más = más estable y cuesta más subirla) · d: amortiguación del caballito · up: respuesta a ⤴
+  // tr: recorrido de suspensión (se ve) · bump: aguante en baches · land: aguante al caer de un salto
+  const CLS = {
+    scooter: { n: 'Scooter', pro: 'Caballito estable y fácil de controlar', con: 'Suspensión corta: sufre en baches y caídas', g: 1, d: 1.12, up: 0.95, tr: 0.7, bump: 0.9, land: 0.95 },
+    ciclo: { n: 'Ciclomotor', pro: 'Ligera: sube rápido al caballito', con: 'Suspensión sencilla', g: 1, d: 1, up: 1.05, tr: 0.85, bump: 1, land: 1 },
+    motard: { n: 'Supermotard', pro: 'Muy ágil: el caballito responde al momento', con: 'Nerviosa: hay que dosificar ⤴', g: 0.97, d: 0.94, up: 1.12, tr: 1.2, bump: 1.1, land: 1.05 },
+    enduro: { n: 'Enduro', pro: 'Recorrido largo: vuela y aguanta baches y caídas', con: 'El caballito sube algo más despacio', g: 1, d: 1, up: 0.95, tr: 1.35, bump: 1.3, land: 1.1 },
+    trail: { n: 'Trail', pro: 'Suspensión flexible: baches y caídas', con: 'Pesa: cuesta más levantarla', g: 1.06, d: 1.04, up: 0.92, tr: 1.3, bump: 1.3, land: 1.1 },
+    sport: { n: 'Deportiva', pro: 'Carenada: la más rápida en recta', con: 'Suspensión dura y caballito nervioso', g: 1, d: 0.9, up: 0.97, tr: 0.6, bump: 0.85, land: 0.9 },
+    naked: { n: 'Naked', pro: 'Mucho par y caballito equilibrado', con: 'Sin carenado: el aire frena a fondo', g: 1.02, d: 1.08, up: 1.05, tr: 0.9, bump: 1, land: 1 },
+    custom: { n: 'Custom', pro: 'Centro de gravedad bajo: la más estable', con: 'Cuesta levantarla y salta poco', g: 1.12, d: 1.15, up: 0.85, tr: 0.75, bump: 0.95, land: 0.95 },
+    cafe: { n: 'Café racer', pro: 'Clásica y equilibrada', con: 'Ni muy ágil ni muy cómoda', g: 1, d: 1.02, up: 1, tr: 0.8, bump: 0.95, land: 0.97 },
+  };
+  const CLS_OF = { rodada: 'enduro', sendar: 'enduro', rr: 'enduro', shercose: 'enduro', doble: 'trail', smrodada: 'motard', sendasm: 'motard', mrt: 'motard', shercosm: 'motard', smoto125: 'motard',
+    rs50: 'sport', gpr: 'sport', sport300: 'sport', pistera: 'sport', naked400: 'naked', grau: 'naked', chopera: 'custom', cafe125: 'cafe', semiauto: 'ciclo' };
+  const clsKey = id => CLS_OF[id] || (MOTOS[id] && MOTOS[id].tipo === 'scooter' ? 'scooter' : 'ciclo'), clsOf = id => CLS[clsKey(id)];
   // v0.92: cilindrada, tiempos y carnet (0 AM hasta 50 cc · 1 A1 hasta 125 cc · 2 A2 hasta 47 CV · 3 A)
   const CC = { semiauto: 110, pistera: 115, cafe125: 125, smoto125: 125, motoneta: 150, grau: 160, chopera: 160, doble: 250, sport300: 300, naked400: 400 };
   const ccOf = id => CC[id] || 49, tiempos = id => (CC[id] && id !== 'pistera' ? 4 : 2);
@@ -137,7 +155,7 @@
     let v = 15; for (let i = 0; i < 30; i++) { const f = 0.6 * cda * v * v * v + crr * v - Wt, df = 1.8 * cda * v * v + crr; v -= f / df; } // punta sin límite de régimen
     const wb = (mt.f[0] - mt.r[0]) / PXM, Rr = mt.r[2] / PXM, Rf = mt.f[2] / PXM;
     return { id, tipo: B.tipo, t4: tiempos(id) === 4, cv, W: Wt, m, cda, crr, vtop: v, wb, Rr, Rf, acc: 1 + 0.06 * (u.vari | 0), susp: Math.min(1, B.susp + 0.07 * (u.susp | 0)),
-      lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0, jet, cil, heat: 1 + 0.18 * cil,
+      lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0, jet, cil, heat: 1 + 0.18 * cil, cl: clsOf(id), cls: clsKey(id),
       gears: B.tipo === 'marchas' ? [3, 2.1, 1.62, 1.32, 1.13, 1].map(k => k * 11400 / (v * 1.03)) : null };
   }
   // curva de un 2 tiempos: poca fuerza abajo y patada al entrar en la «banda» (9.000-11.500 rpm)
@@ -901,7 +919,6 @@
     const rc = [mt.r[0], mt.r[1] + mt.r[2]], fc = [mt.f[0], mt.f[1] + mt.f[2]], a0 = Math.atan2(fc[1] - rc[1], fc[0] - rc[0]);
     c.save(); c.translate(x, y); c.rotate(-ang - a0);
     if (o.center) c.translate(-((rc[0] + fc[0]) / 2 - rc[0]) * s, (rc[1] - mt.h * 0.55) * s); // gira sobre el centro (caídas)
-    if (o.sq) c.scale(1 + o.sq * 0.05, 1 - o.sq * 0.1);
     if (o.shake) c.translate(0, o.shake);
     if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
     let at = img('ruedas');
@@ -917,6 +934,9 @@
       const wx = st && (isHex(st.rglow) || st.letras) ? st : null;
       drawWheel(c, at, mt, mt.r, rw || mt.wr, rc, s, sr, o.dr || 0, wx);
       drawWheel(c, at, mt, mt.f, rw || mt.wf, rc, s, sf, o.df || 0, wx);
+      c.save(); if (o.sq || o.pt) { // v1.04: SUSPENSIÓN 2.0 · las ruedas se quedan ancladas; el chasis baja detrás y cabecea delante
+        const T = 26 * s * (o.tr || 1), qR = Math.max(-0.4, Math.min(1.1, (o.sq || 0) - 0.5 * (o.pt || 0))) * T, qF = Math.max(-0.5, Math.min(1.1, (o.sq || 0) + (o.pt || 0))) * T;
+        c.translate(0, qR); c.rotate(Math.atan2(qF - qR, Math.hypot(fc[0] - rc[0], fc[1] - rc[1]) * s)); }
       if (st && st.masc && !o.noRider && !o.center) { c.save(); c.rotate(a0); drawPet(c, st.masc, PXM * s, o.box, G.clock); c.restore(); }
       c.drawImage(im, -rc[0] * s, -rc[1] * s, mt.w * s, mt.h * s);
       if (key !== 'policia' && !o.noPlate) drawPlaca(c, key, rc, s, st, o.plate); // v0.79: matrícula colgando de la cola
@@ -929,6 +949,7 @@
           c.fillStyle = g; c.beginPath(); c.arc(lx, ly, R, 0, 7); c.fill(); c.restore(); } }
       drawEscape(c, mt, rc, s, o.esc, st && st.esc);
       drawRider(c, key, rc, s, o);
+      c.restore();
     } // si aún cargan las imágenes, no se dibuja nada
     c.restore();
   }
@@ -1073,6 +1094,9 @@
     const g0 = C.slope(b.x);
     if (!b.air) {
       // ---- en el suelo: ángulo del terreno bajo las dos ruedas
+      // v1.04: al entrar en una subida (o un bache) la suspensión se comprime; cuanto más recorrido, menos se nota
+      const dg = b.gPrev == null ? 0 : g0 - b.gPrev; b.gPrev = g0;
+      if (dg > 0.01 && b.vx > 2) b.sqv = (b.sqv || 0) + Math.min(4, dg * b.vx * 5 / sp.cl.tr);
       const xf = b.x + sp.wb * Math.cos(b.a);
       let gA = Math.atan2(C.h(xf) - C.h(b.x), sp.wb); if (gA < g0 - 0.25) gA = g0; // la delantera ya pasó el borde de la rampa
       let rel = b.a - gA;
@@ -1093,12 +1117,13 @@
         // Con solo gas se equilibra a unos 20°; por encima sube y por debajo baja. Mucha amortiguación para poder controlarla con el dedo.
         const beta = 0.35, accR = Math.max(0.35, Math.min(1.15, acc / 2.4));
         // v1.02: posturas (caballitos): con una mano o de pie se controla peor; de pie, el peso va más alto
-        let al = (b.thr ? 2 * (0.7 + 0.6 * sp.lift) * accR : 0) - 3.4 * (b.post === 2 ? 1.12 : 1) * Math.cos(rel + beta);
-        if (ctl.up) al += (2.6 + 2.2 * sp.lift) * (b.post ? 0.6 : 1);
+        const cl = sp.cl; // v1.04: cada categoría pesa y responde distinto
+        let al = (b.thr ? 2 * (0.7 + 0.6 * sp.lift) * accR : 0) - 3.4 * cl.g * (b.post === 2 ? 1.12 : 1) * Math.cos(rel + beta);
+        if (ctl.up) al += (2.6 + 2.2 * sp.lift) * cl.up * (b.post ? 0.6 : 1);
         if (ctl.down && rel > 0.02) al -= b.post ? 3.5 : 5;
-        if (ctl.up && !b.upWas && rel < 0.08 && b.vx > 0.8) b.w += (0.9 + 1.3 * sp.lift) * (b.thr ? 1 : 0.5); // tirón de embrague
+        if (ctl.up && !b.upWas && rel < 0.08 && b.vx > 0.8) b.w += (0.9 + 1.3 * sp.lift) * cl.up * (b.thr ? 1 : 0.5); // tirón de embrague
         if (rel <= 0 && al < 0) al = 0;
-        b.w += al * dt; b.w *= Math.exp(-2.4 * dt);
+        b.w += al * dt; b.w *= Math.exp(-2.4 * cl.d * dt);
         rel += b.w * dt;
         // v0.79: A MATRÍCULA: la placa toca el asfalto y hace de tope (si llegas muy fuerte, te pasas igual)
         const PL = PLACA[b.key], thP = PL && Math.min(PL[4], 1.29 + 0.08 * sp.lift);
@@ -1128,6 +1153,7 @@
       else { b.vy = (nh - b.y) / dt; b.x = nx; b.y = nh; }
     } else {
       // ---- en el aire: balística; ⤴ gira hacia atrás y ⬇ hacia delante; el acelerador también levanta un poco (la rueda gira)
+      b.gPrev = null;
       b.vx -= 0.6 * sp.cda * b.vx * b.vx / sp.m * dt; b.vy -= GRAV * dt; b.stop = 0; b.plate = 0;
       let al = b.noHands ? (b.thr ? 1.2 : 0) : (ctl.up ? 14 : 0) - (ctl.down ? 14 : 0) + (b.thr ? 1.2 : 0); // sin manos no se puede girar
       if (b.ai) al = -b.a * 6;
@@ -1150,14 +1176,19 @@
     b.dr = b.wR * dt; b.spin += b.dr;
     b.df = b.air ? b.df * Math.exp(-0.3 * dt) : b.vx / sp.Rf * dt; b.spinF += b.df;
     // v0.68: la suspensión es un muelle con amortiguador: se hunde al caer, rebota y se estira un poco
-    b.sqv = (b.sqv || 0) + (-140 * b.sq - 11 * b.sqv) * dt; b.sq += b.sqv * dt;
+    // v1.04: más amortiguada (pesa, sin rebotes de goma) y en el aire se estira. Además, delante y detrás por separado (b.pt):
+    // al frenar se hunde la horquilla, al acelerar se agacha la trasera y en el caballito la delantera va estirada.
+    const sv0 = b.sqv || 0, pv0 = b.ptv || 0; b.sq = b.sq || 0;
+    b.sqv = sv0 + (-140 * (b.sq - (b.air ? -0.25 : 0)) - 14 * sv0) * dt; b.sq += b.sqv * dt;
+    const ptT = b.air || b.crash ? 0 : Math.max(-0.6, Math.min(0.9, -(b.accS || 0) * 0.07)) - ((b.wheelie || 0) > 0.05 ? 0.5 : 0);
+    b.ptv = pv0 + (-90 * ((b.pt || 0) - ptT) - 13 * pv0) * dt; b.pt = Math.max(-0.8, Math.min(1, (b.pt || 0) + b.ptv * dt));
     if (b.sq < -0.35) { b.sq = -0.35; b.sqv = Math.max(0, b.sqv); } else if (b.sq > 1) { b.sq = 1; b.sqv = Math.min(0, b.sqv); }
   }
   function land(b, C, isMe) {
     if (b.noHands) { b.noHands = 0; b.y = Math.max(b.y, C.h(b.x)); crash(b, 'manos'); return; } // v0.68: caer sin manos en el manillar
     const sp = b.sp, g = C.slope(b.x), rel = wrapA(b.a - g);
     const vn = -(b.vy * Math.cos(g) - b.vx * Math.sin(g)); // velocidad contra el suelo
-    const vmax = 7.5 + 7 * sp.susp;
+    const vmax = (7.5 + 7 * sp.susp) * sp.cl.land; // v1.04: según la categoría
     if (rel < -0.5 - 0.15 * sp.susp || rel > 1.05 || vn > vmax) { b.y = Math.max(b.y, C.h(b.x)); crash(b, vn > vmax ? 'duro' : rel < 0 ? 'morro' : 'atras'); return; }
     const vt = b.vx * Math.cos(g) + b.vy * Math.sin(g);
     b.air = false; b.y = C.h(b.x); b.vy = 0;
@@ -1314,12 +1345,14 @@
       if (b.eng === false) continue;
       if (Math.random() < (b.thr ? 0.55 : 0.12) * b.sp.jet.smoke * Math.min(1, dt0 * 60)) part('humo2t', ex, ey, -0.8 - Math.random() + b.vx * 0.15, 0.2 + Math.random() * 0.3, 0.9 + Math.random() * 0.6, 2 + Math.random() * 2.5, hc);
       if (r.wxk === 'lluvia' && !b.air && b.vx > 4 && Math.random() < 0.5) part('agua', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.6 + Math.random(), 0.4, 1 + Math.random());
+      if (r.wxk === 'lluvia' && !b.air && b.vx > 9 && Math.random() < Math.min(0.6, b.vx / 40)) part('agua', b.x + b.sp.wb * Math.cos(b.a) - 0.1, b.y + 0.05, -0.5 - Math.random() * 1.5 + b.vx * 0.1, 0.8 + Math.random() * 1.2, 0.35, 1 + Math.random()); // v1.04: la delantera también levanta agua
       if (b.plate > 0 && !b.air) { const P = PLACA[b.key], mt = META()[b.key]; if (P && mt) { // v0.79: chispas de la matrícula contra el asfalto
         const rc = [mt.r[0], mt.r[1] + mt.r[2]], d = (rc[0] - P[2]) / PXM, hh = (rc[1] - P[3]) / PXM, ca = Math.cos(b.a), sa = Math.sin(b.a);
         const px = b.x - d * ca - hh * sa, py = Math.max(b.y, b.y - d * sa + hh * ca), n = 2 + Math.min(6, b.vx * 0.5) * Math.min(1, dt0 * 60);
         for (let i = 0; i < n; i++) part('chispa', px, py + 0.02, b.vx * (0.15 + Math.random() * 0.5) - 1 - Math.random() * 3, 0.6 + Math.random() * 2.6, 0.25 + Math.random() * 0.35, 1.5);
         if (Math.random() < 0.3) part('chispa', px, py + 0.02, b.vx * 0.9 + Math.random() * 2, 1.5 + Math.random() * 2, 0.3, 1.5); } }
-      if (b.slip > 0.2 && !b.air && Math.random() < 0.7) part('goma', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.4 + Math.random(), 0.8 + Math.random() * 0.5, 5 + Math.random() * 6, hc);
+      const dirt = r.scene === 'barro' || r.scene === 'canon' || (r.tr && r.tr.tierra); // v1.04: en tierra el derrape levanta polvo (o barro), no humo de goma
+      if (b.slip > 0.2 && !b.air && Math.random() < 0.7) part(dirt ? (r.scene === 'barro' && Math.random() < 0.5 ? 'barro' : 'polvo') : 'goma', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.4 + Math.random(), 0.8 + Math.random() * 0.5, 5 + Math.random() * 6, dirt ? undefined : hc);
       // v0.68: petardeo: llamarada y estallido al soltar el gas con el motor arriba
       if (b === me && b.st && b.st.pet) {
         const fire = (n, v) => { for (let i = 0; i < n; i++) part('llama', ex - 0.05, ey, -2.5 - Math.random() * 2 + b.vx * 0.6, (Math.random() - 0.4) * 0.8, 0.12 + Math.random() * 0.12, 3 + Math.random() * 3); bang(v); };
@@ -1672,7 +1705,7 @@
     const hg = r.course.h(x), up = Math.max(0, y - (k ? 0.5 : 0) - Math.max(0, hg)), sw = b.sp.wb * PPM * ls * (1.25 - Math.min(0.6, up * 0.12));
     if (hg > -1) { c.save(); c.globalAlpha = Math.max(0.12, 0.45 - up * 0.07); c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx + b.sp.wb * PPM * ls * 0.5, Y(Math.max(0, hg)) + gy + 1, sw * 0.6, 4.5 * ls, 0, 0, 7); c.fill(); c.restore(); }
     const vib = !k && !b.air && b.vx < 0.5 ? Math.sin(G.clock * 70) * 0.35 : 0, rp = k ? null : riderPose(r, b);
-    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, center: !!k, esc: b.esc, st: b.st,
+    drawBike(c, b.key, sx, sy + vib, a, s, { spin: b.spin, spinF: b.spinF, dr: k ? 0 : b.dr, df: k ? 0 : b.df, sq: b.sq, pt: b.pt, tr: b.sp.cl.tr, center: !!k, esc: b.esc, st: b.st,
       noRider: !!k, pose: rp && rp.pose, lean: rp && rp.lean, bob: rp && rp.bob, box: !!(r.job && b === r.me), brake: !k && b === r.me && inp.down && !inp.gas, plate: !k && b.plate > 0 && !b.air, beam: !k && r.mode === 'ciudad' && b.eng !== false });
     if (!k && r.job && b === r.me) drawBox(c, sx, sy + vib, a, PPM * ls);
     if (k && k.rid) { const p = k.rid, P = PL(), q = P && P.poses[3]; // tumbado boca arriba al pararse (cabeza hacia atrás)
@@ -1694,7 +1727,7 @@
     else if (rel < -0.18 || b.stop > 0.15) pose = 1;
     else if (base === 0 && b.thr && b.vx > 0.62 * b.sp.vtop) pose = 1; // a fondo se agacha solo
     const lean = pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0);
-    const bob = (b.sq || 0) * 3 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0);
+    const bob = (b.sq || 0) * 1.5 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0);
     return { pose, lean, bob };
   }
   function drawParts(c, r, back) {
@@ -2055,9 +2088,9 @@
   }
   const OUCH = ['¡Mis riñones!', 'El ayuntamiento, gracias', '¡Ay, la espalda!', 'Eso ha dolido', '¿Esto es un cráter?'];
   function bump(r, me, k) {
-    me.sqv = Math.max(me.sqv || 0, 3 + me.vx * 0.35 * k); shake(2 + me.vx * 0.15 * k); sfx('bache', Math.min(0.85, 0.3 + me.vx * 0.03), 'golpe'); G.vib && G.vib(25);
+    me.sqv = Math.max(me.sqv || 0, (3 + me.vx * 0.35 * k) / Math.sqrt(me.sp.cl.tr)); shake(2 + me.vx * 0.15 * k); sfx('bache', Math.min(0.85, 0.3 + me.vx * 0.03), 'golpe'); G.vib && G.vib(25);
     if (me.vx > 8) me.vx *= 1 - 0.05 * k;
-    if (k >= 1 && me.vx > 18 && me.sp.susp < 0.65 && Math.random() < 0.4) { crash(me, 'bache'); return; }
+    if (k >= 1 && me.vx > 18 && me.sp.susp * me.sp.cl.bump < 0.65 && Math.random() < 0.4) { crash(me, 'bache'); return; } // v1.04: enduro y trail aguantan más
     if (r.job) pizzaHit(k >= 1 ? 8 : 4);
     if (k >= 1 && (r.ouchT || 0) < r.t) { r.ouchT = r.t + 6; pop('¡BACHE!', OUCH[(Math.random() * OUCH.length) | 0], '#ffb347'); }
   }
@@ -2625,19 +2658,20 @@
     G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i = (ui.i - 1 + IDS.length) % IDS.length; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i = (ui.i + 1) % IDS.length; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
-    G.text((B.tipo === 'scooter' ? 'Scooter automática' : 'Moto de 6 marchas') + ' · ' + ccOf(id) + ' cc ' + tiempos(id) + 'T · permiso ' + CARNETS[licOf(id)], 18, 106, 11, G.COL.INK, 'left', 700);
+    G.text(TR(clsOf(id).n) + ' · ' + TR(B.tipo === 'scooter' ? 'automática' : '6 marchas') + ' · ' + ccOf(id) + ' cc ' + tiempos(id) + 'T · ' + TR('permiso') + ' ' + CARNETS[licOf(id)], 18, 106, 11, G.COL.INK, 'left', 700);
     G.wrap(B.txt, 18, 121, 200, 10, G.COL.MUTED, 12, 'left', 600);
     G.text(((ui.i % IDS.length) + IDS.length) % IDS.length + 1 + '/' + IDS.length, 392, 64, 11, G.COL.MUTED, 'right', 800);
     if (B.imgs.length > 1) B.imgs.forEach((k2, i) => { const on = i === col, x = 300 + i * 30, y = 74; G.rr(x, y, 24, 18, 6); c.fillStyle = on ? 'rgba(255,122,47,.4)' : 'rgba(255,255,255,.08)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.2)'; c.stroke(); G.text(String(i + 1), x + 12, y + 13, 11, '#fff', 'center', 900); G.hit(x, y, 24, 18, () => { if (own) { own.col = i; Save.write(); } else ui.col = i; Snd.click(); }); });
     if (B.imgs.length > 1) G.text('COLOR', 296, 87, 9, G.COL.MUTED, 'right', 800);
     // ficha
     const up = (own || {}).up, sp = spec(id, up);
-    G.rr(12, 286, 386, 66, 10); c.fillStyle = 'rgba(5,9,14,.82)'; c.fill();
-    stat(c, 24, 302, 110, Math.log(sp.cv / 3) / Math.log(60 / 3), 'Potencia', G.fmt(sp.cv, 1) + ' CV'); // v0.92: escala para 4 a 60 CV
-    stat(c, 148, 302, 110, (sp.vtop * 3.6 - 50) / 150, 'Punta', Math.round(sp.vtop * 3.6) + ' km/h');
-    stat(c, 272, 302, 110, (sp.cv / sp.m * sp.acc - 0.025) / 0.035, 'Aceleración', (B.tipo === 'scooter' ? 'auto' : '6 vel.'));
-    stat(c, 24, 332, 170, sp.susp, 'Saltos (suspensión)', Math.round(sp.susp * 100) + '%');
-    stat(c, 212, 332, 170, sp.lift, 'Caballitos', Math.round(sp.lift * 100) + '%');
+    G.rr(12, 286, 386, 72, 10); c.fillStyle = 'rgba(5,9,14,.82)'; c.fill();
+    stat(c, 24, 300, 110, Math.log(sp.cv / 3) / Math.log(60 / 3), 'Potencia', G.fmt(sp.cv, 1) + ' CV'); // v0.92: escala para 4 a 60 CV
+    stat(c, 148, 300, 110, (sp.vtop * 3.6 - 50) / 150, 'Punta', Math.round(sp.vtop * 3.6) + ' km/h');
+    stat(c, 272, 300, 110, (sp.cv / sp.m * sp.acc - 0.025) / 0.035, 'Aceleración', (B.tipo === 'scooter' ? 'auto' : '6 vel.'));
+    stat(c, 24, 327, 170, sp.susp, 'Saltos (suspensión)', Math.round(sp.susp * 100) + '%');
+    stat(c, 212, 327, 170, sp.lift, 'Caballitos', Math.round(sp.lift * 100) + '%');
+    { const cl = clsOf(id); G.textFit('▲ ' + TR(cl.pro), 24, 352, 9, 178, '#7dffb0', 'left', 800); G.textFit('▼ ' + TR(cl.con), 212, 352, 9, 178, '#ffb38a', 'left', 800); } // v1.04: ventaja y pega de la categoría
     if (!own && licOf(id) > (d.lic | 0)) { // v0.92: sin el permiso no se puede comprar
       G.button(232, 230, 166, 42, '🪪 NECESITAS EL ' + CARNETS[licOf(id)], 'green', () => go('motoCarnet'), 13);
       G.text('Sácalo en la autoescuela', 315, 284, 10, G.COL.GOLD, 'center', 800);

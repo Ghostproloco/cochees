@@ -1,5 +1,27 @@
 # Notas del proyecto
 
+## v1.04 · P1 (7.ª parte): FÍSICA 2.0 Y SUSPENSIÓN
+- **Por qué:** punto 7 del plan maestro: que cada moto se sienta distinta y que la suspensión se vea, con peso y sin deformar las ruedas.
+- **Punto de vuelta atrás:** `main` en el commit de v1.03.
+- **9 categorías (`CLS` y `CLS_OF` en `js/motos.js`):** Scooter, Ciclomotor, Supermotard, Enduro, Trail, Deportiva, Naked, Custom y Café racer. Cambian el caballito (peso `g`, amortiguación `d`, respuesta a ⤴ `up`), el recorrido de suspensión (`tr`) y el aguante en baches (`bump`) y al caer (`land`).
+  - **No** cambian la velocidad en recta ni la aceleración (eso ya lo dan potencia, peso y aerodinámica de cada moto): los arrancones dan los mismos tiempos que antes (`start.cjs`: 16,87 / 16,85 / 16,75 / 16,85 s, iguales).
+  - La ficha de MOTOS enseña la categoría y una línea con su ventaja (▲) y su pega (▼). Cada texto corresponde a un efecto real.
+- **Suspensión 2.0:**
+  - las ruedas ya no se aplastan: se quedan ancladas y es el chasis (con el piloto) el que baja detrás y cabecea delante;
+  - delante y detrás por separado (`b.pt`): al frenar se hunde la horquilla; al acelerar, la trasera; en el caballito la delantera va estirada; en el aire, las dos se estiran;
+  - al entrar en una subida o un bache se comprime (según el recorrido de la categoría);
+  - más amortiguada que antes (sin rebotes de goma). Al frenar fuerte la horquilla llega a 0,5 en ~0,4 s y vuelve sin pasarse.
+- **Ruedas:** con lluvia, la delantera también levanta agua, más cuanto más rápido; en tierra (Cantera, Cañón y caminos de la ciudad), el derrape levanta polvo o barro en vez de humo de goma.
+- **Fallo evitado:** los muelles empezaban con la velocidad sin definir y daban `NaN`; ahora empiezan en 0.
+- **Pruebas hechas (navegador, Playwright):**
+  - capturas de cerca parada, acelerando y frenando (Ruta SM Rodada) y en el salto (Cabra RR);
+  - fichas de Ruta SM Rodada y Coyote 160;
+  - simulación de 174 carreras sin `NaN`; motos de inicio (arrancón idéntico);
+  - piloto automático de caballitos: Pipo, distancia 12.325 puntos (antes 10.318) y lento 59,6 s; Ruta SM Rodada, 10.728 puntos y 59,8 s; Coyote 160, 9.582 puntos con 7 caídas (cuesta más levantarla, como dice su pega);
+  - textos largos en 6 idiomas.
+- **No probado:** en móvil real (si el cabeceo se nota bien en pantalla pequeña). Sin compilar Android.
+- **Pendiente del punto 7:** cambios automáticos opcionales y ayudas en el arrancón (van con los restos de Arrancones 2.0).
+
 ## v1.03 · Sin GitHub a la vista de los jugadores
 - **Por qué:** la persona dueña no quiere que los jugadores vean GitHub (el repositorio es público). El juego web pasa a `https://legendcourt.com/zona-azul/jugar/`, servido por el servidor de Legend Court (ver `server/DEPLOY.md` de Basketball-game, «Zona Azul en la web propia»: copia solo los archivos del juego, sin notas ni herramientas).
 - **Qué cambia:** `G.Share.SITE` (retos `#reto=`, compartir resultados y clips) y el texto de la tarjeta de vídeo (`legendcourt.com/zona-azul`); el enlace de garaje (`#garaje=`) usa también esa dirección (antes usaba la dirección de la página; en la app Android era una interna).

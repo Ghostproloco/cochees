@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.04 · Física 2.0
+- Cada moto tiene categoría (scooter, supermotard, enduro, deportiva, custom…) con su ventaja y su pega: cambia el caballito, la suspensión y cómo aguanta baches y caídas.
+- Suspensión nueva: la horquilla se hunde al frenar, la trasera al acelerar, se estiran en el aire y se comprimen en baches. Las ruedas ya no se deforman.
+- Agua de las dos ruedas con lluvia y polvo al derrapar en tierra.
+
 ## v1.03 · Juega en legendcourt.com
 - Los enlaces para compartir (retos, resultados, clips y garaje) llevan a legendcourt.com/zona-azul/jugar/.
 
