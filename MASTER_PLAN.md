@@ -44,11 +44,11 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | MI PEÑA: peña, 6 bandas y récords | Probada (navegador, v0.97). Amigos online: con los fantasmas (P3) |
 | HUD mínimo con 3 niveles; tamaño y transparencia de los mandos | Probada (navegador, v0.98). **Necesita prueba en móvil real** (tamaño del dedo) |
 | Primeros 5 minutos: 3 motos de inicio y Paco | Probada (navegador, v0.99). **Necesita jugadores nuevos de verdad** |
-| Física 2.0 y suspensión: 9 categorías con ventaja y pega, suspensión delantera y trasera, baches, ruedas ancladas, agua y polvo | Probada (navegador y simulación, v1.04). **Necesita prueba en móvil real**. Falta: cambio automático opcional en el arrancón |
+| Física 2.0 y suspensión: 9 categorías con ventaja y pega, suspensión delantera y trasera, baches, ruedas ancladas, agua y polvo | Probada (navegador y simulación, v1.04). **Necesita prueba en móvil real**. Cambio con ayuda en el arrancón: v1.06 |
 | Sonido y animaciones: mezclador (motor, efectos, ambiente, música, botones), cámara NORMAL/SUAVE/QUIETA, más vibración, recepción del salto y piloto parado | Probado en navegador (v1.05). **Necesita prueba en móvil real y de oído** |
-| Caballitos 2.0: indicador de equilibrio, puntos con combo, 3 modos (distancia, lento, precisión), posturas, récords | Probada (navegador y piloto automático, v1.02). Falta: estilo libre, supervivencia, duelo contra fantasma, copa semanal, repetición, validación online |
-| Arrancones 2.0: semáforo, 7 perfiles de rival, parcial, resultados completos, récords | Probada (navegador y simulación, v1.01). Falta: ajustes previos, comparar motos, elegir ayudas |
-| 4 contra 4 2.0 · Guerras de peñas: liga de 49, +4 al ganador, 6 compañeros con especialidad | Probada (navegador y simulación, v1.00). Falta: elegir estrategia y copas nuevas; revisar con jugadores |
+| Caballitos 2.0: indicador de equilibrio, puntos con combo, 3 modos (distancia, lento, precisión), posturas, récords | Probada (navegador y piloto automático, v1.02). Supervivencia y estilo libre: v1.06. Falta: duelo contra fantasma, copa semanal, repetición, validación online |
+| Arrancones 2.0: semáforo, 7 perfiles de rival, parcial, resultados completos, récords | Probada (navegador y simulación, v1.01). Ficha previa con comparación, ayudas (cambio y salida) y desarrollo: v1.06 |
+| 4 contra 4 2.0 · Guerras de peñas: liga de 49, +4 al ganador, 6 compañeros con especialidad | Probada (navegador y simulación, v1.00). Estrategia de peña y 3 copas: v1.06. Falta: revisar con jugadores |
 
 ## P2 · Volver cada día
 Retos diarios y semanales con racha, pase de temporada de motos con premios propios (hoy se pagan en dinero y diamantes), logros de motos ampliados. — Pendiente.
