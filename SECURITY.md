@@ -34,3 +34,7 @@ Ningún sistema es imposible de hackear. Esto describe lo que hay y lo que falta
 
 ## Cómo informar de un fallo de seguridad
 Por mensaje privado al equipo en Discord (no en canales públicos).
+
+## v1.13 · Validación local de importes
+- `Save.spend/earn/gemsSpend/gemsEarn` rechazan negativos, decimales, cadenas, valores no finitos y desbordamientos de enteros seguros antes de modificar o guardar saldos.
+- Esto evita errores accidentales del cliente. No resuelve G-1: el servidor todavía acepta progresión declarada y aplica límites de crecimiento; hace falta trasladar las transacciones online al servidor. En esta versión no se modifican el servidor, sus datos ni las reglas de Firebase.

@@ -6,7 +6,7 @@
   // v0.43: el módulo de la nube ya ha cargado la partida (la local si juegas sin cuenta). Antes se volvía a llamar a
   // Save.load, que en ese momento crea una partida nueva: quien jugaba sin cuenta lo perdía todo al recargar.
   if (!G.save) Save.load();
-  const account = window.AccountCloud;
+  const account = window.AccountCloud, timing = window.FrameTiming.create();
   if (!account) { const panel = document.getElementById('account'); panel.showModal(); document.getElementById('account-message').textContent = 'No se pudo cargar el inicio de sesión. Recarga para reintentar.'; }
 
   Cars.loadImages(); Scenes.loadImages();
@@ -16,6 +16,7 @@
   // v0.74: al salir de la app (bloquear el móvil, cambiar de app) se calla todo y vuelve al volver; también suelta el acelerador
   let bgHeld = false;
   document.addEventListener('visibilitychange', () => {
+    last = performance.now(); timing.reset();
     try {
       if (document.hidden) {
         G.Race && G.Race.releaseAll && G.Race.releaseAll(); G.Moto && G.Moto.silence && G.Moto.silence();
@@ -48,21 +49,26 @@
   G.setCalidad = v => { fix = v >= 0 && v <= 2 ? v | 0 : -1; try { fix >= 0 ? localStorage.setItem('rr.qfix', String(fix)) : localStorage.removeItem('rr.qfix'); } catch (e) {}
     Q.good = 0; if (fix >= 0 && fix !== qual) { qual = fix; applyQ(); } };
   function frame(now) {
-    const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; govern(ms);
+    const ms = now - last, dt = Number.isFinite(ms) && ms >= 0 && ms <= 250 ? ms / 1000 : 0; last = now; govern(ms);
+    if (document.hidden) { timing.reset(); requestAnimationFrame(frame); return; }
     // v0.35: en vertical (móvil o tableta) el juego se para y no suena hasta que lo gires
     const D = window.DEVICE;
     if (D && D.portrait()) {
+      timing.reset();
       if (!paused) { paused = true; G.Moto && G.Moto.silence(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); if (Snd.ctx && Snd.ctx.state === 'running') { Snd.ctx.suspend(); sndHeld = true; } }
       requestAnimationFrame(frame); return;
     }
-    if (paused) { paused = false; if (sndHeld && Snd.ctx) Snd.ctx.resume(); sndHeld = false; }
+    if (paused) { timing.reset(); paused = false; if (sndHeld && Snd.ctx) Snd.ctx.resume(); sndHeld = false; }
     G.clock += dt; G.ui = [];
     if (G.save && G.save !== saneRef) { saneRef = G.save; Save.sanitize(G.save); } // v0.43: también la partida que llega de la nube
     try {
-      if (!account || account.blocked) { Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
-      if (G.mode === 'race') { G.Race.update(dt); G.Race.draw(); }
-      else if (G.mode === 'libre') { G.Libre.update(dt); G.Libre.draw(); }
-      else if (G.mode === 'moto') { G.Moto.update(dt); G.Moto.draw(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); } // v0.59: motos 49cc (su propio sonido de 2 tiempos)
+      if (!account || account.blocked) { timing.reset(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
+      const simMode = G.mode, sim = simMode === 'race' ? G.Race : simMode === 'libre' ? G.Libre : simMode === 'moto' ? G.Moto : null;
+      if (sim) timing.advance(ms, step => { sim.update(step); return G.mode === simMode; });
+      else timing.reset();
+      if (G.mode === 'race') { G.Race.draw(); }
+      else if (G.mode === 'libre') { G.Libre.draw(); }
+      else if (G.mode === 'moto') { G.Moto.draw(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); } // v0.59: motos 49cc (su propio sonido de 2 tiempos)
       else {
         G.Moto && G.Moto.silence();
         G.engineHold = false;

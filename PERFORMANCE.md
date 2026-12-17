@@ -29,3 +29,8 @@ Medidas reales en el entorno de Claude (Chromium sin tarjeta gráfica). **No son
 ## Coste
 - v0.87 (idiomas): ninguna petición a Firebase; un archivo más (el diccionario) al abrir, desde GitHub Pages.
 - v0.85 no añade peticiones nuevas a Firebase salvo en el caso raro de subir por escalones (unas pocas escrituras más, una vez).
+
+## v1.13 · Tiempo de simulación
+- `js/timing.js` ejecuta la física a 60 Hz y dibuja una vez por fotograma. A 10–20 FPS conserva el tiempo de carrera; antes `Math.min(.05, dt)` descartaba tiempo por debajo de 20 FPS.
+- Hasta 250 ms (15 pasos) por fotograma; bloqueos mayores se descartan. Al ocultar la app, entrar en vertical o abrir una pantalla sin simulación se vacía el acumulador. No hay recuperación de tiempo al volver.
+- No implica más FPS: quedan pendientes mediciones de calor, batería, carga y fluidez en móviles reales. Las pruebas del reloj verifican duración, no rendimiento de GPU.

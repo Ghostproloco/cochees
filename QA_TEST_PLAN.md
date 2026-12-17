@@ -23,3 +23,9 @@ Cómo ejecutar cada prueba: `TESTING.md`. Aquí, qué se prueba antes de unir ca
 - La app de Android compilada (por ahora no se compila).
 - Pagos reales (no hay).
 Esto lo prueba la persona dueña o los testers. Cada informe dice qué se probó y qué no.
+
+## Regresiones versionadas v1.13
+`npm test` comprueba el reloj a diferentes FPS, importes de economía, navegación principal,
+siete idiomas y escenarios preparados de física/contrarreloj/compra/recarga como invitado.
+No sustituye una sesión de conducción completa, la inspección visual de todas las pantallas,
+las pruebas online con servidor real ni el rendimiento de un teléfono físico.

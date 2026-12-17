@@ -421,7 +421,8 @@
   "🔕 Sin permiso: actívalos en Ajustes de Android › Apps › Zona Azul": "🔕 Sin permiso: actívalos en Configuración de Android › Apps › Zona Azul",
   "😠 PASAJERO ENFADADO": "😠 PASAJERO ENOJADO",
   "🚔 ¡TE PILLARON! Multa −": "🚔 ¡TE ATRAPARON! Multa −",
-  "🚗 COCHES RETIRADOS": "🚗 AUTOS RETIRADOS"
+  "🚗 COCHES RETIRADOS": "🚗 AUTOS RETIRADOS",
+  "TU GARAJE": "TU GARAJE"
  },
  "tpl": {
   "Alguien ha dejado unas llantas {0} tiradas en {1}. Recorre 5 km por allí y son tuyas.": "Alguien dejó unas llantas {0} tiradas en {1}. Recorre 5 km por allí y son tuyas.",

@@ -1,11 +1,15 @@
 # TESTING.md · Cómo se prueba Zona Azul
 
 ## Pruebas automáticas (repositorio `cochees`)
-Necesitan los emuladores de Firebase (no tocan el proyecto real):
+Las pruebas de economía, reloj y juego como invitado funcionan con `npm test` sin servicios externos.
+Las tres pruebas de cuentas/reglas se omiten si no hay emuladores. Para ejecutarlas también (sin tocar el proyecto real):
 ```bash
 export CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome   # en el entorno de Claude
 npx firebase emulators:exec --project demo-redline-rush --only auth,firestore "npm test"
 ```
+- `tests/timing.test.cjs`: 60 segundos de simulación a 10/15/20/30/60/90/120 FPS, pausas, bloqueos y transición de pantalla.
+- `tests/economy.test.cjs`: importes inválidos, saldo insuficiente, persistencia, desbloqueos y premios repetidos.
+- `tests/game.test.cjs`: Chromium local como invitado, botones del menú, 7 idiomas, salida/resultado de arrancón, física básica de los modos de motos, dos contrarrelojes con parciales/fantasma/medallas, eliminación con rondas preparadas, compra de escape, recarga y pausa en vertical. Las peticiones externas están bloqueadas. Son escenarios automatizados con estados preparados; no equivalen a completar todos los modos conduciendo ni a pruebas en móviles reales. `QA_SCREENSHOTS=/tmp/zona-azul-qa npm test` permite inspeccionar capturas del menú.
 - `tests/browser.test.cjs`: registro, importar partida, gastar, recargar, otro dispositivo, conflicto, seguir con la copia del móvil, sin conexión, **subida por escalones (v0.85)**, borrar cuenta.
 - v0.86: comprar en el mercado sube antes la partida a la nube (la compra apuntada y el dinero ya restado cuando llega la petición). Sin el cambio, falla.
 - `tests/firebase.test.cjs`: reglas (dueño, monedas, edad, incrementos, revisión, datos privados).
@@ -14,6 +18,8 @@ npx firebase emulators:exec --project demo-redline-rush --only auth,firestore "n
 v0.87: la prueba del navegador fija el idioma en español (`rr.lang = es`), porque el navegador de pruebas está en inglés y el juego ahora se pondría en inglés.
 
 Último resultado (2026-12-16, v0.88): **3/3 pasan** (`--test-concurrency=1`; en paralelo, dos Chromium a la vez se pasan de tiempo en este entorno). v0.87: 2/2. (v0.86: 2/2.) Sin el arreglo de v0.85 la prueba del navegador **falla** (comprobado).
+
+`npm test` usa `--test-concurrency=1` para que las tres pruebas de navegador no compitan por CPU y emuladores.
 
 ## Pruebas del servidor (repositorio `Basketball-game`)
 ```bash

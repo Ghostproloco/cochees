@@ -56,7 +56,7 @@
     return { t: 'Reta a tus amigos', d: 'ONLINE: carreras en directo', go: () => { G.mode = 'vivo'; }, col: '#7fe8ff' };
   }
   function tarjeta() {
-    const c = G.ctx, p = paso(), x = 14, y = 80, w = G.SOLO_MOTOS ? 196 : 300, h = 44, // v0.90: más estrecha (no tapa la moto)
+    const c = G.ctx, p = paso(), x = 14, y = G.SOLO_MOTOS ? 68 : 80, w = G.SOLO_MOTOS ? 378 : 300, h = G.SOLO_MOTOS ? 54 : 44, // v1.13: objetivo amplio sobre el garaje, separado del piloto
       pul = 0.5 + 0.5 * Math.sin(G.clock * 4);
     let t, d, col, done = false, fn, n = 0;
     if (p) { done = p.ok(); t = p.t; d = done ? '¡Hecho! Toca para recoger +' + p.g + ' ♦' : p.d; col = done ? G.COL.GREEN : G.COL.GOLD; fn = done ? () => recoger(p) : () => { Snd.click(); p.go(); }; n = pasos().indexOf(p); }
@@ -66,9 +66,9 @@
     G.cutBox(x, y, w, h, 12); c.fillStyle = 'rgba(8,11,16,.92)'; c.fill(); c.lineWidth = done ? 2.5 : 2; c.strokeStyle = col; c.stroke(); c.restore();
     c.fillStyle = col; c.fillRect(x, y, 4, h);
     G.text(p ? 'OBJETIVO ' + (n + 1) + '/' + pasos().length : 'PRÓXIMO OBJETIVO', x + 12, y + 14, 9, col, 'left', 900);
-    G.textFit(t, x + 12, y + 30, 14, w - 40, '#ffffff', 'left', 800, true);
-    G.textFit(d, x + 12, y + 41, 9.5, w - 34, done ? G.COL.GREEN : G.COL.MUTED, 'left', 700);
-    if (p) for (let i = 0; i < pasos().length; i++) { c.fillStyle = i < n ? G.COL.GREEN : i === n ? col : '#2a3644'; c.fillRect(x + (w < 300 ? w - 100 : 156) + i * 11, y + 8, 8, 5); }
+    G.textFit(t, x + 12, y + (G.SOLO_MOTOS ? 33 : 30), 14, w - 40, '#ffffff', 'left', 800, true);
+    G.textFit(d, x + 12, y + (G.SOLO_MOTOS ? 47 : 41), 9.5, w - 34, done ? G.COL.GREEN : G.COL.MUTED, 'left', 700);
+    if (p) for (let i = 0; i < pasos().length; i++) { c.fillStyle = i < n ? G.COL.GREEN : i === n ? col : '#2a3644'; c.fillRect(x + (G.SOLO_MOTOS ? w - 14 - pasos().length * 11 : w < 300 ? w - 100 : 156) + i * 11, y + 8, 8, 5); }
     if (G.icon) G.icon(done ? 'gift' : 'next', x + w - 16, y + 26, done ? 18 : 15, col, '#080b10'); else G.text(done ? '🎁' : '›', x + w - 16, y + 30, done ? 18 : 22, col, 'center', 900);
     G.hit(x, y, w, h, fn);
   }

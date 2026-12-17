@@ -96,19 +96,28 @@
   // v0.90: INICIO SOLO MOTOS. Tu moto en el taller, la ciudad abierta y los 4 modos; abajo, motos, taller, metas, cuenta, ajustes y Discord
   function homeMotos() {
     const c = G.ctx, M = root.Motos, d = M.data();
-    M.stage(c, 300, 246);
+    M.stage(c, 204, 246, 0.34);
+    // Garaje a la izquierda; zona de juego y navegación siempre en el mismo sitio.
+    const shade = c.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, 'rgba(5,11,21,.78)'); shade.addColorStop(.58, 'rgba(5,11,21,.12)'); shade.addColorStop(1, 'rgba(5,11,21,.78)');
+    c.fillStyle = shade; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(7,14,25,.86)'; c.fillRect(408, 42, 226, 254);
+    c.fillStyle = '#2799ff'; c.fillRect(408, 42, 3, 250);
+    c.fillStyle = 'rgba(255,255,255,.09)'; c.fillRect(14, 53, 378, 1);
+    G.text('TU GARAJE', 24, 144, 10, G.K.mute, 'left', 900);
+    G.button(298, 130, 94, 26, '🔧 TALLER', 'ghost', () => go('motoTaller'), 11);
     const vg = c.createLinearGradient(0, 0, 0, 92); vg.addColorStop(0, 'rgba(3,6,10,.85)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 92);
     G.logo(14, 32, 27, G.L('MOTOS DE BARRIO')); // v0.93
     if (G.Piloto) G.Piloto.chip(252, 9);
-    { const bw = G.moneyBadge(W - 10, 10) || 180;
-      if (G.abrirTienda) G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13); }
+    G.moneyBadge(W - 10, 10); // El saldo ya abre la tienda; deja espacio al piloto.
     // ficha de tu moto
     const id = d.cur, B = M.MOTOS[id], sp = M.spec(id, (d.own[id] || {}).up), fy = 252;
     G.cutBox(17, fy + 3, 386, 40, 12); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(14, fy, 386, 40, 12); c.fillStyle = 'rgba(8,11,16,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3849'; c.stroke(); // v0.93
     c.fillStyle = G.K.yellow; c.fillRect(14, fy, 4, 40);
     G.textFit(M.fullName(id), 24, fy + 18, 14, 260, '#ffffff', 'left', 800, true);
     G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + (M.cilName ? M.cilName(id, sp.cil) : M.CIL[sp.cil]).replace(' de serie', '') + ' · punta ' + M.topKmh(id) + ' km/h', 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
-    G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.COL.INK, 'left', 800);
+    G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.K.mute, 'left', 800);
+    G.hit(14, fy, 386, 40, () => go('motos'));
     if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
     // modos
     const X = 418, BW = 208, sw = 101, gp = 6, th = 74; // v1.12: casillas algo más bajas para que quepa MÁS MODOS
@@ -123,7 +132,7 @@
     const MCOL = [G.K.yellow, G.K.blue, '#ff5a2a', G.K.green]; // cada modo, su color
     modes.forEach(([t, sub, fn], i) => modeTile(X + (i % 2) * (sw + gp), 98 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn, MCOL[i]));
     // v1.12: MÁS MODOS (contrarreloj, clasificación y eliminación) a la vista en el inicio; antes solo estaba dentro de MOTOS
-    if (G.screens.motoModos) tile(X, 98 + 2 * (th + gp), BW, 36, '⏱ MÁS MODOS', 'Contrarreloj, ranking y eliminación', () => go('motoModos'));
+    if (G.screens.motoModos) G.card(X, 258, BW, 36, '⏱ MÁS MODOS', () => go('motoModos'), { sub: 'Contrarreloj, ranking y eliminación', col: G.K.blue });
     // barra de abajo
     const ny = 298, nh = 58, nx = 6, nw = (W - 12) / 6, pend = G.Metas && G.Metas.pending(), acc = cuenta();
     const bar = c.createLinearGradient(0, ny - 6, 0, H); bar.addColorStop(0, 'rgba(3,6,10,0)'); bar.addColorStop(0.15, 'rgba(3,6,10,.88)'); bar.addColorStop(1, 'rgba(3,6,10,.97)');
