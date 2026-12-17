@@ -1,5 +1,14 @@
 # Notas del proyecto
 
+## v1.10 · P3: CLASIFICACIÓN DEL CONTRARRELOJ Y FANTASMAS DE OTROS JUGADORES
+- **Por qué:** P3 del plan maestro (online sin servidor caro). Se usa el servidor que ya teníamos (api.legendcourt.com, PostgreSQL); nada de pago nuevo.
+- **Punto de vuelta atrás:** `main` en el commit de v1.09. El servidor (repositorio de Legend Court) también tiene su propio cambio.
+- **Servidor:** tabla nueva `rr_mtime` (una fila por jugador y recorrido, solo la mejor vuelta y su fantasma). Rutas `POST /rr/mtime`, `GET /rr/mtop` (20 mejores + 20 amigos + tu puesto) y `GET /rr/mghost`. Cada vuelta se comprueba antes de guardarla: tiempo posible para la longitud, número de posiciones de acuerdo con el tiempo (15 por segundo), salida en la línea, sin saltos de más de 70 m/s y llegada a la meta. Las trampas se apuntan en el registro. A los demás solo se les enseña el código de jugador, nunca el uid. Borrar la cuenta borra también estas vueltas.
+- **Juego:** botón 🏆 RANKING en cada recorrido de MÁS MODOS → pantalla `S.cronoTop` (necesita cuenta, como el resto del online): pestañas por recorrido, TODOS / AMIGOS, tu vuelta y tu puesto, SUBIR MI VUELTA (si tu récord de este aparato es mejor que el del servidor) y 👻 RETAR en cada fila. Al retar, se descarga su fantasma y corres contra él con su nombre encima; al acabar, «Ganas a X · −0,228 s» o «Pierdes contra X». Si no tienes su moto, el fantasma se ve con la tuya.
+- Al batir tu récord con cuenta, la vuelta se sube sola y sale «🌍 Clasificación: puesto N». Sin apodo de online avisa de que lo elijas.
+- **Pruebas hechas:** servidor: 17/17 de Redline y `npm test` entero bien. De principio a fin en el navegador contra un servidor local con la API nueva (base de datos en memoria y token de prueba): vuelta propia subida sola (25,783 s), otro jugador sube una vuelta más rápida, la clasificación los muestra en orden, RETAR descarga su fantasma (1500 valores) y le ganas por 0,228 s, VOLVER vuelve a la clasificación, SUBIR MI VUELTA vuelve a subirla tras borrarla, pestaña AMIGOS vacía y recorrido sin vueltas. En español y en alemán; traducciones al 100 %. Pruebas de siempre: textos que no caben (0), física sin NaN, arrancón con los mismos tiempos, toques al azar sin errores.
+- **No probado:** contra el servidor de producción con cuentas reales (se comprueba al publicar que las rutas existen); en móvil real.
+
 ## v1.09 · P5 (1.ª parte): CONTRARRELOJ Y ELIMINACIÓN
 - **Por qué:** P5 del plan maestro (modos nuevos). Se han hecho los dos que no necesitan imágenes nuevas; trial, gymkhana, motocross, resistencia, exhibición y desguace siguen pendientes (necesitan obstáculos dibujados o más física).
 - **Punto de vuelta atrás:** `main` en el commit de v1.08.

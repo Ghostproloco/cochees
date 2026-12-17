@@ -58,7 +58,10 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | Pase de temporada de motos con premios propios, logros de motos ampliados | Pendiente |
 
 ## P3 · Online sin servidor caro
-Fantasmas asíncronos de jugadores reales, clasificaciones por modo. — Pendiente.
+| Tarea | Estado |
+|---|---|
+| Contrarreloj: clasificación mundial y de amigos, subir tu mejor vuelta, correr contra el fantasma de otro jugador | Probada (navegador contra servidor local, v1.10). El servidor comprueba cada vuelta (tiempo, grabación, velocidad, meta) |
+| Clasificaciones de otros modos (arrancón ⅛, caballitos, saltos) | Pendiente |
 
 ## P4 · Compartir
 | Tarea | Estado |
@@ -70,7 +73,7 @@ Fantasmas asíncronos de jugadores reales, clasificaciones por modo. — Pendien
 ## P5 · Contenido
 | Tarea | Estado |
 |---|---|
-| Contrarreloj: 3 recorridos, parciales, fantasma personal, medallas | Probada (navegador, v1.09). Fantasma de amigos: con P3 |
+| Contrarreloj: 3 recorridos, parciales, fantasma personal, medallas | Probada (navegador, v1.09). Fantasmas de otros jugadores y clasificación: v1.10 |
 | Eliminación (caballitos) | Probada (navegador, v1.09). Variantes de saltos, precisión y arrancón: pendientes |
 | Trial, gymkhana, motocross, resistencia, exhibición, desguace | Pendiente: necesitan obstáculos dibujados o física nueva |
 | Carnet A y 6 motos grandes inventadas | Pendiente. Necesita imágenes (`ASSET_REQUIREMENTS.md`) |
