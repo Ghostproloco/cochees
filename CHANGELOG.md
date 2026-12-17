@@ -2,6 +2,13 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.01 · Arrancones 2.0
+- El verde ya no sale siempre a la vez: hay que reaccionar.
+- Cada rival tiene un perfil (nervioso, agresivo, técnico…) y falla a su manera; si se adelanta, pierde él.
+- Salida perfecta, tiempo parcial, cambios pronto y diferencia en meta.
+- Resultados completos: reacción, 60 pies, velocidad final, cambios buenos, récords (también por moto) y botón de compartir.
+- Arreglado: «NO SALISTE» cuando sí habías salido pero ibas muy detrás.
+
 ## v1.00 · Guerras de peñas (4 contra 4 2.0)
 - El 4 contra 4 es una liga de 49 cc: con una moto grande corres con tu 49 y luego vuelves a la tuya.
 - Quien gana la carrera suma 4 puntos más: si llegas 1.º, tu peña gana.

@@ -107,6 +107,8 @@
     if (m.banda !== undefined) m.banda = Math.round(num(m.banda, 0, 6)); // v0.79: 4 contra 4
     if (b.placa !== undefined) b.placa = num(b.placa, 0, 2000);
     if (b.city !== undefined) b.city = Math.round(num(b.city, 0, 1e6)); // v0.99: veces que has salido a la ciudad
+    if (b.rt !== undefined) b.rt = num(b.rt, 0, 3); // v1.01: mejor reacción
+    if (b.arrM !== undefined) { if (!b.arrM || typeof b.arrM !== 'object' || Array.isArray(b.arrM)) b.arrM = {}; for (const k in b.arrM) if (!MOTOS[k]) delete b.arrM[k]; else b.arrM[k] = num(b.arrM[k], 0, 60); } // v1.01: récord del ⅛ con cada moto
     if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
     if (m.ptsDay !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(m.ptsDay))) delete m.ptsDay;
     m.jobs = Math.round(num(m.jobs, 0, 1e6));
@@ -224,6 +226,32 @@
     R('Yaiza', 'doble', { escape: 2, carbu: 2 }, [0.16, 0.24], 0.95, 6000), R('Bruno', 'chopera', { escape: 3, carbu: 2, vari: 2, cilindro: 1 }, [0.15, 0.22], 0.96, 7500),
     R('Sheila', 'sport300', { escape: 2, carbu: 2, vari: 2, gomas: 2, cilindro: 1 }, [0.13, 0.2], 0.97, 9500), R('El Jefe', 'naked400', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 2, encendido: 1 }, [0.12, 0.18], 0.985, 12000),
   ];
+  // v1.01: ARRANCONES 2.0 · cada rival tiene un perfil y comete los errores de su perfil (nadie acelera «por arte de magia»:
+  // la IA solo sabe cuándo se pone el verde, igual que tú). rt: reacción ±; jit: rpm de error al cambiar (motos de marchas);
+  // over: cambia tarde (se come el limitador); foul: probabilidad de salida nula; cut: probabilidad de cortar gas al salir (rueda arriba o atasco).
+  const PERF = {
+    salidas: { n: 'Salidas', t: 'Sale muy rápido; cambia normal', c: '#4fd2ff', rt: -0.03, jit: 450, foul: 0.02 },
+    cambios: { n: 'Cambios', t: 'Cambia en el punto justo; sale algo lento', c: '#7dff9a', rt: 0.02, jit: 120 },
+    constante: { n: 'Constante', t: 'Siempre igual: sin sorpresas', c: '#cfd8e2', narrow: 1, jit: 250 },
+    agresivo: { n: 'Agresivo', t: 'Sale a tope: a veces se adelanta o se le sube la rueda', c: '#ff7a2f', rt: -0.02, jit: 500, over: 650, foul: 0.06, cut: 0.3 },
+    nervioso: { n: 'Nervioso', t: 'A veces se adelanta o se atasca al salir', c: '#ffe14a', wide: 0.08, jit: 1100, foul: 0.08, cut: 0.15 },
+    tecnico: { n: 'Técnico', t: 'Cambios perfectos: difícil de pillar', c: '#b07bff', jit: 60 },
+    veterano: { n: 'Veterano', t: 'No falla nunca, pero no arriesga', c: '#ffb347', rt: 0.015, jit: 200 },
+  };
+  const PERF_DE = { Lolo: 'nervioso', 'La Pecas': 'constante', Rulo: 'agresivo', Yeray: 'salidas', Chusta: 'veterano', Kiko: 'agresivo', Mamen: 'cambios', Rayo: 'tecnico',
+    Neno: 'cambios', Lore: 'veterano', Kevin: 'nervioso', Tano: 'tecnico', Yaiza: 'constante', Bruno: 'veterano', Sheila: 'salidas', 'El Jefe': 'tecnico' };
+  RIVALES.forEach(rv => { rv.pf = PERF_DE[rv.n] || 'constante'; });
+  const LIM_AI = 12250, shBase = b => 10400 + 1300 * b.ai.sh;
+  function aiShift(b) { const P = b.pf; if (!P) return; b.shTgt = Math.max(9600, Math.min(LIM_AI, shBase(b) + (P.over || 0) + (Math.random() * 2 - 1) * (P.jit || 0))); }
+  function setRival(rv, ri, r) { // v1.01: reacción, salida nula y errores de este rival en esta carrera
+    const P = PERF[ri.pf], R = Math.random; let [a, b2] = ri.rt; rv.pf = P;
+    if (P.narrow) { const m = (a + b2) / 2; a = m - 0.015; b2 = m + 0.015; }
+    if (P.wide) b2 += P.wide;
+    rv.rt = Math.max(0.1, a + R() * (b2 - a) + (P.rt || 0));
+    if (P.foul && R() < P.foul) rv.foulAt = 1.2 + R() * Math.max(0.1, r.greenAt - 1.35);
+    if (P.cut && R() < P.cut) { const t0 = rv.rt + 0.25 + R() * 0.5; rv.cut = [t0, t0 + 0.18 + R() * 0.17]; }
+    aiShift(rv);
+  }
   const RIV49 = 8, rivCat = i => i < RIV49 ? 0 : i < RIV49 + 4 ? 1 : 2; // 0-7: 49 cc · 8-11: A1 · 12-15: A2
   const rivOk = (i, d) => i <= (d.liga | 0) && rivCat(i) <= (d.lic | 0); // se puede correr contra él
 
@@ -933,14 +961,16 @@
     opt = opt || {}; const d = data(), own = d.own[d.cur] || { up: {}, col: 0 };
     const me = newBike(d.cur, own.up, own.col, 0, own.st, own.ch); me.sp.W *= 1 - (own.dmg || 0) * 0.0012;
     let course, scene = 'ciudad', rival = null, pack = null;
+    const greenAt = 2.2 + Math.random() * 0.6; // v1.01: el verde no sale siempre a la vez: hay que reaccionar, no adivinar
     if (mode === 'banda') { course = build([['llano', 900]]); scene = 'pista'; pack = makePack(opt.banda | 0, me); }
     else if (mode === 'arr') { course = build([['llano', 600]]); scene = opt.scene || 'pista'; const r = RIVALES[opt.rival]; rival = newBike(r.moto, r.up, r.col, 0); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
     else if (mode === 'cab') { const p = [['llano', 45]]; for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; }
     else { const C = CIRCUITOS[opt.circ]; course = build(C.piezas); scene = C.scene; }
     R0 = { mode, opt, me, rival, pack, course, scene, t: 0, phase: mode === 'cab' || mode === 'salto' ? 'go' : 'luces', lightT: 0, camX: -3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, cabBest: 0, cabTot: 0, cp: 0, crashes: 0, timeLeft: mode === 'cab' ? 60 : mode === 'salto' ? CIRCUITOS[opt.circ].t : 0,
-      res: null, cars: [], hint: HO.ay !== 0 && !((G.save.tut || {})['moto_' + mode]) };
+      res: null, cars: [], greenAt, hint: HO.ay !== 0 && !((G.save.tut || {})['moto_' + mode]) };
     if (mode === 'salto') R0.cars = [];
+    if (rival) setRival(rival, RIVALES[opt.rival], R0);
     weather(R0); if (!isDrag(R0)) coldStart(me); // v0.71: en frío hay que arrancarla a patadas
     if (pack && R0.wxk === 'lluvia') pack.forEach(b => { if (b.ai && b.ai.wet) b.rt = Math.max(0.1, b.rt - b.ai.wet); }); // v1.00: Rocío con lluvia
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
@@ -1031,8 +1061,8 @@
     b.thr = ctl.gas ? 1 : 0;
     // marchas automáticas fuera del arrancón (y la máquina siempre)
     if (sp.gears && (ctl.auto || !isMe)) {
-      const shAt = isMe ? 11500 : b.ai ? 10400 + 1300 * b.ai.sh : 11300;
-      if (b.rpm > shAt && b.gear < 6 && b.shiftT <= 0 && b.thr) { b.gear++; b.shiftT = 0.11; if (isMe) sfx('cambio', 0.5, 'cambio'); }
+      const shAt = isMe ? 11500 : b.shTgt || (b.ai ? 10400 + 1300 * b.ai.sh : 11300); // v1.01: con perfil, cada cambio tiene su error
+      if (b.rpm > shAt && b.gear < 6 && b.shiftT <= 0 && b.thr) { b.gear++; b.shiftT = 0.11; if (isMe) sfx('cambio', 0.5, 'cambio'); else aiShift(b); }
       else if (b.rpm < 6500 && b.gear > 1 && b.shiftT <= 0) { b.gear--; }
     }
     let F = drive(sp, b, dt);
@@ -1239,24 +1269,27 @@
     // salida: semáforo (arrancón) o cuenta atrás corta
     if (r.phase === 'luces') {
       r.lightT += dt0;
-      if (inp.gas && !inp.down && r.lightT < 2.2 && r.lightT > 0.2) { (r.pack ? finishBanda : finishArr)(false, 'nula'); return; } // salió antes del verde
+      if (inp.gas && !inp.down && r.lightT < (r.greenAt || 2.2) && r.lightT > 0.2 && !(r.rival && r.rival.foul)) { (r.pack ? finishBanda : finishArr)(false, 'nula'); return; } // salió antes del verde (si el rival ya se adelantó, pierde él)
       if (inp.gas && inp.down) { burnStep(me, dt0); heatStep(me, dt0); } // v0.71: burnout en la línea (freno + gas)
       else { me.thr = 0; me.slip = 0; me.burnR = 0; drive(me.sp, me, dt0); heatStep(me, dt0); }
-      if (r.rival) drive(r.rival.sp, r.rival, dt0);
+      const rv = r.rival;
+      if (rv && rv.foulAt && !rv.foul && r.lightT >= rv.foulAt) { rv.foul = r.t; pop('¡SALIDA NULA DE ' + RIVALES[r.opt.rival].n.toUpperCase() + '!', 'Se adelantó: solo tienes que llegar', G.COL.GREEN); Snd.beep && Snd.beep(300, 0.3); }
+      if (rv && rv.foul) step(rv, C, { gas: 1 }, dt0, false); // v1.01: el que se adelanta sale (y pierde)
+      else if (rv) drive(rv.sp, rv, dt0);
       if (r.pack) { for (const b of r.pack) { b.thr = r.lightT > 0.6 && Math.random() < 0.3 ? 1 : 0; drive(b.sp, b, dt0); } // la banda da gas en la línea
         if (!r.honked && r.lightT > 0.15) { r.honked = 1; sfx('bocinas', 0.55, 'claxon_a'); } }
-      if (r.lightT >= 2.2) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); }
+      if (r.lightT >= (r.greenAt || 2.2)) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); if (rv && rv.foul) rv.rt = rv.foul - r.t; }
       else if (Math.floor(r.lightT / 0.55) !== Math.floor((r.lightT - dt0) / 0.55) && r.lightT > 0.5) Snd.beep && Snd.beep(700, 0.12);
     }
     if (r.phase === 'go') {
-      if (isDrag(r) && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; me.w += ((me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift) * PF('mLaunch'); } // al soltar el embrague se levanta un poco la rueda
+      if (isDrag(r) && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; if (me.react < 0.2) pop('¡SALIDA PERFECTA!', G.fmt(me.react, 3) + ' s', G.COL.GREEN); me.w += ((me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift) * PF('mLaunch'); } // al soltar el embrague se levanta un poco la rueda
       if (r.mode === 'salto') trickInput(me, dt);
       if (me.eng === false && !me.crash && inp.gas && !r.gasWas) kick(me); // v0.71: motor parado: GAS = patada
       const gasOn = inp.gas && me.eng !== false;
       const sub = Math.ceil(dt / (1 / 120)), h = dt / sub;
       for (let i = 0; i < sub; i++) {
         step(me, C, { gas: gasOn, up: inp.up, down: inp.down, auto: !isDrag(r) }, h, true);
-        if (r.rival) step(r.rival, C, { gas: r.t - r.goAt > r.rival.rt }, h, false);
+        if (r.rival) { const rv = r.rival, tt = r.t - r.goAt; step(rv, C, { gas: tt > rv.rt && !(rv.cut && tt > rv.cut[0] && tt < rv.cut[1]) }, h, false); } // v1.01: cut = corta gas un momento (su error)
         if (r.pack) for (const b of r.pack) step(b, C, { gas: r.t - r.goAt > b.rt && !(b.fin !== undefined && b.x > D4 + 25) }, h, false);
       }
       if (r.mode === 'arr') arrLogic(dt);
@@ -1332,23 +1365,31 @@
         pop('¡STOPPIE!', G.fmt(m, 1) + ' m' + (money ? ' · +' + G.money(money) : r.mode === 'salto' ? ' · +' + Math.round(m * 60) : ''), '#9fe8ff'); Snd.fx && Snd.fx('publico', 0.25); }
     }
   }
-  function arrLogic() {
-    const r = R0, me = r.me, rv = r.rival, D = 201.168;
+  const FT60 = 18.288, HALF8 = 100.584; // v1.01: 60 pies y mitad del ⅛ (1/16 de milla)
+  function arrLogic(dt) {
+    const r = R0, me = r.me, rv = r.rival, D = 201.168, t = r.t - r.goAt;
+    for (const b of [me, rv]) { if (b.t60 === undefined && b.x >= FT60) b.t60 = t; if (b.t100 === undefined && b.x >= HALF8) { b.t100 = t;
+      if (b === me && HO.lv < 2) pop('PARCIAL ' + G.fmt(t, 2) + ' s', rv.t100 !== undefined ? '+' + G.fmt(t - rv.t100, 2) + ' s' : rv.foul ? '' : '−' + G.fmt(Math.max(0, (HALF8 - rv.x) / Math.max(1, rv.vx)), 2) + ' s', rv.t100 !== undefined ? '#ff8a9a' : G.COL.GREEN); } }
+    if (me.sp.gears && me.fin === undefined && me.rpm >= LIMIT - 80 && !me.crash) me.limT = (me.limT || 0) + (dt || 0); // tiempo pegado al limitador
     if (me.eng === false && !me.crash && me.fin === undefined) { finishArr(false, 'gripada'); return; }
-    if (rv.fin !== undefined && me.fin === undefined && r.t - r.goAt - rv.fin > 3) { finishArr(false, 'lento'); return; } // no salió nunca
+    if (rv.fin !== undefined && me.fin === undefined && r.t - r.goAt - rv.fin > (me.x < 5 ? 3 : 20)) { finishArr(false, 'lento'); return; } // no salió nunca (v1.01: si sí salió, se le deja llegar; 20 s si se para)
     for (const b of [me, rv]) if (b.fin === undefined && b.x >= D) { b.fin = r.t - r.goAt; b.vfin = b.vx; if (b === me) Snd.fx && Snd.fx('flash', 0.4); }
     me.vmax = Math.max(me.vmax || 0, me.vx);
-    if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(rv.fin === undefined || me.fin + (me.react || 0) * 0 < rv.fin, 'fin');
+    if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(!!rv.foul || rv.fin === undefined || me.fin < rv.fin, 'fin'); // v1.01: el que se adelanta pierde
   }
   function finishArr(win, why) {
     if (!R0 || R0.res) return; // v0.94: nunca se acaba dos veces
     const r = R0, d = data(), rv = r.rival, i = r.opt.rival, ri = RIVALES[i];
     let money = 0, first = false;
-    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; if (!d.best.arr || r.me.fin < d.best.arr) d.best.arr = r.me.fin; money = Math.round(money * PF('mMoney')); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
+    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; money = Math.round(money * PF('mMoney')); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
+    // v1.01: récords (cuentan aunque pierdas: es tu tiempo): el mejor ⅛, el de esta moto y la mejor reacción
+    const me = r.me, fin = why === 'fin' && me.fin; let rec = false, recM = false;
+    if (fin) { rec = !d.best.arr || fin < d.best.arr; if (rec) d.best.arr = fin; const M = d.best.arrM = d.best.arrM || {}; recM = !M[d.cur] || fin < M[d.cur]; if (recM) M[d.cur] = fin;
+      if (me.react !== undefined && (!d.best.rt || me.react < d.best.rt)) d.best.rt = me.react; }
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
-    r.res = { k: 'arr', win, why, money, first, me: r.me.fin, rv: rv.fin, react: r.me.react, vmax: r.me.vmax || 0, rname: ri.n };
+    r.res = { k: 'arr', far: r.me.x >= 5, rec, recM, t60: me.t60, t100: me.t100, rv60: rv.t60, vfin: me.vfin || 0, sh: me.shq, lim: me.limT || 0, gears: !!me.sp.gears, rvFoul: !!rv.foul, pf: RIVALES[i].pf, bike: d.cur, win, why, money, first, me: r.me.fin, rv: rv.fin, react: r.me.react, vmax: r.me.vmax || 0, rname: ri.n };
     if (why !== 'nula') xp({ win, pstart: r.me.react !== undefined && r.me.react < 0.2 });
     silence();
   }
@@ -1669,7 +1710,9 @@
       c.fillStyle = 'rgba(0,0,0,.5)'; G.rr(x0 - 6, y - 8, w + 12, 30, 8); c.fill();
       for (const [b, col, yy] of [[r.rival, '#ff5a6e', y + 2], [me, G.COL.ORANGE, y + 12]]) { c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(x0, yy, w, 3); c.fillStyle = col; c.fillRect(x0, yy, w * Math.min(1, b.x / D), 3); c.beginPath(); c.arc(x0 + w * Math.min(1, b.x / D), yy + 1.5, 3.5, 0, 7); c.fill(); }
       G.text(RIVALES[r.opt.rival].n, x0 + w + 10, y + 7, 10, '#ff8a9a', 'left', 800); G.text('Tú', x0 + w + 10, y + 18, 10, G.COL.ORANGE, 'left', 800);
-      if (r.phase === 'go') G.text(G.fmt(Math.max(0, r.t - r.goAt), 2) + ' s', x0 - 12, y + 16, 13, '#ffffff', 'right', 900);
+      if (r.phase === 'go') G.text(G.fmt(me.fin !== undefined ? me.fin : Math.max(0, r.t - r.goAt), me.fin !== undefined ? 3 : 2) + ' s', x0 - 12, y + 16, 13, me.fin !== undefined ? G.COL.GOLD : '#ffffff', 'right', 900);
+      if (me.fin !== undefined && r.rival.fin !== undefined && !r.res) { const g = me.fin - r.rival.fin; G.outlined((g < 0 ? '−' : '+') + G.fmt(Math.abs(g), 3) + ' s', W / 2, 92, 22, g < 0 ? G.COL.GREEN : G.COL.RED, 'center', 4); } // v1.01: diferencia en meta
+      if (r.phase === 'luces' && HO.lv < 2) { const P = PERF[RIVALES[r.opt.rival].pf]; G.textFit(RIVALES[r.opt.rival].n + ' · ' + P.n + ': ' + P.t, W / 2, 178, 10, 360, P.c, 'center', 800); } // v1.01: cómo es tu rival
       if (r.phase === 'luces') { const hy = 120; G.outlined(r.lightT < 0.55 ? 'PREPARADO…' : 'ATENTO AL VERDE', W / 2, hy, 24, '#ffffff', 'center', 5); // v0.95: sin frases largas (solo la primera vez)
         if (me.burnT > 0) G.text('Rueda ' + Math.round(me.tyre * 100) + ' % · suelta ⬇ al verde', W / 2, hy + 20, 10.5, '#ffb347', 'center', 800);
         else if (r.hint) G.text('Truco: mantén ⬇ + GAS para quemar rueda (más agarre)', W / 2, hy + 20, 10.5, G.COL.MUTED, 'center', 800); }
@@ -1742,9 +1785,8 @@
     let title, col, lines = [];
     if (R2.k === 'arr') {
       title = R2.why === 'nula' ? 'SALIDA NULA' : R2.why === 'caida' ? 'TE HAS CAÍDO' : R2.why === 'gripada' ? '¡GRIPADA!' : R2.why === 'lento' ? 'NO SALISTE' : R2.win ? '¡GANAS!' : 'PIERDES'; col = R2.win ? G.COL.GREEN : G.COL.RED;
-      if (R2.why === 'fin') lines = ['Tu tiempo: ' + G.fmt(R2.me, 3) + ' s', R2.rname + ': ' + (R2.rv ? G.fmt(R2.rv, 3) + ' s' : '—'), 'Reacción ' + (R2.react !== undefined ? G.fmt(R2.react, 3) + ' s' : '—') + ' · Punta ' + G.speed(R2.vmax) + ' ' + G.unit()];
-      else lines = [R2.why === 'nula' ? 'Has acelerado antes del verde.' : R2.why === 'gripada' ? 'Motor gripado: pon un chiclé más grande en el taller.' : R2.why === 'lento' ? 'No llegaste a salir: pulsa GAS al verde.' : 'La rueda subió demasiado. Pulsa ⬇ para bajarla.'];
-      if (R2.win) lines.push((R2.first ? '🏆 Rival vencido · ' : 'Revancha · ') + '+' + G.money(R2.money));
+      if (R2.why !== 'fin') lines = [R2.why === 'nula' ? 'Has acelerado antes del verde.' : R2.why === 'gripada' ? 'Motor gripado: pon un chiclé más grande en el taller.' : R2.why === 'lento' ? (R2.far ? 'Te paraste antes de la meta.' : 'No llegaste a salir: pulsa GAS al verde.') : 'La rueda subió demasiado. Pulsa ⬇ para bajarla.'];
+      if (R2.win && R2.why !== 'fin') lines.push((R2.first ? '🏆 Rival vencido · ' : 'Revancha · ') + '+' + G.money(R2.money));
     } else if (R2.k === 'banda') {
       title = R2.why === 'nula' ? 'SALIDA NULA' : R2.why === 'caida' ? 'TE HAS CAÍDO' : R2.why === 'gripada' ? '¡GRIPADA!' : R2.win ? '¡GANA TU PEÑA!' : 'GANA LA BANDA'; col = R2.win ? G.COL.GREEN : G.COL.RED;
       lines = ['Tu peña ' + R2.pts[0] + ' – ' + R2.pts[1] + ' ' + R2.bn, R2.why === 'fin' ? 'Llegas ' + R2.place + 'º (' + P4(R2.place - 1) + ' pts) · ' + G.fmt(R2.me || 0, 2) + ' s · ' + G.speed(R2.vmax) + ' ' + G.unit() : R2.why === 'nula' ? 'Has acelerado antes del verde.' : 'Sin puntos: tu peña corre con 3.'];
@@ -1757,12 +1799,14 @@
       lines = ['Trucos: ' + R2.score.toLocaleString('es-ES') + ' · Tiempo: +' + R2.bonus.toLocaleString('es-ES'), 'Total: ' + R2.total.toLocaleString('es-ES') + (R2.rec ? ' · ¡récord!' : ''), 'Caídas: ' + R2.crashes, 'Premio: +' + G.money(R2.money)];
     }
     G.outlined(title, W / 2, 96, 34, col, 'center', 6);
+    const arrFin = R2.k === 'arr' && R2.why === 'fin';
+    if (arrFin) arrStats(c, R2); // v1.01: resultados completos del arrancón
     if (R2.k === 'salto' && R2.med) for (let i = 0; i < 3; i++) { c.globalAlpha = a * (i < R2.med ? 1 : 0.25); G.text('★', W / 2 - 30 + i * 30, 128, 26, i < R2.med ? G.COL.GOLD : '#556', 'center', 900); } c.globalAlpha = a;
     if (R2.k === 'banda') R2.rows.forEach((o, i) => { const x = W / 2 - 152 + (i % 4) * 76, y = 212 + Math.floor(i / 4) * 20; // clasificación
       G.rr(x, y - 11, 72, 16, 5); c.fillStyle = o.me ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)'; c.fill(); c.fillStyle = o.team ? R2.bcol : MYCOL; c.fillRect(x + 3, y - 8, 3, 10);
       G.text((i + 1) + ' ' + o.n, x + 9, y + 1, 9.5, o.me ? '#ffffff' : G.COL.INK, 'left', o.me ? 900 : 700); G.text(String(o.p), x + 68, y + 1, 9, o.team ? R2.bcol : MYCOL, 'right', 900); });
     lines.forEach((t, i) => G.text(t, W / 2, 150 + i * 22, 14, i === lines.length - 1 && /\+/.test(t) ? G.COL.GOLD : '#ffffff', 'center', 800));
-    if (R2.xp) G.text('⭐ +' + R2.xp + ' XP DE PILOTO', W / 2, Math.min(244, 148 + lines.length * 22), 11, '#ffd36b', 'center', 900); // v0.97
+    if (R2.xp && !arrFin) G.text('⭐ +' + R2.xp + ' XP DE PILOTO', W / 2, Math.min(244, 148 + lines.length * 22), 11, '#ffd36b', 'center', 900); // v0.97
     c.restore();
     const again = () => { const m = r.mode, o = r.opt; start(m, o); }, back = () => { if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode); };
     if (R2.k === 'banda' && R2.win && (r.opt.banda | 0) + 1 < BANDAS.length) {
@@ -1771,7 +1815,25 @@
     } else if (R2.k === 'arr' && R2.win && r.opt.rival + 1 < RIVALES.length && rivOk(r.opt.rival + 1, data())) {
       G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'REVANCHA', 'ghost', again, 15);
       G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('arr', Object.assign({}, r.opt, { rival: r.opt.rival + 1 })), 15);
-    } else { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 264, 136, 36, 'OTRA VEZ', 'primary', again, 16); }
+    } else { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 264, 136, 36, R2.k === 'arr' ? 'REVANCHA' : 'OTRA VEZ', 'primary', again, 16); }
+    if (arrFin && G.Share) G.button(450, 58, 32, 28, '📤', 'ghost', () => { // v1.01: compartir tu tiempo
+      G.Share.shareText(TR('Mi ⅛ de milla: ' + G.fmt(R2.me, 3) + ' s con mi ' + fullName(R2.bike)) + ' · ' + TR('¿Me ganas en Zona Azul?'), G.Share.SITE); }, 13);
+  }
+  function arrStats(c, R2) { // v1.01: ganador, tiempo, reacción, 60 pies, parcial, velocidad final, cambios, récord y premio
+    const rn = R2.rname, gap = R2.rv !== undefined ? Math.abs(R2.me - R2.rv) : 0;
+    G.textFit(R2.rvFoul ? TR('Salida nula de ' + rn) + ' · ' + TR('ganas tú') : R2.win ? TR('Ganas a ' + rn + ' por ' + G.fmt(gap, 3) + ' s') : TR(rn + ' gana por ' + G.fmt(gap, 3) + ' s'), W / 2, 124, 13, 320, '#ffffff', 'center', 800);
+    const d = data(), cam = !R2.gears ? 'Automática' : R2.sh && R2.sh.n ? R2.sh.ok + ' / ' + R2.sh.n + (R2.lim > 0.3 ? ' · ' + TR('limitador') : '') : '—';
+    const rows = [['Tu tiempo', G.fmt(R2.me, 3) + ' s'], [rn, R2.rvFoul ? 'NULA' : R2.rv !== undefined ? G.fmt(R2.rv, 3) + ' s' : '—'],
+      ['Reacción', R2.react !== undefined ? G.fmt(R2.react, 3) + ' s' : '—'], ['60 pies', R2.t60 !== undefined ? G.fmt(R2.t60, 3) + ' s' : '—'],
+      ['Mitad (1/16)', R2.t100 !== undefined ? G.fmt(R2.t100, 2) + ' s' : '—'], ['Velocidad final', G.speed(R2.vfin) + ' ' + G.unit()],
+      ['Cambios buenos', cam], ['Tu récord', d.best.arr ? G.fmt(d.best.arr, 3) + ' s' : '—']];
+    rows.forEach(([k, v], i) => { const x = i % 2 ? 330 : 166, y = 148 + Math.floor(i / 2) * 19;
+      G.textFit(k, x, y, 10.5, 82, G.COL.MUTED, 'left', 700); G.textFit(v, x + 146, y, 11, 66, i === 7 && R2.rec ? G.COL.GOLD : '#ffffff', 'right', 900); });
+    c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(320, 138, 1, 76);
+    const tag = R2.rec ? '¡RÉCORD PERSONAL!' : R2.recM ? '¡Récord con esta moto!' : '';
+    if (tag) G.text(tag, W / 2, 232, 12, G.COL.GOLD, 'center', 900);
+    const pay = (R2.win ? (R2.first ? '🏆 ' : '') + '+' + G.money(R2.money) : '') + (R2.xp ? (R2.win ? ' · ' : '') + '⭐ +' + R2.xp + ' XP' : '');
+    if (pay) G.text(pay, W / 2, 252, 12, G.COL.GOLD, 'center', 900);
   }
   const m2back = m => m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : HUB();
 
@@ -2424,8 +2486,9 @@
   function release(id) { const k = inp.ids[id]; if (!k) return; delete inp.ids[id]; if (!Object.values(inp.ids).includes(k)) inp[k] = 0; }
   function doShift() {
     const me = R0 && R0.me; if (!me || !me.sp.gears || me.gear >= 6 || me.crash) return;
+    const ok = me.rpm > 10800, q = me.shq = me.shq || { n: 0, ok: 0 }; q.n++; if (ok) q.ok++; // v1.01: calidad de los cambios (en el limitador también cuenta como bueno, pero pierdes tiempo pegado a él)
     me.gear++; me.shiftT = 0.1; inp.shiftFlash = G.clock + 0.15; sfx('cambio', 0.55, 'cambio');
-    if (me.rpm > 10800 && me.rpm < LIMIT) pop('CAMBIO PERFECTO', '', G.COL.GREEN);
+    if (ok && me.rpm < LIMIT - 80) pop('CAMBIO PERFECTO', '', G.COL.GREEN); else if (!ok && HO.lv < 2) pop('CAMBIO PRONTO', '', '#ffb347');
   }
   function key(k, down) {
     if (!R0) return;
@@ -2530,7 +2593,7 @@
       G.textFit(fullName(rv.moto), x + 10, y + 15, 9.5, w - 30, G.COL.MUTED, 'left', 700); // v0.93: la moto arriba, ya no pisa el nombre
       G.textFit((i + 1) + '. ' + rv.n, x + 10, y + 96, 15, w - 20, lock ? '#9aa6b5' : '#ffffff', 'left', 900, true);
       G.textFit(beat ? '✔ Vencido · revancha ' + G.money(Math.round(rv.premio * 0.3 / 10) * 10) : noLic ? '🔒 Necesitas el ' + CARNETS[rivCat(i)] : lock ? '🔒 Gana al anterior' : 'Premio ' + G.money(rv.premio), x + 10, y + 110, 10, w - 16, beat ? G.COL.GREEN : lock ? G.COL.MUTED : G.COL.GOLD, 'left', 800);
-      G.text('Reacción ' + G.fmt(rv.rt[0], 2) + '-' + G.fmt(rv.rt[1], 2) + ' s', x + 10, y + 121, 9, G.COL.MUTED, 'left', 700);
+      G.textFit(PERF[rv.pf].n + ' · ' + G.fmt(rv.rt[0], 2) + '-' + G.fmt(rv.rt[1], 2) + ' s', x + 10, y + 121, 9, w - 18, lock ? G.COL.MUTED : PERF[rv.pf].c, 'left', 800); // v1.01: perfil
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('arr', { rival: i }));
       else if (noLic) G.hit(x, y, w, h, () => go('motoCarnet'));
