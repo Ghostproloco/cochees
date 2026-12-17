@@ -1,5 +1,24 @@
 # Notas del proyecto
 
+## v1.01 · P1 (5.ª parte): ARRANCONES 2.0
+- **Por qué:** punto 9 del plan maestro («Arrancones 2.0»): semáforo, rivales con perfil, más datos en carrera y resultados completos.
+- **Punto de vuelta atrás:** `main` en `f084eb7` (v1.00).
+- **Semáforo:** el verde sale entre 2,2 y 2,8 s (antes siempre a los 2,2 s): hay que reaccionar, no adivinar. Vale también para el 4 contra 4. La IA sigue sin ver nada que tú no veas: sale cuando se pone el verde más su reacción.
+- **Rivales con perfil (`PERF` en `js/motos.js`):** Salidas, Cambios, Constante, Agresivo, Nervioso, Técnico y Veterano. Cada uno falla a su manera:
+  - Nervioso y Agresivo a veces se adelantan (**salida nula del rival**: el que se adelanta pierde; tú solo tienes que llegar);
+  - Agresivo y Nervioso a veces cortan gas un momento al salir (rueda arriba o atasco);
+  - en motos de marchas cada cambio del rival tiene un error según su perfil (Técnico casi nunca falla; Nervioso mucho; Agresivo cambia tarde y se come el limitador).
+  - Sin «goma» (rubber-banding): nadie acelera de más para alcanzarte.
+  - El perfil sale en la tarjeta del rival y, antes de salir, una línea con cómo es.
+- **En carrera:** «¡SALIDA PERFECTA!» (reacción < 0,2 s), PARCIAL a mitad del ⅛ con la diferencia, «CAMBIO PRONTO» si cambias antes de tiempo, y en meta la diferencia con el rival. El crono se para en tu tiempo.
+- **Resultados:** quién gana y por cuánto, tu tiempo y el del rival, reacción, 60 pies, mitad (1/16), velocidad final, cambios buenos (o «Automática»), tu récord, ¡RÉCORD PERSONAL! / récord con esta moto, premio y XP en una línea. Botones VOLVER, REVANCHA, SIGUIENTE y 📤 compartir (texto con tu tiempo y el enlace del juego).
+- **Récords:** el mejor ⅛ ahora cuenta aunque pierdas (es tu tiempo). Nuevo: récord por moto (`best.arrM`) y mejor reacción (`best.rt`), comprobados en `sanitize`.
+- **Fallo arreglado:** si ibas más de 3 s detrás del rival, salía «NO SALISTE» aunque hubieras salido. Ahora te deja llegar (y si te paras, «Te paraste antes de la meta»).
+- **Equilibrio (`arr.cjs`, piloto automático, 16 carreras por rival):** casi igual que antes. Pipo de serie: Lolo 16/16, La Pecas 16/16, Rulo 3/16 (antes 0/12: ahora a veces se adelanta). RS con mejoras: 16/16 contra 3-6. GP al máximo: Rayo 5/16 (antes 5/12).
+- **Pruebas hechas (navegador):** arrancón con moto de marchas (5/5 cambios buenos, parcial, récord), con automática, salida nula forzada del rival, derrota con mucha diferencia, botón compartir (en el navegador de pruebas sale la caja «Copia este enlace»), alemán y francés; textos largos 6 idiomas: 0.
+- **No probado:** en móvil real (el menú de compartir del teléfono), con jugadores reales (si el verde aleatorio se nota justo). Sin compilar Android.
+- **Pendiente de Arrancones 2.0:** calentar ruedas ya existía (⬇ + GAS); faltan ajustes previos sencillos, comparar motos antes de correr y elegir ayudas.
+
 ## v1.00 · P1 (4.ª parte): 4 CONTRA 4 2.0 · GUERRAS DE PEÑAS
 - **Por qué:** punto «4 contra 4 2.0» del plan maestro: que si llegas 1.º no pierdas por compañeros flojos, elegir compañeros con especialidad y que las motos grandes no ganen a las bandas de 49.
 - **Punto de vuelta atrás:** `main` en `ba09823` (v0.99).
