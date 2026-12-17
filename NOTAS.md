@@ -1,5 +1,42 @@
 # Notas del proyecto
 
+## v0.95 · MENOS TEXTO AL JUGAR, TRÁFICO QUE SE VE Y MASCOTAS NUEVAS
+- **Por qué:** la persona dueña pidió:
+  - que no se llene la pantalla de texto mientras juegas;
+  - que haya coches por la calle en la ciudad;
+  - mascotas «reales», porque las de antes eran feas.
+- **Texto en pantalla** (`js/motos.js`, función `hud`):
+  - **Tutorial la primera vez:** antes era un párrafo de 4-5 líneas en mitad de la carretera; ahora es una sola línea corta arriba (en la ciudad, debajo del mapa) que dura 4,5-6 s.
+  - **Avisos** («¡POR LOS PELOS!», «¡MORTAL!»…): más pequeños (80 %), duran 1,4 s en vez de 1,8 s, como mucho 2 a la vez y el anterior sin subtítulo.
+  - **Quitados por repetidos:**
+    - el nombre de la calle en grande al entrar (ahora se ilumina el cartel del HUD);
+    - «N m de caballito» al acabar uno (ya está el contador);
+    - los subtítulos de «¡ARRANCA!» y de los hitos de metros;
+    - «REBUFO» sale solo la primera vez.
+  - **Salida (arrancón y 4 contra 4):** solo «ATENTO AL VERDE». Las frases largas desaparecen; el truco del burnout solo sale la primera vez o mientras quemas rueda.
+  - **Contador de caballitos:** más pequeño.
+  - **Mandos de carrera:** semitransparentes, para que se vea la carretera y los coches por debajo.
+- **Tráfico de la ciudad** (`populate` en `js/motos.js`):
+  - **Fallo:** contaban como «coches delante» los que ya iban a 100-250 m (fuera de la pantalla), así que no salían más. Encima, iban casi tan rápido como una 49 cc y se escapaban: en los primeros 15 s no se veía ninguno.
+  - **Arreglo:**
+    - solo cuentan los que están a menos de 110 m;
+    - los carriles van más despacio (100/86/72/58 % del límite);
+    - al empezar, el primero de cada carril ya está a la vista;
+    - si vas despacio o parado, te adelantan coches por cualquier carril.
+  - **Medido** con piloto automático 60 s (`trsim.cjs`): con la 49 cc hay coches cerca 58 de 60 segundos (antes, 44).
+- **Mascotas** (`js/mascotas.js`, nuevo, `G.drawPetArt`):
+  - dibujadas con forma real: contorno, degradados, pelo, ojos con brillo y parpadeo;
+  - **perro** tipo ratonero (blanco con manchas canela, collar con chapa): jadea y mueve el rabo;
+  - **gato** atigrado naranja: ojos verdes, bigotes y cola en gancho;
+  - **guacamayo** rojo, con alas amarillas, verdes y azules: aletea de vez en cuando;
+  - orejas, cola y plumas se mueven con el aire según la velocidad;
+  - se ven en el inicio, en el taller y en carrera; en el taller los botones ya no llevan emoji.
+- **Pruebas:**
+  - capturas jugando a ciudad, caballitos, saltos, arrancón y 4 contra 4, antes y después;
+  - simulación de 60 s de tráfico;
+  - simulación de 27 motos, mono de toques, textos en 6 idiomas, emulador y `prepare-web` (resultados abajo).
+- **No probado:** en un móvil real (sobre todo si los mandos semitransparentes se ven bien con sol).
+
 ## v0.94 · CAZA DE FALLOS Y ARRANCÓN POR CATEGORÍAS
 - **Por qué:** la persona dueña pidió buscar fallos y glitches de todo y mejorar el juego.
 - **Cómo se buscaron:**
