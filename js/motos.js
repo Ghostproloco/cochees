@@ -1628,7 +1628,7 @@
   const cronoT = (r) => r.cr && r.cr.t0 !== null ? (r.res && r.res.k === 'crono' ? r.res.t : r.t - r.cr.t0) : 0;
   function cronoLogic(dt) {
     const r = R0, me = r.me, T = CRONO[r.opt.tr | 0] || CRONO[0], C = r.course, d = data();
-    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: (d.best.crono || {})[T.id] || null, ghost: ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3] });
+    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: (d.best.crono || {})[T.id] || null, ghost: r.opt.rival ? r.opt.rival.ghost : ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3] });
     if (cr.t0 === null) { if (me.x < 1) return; cr.t0 = r.t; Snd.beep && Snd.beep(1200, 0.15); }
     const t = r.t - cr.t0;
     cr.acc += dt; if (cr.acc >= 1 / 15 || !cr.gh.length) { cr.acc = 0; const k = me.crash, x = k ? k.x : me.x, y = k ? k.y : me.y, a = k ? k.a : me.a;
@@ -1644,17 +1644,70 @@
       if (rec) { while (cr.gh.length / 4 <= Math.floor(t * 15) + 1) cr.gh.push(Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.a * 100), 0); ghostSave(T.id, cr.gh); }
       Save.earn(money); Save.write(); if (med > pm || rec) Snd.fx && Snd.fx('fanfarria', 0.6);
       G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA');
-      r.res = { k: 'crono', tr: r.opt.tr | 0, t, prev: prev && prev.t, rec, med, newMed: med > pm, money, first: !prev, ghost: !!cr.ghost };
-      xp({ win: rec || med > pm });
+      const rv = r.opt.rival ? { name: r.opt.rival.name, t: r.opt.rival.ms / 1000 } : null; // v1.10: contra el fantasma de otro jugador
+      r.res = { k: 'crono', tr: r.opt.tr | 0, t, prev: prev && prev.t, rec, med, newMed: med > pm, money, first: !prev, ghost: !!cr.ghost, rv, win: rv ? t < rv.t : undefined };
+      xp({ win: rec || med > pm || !!(rv && t < rv.t) });
+      if (rec) cronoUpload(T, t, cr.gh); // v1.10: tu mejor vuelta a la clasificación (si tienes cuenta)
     }
   }
+  // ---------- v1.10 · P3: clasificación del contrarreloj y fantasmas de otros jugadores (servidor propio, api.legendcourt.com) ----------
+  const idOfKey = k => IDS.find(id => MOTOS[id].imgs.includes(k)) || null;
+  function cronoUpload(T, t, f, quiet) {
+    if (!G.Net || !G.Net.signed()) return Promise.resolve(null);
+    const d = data(), own = d.own[d.cur] || {}, key = R0 && R0.me ? R0.me.key : keyOf(d.cur, own.col | 0);
+    return G.Net.api('/rr/mtime', { track: T.id, t, ghost: { key, st: own.st || {}, f } }).then(r => {
+      TOP[T.id] = null; if (r && r.best && !quiet) G.toast('🌍 ' + TR('Clasificación') + ': ' + TR('Puesto') + ' ' + r.rank, G.COL.GREEN); return r; },
+      e => { if (!quiet) G.toast(e.status === 409 ? TR('Elige tu apodo en ONLINE para salir en la clasificación') : e.message, G.COL.MUTED); return null; });
+  }
+  const TOP = {}; // clasificación cargada de cada recorrido
+  function topLoad(id, force) {
+    const L = TOP[id]; if (L && (L.busy || (!force && Date.now() - L.at < 60e3))) return;
+    TOP[id] = { busy: true, at: Date.now(), d: L && L.d, err: '' };
+    G.Net.api('/rr/mtop?track=' + id).then(d => { TOP[id] = { busy: false, at: Date.now(), d, err: '' }; }, e => { TOP[id] = { busy: false, at: Date.now(), d: null, err: e.message }; });
+  }
+  function raceGhost(i, row) {
+    const T = CRONO[i]; if (ui.ghBusy) return; ui.ghBusy = 1;
+    G.Net.api('/rr/mghost?track=' + T.id + '&id=' + row.id).then(g => {
+      ui.ghBusy = 0; const gh = g && g.ghost;
+      if (!gh || !Array.isArray(gh.f) || gh.f.length < 40 || gh.f.length % 4 || !gh.f.every(Number.isFinite)) { G.toast(TR('Ese fantasma no funciona'), G.COL.RED); return; }
+      if (!META()[gh.key]) { const d = data(); gh.key = keyOf(d.cur, (d.own[d.cur] || {}).col | 0); } // moto que este aparato no tiene: se ve la tuya
+      start('crono', { tr: i, rival: { name: String(g.name || row.name).slice(0, 16), ms: +g.ms || row.ms, ghost: { key: gh.key, st: gh.st || null, f: gh.f } } });
+    }, e => { ui.ghBusy = 0; G.toast(e.message, G.COL.RED); });
+  }
+  S.cronoTop = () => {
+    const c = G.ctx, i = ui.ctr | 0, T = CRONO[i] || CRONO[0], d = data(), mine = (d.best.crono || {})[T.id];
+    c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header(TR('CLASIFICACIÓN'), () => go('motoModos'));
+    if (G.Net && G.Net.gate(c, W, H)) return;
+    topLoad(T.id); const L = TOP[T.id] || {}, D = L.d, tab = ui.ctab | 0;
+    CRONO.forEach((X, k) => G.button(16 + k * 108, 50, 104, 22, TR(X.n), k === i ? 'on' : 'ghost', () => { ui.ctr = k; Snd.click(); }, 9));
+    G.button(W - 196, 50, 88, 22, 'TODOS', tab === 0 ? 'on' : 'ghost', () => { ui.ctab = 0; }, 10); G.button(W - 104, 50, 88, 22, 'AMIGOS', tab === 1 ? 'on' : 'ghost', () => { ui.ctab = 1; }, 10);
+    G.panel(12, 78, 404, 274, 0.92);
+    const list = D ? (tab ? D.friends : D.top) : [];
+    if (!D) G.text(L.err ? L.err : TR('Cargando…'), 214, 200, 12, L.err ? G.COL.RED : G.COL.INK, 'center', 800);
+    else if (!list.length) G.wrap(tab ? 'Ninguno de tus amigos ha corrido aquí todavía.' : 'Nadie ha corrido aquí todavía: ¡estrena la clasificación!', 214, 190, 360, 12, G.COL.INK, 16, 'center', 700);
+    list.slice(0, 11).forEach((o, k) => { const y = 98 + k * 23.5, id2 = idOfKey(o.bike);
+      G.rr(20, y - 14, 388, 21, 5); c.fillStyle = o.me ? 'rgba(255,211,107,.16)' : k % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.06)'; c.fill();
+      G.text((tab ? '' : (k + 1) + '. ') + o.name, 28, y + 1, 11, o.me ? G.COL.GOLD : k < 3 && !tab ? '#ffffff' : G.COL.INK, 'left', 900);
+      G.textFit(id2 ? fullName(id2) : '', 200, y + 1, 9, 92, G.COL.MUTED, 'left', 700);
+      G.text(G.fmt(o.ms / 1000, 3) + ' s', 336, y + 1, 11, '#ffffff', 'right', 900);
+      if (!o.me) G.button(344, y - 13, 60, 19, '👻 ' + TR('RETAR'), 'primary', () => raceGhost(i, o), 9); });
+    // derecha: tu vuelta
+    G.panel(428, 78, 200, 274, 0.92); G.text(TR('TU VUELTA'), 442, 100, 12, G.COL.GOLD, 'left', 900);
+    G.outlined(mine ? G.fmt(mine.t, 3) + ' s' : '—', 442, 132, 24, '#ffffff', 'left', 4);
+    if (D && D.me) G.text(TR('Puesto') + ' ' + D.me.rank + ' · ' + G.fmt(D.me.ms / 1000, 3) + ' s', 442, 152, 11, G.COL.INK, 'left', 800);
+    const gh = ghostLoad(T.id), canUp = mine && gh && (!D || !D.me || Math.round(mine.t * 1000) < D.me.ms);
+    if (canUp) G.button(442, 166, 172, 30, '🌍 ' + TR('SUBIR MI VUELTA'), 'primary', () => { cronoUpload(T, mine.t, gh.f).then(() => topLoad(T.id, true)); }, 11);
+    G.wrap('Sube tu mejor vuelta y reta al fantasma de cualquiera: corres contra su vuelta grabada.', 442, 214, 172, 10, G.COL.MUTED, 13, 'left', 700);
+    G.button(442, 304, 172, 36, '⏱ ' + TR('CORRER SOLO'), 'ghost', () => start('crono', { tr: i }), 12);
+    G.button(344, 50, 40, 22, '↻', 'ghost', () => topLoad(T.id, true), 11);
+  };
   function ghostDraw(c, r) {
     const cr = r.cr, g = cr && cr.ghost; if (!g) return;
     const f = g.f, n = f.length / 4, q = Math.max(0, Math.min(n - 1, cronoT(r) * 15)), i = Math.floor(q), j = Math.min(n - 1, i + 1), k = q - i;
     const L = o => (f[i * 4 + o] + (f[j * 4 + o] - f[i * 4 + o]) * k) / 100, x = L(0), y = L(1), a = L(2), down = f[i * 4 + 3];
     const sx = BX + (x - r.camX) * PPM, sy = Y(y); if (sx < -90 || sx > W + 90) return;
     drawBike(c, g.key, sx, sy, a, PPM / PXM, { alpha: 0.36, st: g.st, noRider: !!down, center: !!down, spin: x / 0.3, pose: 0 });
-    G.text('👻', sx + 20, sy - 64, 12, '#ffffff', 'center', 800);
+    G.text('👻' + (r.opt.rival ? ' ' + r.opt.rival.name : ''), sx + 20, sy - 64, r.opt.rival ? 10 : 12, '#ffffff', 'center', 800);
   }
   function cronoHud(c, r) {
     const T = CRONO[r.opt.tr | 0] || CRONO[0], cr = r.cr, me = r.me, t = cronoT(r), best = cr && cr.best;
@@ -1666,7 +1719,8 @@
     if (bd && (bd.k !== 'baden' || me.vx > 11.5)) G.outlined(bd.k === 'baden' ? '⚠ ' + TR('BADENES: FRENA UN POCO') : '⚠ ' + TR('ESCALÓN: SÚBELE EL MORRO'), W / 2, 92, 15, '#ffb347', 'center', 4);
     if (cr && cr.ghost && cr.t0 !== null && !r.res) { // distancia con tu fantasma
       const f = cr.ghost.f, n = f.length / 4, i = Math.min(n - 1, Math.floor(t * 15)), gx = f[i * 4] / 100, dx = me.x - gx;
-      G.text('👻 ' + (dx >= 0 ? '+' : '−') + Math.round(Math.abs(dx)) + ' m', 420, 42, 10.5, dx >= 0 ? G.COL.GREEN : G.COL.RED, 'right', 900); }
+      G.text('👻 ' + (dx >= 0 ? '+' : '−') + Math.round(Math.abs(dx)) + ' m', 420, 42, 10.5, dx >= 0 ? G.COL.GREEN : G.COL.RED, 'right', 900);
+      if (r.opt.rival) G.textFit(TR('contra') + ' ' + r.opt.rival.name, 220, 58, 9.5, 200, '#ffffff', 'left', 800); }
   }
 
   // ---------- v1.09 · ELIMINACIÓN: rondas de caballito de 25 s; en cada una se va el que hace el caballito más corto ----------
@@ -1861,7 +1915,7 @@
   function riderPose(r, b) {
     const base = basePose(b.key, b.st), rel = wrapA(b.a - r.course.slope(b.x)), res = r.res;
     let pose = base;
-    const won = res && ((res.k === 'arr' && (b === r.me ? res.win : !res.win)) || (res.k === 'banda' && b.team !== undefined && (b.team ? !res.win : res.win)) || (b === r.me && ((res.k === 'salto' && res.ok) || (res.k === 'cab' && res.best > 0 && !(res.elim && res.elim.meOut)) || (res.k === 'crono' && res.med > 0))));
+    const won = res && ((res.k === 'arr' && (b === r.me ? res.win : !res.win)) || (res.k === 'banda' && b.team !== undefined && (b.team ? !res.win : res.win)) || (b === r.me && ((res.k === 'salto' && res.ok) || (res.k === 'cab' && res.best > 0 && !(res.elim && res.elim.meOut)) || (res.k === 'crono' && (res.med > 0 || res.win)))));
     if (won) pose = 5;
     else if (b.noHands) pose = 5; // sin manos: brazos arriba
     else if (b.post === 1) pose = 4; // v1.02: caballito con una mano
@@ -2066,6 +2120,7 @@
       title = R2.rec && !R2.first ? '¡NUEVO RÉCORD!' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = R2.rec && !R2.first ? G.COL.GOLD : ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
       lines = [TR(T.n) + ' · ' + G.fmt(R2.t, 3) + ' s', R2.prev ? (R2.rec ? TR('Antes') + ': ' + G.fmt(R2.prev, 3) + ' s · −' + G.fmt(R2.prev - R2.t, 3) + ' s' : TR('Tu récord') + ': ' + G.fmt(R2.prev, 3) + ' s · +' + G.fmt(R2.t - R2.prev, 3) + ' s') : TR('Primera vuelta: ya tienes fantasma'),
         T.med[R2.med] !== undefined ? ['🥉', '🥈', '🥇'][R2.med] + ' ' + TR('a') + ' ' + G.fmt(T.med[R2.med], 1) + ' s' : '🥇 ' + TR('Oro'), 'Premio: +' + G.money(R2.money)];
+      if (R2.rv) { lines.splice(1, 1, (R2.win ? TR('Ganas a') : TR('Pierdes contra')) + ' ' + R2.rv.name + ' · ' + (R2.win ? '−' : '+') + G.fmt(Math.abs(R2.t - R2.rv.t), 3) + ' s'); if (R2.win) { title = '¡LE GANAS!'; col = G.COL.GREEN; } } // v1.10
     } else if (R2.k === 'cab') {
       title = R2.rec || R2.recP ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec || R2.recP ? G.COL.GOLD : '#ffffff'; // v1.02
       const P = 'Puntos: ' + (R2.pts || 0).toLocaleString('es-ES') + (R2.recP ? ' · ¡récord!' : ''), cmb = 'Mejor combo x' + G.fmt(R2.bestC || 1, 1) + ' · Limpios: ' + (R2.clean || 0) + ' / ' + (R2.runs || 0);
@@ -2088,7 +2143,7 @@
     lines.forEach((t, i) => G.text(t, W / 2, 150 + i * 22, 14, i === lines.length - 1 && /\+/.test(t) ? G.COL.GOLD : '#ffffff', 'center', 800));
     if (R2.xp && !arrFin) G.text('⭐ +' + R2.xp + ' XP DE PILOTO', W / 2, Math.min(244, 148 + lines.length * 22), 11, '#ffd36b', 'center', 900); // v0.97
     c.restore();
-    const again = () => { const m = r.mode, o = r.opt; start(m, o); }, back = () => { if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode); };
+    const again = () => { const m = r.mode, o = r.opt; start(m, o); }, back = () => { if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode, r.opt); };
     if (R2.k === 'crono' && R2.med && (r.opt.tr | 0) + 1 < CRONO.length) { G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'OTRA VEZ', 'ghost', again, 15); // v1.09
       G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('crono', { tr: (r.opt.tr | 0) + 1 }), 15); } else
     if (R2.k === 'banda' && R2.copa) { // v1.06: en la copa no hay revancha: se sigue o se vuelve (la copa queda a medias)
@@ -2133,7 +2188,7 @@
     const pay = (R2.win ? (R2.first ? '🏆 ' : '') + '+' + G.money(R2.money) : '') + (R2.xp ? (R2.win ? ' · ' : '') + '⭐ +' + R2.xp + ' XP' : '');
     if (pay) G.text(pay, W / 2, 252, 12, G.COL.GOLD, 'center', 900);
   }
-  const m2back = m => m === 'crono' ? 'motoModos' : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
+  const m2back = (m, o) => m === 'crono' ? (o && o.rival ? 'cronoTop' : 'motoModos') : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
 
   // ---------- CIUDAD (v0.65): cuadrícula de 12 cruces y 17 calles, semáforos, tráfico, gente por la acera y policía ----------
   // Cada calle une dos cruces (a y b, [fila, columna]) y se puede recorrer en los dos sentidos (siempre se ve hacia la derecha).
@@ -2883,10 +2938,11 @@
       G.rr(24, y, 346, 70, 10); c.fillStyle = lock ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = lock ? 'rgba(255,255,255,.1)' : 'rgba(255,79,163,.45)'; c.stroke();
       G.textFit((lock ? '🔒 ' : '') + TR(T.n).toUpperCase(), 36, y + 22, 15, 200, lock ? G.COL.MUTED : '#ffffff', 'left', 900, true);
       G.text(len + ' m', 36, y + 38, 9.5, G.COL.INK, 'left', 700);
-      G.textFit(lock ? TR('Saca bronce en') + ' ' + TR(T.prevN) : rec ? TR('Récord') + ' ' + G.fmt(rec.t, 3) + ' s' + (ghostLoad(T.id) ? ' · 👻' : '') : TR('Sin jugar'), 36, y + 58, 10.5, 200, lock ? G.COL.MUTED : '#ffffff', 'left', 800);
+      G.textFit(lock ? TR('Saca bronce en') + ' ' + TR(T.prevN) : rec ? TR('Récord') + ' ' + G.fmt(rec.t, 3) + ' s' + (ghostLoad(T.id) ? ' · 👻' : '') : TR('Sin jugar'), 36, y + 58, 10.5, lock ? 200 : 152, lock ? G.COL.MUTED : '#ffffff', 'left', 800);
       for (let m = 0; m < 3; m++) G.text('★', 250 + m * 20, y + 26, 18, rec && m < rec.med ? G.COL.GOLD : 'rgba(255,255,255,.18)', 'left', 900);
       G.text('🥉' + G.fmt(T.med[0], 1) + ' 🥈' + G.fmt(T.med[1], 1) + ' 🥇' + G.fmt(T.med[2], 1), 362, y + 44, 8.5, G.COL.MUTED, 'right', 700);
-      if (!lock) { G.hit(24, y, 250, 70, () => start('crono', { tr: i })); G.button(282, y + 50, 80, 16, 'CORRER ›', 'primary', () => start('crono', { tr: i }), 9.5); } });
+      if (!lock) { G.hit(24, y, 250, 70, () => start('crono', { tr: i })); G.button(282, y + 50, 80, 16, 'CORRER ›', 'primary', () => start('crono', { tr: i }), 9.5);
+        G.button(196, y + 46, 80, 18, '🏆 ' + TR('RANKING'), 'ghost', () => { ui.ctr = i; go('cronoTop'); }, 9); } }); // v1.10
     G.panel(394, 52, 234, 296, 0.92); G.text('🔥 ELIMINACIÓN', 408, 76, 15, G.COL.GOLD, 'left', 900);
     G.wrap('6 pilotos, rondas de caballito de 25 s. En cada ronda se va el que hace el caballito más corto. Gana el último que queda.', 408, 96, 208, 10.5, G.COL.INK, 14, 'left', 700);
     ELIM_RIV.forEach(([n], i) => G.text('· ' + n, 408 + (i % 2) * 104, 180 + Math.floor(i / 2) * 16, 10.5, '#ffffff', 'left', 800));

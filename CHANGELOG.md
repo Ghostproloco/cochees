@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.10 · Clasificación del contrarreloj
+- 🏆 Clasificación de cada recorrido del contrarreloj: todos y solo amigos.
+- Tu mejor vuelta se sube sola si tienes cuenta (o con SUBIR MI VUELTA).
+- 👻 RETAR: corre contra el fantasma de otro jugador y mira por cuánto le ganas o te gana.
+
 ## v1.09 · Contrarreloj y eliminación
 - Nuevo menú MÁS MODOS.
 - ⏱ Contrarreloj: 3 recorridos con parciales, medallas y tu fantasma (tu mejor vuelta).
