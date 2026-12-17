@@ -1,5 +1,25 @@
 # Notas del proyecto
 
+## v0.97 · P1 (1.ª parte): MENÚ NUEVO, MI PILOTO DE MOTOS Y MI PEÑA
+- **Por qué:** la persona dueña dijo «Sigue» tras la fase cero; el plan maestro pide en P1 un menú con RETOS, MI PEÑA y MI PILOTO.
+- **Punto de vuelta atrás:** `main` en `da1e30e` (v0.96).
+- **Menú de abajo (`js/screens.js`):** MOTOS, TALLER, RETOS, MI PEÑA (banda n/6), MI PILOTO (nivel o puntos, con aviso si hay puntos) y AJUSTES. CUENTA y DISCORD salen de la barra: siguen en AJUSTES.
+- **MI PILOTO (`js/piloto.js`, `js/motos.js`):**
+  - 6 habilidades solo de moto (`SKM`), 5 niveles cada una: Tacto (agarre +1,5 %/nivel), Salida limpia (rueda arriba al salir −8 %), Sangre fría (calor del motor −6 %), Acróbata (puntos en saltos +4 %), Mecánico (golpes −12 %, Paco cobra −6 %), Negociante (dinero +3 %);
+  - las habilidades de coche siguen guardadas y se usan si se vuelve a `?coches=1`; «repartir de nuevo» solo toca las de la lista que se ve;
+  - XP en arrancón, 4 contra 4, caballitos (más de 5 m) y saltos; la pantalla final enseña «⭐ +N XP DE PILOTO».
+- **MI PEÑA (`S.pena` en `js/motos.js`):** Tú, Toni, Rocío y Bubu con sus motos y su manía; las 6 bandas, la siguiente y su premio, botón al 4 contra 4; récords (arrancón, caballito, saltos, rivales). Amigos y retos online de moto: cuando lleguen los fantasmas (P3).
+- **RETOS:** la pantalla de metas se llama RETOS en modo motos. En modo motos, «atrás» en amigos vuelve al inicio.
+- **Traducción:** textos nuevos en los 5 idiomas, 100 %. Arreglo: «Siguiente: Agarre … +1.5 %» no se traducía (el traductor quitaba « %» antes de partir por «: »); ahora se traduce la parte de dentro primero.
+- **Pruebas hechas (navegador, Playwright):**
+  - capturas de inicio, MI PEÑA, MI PILOTO y RETOS en es, fr y de; pantalla final con la XP (arrancón y 4 contra 4);
+  - XP: banda + arrancón + banda → 48, 96, 144 XP guardados;
+  - 4 contra 4 con moto mejorada, bandas 4–6, con y sin habilidades al máximo: mismo resultado (10/10, 1.º), las habilidades no rompen el equilibrio;
+  - simulación de física: 162 pruebas, 0 NaN, 0 errores; mono (3 semillas, 1.500 toques): 0 errores, 0 dinero raro; textos largos (6 idiomas, MI PEÑA incluida): 0 que se salgan;
+  - emulador de Firebase 3/3; preparar web Android 2/2.
+- **No probado:** en móvil real (iPhone ni Android); no se ha compilado la app (la persona dueña pidió no compilar todavía).
+- **Pendiente de P1:** HUD con 3 niveles y tamaño/transparencia de mandos, primeros 5 minutos (3 motos y Paco), física 2.0, Caballitos 2.0, Arrancones 2.0, 4 contra 4 2.0 (una 400 cc A2 sin mejoras gana la banda 6: separar por cilindrada).
+
 ## v0.96 · FASE CERO DE «LEYENDAS DEL BARRIO»: BASE ESTABLE, MENOS COCHES Y FALLOS CONOCIDOS
 - **Por qué:** la persona dueña trajo un plan maestro (hecho con ChatGPT) para una actualización grande y pidió empezar por la fase cero: ver el estado real, separar lo de coches, cargar menos y arreglar los fallos conocidos. Plan y estados en `MASTER_PLAN.md`.
 - **Documentos nuevos:** `MASTER_PLAN.md`, `KNOWN_ISSUES.md`, `GAME_DESIGN.md`, `TECHNICAL_ARCHITECTURE.md`, `ASSET_REQUIREMENTS.md`, `QA_TEST_PLAN.md`, `ECONOMY_BALANCE.md`. Actualizados `SECURITY.md`, `PERFORMANCE.md`, `CHANGELOG.md`.

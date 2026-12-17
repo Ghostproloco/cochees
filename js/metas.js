@@ -99,7 +99,7 @@
   const ui = { page: 0 };
   G.screens.metas = () => {
     const c = G.ctx, W = 640, H = 360; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    G.header('METAS', () => { G.mode = 'home'; Snd.click(); }); G.moneyBadge(W - 10, 8);
+    G.header(G.SOLO_MOTOS ? 'RETOS' : 'METAS', () => { G.mode = 'home'; Snd.click(); }); G.moneyBadge(W - 10, 8);
     // misiones del día
     G.panel(10, 48, 300, 302, 0.92);
     G.text('MISIONES DE HOY', 24, 70, 14, '#ffffff', 'left', 900, true);

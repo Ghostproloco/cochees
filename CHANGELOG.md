@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.97 · Menú nuevo, MI PILOTO y MI PEÑA
+- Menú de abajo nuevo: MOTOS, TALLER, RETOS, MI PEÑA, MI PILOTO y AJUSTES (la cuenta y Discord están en AJUSTES).
+- MI PILOTO de motos: 6 habilidades (Tacto, Salida limpia, Sangre fría, Acróbata, Mecánico, Negociante). Cada carrera de moto da XP.
+- MI PEÑA: tu peña (Toni, Rocío y Bubu), las 6 bandas del 4 contra 4 y tus récords.
+- Al acabar una carrera se ve la XP ganada.
+
 ## v0.96 · Fase cero: base estable
 - El juego descarga 5 MB menos al abrir (ya no baja las imágenes de coches).
 - AJUSTES › Gráficos: AUTO, BAJO, MEDIO o ALTO.
