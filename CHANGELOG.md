@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.06 · Ajustes, estrategias y copas
+- Antes de cada arrancón: tu moto contra la del rival (potencia, peso, punta, kilos por cv) y ajustes: cambio MANUAL o AYUDA, salida TÚ o AYUDA y desarrollo CORTO / NORMAL / LARGO.
+- 4 contra 4: elige la estrategia de tu peña (TODOS A UNA, SALIDA RELÁMPAGO, MOTOS AL LÍMITE, A LO SEGURO). Las arriesgadas pueden salir mal.
+- 3 copas nuevas del 4 contra 4: 3 carreras seguidas sumando puntos.
+- Caballitos: SUPERVIVENCIA (un solo caballito, cada vez más baches) y ESTILO LIBRE (sin tiempo, para practicar).
+
 ## v1.05 · Sonido y cámara
 - Nueva pantalla AJUSTES › 🎚 SONIDO: volumen aparte para motor, efectos, ambiente, música y botones.
 - Cámara NORMAL, SUAVE o QUIETA (para quien se marea): menos temblor y zoom más lento.

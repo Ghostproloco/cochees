@@ -1,5 +1,19 @@
 # Notas del proyecto
 
+## v1.06 · P1 (9.ª parte): RESTOS DE ARRANCONES, 4 CONTRA 4 Y CABALLITOS
+- **Por qué:** lo que faltaba de P1 en `MASTER_PLAN.md`: ajustes previos, comparar motos y ayudas en el arrancón; estrategia y copas en el 4 contra 4; más modos de caballitos.
+- **Punto de vuelta atrás:** `main` en el commit de v1.05.
+- **Arrancón · ficha previa (`arrSheet`):** al tocar un rival se abre una ficha (antes se corría directamente). Compara potencia, peso con piloto, punta y kilos por cv (en verde o rojo, el mejor). Ajustes guardados en `data().arrSet`:
+  - CAMBIO: MANUAL o AYUDA (cambia sola a 10.900 rpm con un cambio de 0,15 s; sin botón ▲). Con la misma moto y el mismo bot: manual perfecto 16,883 s, ayuda 17,083 s: ayuda, pero no gana a un buen cambio.
+  - SALIDA: TÚ o AYUDA (sale sola a 0,40 s del verde; nunca hay nula). También vale en el 4 contra 4.
+  - DESARROLLO: CORTO (×1,07), NORMAL, LARGO (×0,94) en las motos de marchas. Ruta X Rodada en ⅛: corto 16,80 s, normal 16,88 s, largo 17,02 s (manual); el corto hace un cambio más.
+  - En los resultados, «Cambios buenos» dice «Ayuda» si se usó.
+- **4 contra 4 · estrategia (`EST`, `bandaSheet`):** TODOS A UNA (igual que antes), SALIDA RELÁMPAGO (−0,05 s de reacción a tu peña, 12 % de que a cada uno se le cale), MOTOS AL LÍMITE (algo más de potencia, 25 % de que a cada uno se le gripe a mitad), A LO SEGURO (salidas siempre buenas, sin riesgo). Se avisa en carrera si sale mal. Equilibrado con 40 carreras por estrategia (bot con 0,30 s de reacción): diferencia media de puntos entre −9,7 y −10,7 en las cuatro; las arriesgadas ganan algo más a menudo y pierden peor.
+- **Copas (`COPAS`, `S.motoCopas`, botón 🏆 COPAS en 4 contra 4):** DEL BARRIO (bandas 1-3, hay que haber ganado 3), MOTARD (3-5, ganadas 5) y DEL HUMO (4-6, ganadas 6). 3 carreras seguidas; gana la peña con más puntos entre las tres. Premio 2.500 / 5.000 / 8.000 € la primera vez y un 30 % después; las carreras de copa no dan el premio normal de banda (sí los 100 € por llegar 1.º). La copa a medias se guarda (`data().copa`); empezar otra la abandona.
+- **Caballitos:** SUPERVIVENCIA (un solo caballito; 30 s para empezar; los baches se acercan, de 42 m a 7 m; se acaba al bajar la rueda; récord `best.cabSv`, premio 6 € por metro hasta 1.500) y ESTILO LIBRE (sin tiempo ni premio ni récords). En la pantalla de caballitos van como dos fichas pequeñas abajo a la derecha. La celebración del final ya existía (el piloto levanta los brazos).
+- **Pruebas hechas (navegador, Playwright):** ficha del arrancón y carreras con cada ajuste (tiempos arriba); 4 estrategias × 40 carreras; copa del barrio completa (3 carreras, suma 60-69, copa perdida, la copa se cierra); supervivencia (45 m, récord, se acaba al bajar la rueda); estilo libre 90 s sin final; capturas en alemán, francés y portugués; textos largos en 6 idiomas (0 cortes, pantalla de copas incluida); 174 carreras sin `NaN`; motos de inicio con los mismos tiempos; prueba de mono (semilla 29) sin fallos.
+- **No probado:** en móvil real; equilibrio de las copas con jugadores de verdad.
+
 ## v1.05 · P1 (8.ª parte): SONIDO Y ANIMACIONES
 - **Por qué:** puntos 18-19 del plan maestro: mezclador de sonido, opción de reducir movimientos de cámara, más vibración y más posturas del piloto.
 - **Punto de vuelta atrás:** `main` en el commit de v1.04.
