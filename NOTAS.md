@@ -1,5 +1,24 @@
 # Notas del proyecto
 
+## v1.00 · P1 (4.ª parte): 4 CONTRA 4 2.0 · GUERRAS DE PEÑAS
+- **Por qué:** punto «4 contra 4 2.0» del plan maestro: que si llegas 1.º no pierdas por compañeros flojos, elegir compañeros con especialidad y que las motos grandes no ganen a las bandas de 49.
+- **Punto de vuelta atrás:** `main` en `ba09823` (v0.99).
+- **Liga de 49 cc:** el 4 contra 4 se corre siempre con una 49. Si llevas una moto grande, corres con tu 49 (la que elijas con «CAMBIAR DE 49 ›» o la más potente) y al salir vuelves a la tuya (`moto49()`, `d.m49`, `d.curBack`; se comprueban en `sanitize`).
+- **+4 a quien gane la carrera:** el 1.º suma 14 (10 + 4). Total 43, impar: nunca hay empate. Se ve en la pantalla de bandas, en el marcador en vivo y en los resultados.
+- **6 compañeros con especialidad (`CREW` en `js/motos.js`), llevas a 3:**
+  - Toni (constante: siempre sale bien), Rocío (agarre; con lluvia sale 0,15 s antes), Bubu (veterano: moto fina y cambios justos), Kevin (novato: mejora con cada banda ganada);
+  - Chispa (reflejos) se une al vencer a Las Avispas; Tuercas (mecánico) al vencer a Los del Muelle.
+  - En MI PEÑA se toca un compañero (⇄) para cambiarlo; se guarda en `d.crew` (comprobado en `sanitize`: 3 distintos y desbloqueados; si no, vuelve la peña de siempre).
+  - Las ventajas son pequeñas y parecidas (≈0,1-0,3 s en el ¼ de milla) y la base de la peña baja un poco (`PENA_PW = 0,975`) para que, de media, la peña corra como antes.
+- **Equilibrio (script `band.cjs`, piloto automático, 10 carreras por caso):**
+  - llegando **1.º se gana 10 de 10** en todas las bandas y motos probadas (Pipo/RS con mejoras, Aerox y GP al máximo; también la banda 1 con moto muy buena, que antes a veces se perdía);
+  - 2.º en la banda 4: 1-2 de 10; 3.º en la banda 3: 2 de 10; 6.º o peor: 0 (salvo la banda 1, que es amable a propósito: con la moto de serie y llegando atrás, 1-3 de 8);
+  - la banda 6 se gana con una 49 al máximo (GP y Aerox, 8 de 8 llegando 1.º);
+  - cambiar de compañeros mueve el tiempo de cada uno ≈0,1 s; ninguno es obligatorio.
+- **Pruebas hechas (navegador, Playwright):** cambiar compañeros tocando (se guarda, salta los que ya llevas y los bloqueados); lluvia: Rocío sale de media 0,31 s frente a 0,47 s en seco; carrera y resultados (14 al ganador, 43 en total); liga 49 con una 400 (corre con la 49 y vuelve a la 400); textos largos 6 idiomas: 0; mono 2 semillas: 0 errores de página (la recarga que anota es el cambio de idioma, que recarga a propósito); simulación sin NaN; emulador 3/3; preparar web 2/2.
+- **No probado:** con jugadores reales (si se entiende el +4 y el cambio de compañeros); en móvil real. Sin compilar Android.
+- **Pendiente del 4 contra 4 2.0:** elegir estrategia antes de la carrera y copas nuevas.
+
 ## v0.99 · P1 (3.ª parte): PRIMEROS 5 MINUTOS
 - **Por qué:** punto 6 del plan maestro («Primeros cinco minutos»).
 - **Punto de vuelta atrás:** `main` en `5e57f6a` (v0.98).

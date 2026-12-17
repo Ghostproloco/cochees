@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.00 · Guerras de peñas (4 contra 4 2.0)
+- El 4 contra 4 es una liga de 49 cc: con una moto grande corres con tu 49 y luego vuelves a la tuya.
+- Quien gana la carrera suma 4 puntos más: si llegas 1.º, tu peña gana.
+- 6 compañeros con especialidad (Chispa y Tuercas se unen al vencer bandas). En MI PEÑA se tocan para cambiarlos.
+
 ## v0.99 · Primeros 5 minutos
 - Paco, el mecánico, te recibe y te deja elegir entre 3 motos de 49: Ponzio Pipo (automática), Darro Ruta X Rodada (6 marchas) y Darro Ruta SM Rodada (supermotard).
 - Puedes escuchar el motor antes de elegir y en el taller.
