@@ -1,5 +1,11 @@
 # Notas del proyecto
 
+## v1.13 · Publicada en la web · 17/12/2026
+- **Autorización:** la persona dueña pidió publicar después de revisar la propuesta. PR #136 unido a `main`, commit `b5d1ba490861f7382b605cf72848e16eedc4fe72`; esta autorización sustituye la indicación anterior de dejarlo sin desplegar.
+- **Despliegue confirmado:** `https://legendcourt.com/zona-azul/jugar/` y GitHub Pages sirven v1.13. En el dominio propio, `index.html` y `js/ui.js`, `main.js`, `timing.js`, `screens.js`, `guia.js`, `motos.js`, `save.js` responden 200 y coinciden por SHA-256 con los archivos probados.
+- **Prueba en la web real:** Chromium, Jugar sin cuenta, llega al inicio con v1.13, reloj cargado y 21 zonas pulsables; sin errores JavaScript. No se crean cuentas ni se envían peticiones externas en esta comprobación.
+- **Android:** sin compilar ni subir otra versión. Play Console, firma, ficha y testers no cambian. Siguen pendientes los móviles reales y las limitaciones online anotadas abajo.
+
 ## v1.13 · Garaje y estabilidad · 17/12/2026 · propuesta sin desplegar
 - **Inicio:** la moto queda centrada en su zona de garaje, con encuadre propio y sin el caballito decorativo que la metía debajo del objetivo. Panel de modos oscuro con separador azul; objetivo de 378×54 en vez de 196×44, texto y progreso más legibles. Acceso directo al taller y ficha de la moto pulsable para abrir MOTOS. Se elimina el botón de tienda redundante de la cabecera: el saldo con + sigue abriéndola y deja espacio al piloto.
 - **Reloj:** `js/timing.js` desacopla física y dibujo con pasos de 60 Hz. Antes, a menos de 20 FPS, `Math.min(.05, dt)` descartaba tiempo de carrera. Ahora admite hasta 250 ms/15 pasos; descarta bloqueos más largos y vacía el acumulador al ocultar la app, entrar en vertical, bloquear la cuenta o salir de la simulación. No recupera segundos al volver.
