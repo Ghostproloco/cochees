@@ -543,16 +543,21 @@
     if (tintCache.size > 200) tintCache.clear();
     tintCache.set(k, c); return c;
   }
+  // v0.96: en el modo motos (el normal) los coches NO se descargan al abrir (eran 6,4 MB de 13,5): solo si algo los dibuja.
+  // El tráfico de la ciudad carga aparte sus 16 coches (motos.js, img2). Con ?coches=1 todo sigue como antes.
+  let accDir = null;
+  const ensureAcc = () => { if (accDir) { loadAcc(accDir); accDir = null; } };
   function loadImages(base) {
-    loadAcc((base || 'assets/cars/').replace(/cars\/?$/, 'acc/'));
+    const solo = !!(root.G && root.G.SOLO_MOTOS), ad = (base || 'assets/cars/').replace(/cars\/?$/, 'acc/');
+    if (solo) accDir = ad; else loadAcc(ad);
     const sv = root.G && root.G.save, mine = new Set([DEF, sv && sv.cur].concat(sv && sv.cars ? Object.keys(sv.cars) : [])); // v0.84: tus coches primero
     for (const id in BODIES) {
       if (!META[id]) continue;
       const o = IMG[id] = { base: new Image(), paint: new Image(), ok: 0, dir: base || 'assets/cars/' };
       for (const k of ['base', 'paint']) { total++; o[k].onload = () => { o.ok++; loaded++; cache.clear(); }; }
-      if (mine.has(id)) startCar(id);
+      if (mine.has(id) && !solo) startCar(id);
     }
-    root.G.afterLoad(() => { for (const id in IMG) startCar(id); });
+    if (!solo) root.G.afterLoad(() => { for (const id in IMG) startCar(id); });
   }
   function startCar(id) { const o = IMG[id]; if (!o || o.go) return; o.go = 1; o.base.src = o.dir + id + '.png'; o.paint.src = o.dir + id + '_p.png'; }
   // Geometría del coche en unidades del juego a partir de la imagen
@@ -570,7 +575,7 @@
     b.R = Math.max(...b.wr);
     b.color = M.color;
   }
-  const ready = id => { const o = IMG[id]; if (o && !o.go) startCar(id); return o && o.ok === 2; }; // v0.84: pedido antes de tiempo → se carga ya
+  const ready = id => { const o = IMG[id]; if (o && !o.go) { startCar(id); ensureAcc(); } return o && o.ok === 2; }; // v0.84: pedido antes de tiempo → se carga ya
 
   function drawSticker(g, cfg, b, o) {
     const { belt, bot, front, sc } = o, mid = belt + (bot - belt) * 0.45;
