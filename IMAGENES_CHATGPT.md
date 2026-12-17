@@ -64,3 +64,22 @@ Una imagen por mensaje. Si sale con fondo blanco en vez de transparente, vale ig
 6. `retro` · **Scooter retro de chapa**: «Ilustración estilo videojuego con contorno negro y sombreado suave. Scooter de 49cc de estilo retro italiano de los 60, carrocería redondeada de chapa, faro redondo en el manillar, sillín de dos plazas, cromados. Inventada, que no se parezca a ningún modelo real. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
 7. `trial` · **Moto de trial**: «Ilustración estilo videojuego con contorno negro y sombreado suave. Moto de trial de 49cc: cuadro fino a la vista, casi sin asiento, depósito pequeño, guardabarros cortos, horquilla larga. Inventada, que no se parezca a ningún modelo real. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
 8. `minimoto` · **Minimoto de carreras**: «Ilustración estilo videojuego con contorno negro y sombreado suave. Minimoto de carreras (pocket bike) de 49cc, carenado deportivo completo en miniatura, cúpula, colín afilado, muy bajita. Inventada, que no se parezca a ningún modelo real. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
+
+## 7. Lote de motos para el juego de motos (v0.91)
+Una imagen por mensaje. Cada mensaje: «Ilustración estilo videojuego con contorno negro y sombreado suave.» + la descripción + «Inventada, que no se parezca a ningún modelo real. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
+
+**Latinoamérica y barrio**
+1. `pistera` · Pistera de piques (Colombia/Venezuela): Moto de 110-125cc preparada para piques (arrancones de calle): basculante muy alargado, chasis muy bajo, sin guardabarros, depósito pequeño, asiento fino de una plaza, manillar bajo y recto, escape de expansión cromado.
+2. `grau` · Naked de 160 para el «grau» (Brasil): Moto naked urbana de 160cc de las de trabajo, depósito con tapas laterales, faro redondo, manillar alto, colín corto, cubrecadena, la típica de los barrios de Latinoamérica.
+3. `motoneta` · Motoneta urbana 150 (México): Scooter urbano de 150cc, carenado completo, plataforma plana para los pies, baúl trasero, faro grande en el frontal, parabrisas pequeño.
+4. `semiauto` · Semiautomática 110: Moto semiautomática de 110cc tipo cub: cuadro bajo en forma de U, escudo para las piernas, sin depósito entre las piernas, portabultos trasero, guardabarros delantero grande.
+5. `chopera` · Chopera 150: Moto custom chopper de 150cc: horquilla larga e inclinada, manillar alto, asiento bajo de dos alturas con respaldo, depósito en forma de gota, mucho cromo, alforjas de cuero.
+6. `doble` · Doble propósito 250: Moto trail de doble propósito de 250cc: depósito alto, guardabarros delantero alto, cubrecárter, asiento largo, faro con protector, defensas y portaequipajes.
+
+**Carnet A1 y A2**
+7. `smoto125` · Supermotard 125: plásticos de motocross afilados, asiento plano largo, guardabarros delantero bajo de carretera, escape alto, placa lateral de dorsal sin número.
+8. `cafe125` · Café racer 125: depósito largo, asiento de una plaza con colín redondeado, semimanillares, faro redondo con rejilla.
+9. `sport300` · Deportiva 300: carenado completo afilado, cúpula, semimanillares, colín levantado, escape corto.
+10. `naked400` · Naked 400: faro pequeño y afilado, depósito musculoso, chasis tubular a la vista, colín corto y levantado, escape corto bajo el motor.
+
+**Pegatinas** (mensaje entero): «Hoja de 12 pegatinas de patrocinadores INVENTADOS para motos de barrio, estilo motocross y carreras de calle latinoamericanas, colores vivos, contorno blanco grueso de pegatina, separadas entre sí, fondo transparente. Nombres: «Taller El Primo», «Llantas Lolo», «Gasolinera La 49», «Pizzería Rayo», «Turbo Arepa», «Escapes Chispa», «Repuestos Don Ramón», «Lavado El Charco», «Radio Barrio FM», «Tacos El Piston», «Pinturas Neón», «Grúas Rocío». Sin ninguna marca real.»
