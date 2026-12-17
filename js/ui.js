@@ -3,6 +3,8 @@
   'use strict';
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {} };
   const ORANGE = '#ff7a2f', INK = '#c5d2df', MUTED = '#7f90a3';
+  // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
+  G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
   G.rr = (x, y, w, h, r) => { const c = G.ctx; c.beginPath(); c.roundRect(x, y, w, h, r); };

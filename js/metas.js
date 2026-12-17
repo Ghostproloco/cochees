@@ -28,8 +28,13 @@
     { id: 'mnear10', k: 'm_near', n: 10, t: 'Pasa 10 coches por los pelos en moto' },
     { id: 'mesc1', k: 'm_escape', n: 1, t: 'Despista a la policía en moto' },
     { id: 'mpal2', k: 'm_paloma', n: 2, t: 'Espanta 2 bandadas de palomas en moto' },
+    // v0.90: más misiones de moto (con solo motos, las del día salen solo de las de moto)
+    { id: 'mwin2', k: 'm_win', n: 2, t: 'Gana 2 arrancones o 4 contra 4 en moto' },
+    { id: 'msalto1', k: 'm_salto', n: 1, t: 'Llega a la meta en un circuito de saltos' },
   ];
-  const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, burn: 10, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10, contrato: 40, m_stoppie: 10, m_cab: 0.2, m_reparto: 40, m_near: 3, m_escape: 40, m_paloma: 10 };
+  const pool = () => G.SOLO_MOTOS ? POOL.filter(m => m.k.startsWith('m_')) : POOL;
+  function pick(d) { const P = pool(); let h = hash(d); const ids = []; while (ids.length < 3) { const m = P[h % P.length]; if (!ids.includes(m.id)) ids.push(m.id); h = hash(d + h); } return ids; }
+  const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, burn: 10, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10, contrato: 40, m_stoppie: 10, m_cab: 0.2, m_reparto: 40, m_near: 3, m_escape: 40, m_paloma: 10, m_win: 40, m_salto: 40 };
   const PER_LVL = 250, MAX = 30;
   // Premios de la temporada, nivel 1..30
   const REW = [null,
@@ -45,10 +50,8 @@
     if (!s.metas) s.metas = { day: '', list: [], prog: {}, got: {}, chest: 0 };
     if (!s.pase) s.pase = { xp: 0, got: {} };
     if (s.metas.day !== today() && (!s.metas.day || Save.clockOK())) { // v0.43: con el reloj trucado no salen misiones nuevas // misiones nuevas cada día (las mismas para todos ese día)
-      const d = today(); let h = hash(d); const ids = [];
-      while (ids.length < 3) { const m = POOL[h % POOL.length]; if (!ids.includes(m.id)) ids.push(m.id); h = hash(d + h); }
-      s.metas = { day: d, list: ids, prog: {}, got: {}, chest: 0 };
-    }
+      s.metas = { day: today(), list: pick(today()), prog: {}, got: {}, chest: 0 };
+    } else if (G.SOLO_MOTOS && s.metas.list.some(id => !pool().some(m => m.id === id))) s.metas.list = pick(s.metas.day); // v0.90: las de coche de hoy pasan a ser de moto
     return s.metas;
   }
   const lvl = () => Math.min(MAX, Math.floor((G.save.pase || { xp: 0 }).xp / PER_LVL));

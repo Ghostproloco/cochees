@@ -1093,7 +1093,7 @@
 
   // ---------- Actualizar ----------
   function update(dt0) {
-    const r = R0; if (!r) { G.mode = 'motos'; return; }
+    const r = R0; if (!r) { G.mode = HUB(); return; }
     if (r.slowT > 0) { r.slowT -= dt0; if (r.slowT <= 0) r.slow = 1; }
     const dt = dt0 * r.slow; r.t += dt0;
     if (r.res || r.map) { silence(); return; }
@@ -1212,6 +1212,7 @@
     if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; if (!d.best.arr || r.me.fin < d.best.arr) d.best.arr = r.me.fin; Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
+    if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
     r.res = { k: 'arr', win, why, money, first, me: r.me.fin, rv: rv.fin, react: r.me.react, vmax: r.me.vmax || 0, rname: ri.n };
     silence();
   }
@@ -1247,6 +1248,7 @@
     if (money) Save.earn(money);
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
+    if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
     r.res = { k: 'banda', win, why, money, first, me: r.me.fin, react: r.me.react, vmax: r.me.vmax || 0, pts, rows, place, bn: B.n, bcol: B.col };
     silence();
   }
@@ -1282,6 +1284,7 @@
       const isRec = total > rec.p;
       d.best.salt[C.id] = { p: Math.max(rec.p, total), med: Math.max(rec.med, med) };
       Save.earn(money); Save.write(); if (med) Snd.fx && Snd.fx('fanfarria', 0.6);
+      if (ok && G.Metas) G.Metas.ev('m_salto'); // v0.90
       r.res = { k: 'salto', ok, score: r.score, bonus, total, med, money, rec: isRec, crashes: r.crashes };
     }
   }
@@ -1454,7 +1457,7 @@
   function hud(c, r) {
     const me = r.me;
     if (!r.res) {
-      G.button(8, 6, 38, 30, '‹', 'ghost', () => { if (r.cop) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = 'motos'; }, 24);
+      G.button(8, 6, 38, 30, '‹', 'ghost', () => { if (r.cop) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = HUB(); }, 24);
       if (G.Clip) G.Clip.button(W - 22, 22, 14); // v0.70: guardar los últimos segundos como clip
       const manual = isDrag(r) && me.sp.gears;
       pad(c, 'up', '⤴', me.air ? 'GIRAR ATRÁS' : 'LEVANTAR', inp.up, 'rgba(61,139,255,.85)');
@@ -1595,7 +1598,7 @@
       G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('arr', Object.assign({}, r.opt, { rival: r.opt.rival + 1 })), 15);
     } else { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 264, 136, 36, 'OTRA VEZ', 'primary', again, 16); }
   }
-  const m2back = m => m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : 'motos';
+  const m2back = m => m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : HUB();
 
   // ---------- CIUDAD (v0.65): cuadrícula de 12 cruces y 17 calles, semáforos, tráfico, gente por la acera y policía ----------
   // Cada calle une dos cruces (a y b, [fila, columna]) y se puede recorrer en los dos sentidos (siempre se ve hacia la derecha).
@@ -2258,11 +2261,23 @@
 
   // ---------- Pantallas ----------
   const ui = { i: 0, col: 0 };
+  const HUB = () => G.SOLO_MOTOS ? 'home' : 'motos'; // v0.90: con solo motos, «volver» lleva al inicio
   function showroom(c, x0, y0, x1, y1) {
     const im = Scenes.img('taller3d') || Scenes.img('taller');
     if (im) { const k = Math.max((x1 - x0) / im.width, (y1 - y0) / im.height), w = im.width * k, h = im.height * k; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.drawImage(im, (x0 + x1 - w) / 2, y1 - h, w, h); c.fillStyle = 'rgba(5,9,14,.45)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.restore(); }
     else { c.fillStyle = '#121a23'; c.fillRect(x0, y0, x1 - x0, y1 - y0); }
     const cx = (x0 + x1) / 2, l = c.createRadialGradient(cx, y0 + 10, 4, cx, y0 + 10, (x1 - x0) * 0.7); l.addColorStop(0, 'rgba(255,170,110,.25)'); l.addColorStop(1, 'rgba(255,170,110,0)'); c.fillStyle = l; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  }
+  // v0.90: escenario del inicio (solo motos): el taller de fondo y tu moto en el centro, con un caballito de vez en cuando
+  function stage(c, cx, gy) {
+    const d = data(); giveStarter(); showroom(c, 0, 0, W, H);
+    const id = d.cur, own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col), mt = META()[key], pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4);
+    c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(cx, gy, 6, cx, gy, 160); gl.addColorStop(0, `rgba(47,214,255,${0.1 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(47,214,255,0)');
+    c.fillStyle = gl; c.save(); c.translate(cx, gy); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 160, 0, 7); c.fill(); c.restore(); c.restore();
+    if (!mt) return;
+    const s = 0.42, wb = (mt.f[0] - mt.r[0]) * s, t = G.clock % 9, lift = t > 6 && t < 8 ? Math.sin((t - 6) / 2 * Math.PI) * 0.32 : 0;
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, gy + 1, wb * 0.8, 6, 0, 0, 7); c.fill();
+    drawBike(c, key, cx - wb / 2, gy, lift, s, { esc: own.up.escape | 0, st: own.st, pose: lift ? 4 : undefined });
   }
   function stat(c, x, y, w, k, label, val) { G.bar(x, y, w, k, G.COL.ORANGE, label, val); }
   const topKmh = id => Math.round(spec(id, (data().own[id] || {}).up).vtop * 3.6);
@@ -2325,7 +2340,7 @@
     G.hit(x, y, w, h, fn);
   }
   S.motoArr = () => {
-    const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('ARRANCÓN · ⅛ DE MILLA', () => go('motos'));
+    const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('ARRANCÓN · ⅛ DE MILLA', () => go(HUB()));
     G.text('Gana a los 8 del barrio, uno detrás de otro. Cada rival nuevo da su premio; la revancha, un 30 %.', 16, 64, 11, G.COL.INK, 'left', 700);
     RIVALES.forEach((rv, i) => {
       const x = 16 + (i % 4) * 154, y = 76 + Math.floor(i / 4) * 134, w = 146, h = 126, beat = i < d.liga, next = i === d.liga, lock = i > d.liga;
@@ -2343,7 +2358,7 @@
     if (d.best.arr) G.text('Tu mejor ⅛: ' + G.fmt(d.best.arr, 3) + ' s', W - 16, 64, 11, G.COL.GOLD, 'right', 800);
   };
   S.motoBanda = () => { // v0.79
-    const c = G.ctx, d = data(), lv = d.banda | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go('motos'));
+    const c = G.ctx, d = data(), lv = d.banda | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go(HUB()));
     G.text('Tú, Toni, Rocío y Bubu contra 4 de otra banda. Puntos por puesto 10-8-6-5-4-3-2-1: gana el equipo que sume más.', 16, 64, 11, G.COL.INK, 'left', 700);
     BANDAS.forEach((B, i) => {
       const x = 16 + (i % 3) * 206, y = 76 + Math.floor(i / 3) * 136, w = 198, h = 128, beat = i < lv, next = i === lv, lock = i > lv;
@@ -2362,7 +2377,7 @@
     G.text('Si llegas 1º tú: +' + G.money(100), W - 16, 64 - 14, 10, G.COL.GOLD, 'right', 800);
   };
   S.motoSaltos = () => {
-    const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('SALTOS Y MORTALES', () => go('motos'));
+    const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('SALTOS Y MORTALES', () => go(HUB()));
     G.text('Llega a la meta haciendo trucos: mortales, caballitos y aterrizajes perfectos. Cada medalla nueva da premio.', 16, 64, 11, G.COL.INK, 'left', 700);
     CIRCUITOS.forEach((C, i) => {
       const N = CIRCUITOS.length, w = Math.floor((W - 32 - (N - 1) * 8) / N), x = 16 + i * (w + 8), y = 76, h = 230, rec = d.best.salt[C.id] || { p: 0, med: 0 }, prev = i ? (d.best.salt[CIRCUITOS[i - 1].id] || {}).med || 0 : 1, lock = !prev;
@@ -2389,7 +2404,7 @@
     const M2 = MOTOS[d.cur]; G.text('Para saltar, mejor una de campo (Ruta X, Cabra RR, Dardo EN): aguantan caídas más duras. Mejora la suspensión en el taller.', 16, 336, 10, M2.susp > 0.8 ? G.COL.MUTED : G.COL.GOLD, 'left', 700);
   };
   S.motoTaller = () => {
-    const c = G.ctx, d = data(), id = d.cur, own = d.own[id]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('TALLER DE MOTOS', () => go('motos'));
+    const c = G.ctx, d = data(), id = d.cur, own = d.own[id]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('TALLER DE MOTOS', () => go(HUB()));
     if (!own) { go('motos'); return; }
     showroom(c, 0, 43, 300, H);
     const key = keyOf(id, own.col), mt = META()[key];
@@ -2566,6 +2581,6 @@
     G.hit(x, y, w, h, () => go('motos'));
   }
 
-  root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice };
+  root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
   G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
 })(window);

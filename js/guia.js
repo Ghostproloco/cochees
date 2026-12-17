@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const G = root.G, S = G.screens, W = 640;
-  const st = () => (G.save.guia = G.save.guia || { got: {}, intro: 0 });
+  const st = () => { const g = G.save.guia = G.save.guia || { got: {}, intro: 0 }; if (!g.got || typeof g.got !== 'object') g.got = {}; return g; }; // v0.90: sin «got» no se rompe
   const mine = () => Object.keys(G.save.cars).filter(k => !G.save.cars[k].cliente);
   // v0.83: «mejora» cuenta también las piezas (van en up.parts y owned 'pieza:…'; antes no se completaba nunca)
   const PASOS = [
@@ -15,7 +15,18 @@
     { id: 'libre', t: 'Sal a la carretera', d: 'Recorre 1 km en LIBRE', ok: () => (G.save.free.km || 0) >= 1, go: () => { G.mode = 'libreMenu'; }, g: 10 },
     { id: 'coche', t: 'Tu segundo coche', d: 'Cómprate otro en COCHES', ok: () => mine().length >= 2, go: () => { G.mode = 'dealer'; }, g: 25 },
   ];
-  const paso = () => PASOS.find(p => !st().got[p.id]);
+  // v0.90: SOLO MOTOS. Otra guía con sus propios objetivos (ids m_…: quien ya hizo la de coches empieza esta de cero)
+  const MD = () => root.Motos.data(), MG = m => () => { G.mode = m; };
+  const PASOS_M = [
+    { id: 'm_arr', t: 'Tu primer arrancón', d: 'ARRANCÓN: gana a Lolo', ok: () => MD().liga >= 1, go: () => { root.Motos.giveStarter(); root.Motos.start('arr', { rival: 0 }); }, g: 5 },
+    { id: 'm_mejora', t: 'Mejora tu moto', d: 'TALLER: compra una mejora', ok: () => Object.values(MD().own).some(o => Object.values(o.up || {}).some(v => +v > 0)), go: MG('motoTaller'), g: 10, m: 1000 },
+    { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 30 m', ok: () => (MD().best.cab || 0) >= 30, go: () => root.Motos.start('cab'), g: 10 },
+    { id: 'm_salto', t: 'Tu primer salto', d: 'SALTOS: llega a la meta en Polígono', ok: () => ((MD().best.salt.poligono || {}).p || 0) > 0, go: MG('motoSaltos'), g: 10 },
+    { id: 'm_banda', t: 'Tú y tu peña', d: '4 CONTRA 4: gana a Los del Parque', ok: () => (MD().banda | 0) >= 1, go: MG('motoBanda'), g: 15, m: 2000 },
+    { id: 'm_moto2', t: 'Tu segunda moto', d: 'Cómprate otra en MOTOS', ok: () => Object.keys(MD().own).length >= 2, go: MG('motos'), g: 25 },
+  ];
+  const pasos = () => G.SOLO_MOTOS && root.Motos ? PASOS_M : PASOS;
+  const paso = () => pasos().find(p => !st().got[p.id]);
   G.guiaPaso = paso;
   function recoger(p) {
     const s = st(); if (s.got[p.id] || !p.ok()) return;
@@ -27,6 +38,14 @@
   // sugerencia cuando ya no queda guía
   function sugerencia() {
     if (G.Metas && G.Metas.pending()) return { t: 'Premios por recoger', d: G.Metas.pending() + ' en METAS', go: () => { G.mode = 'metas'; }, col: '#ff4058' };
+    if (G.SOLO_MOTOS && root.Motos) { // v0.90
+      const M = root.Motos, d = MD();
+      if (d.liga < M.RIVALES.length) return { t: 'Siguiente rival del ARRANCÓN', d: M.RIVALES[d.liga].n + ' · ' + (d.liga + 1) + ' de ' + M.RIVALES.length, go: MG('motoArr'), col: G.COL.ORANGE };
+      if ((d.banda | 0) < M.BANDAS.length) return { t: '4 CONTRA 4: ' + M.BANDAS[d.banda | 0].n, d: 'Tu peña contra la siguiente banda', go: MG('motoBanda'), col: G.COL.ORANGE };
+      const next = M.IDS.filter(k => !d.own[k] && M.MOTOS[k].price > G.save.money).sort((a, b) => M.MOTOS[a].price - M.MOTOS[b].price)[0];
+      if (next) return { t: 'Ahorra para la ' + M.fullName(next), d: 'Te faltan ' + G.money(M.MOTOS[next].price - G.save.money), go: MG('motos'), col: G.COL.GOLD };
+      return { t: 'Sal a la ciudad', d: 'Pizzas, carreras y policía', go: () => M.startCity(), col: '#7fe8ff' };
+    }
     const u = (Save.car().up || {}); if ((+u.mec || 0) >= 0.4) return { t: 'Tu motor está tocado', d: 'TALLER › REPARAR antes de correr', go: () => { G.customTab = 'chapa'; G.mode = 'custom'; }, col: '#ffb347' };
     if (G.save.career < 15) return { t: 'Siguiente rival de la LIGA', d: 'Carrera ' + (G.save.career + 1) + ' de 15', go: () => { G.mode = 'career'; }, col: G.COL.ORANGE };
     const ids = Object.keys(Cars.BODIES).filter(k => !G.save.cars[k] && !(G.Secretos && G.Secretos.locked(k)) && Cars.BODIES[k].price > G.save.money).sort((a, b) => Cars.BODIES[a].price - Cars.BODIES[b].price);
@@ -34,16 +53,17 @@
     return { t: 'Reta a tus amigos', d: 'ONLINE: carreras en directo', go: () => { G.mode = 'vivo'; }, col: '#7fe8ff' };
   }
   function tarjeta() {
-    const c = G.ctx, p = paso(), x = 14, y = 80, w = 300, h = 44, pul = 0.5 + 0.5 * Math.sin(G.clock * 4);
+    const c = G.ctx, p = paso(), x = 14, y = 80, w = G.SOLO_MOTOS ? 196 : 300, h = 44, // v0.90: más estrecha (no tapa la moto)
+      pul = 0.5 + 0.5 * Math.sin(G.clock * 4);
     let t, d, col, done = false, fn, n = 0;
-    if (p) { done = p.ok(); t = p.t; d = done ? '¡Hecho! Toca para recoger +' + p.g + ' ♦' : p.d; col = done ? G.COL.GREEN : G.COL.GOLD; fn = done ? () => recoger(p) : () => { Snd.click(); p.go(); }; n = PASOS.indexOf(p); }
+    if (p) { done = p.ok(); t = p.t; d = done ? '¡Hecho! Toca para recoger +' + p.g + ' ♦' : p.d; col = done ? G.COL.GREEN : G.COL.GOLD; fn = done ? () => recoger(p) : () => { Snd.click(); p.go(); }; n = pasos().indexOf(p); }
     else { const s = sugerencia(); t = s.t; d = s.d; col = s.col; fn = () => { Snd.click(); s.go(); }; }
     c.save(); if (done) { c.shadowColor = col; c.shadowBlur = 8 + 10 * pul; }
     G.rr(x, y, w, h, 11); c.fillStyle = 'rgba(5,9,14,.86)'; c.fill(); c.lineWidth = done ? 2.5 : 1.5; c.strokeStyle = col; c.stroke(); c.restore();
-    G.text(p ? 'OBJETIVO ' + (n + 1) + '/' + PASOS.length : 'PRÓXIMO OBJETIVO', x + 12, y + 14, 9, col, 'left', 900);
-    G.text(t, x + 12, y + 30, 14, '#ffffff', 'left', 800, true);
-    G.text(d, x + 12, y + 41, 9.5, done ? G.COL.GREEN : G.COL.MUTED, 'left', 700);
-    if (p) for (let i = 0; i < PASOS.length; i++) { c.fillStyle = i < n ? G.COL.GREEN : i === n ? col : '#2a3644'; c.beginPath(); c.arc(x + 160 + i * 11, y + 11, 3.2, 0, 7); c.fill(); }
+    G.text(p ? 'OBJETIVO ' + (n + 1) + '/' + pasos().length : 'PRÓXIMO OBJETIVO', x + 12, y + 14, 9, col, 'left', 900);
+    G.textFit(t, x + 12, y + 30, 14, w - 40, '#ffffff', 'left', 800, true);
+    G.textFit(d, x + 12, y + 41, 9.5, w - 34, done ? G.COL.GREEN : G.COL.MUTED, 'left', 700);
+    if (p) for (let i = 0; i < pasos().length; i++) { c.fillStyle = i < n ? G.COL.GREEN : i === n ? col : '#2a3644'; c.beginPath(); c.arc(x + (w < 300 ? w - 96 : 160) + i * 11, y + 11, 3.2, 0, 7); c.fill(); }
     G.text(done ? '🎁' : '›', x + w - 16, y + 30, done ? 18 : 22, col, 'center', 900);
     G.hit(x, y, w, h, fn);
   }
@@ -55,11 +75,12 @@
     const face = Scenes.img('cara_nils');
     G.panel(W / 2 - 220, 52, 440, 250, 0.97);
     if (face) { c.save(); G.rr(W / 2 - 200, 78, 92, 92, 14); c.clip(); c.drawImage(face, W / 2 - 200, 78, 92, 92); c.restore(); }
-    G.outlined('¡BIENVENIDO A PUERTO ROJO!', W / 2 - 92, 100, 20, G.COL.GOLD, 'left');
-    G.wrap('Soy Nils, el del taller. Aquí todo se decide en un cuarto de milla. Te reto a una carrera: te enseño a salir y a cambiar de marcha. ¿Vamos?', W / 2 - 92, 122, 300, 12, '#e6eef6', 16, 'left', 700);
+    const moto = G.SOLO_MOTOS && root.Motos; // v0.90
+    G.outlined(moto ? '¡BIENVENIDO AL BARRIO!' : '¡BIENVENIDO A PUERTO ROJO!', W / 2 - 92, 100, 20, G.COL.GOLD, 'left');
+    G.wrap(moto ? 'Soy Nils, el del taller. Aquí todos empezamos con una 49 y el carnet AM. Te dejo una scooter: gánale un arrancón a Lolo y a ver de qué pasta estás hecho.' : 'Soy Nils, el del taller. Aquí todo se decide en un cuarto de milla. Te reto a una carrera: te enseño a salir y a cambiar de marcha. ¿Vamos?', W / 2 - 92, 122, 300, 12, '#e6eef6', 16, 'left', 700);
     const p = 0.5 + 0.5 * Math.sin(G.clock * 5);
     c.save(); c.shadowColor = 'rgba(255,122,47,.9)'; c.shadowBlur = 10 + 12 * p;
-    G.button(W / 2 - 130, 196, 260, 56, '🏁 ¡A CORRER!', 'primary', () => { st().intro = 1; Save.write(); G.tutorialRace(); }, 24);
+    G.button(W / 2 - 130, 196, 260, 56, '🏁 ¡A CORRER!', 'primary', () => { st().intro = 1; Save.write(); if (moto) { Snd.click(); PASOS_M[0].go(); } else G.tutorialRace(); }, 24);
     c.restore();
     G.button(W / 2 - 60, 264, 120, 26, 'Más tarde', 'ghost', () => { st().intro = 1; Save.write(); Snd.click(); }, 11);
   }
@@ -89,8 +110,8 @@
     const r = home.apply(this, arguments);
     if (G.mode !== 'home') return r;
     tarjeta();
-    if (!G.save.tut.race && !st().intro && !(root.document && document.querySelector('dialog[open]'))) bienvenida();
+    if ((G.SOLO_MOTOS || !G.save.tut.race) && !st().intro && !(root.document && document.querySelector('dialog[open]'))) bienvenida();
     return r;
   };
-  G.Guia = { PASOS, paso, recoger, foco, marcarEstilo: () => { if (!st().estilo) { st().estilo = 1; Save.write(); } } };
+  G.Guia = { PASOS, PASOS_M, paso, recoger, foco, marcarEstilo: () => { if (!st().estilo) { st().estilo = 1; Save.write(); } } };
 })(window);
