@@ -59,12 +59,14 @@
     if (p) { done = p.ok(); t = p.t; d = done ? '¡Hecho! Toca para recoger +' + p.g + ' ♦' : p.d; col = done ? G.COL.GREEN : G.COL.GOLD; fn = done ? () => recoger(p) : () => { Snd.click(); p.go(); }; n = pasos().indexOf(p); }
     else { const s = sugerencia(); t = s.t; d = s.d; col = s.col; fn = () => { Snd.click(); s.go(); }; }
     c.save(); if (done) { c.shadowColor = col; c.shadowBlur = 8 + 10 * pul; }
-    G.rr(x, y, w, h, 11); c.fillStyle = 'rgba(5,9,14,.86)'; c.fill(); c.lineWidth = done ? 2.5 : 1.5; c.strokeStyle = col; c.stroke(); c.restore();
+    G.cutBox(x + 3, y + 3, w, h, 12); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); // v0.93: caja con la esquina cortada
+    G.cutBox(x, y, w, h, 12); c.fillStyle = 'rgba(8,11,16,.92)'; c.fill(); c.lineWidth = done ? 2.5 : 2; c.strokeStyle = col; c.stroke(); c.restore();
+    c.fillStyle = col; c.fillRect(x, y, 4, h);
     G.text(p ? 'OBJETIVO ' + (n + 1) + '/' + pasos().length : 'PRÓXIMO OBJETIVO', x + 12, y + 14, 9, col, 'left', 900);
     G.textFit(t, x + 12, y + 30, 14, w - 40, '#ffffff', 'left', 800, true);
     G.textFit(d, x + 12, y + 41, 9.5, w - 34, done ? G.COL.GREEN : G.COL.MUTED, 'left', 700);
-    if (p) for (let i = 0; i < pasos().length; i++) { c.fillStyle = i < n ? G.COL.GREEN : i === n ? col : '#2a3644'; c.beginPath(); c.arc(x + (w < 300 ? w - 96 : 160) + i * 11, y + 11, 3.2, 0, 7); c.fill(); }
-    G.text(done ? '🎁' : '›', x + w - 16, y + 30, done ? 18 : 22, col, 'center', 900);
+    if (p) for (let i = 0; i < pasos().length; i++) { c.fillStyle = i < n ? G.COL.GREEN : i === n ? col : '#2a3644'; c.fillRect(x + (w < 300 ? w - 100 : 156) + i * 11, y + 8, 8, 5); }
+    if (G.icon) G.icon(done ? 'gift' : 'next', x + w - 16, y + 26, done ? 18 : 15, col, '#080b10'); else G.text(done ? '🎁' : '›', x + w - 16, y + 30, done ? 18 : 22, col, 'center', 900);
     G.hit(x, y, w, h, fn);
   }
   // bienvenida: solo la primera vez, antes de la primera carrera
@@ -79,7 +81,7 @@
     G.outlined(moto ? '¡BIENVENIDO AL BARRIO!' : '¡BIENVENIDO A PUERTO ROJO!', W / 2 - 92, 100, 20, G.COL.GOLD, 'left');
     G.wrap(moto ? 'Soy Nils, el del taller. Aquí todos empezamos con una 49 y el carnet AM. Te dejo una scooter: gánale un arrancón a Lolo y a ver de qué pasta estás hecho.' : 'Soy Nils, el del taller. Aquí todo se decide en un cuarto de milla. Te reto a una carrera: te enseño a salir y a cambiar de marcha. ¿Vamos?', W / 2 - 92, 122, 300, 12, '#e6eef6', 16, 'left', 700);
     const p = 0.5 + 0.5 * Math.sin(G.clock * 5);
-    c.save(); c.shadowColor = 'rgba(255,122,47,.9)'; c.shadowBlur = 10 + 12 * p;
+    c.save(); c.shadowColor = 'rgba(255,198,26,.9)'; c.shadowBlur = 10 + 12 * p;
     G.button(W / 2 - 130, 196, 260, 56, '🏁 ¡A CORRER!', 'primary', () => { st().intro = 1; Save.write(); if (moto) { Snd.click(); PASOS_M[0].go(); } else G.tutorialRace(); }, 24);
     c.restore();
     G.button(W / 2 - 60, 264, 120, 26, 'Más tarde', 'ghost', () => { st().intro = 1; Save.write(); Snd.click(); }, 11);

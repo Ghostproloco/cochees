@@ -1557,7 +1557,7 @@
       pad(c, 'down', '⬇', me.air ? 'GIRAR ADELANTE' : me.wheelie > 0.02 ? 'BAJAR' : 'FRENAR', inp.down, 'rgba(255,90,110,.85)');
       const off = me.eng === false && !me.crash;
       pad(c, 'gas', off ? '🦵' : 'GAS', off ? 'PATADA' : me.burnT > 0 ? 'BURNOUT' : 'ACELERAR', inp.gas, off ? 'rgba(255,170,40,.95)' : 'rgba(43,184,109,.9)');
-      if (manual) pad(c, 'shift', '▲', 'MARCHA', inp.shiftFlash > G.clock, 'rgba(255,122,47,.9)');
+      if (manual) pad(c, 'shift', '▲', 'MARCHA', inp.shiftFlash > G.clock, 'rgba(255,198,26,.9)');
       if (r.mode === 'ciudad') { const fl = inp.laneFlash > G.clock; pad(c, 'lup', '▲', 'CARRIL', fl && inp.laneK < 0, 'rgba(255,210,60,.9)'); pad(c, 'ldn', '▼', 'CARRIL', fl && inp.laneK > 0, 'rgba(255,210,60,.9)'); }
       if (r.mode === 'salto') pad(c, 'trick', '🙌', me.noHands ? '¡SIN MANOS!' : 'SIN MANOS', inp.trick, 'rgba(255,79,163,.9)');
       // velocímetro y régimen
@@ -2414,38 +2414,28 @@
     const Xr = 420, BW = 210, cur = MOTOS[d.cur];
     G.text('Con tu ' + fullName(d.cur), Xr + 2, 60, 11, G.COL.MUTED, 'left', 800);
     tileM(Xr, 66, BW, 50, '🏙 CIUDAD ABIERTA', 'Calles, atajos, carreras y policía', () => startCity(), true);
-    tileM(Xr, 120, BW, 36, '🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(RIVALES.length, d.liga + 1) + '/' + RIVALES.length, () => go('motoArr'));
-    tileM(Xr, 160, BW, 36, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'));
-    tileM(Xr, 200, BW, 36, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 60 s', () => start('cab'));
+    tileM(Xr, 120, BW, 36, '🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(RIVALES.length, d.liga + 1) + '/' + RIVALES.length, () => go('motoArr'), false, G.K.yellow);
+    tileM(Xr, 160, BW, 36, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'), false, G.K.blue);
+    tileM(Xr, 200, BW, 36, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 60 s', () => start('cab'), false, '#ff5a2a');
     const meds = CIRCUITOS.reduce((s, C) => s + ((d.best.salt[C.id] || {}).med || 0), 0);
-    tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'));
-    tileM(Xr, 280, BW, 36, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'));
-    tileM(Xr, 320, BW, 34, '🪪 AUTOESCUELA', 'Tu permiso: ' + CARNETS[d.lic | 0] + ((d.lic | 0) < 2 ? ' · saca el ' + CARNETS[(d.lic | 0) + 1] : ''), () => go('motoCarnet'));
+    tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'), false, G.K.green);
+    tileM(Xr, 280, BW, 36, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'), false, '#c9d3df');
+    tileM(Xr, 320, BW, 34, '🪪 AUTOESCUELA', 'Tu permiso: ' + CARNETS[d.lic | 0] + ((d.lic | 0) < 2 ? ' · saca el ' + CARNETS[(d.lic | 0) + 1] : ''), () => go('motoCarnet'), false, '#b48cff');
   };
-  function tileM(x, y, w, h, title, sub, fn, main) {
-    const c = G.ctx, anim = G.enter(c, x, y, w, h);
-    G.rr(x, y, w, h, 10); const g = c.createLinearGradient(x, y, x + w, y + h);
-    g.addColorStop(0, main ? 'rgba(255,122,47,.92)' : 'rgba(14,20,28,.9)'); g.addColorStop(1, main ? 'rgba(200,60,20,.92)' : 'rgba(8,12,18,.85)');
-    c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = main ? 'rgba(255,210,170,.6)' : 'rgba(255,255,255,.12)'; c.stroke();
-    if (!main) { c.fillStyle = G.COL.ORANGE; G.rr(x, y + 8, 4, h - 16, 2); c.fill(); }
-    G.text(title, x + 14, y + h / 2 - 2, main ? 18 : 15, '#ffffff', 'left', 900, true);
-    G.text(sub, x + 14, y + h / 2 + 14, 10, main ? '#fff1e6' : G.COL.MUTED, 'left', 700);
-    G.text('›', x + w - 14, y + h / 2 + 8, 24, main ? '#fff' : G.COL.ORANGE, 'center', 900);
-    if (main) G.shine(x, y, w, h, 10, 0.3);
-    if (anim) c.restore();
-    G.hit(x, y, w, h, fn);
-  }
+  function tileM(x, y, w, h, title, sub, fn, main, col) { G.card(x, y, w, h, title, fn, { sub, main, col }); } // v0.93: diseño en G.card (ui.js)
   S.motoArr = () => {
     const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('ARRANCÓN · ⅛ DE MILLA', () => go(HUB()));
     G.text('Gana a los 8 del barrio, uno detrás de otro. Cada rival nuevo da su premio; la revancha, un 30 %.', 16, 64, 11, G.COL.INK, 'left', 700);
     RIVALES.forEach((rv, i) => {
       const x = 16 + (i % 4) * 154, y = 76 + Math.floor(i / 4) * 134, w = 146, h = 126, beat = i < d.liga, next = i === d.liga, lock = i > d.liga;
       const anim = G.enter(c, x, y, w, h);
-      G.rr(x, y, w, h, 12); c.fillStyle = next ? 'rgba(255,122,47,.18)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
+      G.cutBox(x + 3, y + 3, w, h, 14); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); // v0.93
+      G.cutBox(x, y, w, h, 14); c.fillStyle = next ? '#2a2508' : beat ? '#111a16' : '#11161e'; c.fill(); c.lineWidth = 2; c.strokeStyle = next ? G.K.yellow : beat ? '#27543c' : '#273243'; c.stroke();
+      if (next) { c.fillStyle = G.K.yellow; c.beginPath(); c.moveTo(x + w - 14, y); c.lineTo(x + w, y + 14); c.lineTo(x + w, y); c.closePath(); c.fill(); }
       const key = keyOf(rv.moto, rv.col), mt = META()[key];
       if (mt) { c.save(); if (lock) c.globalAlpha = 0.35; const s = 0.15; drawBike(c, key, x + w / 2 - (mt.f[0] - mt.r[0]) * s / 2, y + 78, 0, s, { esc: (rv.up && rv.up.escape) | 0 }); c.restore(); }
-      G.text((i + 1) + '. ' + rv.n, x + 10, y + 96, 14, '#ffffff', 'left', 900, true);
-      G.text(fullName(rv.moto), x + w - 10, y + 96, 9.5, G.COL.MUTED, 'right', 700);
+      G.textFit(fullName(rv.moto), x + 10, y + 15, 9.5, w - 30, G.COL.MUTED, 'left', 700); // v0.93: la moto arriba, ya no pisa el nombre
+      G.textFit((i + 1) + '. ' + rv.n, x + 10, y + 96, 15, w - 20, lock ? '#9aa6b5' : '#ffffff', 'left', 900, true);
       G.text(beat ? '✔ Vencido · revancha ' + G.money(Math.round(rv.premio * 0.3 / 10) * 10) : lock ? '🔒 Gana al anterior' : 'Premio ' + G.money(rv.premio), x + 10, y + 110, 10, beat ? G.COL.GREEN : lock ? G.COL.MUTED : G.COL.GOLD, 'left', 800);
       G.text('Reacción ' + G.fmt(rv.rt[0], 2) + '-' + G.fmt(rv.rt[1], 2) + ' s', x + 10, y + 121, 9, G.COL.MUTED, 'left', 700);
       if (anim) c.restore();
@@ -2459,7 +2449,7 @@
     BANDAS.forEach((B, i) => {
       const x = 16 + (i % 3) * 206, y = 76 + Math.floor(i / 3) * 136, w = 198, h = 128, beat = i < lv, next = i === lv, lock = i > lv;
       const anim = G.enter(c, x, y, w, h);
-      G.rr(x, y, w, h, 12); c.fillStyle = next ? 'rgba(255,122,47,.16)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
+      G.rr(x, y, w, h, 12); c.fillStyle = next ? 'rgba(255,198,26,.12)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
       c.fillStyle = B.col; G.rr(x + 8, y + 8, 5, 18, 2); c.fill();
       G.text((i + 1) + '. ' + B.n, x + 20, y + 22, 13, '#ffffff', 'left', 900, true);
       c.save(); if (lock) c.globalAlpha = 0.35;
@@ -2634,7 +2624,7 @@
       const names = P.ruedasN || [], at = img('ruedas'), T = P.T || 169, page = TS.rpage | 0, per = 8;
       const opts = [0].concat(names.map((_, i) => 11 + i)), shown = opts.slice(page * per, page * per + per);
       shown.forEach((rw, i) => { const x = X0 + (i % 4) * 78, y = Y0 - 6 + Math.floor(i / 4) * 66, on = (st.rueda || 0) === rw, price = rw ? 300 + (rw % 5) * 120 : 0;
-        G.rr(x, y, 72, 60, 8); c.fillStyle = on ? 'rgba(255,122,47,.25)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.stroke();
+        G.rr(x, y, 72, 60, 8); c.fillStyle = on ? 'rgba(255,198,26,.15)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.stroke();
         if (at && rw) c.drawImage(at, (rw - 1) * T, 0, T, T, x + 18, y + 3, 36, 36); else G.text('DE SERIE', x + 36, y + 24, 9, '#fff', 'center', 900);
         G.text(rw ? (RUEDAN[names[rw - 11]] || names[rw - 11]) : 'La suya', x + 36, y + 47, 8, '#ffffff', 'center', 800); G.text(on ? 'PUESTA' : price ? G.money(price) : 'GRATIS', x + 36, y + 57, 7.5, on ? G.COL.GREEN : G.COL.GOLD, 'center', 800);
         G.hit(x, y, 72, 60, () => buyStyle(own, 'rueda', rw, price, rw ? 'Llantas ' + (RUEDAN[names[rw - 11]] || '') : 'Llantas de serie')); });
@@ -2644,7 +2634,7 @@
     } else if (TS.sub === 'escape') {
       const names = P.escapesN || [], at = img('escapes'), fam = (META()[keyOf(id, own.col)] || {}).et === 'm' ? 1 : 0;
       [0].concat(names.map((_, i) => i + 1)).forEach((e, i) => { const x = X0 + (i % 2) * 158, y = Y0 - 6 + Math.floor(i / 2) * 50, on = (st.esc || 0) === e, price = e ? 500 + e * 120 : 0;
-        G.rr(x, y, 152, 44, 8); c.fillStyle = on ? 'rgba(255,122,47,.25)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.stroke();
+        G.rr(x, y, 152, 44, 8); c.fillStyle = on ? 'rgba(255,198,26,.15)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.stroke();
         const r = e ? P.escapes[8 + (e - 1) * 2 + fam] : null; if (at && r) { const k = Math.min(70 / r[2], 34 / r[3]); c.drawImage(at, r[0], r[1], r[2], r[3], x + 4, y + 5, r[2] * k, r[3] * k); }
         G.text(e ? ESCN[names[e - 1]] || names[e - 1] : 'Según el taller', x + (e ? 80 : 10), y + 19, 9.5, '#ffffff', 'left', 900);
         G.text(on ? 'PUESTO' : price ? G.money(price) : 'Nivel del escape', x + (e ? 80 : 10), y + 33, 8.5, on ? G.COL.GREEN : G.COL.GOLD, 'left', 800);
@@ -2754,7 +2744,7 @@
     G.header('AUTOESCUELA', () => go(HUB()));
     G.text('Saca los permisos para llevar motos más grandes. Cada uno pide algo de calle y un examen teórico.', 16, 62, 11, G.COL.INK, 'left', 700);
     PERM.forEach((P, i) => { const x = 16 + i * 154, y = 74, w = 146, h = 86, has = i <= lic, next = i === lic + 1 && i < 3, soon = i === 3;
-      G.rr(x, y, w, h, 12); c.fillStyle = has ? 'rgba(43,184,109,.16)' : next ? 'rgba(255,122,47,.18)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = has ? G.COL.GREEN : next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
+      G.rr(x, y, w, h, 12); c.fillStyle = has ? 'rgba(43,184,109,.16)' : next ? 'rgba(255,198,26,.12)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = has ? G.COL.GREEN : next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
       G.outlined(P.n, x + 14, y + 38, 30, has ? '#ffffff' : next ? G.COL.ORANGE : '#6b7785', 'left', 5);
       G.textFit(P.d, x + 12, y + 58, 10, w - 20, G.COL.MUTED, 'left', 700);
       G.text(has ? '✔ LO TIENES' : soon ? '🔒 MUY PRONTO' : next ? 'SIGUIENTE' : '🔒', x + 12, y + 76, 10, has ? G.COL.GREEN : next ? G.COL.ORANGE : G.COL.MUTED, 'left', 900); });

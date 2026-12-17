@@ -41,47 +41,48 @@
   S.title = () => {
     if (!ui.tImg) ui.tImg = Math.random() < 0.5 ? 'inicio' : 'inicio2'; // una de las dos portadas, al azar
     const c = G.ctx, im = Scenes.img(ui.tImg) || Scenes.img(ui.tImg === 'inicio' ? 'inicio2' : 'inicio');
-    if (!im) { if (G.clock > 3) G.mode = 'home'; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
+    if (G.SOLO_MOTOS && G.Moto && root.MOTOMETA) portadaMoto(c); // v0.93: la portada es de motos (antes salía un coche)
+    else if (!im) { if (G.clock > 3) G.mode = 'home'; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
     else c.drawImage(im, 0, 0, W, H);
     Scenes.rain(c, 'ciudad', G.clock, { W, top: 0, bottom: H }, 4);
     const vg = c.createLinearGradient(0, 0, 360, 0); vg.addColorStop(0, 'rgba(5,9,14,.65)'); vg.addColorStop(1, 'rgba(5,9,14,0)'); c.fillStyle = vg; c.fillRect(0, 0, 360, 190);
-    G.outlined('ZONA', 22, 66, 56, '#ffffff', 'left', 7);
-    G.outlined('AZUL', 22, 116, 56, '#2fd6ff', 'left', 7);
-    G.text(G.SOLO_MOTOS ? 'Motos de barrio · Caballitos · Arrancones' : 'Modo historia · Arrancones · Conducción libre', 24, 138, 13, '#d5e0ea', 'left', 700);
-    const a = 0.55 + 0.45 * Math.sin(G.clock * 4);
-    c.globalAlpha = a; G.outlined('TOCA PARA EMPEZAR', W / 2, 346, 18, '#ffffff', 'center', 4); c.globalAlpha = 1;
+    G.logo(22, 78, 50); // v0.93: logo con la placa azul
+    G.text(G.SOLO_MOTOS ? 'Motos de barrio · Caballitos · Arrancones' : 'Modo historia · Arrancones · Conducción libre', 24, 108, 13, '#ffffff', 'left', 800, true);
+    { const bob = Math.sin(G.clock * 4) * 1.5, tw = 200; G.plate(22, 312 + bob, tw, 32, G.STY.primary, { sk: 9, sh: 3 }); G.iconText('▶ TOCA PARA EMPEZAR', 22 + tw / 2, 334 + bob, 16, tw - 24, '#0b0b0b', G.K.yellow); }
     G.hit(0, 0, W, H, () => go(G.Nave && G.Nave.fromHash() ? 'nave' : 'home'));
   };
 
-  // ---------- Inicio (v0.13: azotea en 3D hecha con Blender) ----------
-  function tile(x, y, w, h, title, sub, go, main) {
-    const c = G.ctx, anim = G.enter(c, x, y, w, h);
-    G.rr(x, y, w, h, 10);
-    const g = c.createLinearGradient(x, y, x + w, y + h);
-    g.addColorStop(0, main ? 'rgba(255,122,47,.92)' : 'rgba(14,20,28,.86)'); g.addColorStop(1, main ? 'rgba(200,60,20,.92)' : 'rgba(8,12,18,.78)');
-    c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = main ? 'rgba(255,210,170,.6)' : 'rgba(255,255,255,.1)'; c.stroke();
-    if (!main) { c.fillStyle = G.COL.ORANGE; G.rr(x, y + 8, 4, h - 16, 2); c.fill(); }
-    G.textFit(title, x + 16, y + (sub ? h / 2 - 1 : h / 2 + 6), main ? 20 : 15, w - 34, '#ffffff', 'left', 900, true);
-    if (sub) G.textFit(sub, x + 16, y + h / 2 + 14, 10, w - 30, main ? '#fff1e6' : G.COL.MUTED, 'left', 700);
-    G.text('›', x + w - 14 + (main ? Math.sin(G.clock * 5) * 2 : 0), y + h / 2 + 8, 24, main ? '#ffffff' : G.COL.ORANGE, 'center', 900);
-    if (main) G.shine(x, y, w, h, 10, 0.3);
-    if (anim) c.restore();
-    G.hit(x, y, w, h, go);
+  // v0.93: PORTADA DE MOTOS. Calle de neón de noche que se mueve, una deportiva haciendo un caballito con humo y lluvia.
+  function portadaMoto(c) {
+    const t = G.clock, L = { W, top: 0, horizon: 196, roadTop: 250, bottom: H };
+    Scenes.draw(c, 'neon', t * 9, 30, t, L);
+    const key = 'sport300', mt = root.MOTOMETA[key]; if (!mt) return;
+    const s = 0.48, gy = 318, rx = 380, lift = 0.36 + Math.sin(t * 1.7) * 0.05;
+    c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.ellipse(rx + 40, gy + 2, 120, 7, 0, 0, 7); c.fill();
+    for (let i = 0; i < 14; i++) { // humo de la rueda de atrás (manchas suaves)
+      const k = ((t * 0.8 + i / 14) % 1), px = rx - 6 - k * 250, py = gy - 6 - k * 52 - Math.sin(i * 7.3) * 12, r = 14 + k * 46;
+      const g = c.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(215,220,235,${0.26 * (1 - k)})`); g.addColorStop(1, 'rgba(215,220,235,0)');
+      c.fillStyle = g; c.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(160,200,255,.22)'; c.lineWidth = 1.5; // rayas de velocidad
+    for (let i = 0; i < 7; i++) { const y = 230 + i * 15, x = ((-t * 700 + i * 173) % (W + 200) + W + 200) % (W + 200) - 100; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 60 + i * 8, y); c.stroke(); }
+    c.restore();
+    G.Moto.drawBike(c, key, rx, gy, lift, s, { spin: t * 40, pose: 4 });
   }
+  // ---------- Inicio (v0.13: azotea en 3D hecha con Blender) ----------
+  function tile(x, y, w, h, title, sub, go, main) { G.card(x, y, w, h, title, go, { sub, main }); } // v0.93: diseño en G.card (ui.js)
   // v0.74: barra de abajo (estilo juego de móvil): accesos fijos, grandes y fáciles de tocar con el pulgar
-  function navItem(x, y, w, h, icon, label, sub, fn, o) {
+  function navItem(x, y, w, h, icon, label, sub, fn, o) { // v0.93: barra plana, iconos dibujados
     const c = G.ctx; o = o || {};
     const pressed = G.press && G.press.x === x && G.press.y === y && G.clock - G.press.at < 0.15;
-    G.rr(x + 2, y + 2, w - 4, h - 4, 10);
-    const g = c.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, o.col ? o.col[0] : 'rgba(26,36,48,.95)'); g.addColorStop(1, o.col ? o.col[1] : 'rgba(12,18,26,.95)');
-    c.fillStyle = g; c.fill(); c.lineWidth = 1; c.strokeStyle = o.ring || 'rgba(255,255,255,.08)'; c.stroke();
-    if (pressed) { c.fillStyle = 'rgba(255,255,255,.12)'; c.fill(); }
-    G.text(icon, x + w / 2, y + 23, 17, '#ffffff', 'center', 900);
-    G.textFit(label, x + w / 2, y + 37, 10.5, w - 8, '#ffffff', 'center', 900, true);
-    if (sub) G.textFit(sub, x + w / 2, y + 47, 8, w - 8, o.subCol || G.COL.MUTED, 'center', 700);
-    if (o.dot) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(x + w - 10, y + 9, 5, 0, 7); c.fill(); }
-    if (o.glow) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); G.rr(x + 2, y + 2, w - 4, h - 4, 10); c.lineWidth = 2; c.strokeStyle = `rgba(109,255,168,${0.4 + 0.6 * p})`; c.stroke(); }
+    if (o.col) { G.plate(x + 5, y + 4, w - 10, h - 8, { f: '#5865f2', d: '#4450d0', o: G.K.ink }, { sk: 7, sh: 3 }); }
+    else { c.fillStyle = pressed ? 'rgba(255,210,31,.14)' : 'rgba(255,255,255,.035)'; c.fillRect(x + 3, y + 4, w - 6, h - 8); if (x > 10) { c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(x, y + 12, 1, h - 24); } }
+    const ic = G.iconOf ? G.iconOf(icon) : null, ink = o.col ? '#ffffff' : G.K.paper;
+    if (ic) G.icon(ic, x + w / 2, y + 17, 18, pressed ? G.K.yellow : ink, o.col ? '#5865f2' : '#0b0f15'); else G.text(icon, x + w / 2, y + 23, 17, '#ffffff', 'center', 900);
+    G.textFit(label, x + w / 2, y + 38, 10.5, w - 8, pressed ? G.K.yellow : '#ffffff', 'center', 900, true);
+    if (sub) G.textFit(sub, x + w / 2, y + 48, 8, w - 10, o.subCol || G.COL.MUTED, 'center', 700);
+    if (o.dot) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,59,82,${0.75 + 0.25 * p})`; c.fillRect(x + w - 17, y + 7, 9, 9); c.lineWidth = 1.5; c.strokeStyle = '#000'; c.strokeRect(x + w - 17, y + 7, 9, 9); }
+    if (o.glow) { const p = 0.5 + 0.5 * Math.sin(G.clock * 5); c.lineWidth = 2; c.strokeStyle = `rgba(51,221,134,${0.4 + 0.6 * p})`; c.strokeRect(x + 4, y + 5, w - 8, h - 10); }
     G.hit(x, y, w, h, fn);
   }
   // CUENTA: lo que antes era la barra flotante de abajo a la derecha (tapaba botones). Abre el mismo diálogo.
@@ -91,32 +92,20 @@
     return { sub: t.length > 22 ? t.slice(0, 21) + '…' : t, col: /sin cuenta|inicia/i.test(t) ? '#ffb347' : on ? G.COL.GREEN : G.COL.MUTED };
   }
   // v0.90: casilla alta de modo: icono grande arriba, nombre y detalle debajo
-  function modeTile(x, y, w, h, title, sub, fn) {
-    const c = G.ctx, anim = G.enter(c, x, y, w, h), T = G.L(title), sp = T.indexOf(' '), ico = T.slice(0, sp), name = T.slice(sp + 1); // traducido entero y luego partido
-    G.rr(x, y, w, h, 10); const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, 'rgba(14,20,28,.88)'); g.addColorStop(1, 'rgba(8,12,18,.8)');
-    c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
-    c.fillStyle = G.COL.ORANGE; G.rr(x, y + 10, 4, h - 20, 2); c.fill();
-    G.text(ico, x + 14, y + 32, 22, '#ffffff', 'left', 900);
-    G.text('›', x + w - 12, y + 30, 22, G.COL.ORANGE, 'center', 900);
-    G.textFit(name, x + 13, y + 57, 15, w - 20, '#ffffff', 'left', 900, true);
-    G.textFit(sub, x + 13, y + 72, 9.5, w - 18, G.COL.MUTED, 'left', 700);
-    if (anim) c.restore();
-    G.hit(x, y, w, h, fn);
-  }
+  function modeTile(x, y, w, h, title, sub, fn, col) { G.card(x, y, w, h, title, fn, { sub, col, tall: true }); } // v0.93
   // v0.90: INICIO SOLO MOTOS. Tu moto en el taller, la ciudad abierta y los 4 modos; abajo, motos, taller, metas, cuenta, ajustes y Discord
   function homeMotos() {
     const c = G.ctx, M = root.Motos, d = M.data();
     M.stage(c, 300, 246);
     const vg = c.createLinearGradient(0, 0, 0, 92); vg.addColorStop(0, 'rgba(3,6,10,.85)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 92);
-    G.outlined('ZONA', 14, 33, 28, '#ffffff', 'left', 5);
-    c.font = 'italic 900 28px ' + (G.FONT || 'sans-serif'); G.outlined('AZUL', 14 + c.measureText('ZONA').width + 8, 33, 28, '#2fd6ff', 'left', 5);
-    G.text('MOTOS DE BARRIO', 16, 48, 10, '#9fe8ff', 'left', 900, true);
+    G.logo(14, 32, 27, G.L('MOTOS DE BARRIO')); // v0.93
     if (G.Piloto) G.Piloto.chip(252, 9);
     { const bw = G.moneyBadge(W - 10, 10) || 180;
       if (G.abrirTienda) G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13); }
     // ficha de tu moto
     const id = d.cur, B = M.MOTOS[id], sp = M.spec(id, (d.own[id] || {}).up), fy = 252;
-    G.rr(14, fy, 386, 40, 10); c.fillStyle = 'rgba(5,9,14,.8)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
+    G.cutBox(17, fy + 3, 386, 40, 12); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(14, fy, 386, 40, 12); c.fillStyle = 'rgba(8,11,16,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3849'; c.stroke(); // v0.93
+    c.fillStyle = G.K.yellow; c.fillRect(14, fy, 4, 40);
     G.textFit(M.fullName(id), 24, fy + 18, 14, 260, '#ffffff', 'left', 800, true);
     G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + (M.cilName ? M.cilName(id, sp.cil) : M.CIL[sp.cil]).replace(' de serie', '') + ' · punta ' + M.topKmh(id) + ' km/h', 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
     G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.COL.INK, 'left', 800);
@@ -131,7 +120,8 @@
       ['🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m', () => { Snd.click(); M.start('cab'); }],
       ['🚀 SALTOS', '★ ' + meds + '/' + M.CIRCUITOS.length * 3, () => go('motoSaltos')],
     ];
-    modes.forEach(([t, sub, fn], i) => modeTile(X + (i % 2) * (sw + gp), 110 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn));
+    const MCOL = [G.K.yellow, G.K.blue, '#ff5a2a', G.K.green]; // cada modo, su color
+    modes.forEach(([t, sub, fn], i) => modeTile(X + (i % 2) * (sw + gp), 110 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn, MCOL[i]));
     // barra de abajo
     const ny = 298, nh = 58, nx = 6, nw = (W - 12) / 6, pend = G.Metas && G.Metas.pending(), acc = cuenta();
     const bar = c.createLinearGradient(0, ny - 6, 0, H); bar.addColorStop(0, 'rgba(3,6,10,0)'); bar.addColorStop(0.15, 'rgba(3,6,10,.88)'); bar.addColorStop(1, 'rgba(3,6,10,.97)');
@@ -169,7 +159,8 @@
         if (!(G.save.compras || {}).inicio) { c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(W - 10 - bw - 14, 8, 5, 0, 7); c.fill(); } } }
     // ficha del coche (más baja y compacta)
     const sp = Cars.spec(G.save.cur, own.up), fy = 252;
-    G.rr(14, fy, 386, 40, 10); c.fillStyle = 'rgba(5,9,14,.8)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
+    G.cutBox(17, fy + 3, 386, 40, 12); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(14, fy, 386, 40, 12); c.fillStyle = 'rgba(8,11,16,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3849'; c.stroke(); // v0.93
+    c.fillStyle = G.K.yellow; c.fillRect(14, fy, 4, 40);
     Cars.logo(c, b.brand, 31, fy + 20, 9);
     G.textFit(Cars.fullName(G.save.cur), 47, fy + 18, 14, 250, '#ffffff', 'left', 800, true);
     G.textFit(motorName(G.save.cur, own.up) + (sp.maxBoost ? ' · ' + G.fmt(sp.maxBoost, 2) + ' bar' : '') + ' · ¼ milla ' + G.fmt(Cars.estimate(G.save.cur, own.up), 2) + ' s', 47, fy + 32, 9.5, 270, G.COL.MUTED, 'left', 700);
@@ -243,7 +234,7 @@
     const cw = (RW - 4 * 5) / 5, ch = 44;
     ks.slice(ui.wpage * per, ui.wpage * per + per).forEach((k, i) => {
       const x = RX + (i % 5) * (cw + 5), yy = y + Math.floor(i / 5) * (ch + 5), P = Cars.WHEEL_PRICE[k], lock = P && !Save.unlocked('wheel:' + k), on = look.wheel === k;
-      G.rr(x, yy, cw, ch, 8); c.fillStyle = on ? 'rgba(255,122,47,.28)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(140,160,180,.25)'; c.stroke();
+      G.rr(x, yy, cw, ch, 8); c.fillStyle = on ? 'rgba(255,198,26,.16)' : 'rgba(255,255,255,.05)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(140,160,180,.25)'; c.stroke();
       try { const ws = Cars.wheelSprite({ wheel: k, rim: look.rim || '#c9ced6', size: 17, caliper: look.caliper, tire: 'normal' }, 12, 0), N = ws.logical; c.drawImage(ws, x + cw / 2 - N / 2, yy + 3, N, N); } catch (e) {}
       if (lock) { c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(x, yy, cw, ch, 8); c.fill(); G.text(P.gems ? '💎' + P.gems : G.money(P.money), x + cw / 2, yy + 20, 9.5, P.gems ? '#bff1ff' : G.COL.GOLD, 'center', 900, true); }
       G.text(Cars.WHEELS[k], x + cw / 2, yy + ch - 4, 7.5, on ? '#ffffff' : '#c7d2de', 'center', 800);

@@ -69,8 +69,8 @@
   @media (max-width:640px) and (orientation:portrait){.acc-wrap{flex-direction:column;justify-content:flex-start;gap:14px;padding-top:max(28px,env(safe-area-inset-top))}.acc-brand,.acc-card{flex:none;width:100%;max-width:420px}.acc-perks{display:none}.acc-bg::after{background:linear-gradient(180deg,#05090ee0,#05090ec0 50%,#05090ef0)}}
   #cloud-tools{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;z-index:2;font:600 11px system-ui,sans-serif;color:#d0dfeb}
   #cloud-tools[hidden]{display:none} /* v0.74: display:flex anulaba el atributo hidden y la barra tapaba botones en todas las pantallas */
-  #cloud-status{max-width:52vw;padding:5px 9px;border-radius:20px;background:#05090ecc;border:1px solid #ffffff1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #account-button{border:1px solid #ff7a2f88;background:#101923ee;color:#fff;border-radius:20px;padding:5px 12px;font:italic 800 13px "Saira Condensed",system-ui,sans-serif}
+  #cloud-status{max-width:52vw;padding:5px 9px;border-radius:2px;background:#07090dd9;border:1px solid #36445a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #account-button{border:2px solid #07090d;background:#ffd21f;color:#0b0b0b;border-radius:2px;padding:4px 14px;font:italic 900 13px "Saira Condensed",system-ui,sans-serif;transform:skewX(-12deg);box-shadow:3px 3px 0 #000000b8}
   /* v0.33: pantalla de carga del estudio (al abrir la app; un toque la salta) */
   #studio{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 55%,#1a0d08 0%,#07090d 55%,#020304 100%);transition:opacity .45s ease;cursor:pointer}
   #studio.out{opacity:0;pointer-events:none}
@@ -172,6 +172,7 @@
 </dialog>
 <script src="js/physics.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/iconos.js"></script>
 <script src="js/carmeta.js"></script>
 <script src="js/accmeta.js"></script>
 <script src="js/lampmeta.js"></script>
