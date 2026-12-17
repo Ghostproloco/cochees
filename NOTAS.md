@@ -1,5 +1,23 @@
 # Notas del proyecto
 
+## v0.98 · P1 (2.ª parte): MARCADOR CON 3 NIVELES Y MANDOS A MEDIDA
+- **Por qué:** siguiente punto de P1 del plan maestro («HUD mínimo con 3 niveles; tamaño y transparencia de los mandos»).
+- **Punto de vuelta atrás:** `main` en `5cb0c55` (v0.97).
+- **Dónde:** AJUSTES › ⚙ MANDOS Y MARCADOR (`S.mandos` en `js/motos.js`). Ocupa el sitio de «Burnout antes de salir», que solo servía para coches (en `?coches=1` sigue saliendo el de antes). Tiene vista previa de la pantalla de carrera con tu moto.
+- **Se guarda en el móvil** (`localStorage` `rr.hud`), no en la cuenta: cada pantalla y cada mano es distinta. No toca la partida ni las reglas de Firestore.
+- **Marcador (`gauges()` y `hud()`):**
+  - COMPLETO: lo de antes (vueltas del motor, grados del caballito, récord y mejor de hoy, medallas de saltos, segundos en el aire);
+  - NORMAL (por defecto): velocidad, barra de vueltas, «Marcha N», temperatura, récord del caballito, medallas;
+  - MÍNIMO: velocidad; la barra y la marcha solo en arrancón/4 contra 4 con marchas; la temperatura solo si pasa del 60 %; sin rótulos en los mandos (salvo PATADA, BURNOUT y SIN MANOS, que cambian lo que hace el mando).
+  - Los avisos importantes (¡CALIENTE!, ¡EMBRAGUE!, MOTOR APAGADO, ¡CAMBIA!) salen siempre.
+- **Mandos (`layout()`):** 85 %, 100 % o 115 %. Los de la izquierda crecen desde la esquina de abajo a la izquierda y los de la derecha desde la de abajo a la derecha. La zona de toque crece con ellos y la línea entre LEVANTAR y FRENAR se calcula sola. ¡CAMBIA! se pone encima del mando MARCHA. En la ciudad, PITA, REPARTO y el pedido suben si el GAS grande los pisaría.
+- **Transparencia:** SÓLIDOS (fondo oscuro, borde lleno), NORMALES (los de v0.95), SUAVES (45 %; al pulsarlos se ven enteros).
+- **Pruebas hechas (navegador, Playwright):**
+  - capturas de arrancón, caballitos, saltos y ciudad con las combinaciones 1-1-1, 0-2-0, 2-0-2 y 1-2-1; pantalla nueva en es y de;
+  - toques: 4 mandos × 3 puntos (centro y esquinas) × 3 tamaños = 36/36 responden (MARCHA sube la marcha);
+  - textos largos en 6 idiomas (pantalla nueva incluida): 0; mono (2 semillas): 0 errores; simulación de física 162 sin NaN; emulador 3/3; preparar web 2/2.
+- **No probado:** en móvil real (si el tamaño GRANDE tapa demasiado en un iPhone pequeño, o si SUAVES se ve al sol). Sin compilar Android.
+
 ## v0.97 · P1 (1.ª parte): MENÚ NUEVO, MI PILOTO DE MOTOS Y MI PEÑA
 - **Por qué:** la persona dueña dijo «Sigue» tras la fase cero; el plan maestro pide en P1 un menú con RETOS, MI PEÑA y MI PILOTO.
 - **Punto de vuelta atrás:** `main` en `da1e30e` (v0.96).
