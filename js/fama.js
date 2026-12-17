@@ -33,6 +33,7 @@
       ['Rivales del arrancón', (d.liga | 0) * 50], ['Bandas vencidas', (d.banda | 0) * 100], ['Copas', copas], ['Medallas de saltos', meds * 30],
       ['Carnets', (d.lic | 0) * 150], ['Dominio de tus motos', dom], ['Retos de la semana', f.wkDone * 40], ['Mejor racha', Math.min(30, racha().best | 0) * 15],
       ['Caballito más largo', Math.min(300, Math.round(d.best.cab || 0))],
+      ['Medallas de contrarreloj', Object.values(d.best.crono || {}).reduce((t, v) => t + (v.med | 0), 0) * 30], ['Eliminaciones ganadas', Math.min(10, (d.elim || {}).w | 0) * 80], // v1.09
     ];
   }
   const points = () => parts().reduce((t, p) => t + p[1], 0);

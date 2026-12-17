@@ -1,5 +1,21 @@
 # Notas del proyecto
 
+## v1.09 · P5 (1.ª parte): CONTRARRELOJ Y ELIMINACIÓN
+- **Por qué:** P5 del plan maestro (modos nuevos). Se han hecho los dos que no necesitan imágenes nuevas; trial, gymkhana, motocross, resistencia, exhibición y desguace siguen pendientes (necesitan obstáculos dibujados o más física).
+- **Punto de vuelta atrás:** `main` en el commit de v1.08.
+- **Menú MOTOS:** casilla nueva **⏱ MÁS MODOS** (las de la derecha son algo más bajas para que quepa) → pantalla `S.motoModos`.
+- **Contrarreloj (`CRONO`, modo `crono`):** 3 recorridos (Vuelta al barrio 282 m, Ruta del canal 366 m, Subida a la sierra 407 m) hechos con las piezas que ya había (badenes, olas, rampas, mesas, escalones y un foso). Cada uno se abre con el bronce del anterior.
+  - El reloj empieza al cruzar la línea y acaba en la meta. Si te caes vuelves al tramo anterior y el reloj sigue.
+  - Dos parciales (a ⅓ y ⅔) comparados con tu récord (verde si vas mejor, rojo si peor).
+  - **Fantasma:** tu mejor vuelta (15 posiciones por segundo), guardada solo en este aparato (`localStorage` `rr.gh.<id>`, unos 5 KB) para no hinchar la partida en la nube. En pantalla, la moto transparente y «👻 +12 m».
+  - Avisos: «BADENES: FRENA UN POCO» (por encima de ~41 km/h los badenes te tiran) y «ESCALÓN: SÚBELE EL MORRO».
+  - Medallas por tiempo (barrio 30 / 26,5 / 24,5 s; canal 42 / 37 / 33,5 s; sierra 54 / 47 / 41 s), calculadas con un piloto automático que frena en los badenes y las motos de inicio: vuelta limpia 24-26 s, 33 s y unos 40 s. Premio 120-300 € por vuelta y 300 / 700 / 1.500 € la primera vez de cada medalla.
+  - Récord en `data().best.crono[id] = {t, sp, med}` (saneado como el resto). Tarjeta de récord también para el contrarreloj.
+- **Eliminación (modo `cab` con `opt.elim`):** 6 pilotos (tú y Chispa, El Rubio, Maca, Tito y Yeray); rondas de caballito de 25 s; en cada ronda se va el que hace el caballito más corto. Los rivales tienen un nivel fijo (20 a 37 m) con ±18 % de azar y un 5 % más cada ronda. Ganar: 3.000 € y 10 ♦ la primera vez, luego 1.000 €; si te eliminan, 120 € por ronda superada. Las rondas no pagan el premio normal de caballitos. Victorias y mejor ronda en `data().elim = {w, r}`.
+- **FAMA:** suman las medallas del contrarreloj (×30) y las eliminaciones ganadas (×80, hasta 10).
+- **Pruebas hechas (navegador, Playwright):** 3 recorridos × 4 motos de inicio con piloto automático (todos se pueden acabar); récord, parciales y fantasma guardado y cargado (5 KB); segunda vuelta contra el fantasma; eliminación completa (5 rondas, gana, 3.000 €, `elim = {w: 1, r: 5}`) y eliminado en la primera (0 €); prueba de mono dirigida a MÁS MODOS (300 toques, sin fallos); textos largos en 6 idiomas (0 cortes, pantalla nueva incluida); simulación de 174 carreras sin `NaN`; motos de inicio con los mismos tiempos; pruebas del emulador 3/3; web del móvil 2/2.
+- **No probado:** en móvil real; el equilibrio de las medallas y de los rivales de la eliminación con jugadores de verdad. El fantasma no pasa de un aparato a otro.
+
 ## v1.08 · P4: REPETICIÓN, CÁMARA LENTA Y TARJETAS DE RÉCORD
 - **Por qué:** P4 del plan maestro («compartir»): ver otra vez la carrera, a cámara lenta, y presumir del récord con una imagen.
 - **Punto de vuelta atrás:** `main` en el commit de v1.07.

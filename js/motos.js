@@ -129,6 +129,10 @@
     if (b.rt !== undefined) b.rt = num(b.rt, 0, 3); // v1.01: mejor reacción
     for (const k of ['cabP', 'cabS', 'cabC', 'cabL', 'cabPr']) if (b[k] !== undefined) b[k] = num(b[k], 0, k === 'cabC' ? 3 : k === 'cabS' ? 600 : 1e6); // v1.02: récords de caballitos
     if (b.cabM !== undefined) { if (!b.cabM || typeof b.cabM !== 'object' || Array.isArray(b.cabM)) b.cabM = {}; for (const k in b.cabM) if (!MOTOS[k]) delete b.cabM[k]; else b.cabM[k] = num(b.cabM[k], 0, 5000); }
+    if (b.crono !== undefined) { if (!b.crono || typeof b.crono !== 'object' || Array.isArray(b.crono)) b.crono = {}; // v1.09: contrarreloj
+      for (const k in b.crono) { const v = b.crono[k]; if (!CRONO.some(T => T.id === k) || !v || typeof v !== 'object') { delete b.crono[k]; continue; }
+        v.t = num(v.t, 5, 900); v.med = Math.round(num(v.med, 0, 3)); v.sp = Array.isArray(v.sp) ? v.sp.slice(0, 4).map(x => num(x, 0, 900)) : []; } }
+    if (m.elim !== undefined) { if (!m.elim || typeof m.elim !== 'object' || Array.isArray(m.elim)) m.elim = {}; m.elim.w = Math.round(num(m.elim.w, 0, 1e5)); m.elim.r = Math.round(num(m.elim.r, 0, 9)); } // v1.09: eliminación
     if (b.arrM !== undefined) { if (!b.arrM || typeof b.arrM !== 'object' || Array.isArray(b.arrM)) b.arrM = {}; for (const k in b.arrM) if (!MOTOS[k]) delete b.arrM[k]; else b.arrM[k] = num(b.arrM[k], 0, 60); } // v1.01: récord del ⅛ con cada moto
     if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
     if (m.ptsDay !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(m.ptsDay))) delete m.ptsDay;
@@ -1005,9 +1009,10 @@
     if (mode === 'banda') { course = build([['llano', 900]]); scene = 'pista'; pack = makePack(opt.banda | 0, me); }
     else if (mode === 'arr') { course = build([['llano', 600]]); scene = opt.scene || 'pista'; const r = RIVALES[opt.rival]; rival = newBike(r.moto, r.up, r.col, 0); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
     else if (mode === 'cab') { const p = [['llano', 45]]; if (opt.v === 'lento' || opt.v === 'prec') p.push(['llano', 2400]); else if (opt.v === 'superv') for (let i = 0; i < 120; i++) p.push(['badenes', 1], ['llano', Math.max(7, 42 - i * 1.2)]); else if (opt.v === 'libre') for (let i = 0; i < 400; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); else for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; } // v1.02: lento y precisión, en llano
+    else if (mode === 'crono') { const T = CRONO[opt.tr | 0] || CRONO[0]; course = build(T.piezas); scene = T.scene; } // v1.09
     else { const C = CIRCUITOS[opt.circ]; course = build(C.piezas); scene = C.scene; }
-    R0 = { mode, opt, me, rival, pack, course, scene, t: 0, phase: mode === 'cab' || mode === 'salto' ? 'go' : 'luces', lightT: 0, camX: -3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
-      score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, cabBest: 0, cabTot: 0, cp: 0, crashes: 0, timeLeft: mode === 'cab' ? (opt.v === 'superv' ? 30 : opt.v === 'libre' ? 1e9 : 60) : mode === 'salto' ? CIRCUITOS[opt.circ].t : 0,
+    R0 = { mode, opt, me, rival, pack, course, scene, t: 0, phase: mode === 'cab' || mode === 'salto' || mode === 'crono' ? 'go' : 'luces', lightT: 0, camX: -3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
+      score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, cabBest: 0, cabTot: 0, cp: 0, crashes: 0, timeLeft: mode === 'cab' ? (opt.elim ? ELIM_T : opt.v === 'superv' ? 30 : opt.v === 'libre' ? 1e9 : 60) : mode === 'salto' ? CIRCUITOS[opt.circ].t : 0,
       res: null, cars: [], greenAt, hint: HO.ay !== 0 && !((G.save.tut || {})['moto_' + mode]) };
     if (mode === 'salto') R0.cars = [];
     if (rival) setRival(rival, RIVALES[opt.rival], R0);
@@ -1362,6 +1367,7 @@
       else if (r.mode === 'banda') bandaLogic(dt);
       else if (r.mode === 'cab') cabLogic(dt);
       else if (r.mode === 'ciudad') cityLogic(dt);
+      else if (r.mode === 'crono') cronoLogic(dt); // v1.09
       else saltoLogic(dt);
       stoppieScore(r, me, dt); plateScore(r, me, dt);
       if (me.crash && me.crash.t > 1.7 && !r.res) { if ((r.mode === 'arr' || r.mode === 'banda') && me.fin !== undefined) { /* v0.94: ya habías llegado */ } else if (r.mode === 'arr') finishArr(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else if (r.mode === 'banda') finishBanda(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else respawn(me); }
@@ -1549,9 +1555,10 @@
       if (rec && v !== 'superv') b.cab = Math.round(r.cabBest * 10) / 10; if (v === 'superv' && r.cabBest > (b.cab || 0)) b.cab = Math.round(r.cabBest * 10) / 10; b.tot = (b.tot || 0) + r.cabTot;
       if (recP) b[K] = S.pts; if (S.bestS > (b.cabS || 0)) b.cabS = Math.round(S.bestS * 10) / 10; if (S.bestC > (b.cabC || 0)) b.cabC = S.bestC;
       const M = b.cabM = b.cabM || {}, recM = r.cabBest > (M[d.cur] || 0); if (recM && r.cabBest > 0) M[d.cur] = Math.round(r.cabBest * 10) / 10;
-      Save.earn(money); Save.write(); if (rec || recP) Snd.fx && Snd.fx('fanfarria', 0.5);
+      if (!r.opt.elim) Save.earn(money); Save.write(); if (rec || recP) Snd.fx && Snd.fx('fanfarria', 0.5);
       r.res = { k: 'cab', v, best: r.cabBest, tot: r.cabTot, money, rec, recP, pts: S.pts, bestS: S.bestS, bestC: S.bestC, clean: S.clean, runs: S.runs, slow: S.slow, up: S.up, dn: S.dn, gates: S.gi, recM: recM && !rec && r.cabBest > 2 };
-      if (r.cabTot > 5) xp({ win: rec || recP });
+      if (r.opt.elim) { r.res.money = 0; r.res.elim = elimRound(r.cabBest); } // v1.09: ronda de la eliminación
+      if (r.cabTot > 5) xp({ win: rec || recP || !!(r.res.elim && r.res.elim.win) });
     }
   }
   function endRun(r, me) { // se acaba un caballito: se puntúa
@@ -1606,6 +1613,100 @@
       c.fillStyle = 'rgba(5,9,14,.85)'; G.rr(a + w / 2 - 38, y0 - 62, 76, 20, 5); c.fill(); c.strokeStyle = col; c.lineWidth = 1.5; c.stroke();
       G.text(up ? '⤴ LEVANTA' : '⬇ BAJA', a + w / 2, y0 - 48, 10, col, 'center', 900); c.restore(); } });
   }
+  // ---------- v1.09 · CONTRARRELOJ: recorridos cerrados, parciales, tu fantasma y medallas ----------
+  // El tiempo empieza al cruzar la línea (x = 1 m) y acaba en la meta. Si te caes vuelves al último tramo y el reloj sigue.
+  // El fantasma es tu mejor vuelta: 15 posiciones por segundo, guardado solo en este aparato (localStorage), no en la nube.
+  const CRONO = [
+    { id: 'cr_barrio', n: 'Vuelta al barrio', scene: 'ciudad', med: [30, 26.5, 24.5], piezas: [['llano', 40], ['badenes', 3], ['llano', 55], ['olas', 2], ['llano', 45], ['rampa', 3, 0.7], ['llano', 60], ['badenes', 2], ['llano', 50], ['meta']] },
+    { id: 'cr_canal', n: 'Ruta del canal', scene: 'canal', med: [42, 37, 33.5], piezas: [['llano', 50], ['olas', 4], ['llano', 40], ['mesa', 4, 1, 6, 5], ['llano', 55], ['badenes', 4], ['llano', 40], ['escalon', 3, 0.8, 8], ['llano', 70], ['olas', 3], ['llano', 45], ['meta']] },
+    { id: 'cr_sierra', n: 'Subida a la sierra', scene: 'sierra', med: [54, 47, 41], piezas: [['llano', 45], ['rampa', 4, 1.2], ['llano', 40], ['olas', 5], ['llano', 35], ['mesa', 5, 1.4, 8, 6], ['llano', 45], ['foso', 4, 1.3, 4, 5], ['llano', 50], ['badenes', 5], ['llano', 45], ['escalon', 3, 1, 10], ['llano', 60], ['meta']] },
+  ];
+  CRONO.forEach((T, i) => { if (i) T.prevN = CRONO[i - 1].n; });
+  const GKEY = id => 'rr.gh.' + id;
+  function ghostLoad(id) { try { const g = JSON.parse(localStorage.getItem(GKEY(id)) || 'null'); if (g && g.v === 1 && Array.isArray(g.f) && g.f.length >= 8 && META()[g.key]) return g; } catch (e) { /* sin fantasma */ } return null; }
+  function ghostSave(id, f) { try { const d = data(), own = d.own[d.cur] || {}; localStorage.setItem(GKEY(id), JSON.stringify({ v: 1, key: R0.me.key, st: own.st || null, f: f.slice(0, 4 * 15 * 300) })); } catch (e) { /* sin sitio */ } }
+  const cronoT = (r) => r.cr && r.cr.t0 !== null ? (r.res && r.res.k === 'crono' ? r.res.t : r.t - r.cr.t0) : 0;
+  function cronoLogic(dt) {
+    const r = R0, me = r.me, T = CRONO[r.opt.tr | 0] || CRONO[0], C = r.course, d = data();
+    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: (d.best.crono || {})[T.id] || null, ghost: ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3] });
+    if (cr.t0 === null) { if (me.x < 1) return; cr.t0 = r.t; Snd.beep && Snd.beep(1200, 0.15); }
+    const t = r.t - cr.t0;
+    cr.acc += dt; if (cr.acc >= 1 / 15 || !cr.gh.length) { cr.acc = 0; const k = me.crash, x = k ? k.x : me.x, y = k ? k.y : me.y, a = k ? k.a : me.a;
+      const want = Math.floor(t * 15); while (cr.gh.length / 4 <= want) cr.gh.push(Math.round(x * 100), Math.round(y * 100), Math.round(a * 100), k ? 1 : 0); }
+    if (cr.si < cr.marks.length && me.x >= cr.marks[cr.si]) { // parcial
+      cr.sp.push(t); const b = cr.best && cr.best.sp[cr.si], dlt = b ? t - b : null;
+      pop(TR('PARCIAL') + ' ' + (cr.si + 1) + ' · ' + G.fmt(t, 2) + ' s', dlt === null ? '' : (dlt <= 0 ? '−' : '+') + G.fmt(Math.abs(dlt), 2) + ' s', dlt === null ? '#ffffff' : dlt <= 0 ? G.COL.GREEN : G.COL.RED); cr.si++; }
+    if (me.x >= C.fin && !me.crash) {
+      const prev = cr.best, rec = !prev || t < prev.t, med = T.med.filter(v => t <= v).length, pm = prev ? prev.med | 0 : 0, MEDP = [0, 300, 700, 1500];
+      let money = Math.min(400, 120 + med * 60); for (let m = pm + 1; m <= med; m++) money += MEDP[m];
+      money = Math.round(money * PF('mMoney'));
+      const B = d.best.crono = d.best.crono || {}; B[T.id] = { t: rec ? Math.round(t * 1000) / 1000 : prev.t, sp: rec ? cr.sp.map(v => Math.round(v * 1000) / 1000) : prev.sp, med: Math.max(pm, med) };
+      if (rec) { while (cr.gh.length / 4 <= Math.floor(t * 15) + 1) cr.gh.push(Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.a * 100), 0); ghostSave(T.id, cr.gh); }
+      Save.earn(money); Save.write(); if (med > pm || rec) Snd.fx && Snd.fx('fanfarria', 0.6);
+      G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA');
+      r.res = { k: 'crono', tr: r.opt.tr | 0, t, prev: prev && prev.t, rec, med, newMed: med > pm, money, first: !prev, ghost: !!cr.ghost };
+      xp({ win: rec || med > pm });
+    }
+  }
+  function ghostDraw(c, r) {
+    const cr = r.cr, g = cr && cr.ghost; if (!g) return;
+    const f = g.f, n = f.length / 4, q = Math.max(0, Math.min(n - 1, cronoT(r) * 15)), i = Math.floor(q), j = Math.min(n - 1, i + 1), k = q - i;
+    const L = o => (f[i * 4 + o] + (f[j * 4 + o] - f[i * 4 + o]) * k) / 100, x = L(0), y = L(1), a = L(2), down = f[i * 4 + 3];
+    const sx = BX + (x - r.camX) * PPM, sy = Y(y); if (sx < -90 || sx > W + 90) return;
+    drawBike(c, g.key, sx, sy, a, PPM / PXM, { alpha: 0.36, st: g.st, noRider: !!down, center: !!down, spin: x / 0.3, pose: 0 });
+    G.text('👻', sx + 20, sy - 64, 12, '#ffffff', 'center', 800);
+  }
+  function cronoHud(c, r) {
+    const T = CRONO[r.opt.tr | 0] || CRONO[0], cr = r.cr, me = r.me, t = cronoT(r), best = cr && cr.best;
+    G.outlined(cr && cr.t0 !== null ? G.fmt(t, 2) + ' s' : TR('Sal cuando quieras'), 60, 30, cr && cr.t0 !== null ? 22 : 13, '#ffffff', 'left', 4);
+    const k = Math.min(1, Math.max(0, me.x / r.course.fin)); c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(220, 22, 200, 5, 2.5); c.fill(); c.fillStyle = G.COL.ORANGE; G.rr(220, 22, 200 * k, 5, 2.5); c.fill();
+    for (const m of (cr ? cr.marks : [])) { c.fillStyle = '#ffffff'; c.fillRect(220 + 200 * m / r.course.fin - 1, 19, 2, 11); }
+    if (HO.lv < 2) G.text(best ? TR('Récord') + ' ' + G.fmt(best.t, 2) + ' s' : '🥉 ' + G.fmt(T.med[0], 1) + ' s', 220, 42, 9.5, G.COL.MUTED, 'left', 800);
+    const bd = !r.res && r.course.o.find(o => (o.k === 'baden' || (o.k === 'mesa' && o.drop)) && o.x0 - me.x > 0 && o.x0 - me.x < 30); // aviso: badenes (frena un poco) y escalón
+    if (bd && (bd.k !== 'baden' || me.vx > 11.5)) G.outlined(bd.k === 'baden' ? '⚠ ' + TR('BADENES: FRENA UN POCO') : '⚠ ' + TR('ESCALÓN: SÚBELE EL MORRO'), W / 2, 92, 15, '#ffb347', 'center', 4);
+    if (cr && cr.ghost && cr.t0 !== null && !r.res) { // distancia con tu fantasma
+      const f = cr.ghost.f, n = f.length / 4, i = Math.min(n - 1, Math.floor(t * 15)), gx = f[i * 4] / 100, dx = me.x - gx;
+      G.text('👻 ' + (dx >= 0 ? '+' : '−') + Math.round(Math.abs(dx)) + ' m', 420, 42, 10.5, dx >= 0 ? G.COL.GREEN : G.COL.RED, 'right', 900); }
+  }
+
+  // ---------- v1.09 · ELIMINACIÓN: rondas de caballito de 25 s; en cada una se va el que hace el caballito más corto ----------
+  const ELIM_T = 25, ELIM_RIV = [['Chispa', 20], ['El Rubio', 24], ['Maca', 28], ['Tito', 32], ['Yeray', 37]];
+  let EL = null;
+  function elimStart() { EL = { round: 1, ai: ELIM_RIV.map(([n, sk]) => ({ n, sk, out: 0 })), done: false }; start('cab', { v: 'dist', elim: 1 }); }
+  function elimRound(mine) {
+    if (!EL) EL = { round: 1, ai: ELIM_RIV.map(([n, sk]) => ({ n, sk, out: 0 })), done: false };
+    const alive = EL.ai.filter(a => !a.out), rows = [{ n: TR('Tú'), m: Math.round(mine * 10) / 10, me: 1 }];
+    for (const a of alive) rows.push({ n: a.n, m: Math.round(a.sk * (0.78 + Math.random() * 0.36) * (1 + 0.05 * (EL.round - 1)) * 10) / 10, ai: a });
+    const low = rows.reduce((lo, x) => x.m < lo.m || (x.m === lo.m && x.ai) ? x : lo, rows[0]); low.out = 1;
+    rows.sort((p, q) => q.m - p.m);
+    const meOut = !!low.me, d = data(), E = d.elim = d.elim || { w: 0, r: 0 };
+    if (!meOut) low.ai.out = EL.round;
+    const win = !meOut && alive.length === 1, place = meOut ? alive.length + 1 : win ? 1 : 0, round = EL.round;
+    let money = 0;
+    if (meOut || win) { EL.done = true; E.r = Math.max(E.r | 0, meOut ? round - 1 : round);
+      if (win) { money = E.w ? 1000 : 3000; if (!E.w) Save.gemsEarn && Save.gemsEarn(10); E.w = (E.w | 0) + 1; Snd.fx && Snd.fx('fanfarria', 0.7); } else money = (round - 1) * 120;
+      money = Math.round(money * PF('mMoney')); Save.earn(money); Save.write(); }
+    else EL.round++;
+    return { round, rows, meOut, win, place, money, firstWin: win && E.w === 1 };
+  }
+  function elimResults(c, r, R2, a) {
+    const E = R2.elim; c.save(); c.globalAlpha = a; G.panel(150, 40, 340, 278);
+    const title = E.win ? '🏆 ¡GANAS LA ELIMINACIÓN!' : E.meOut ? 'ELIMINADO' : TR('RONDA') + ' ' + E.round + ' ' + TR('SUPERADA');
+    G.textFit(title, W / 2, 80, 28, 310, E.win ? G.COL.GOLD : E.meOut ? G.COL.RED : G.COL.GREEN, 'center', 900, true);
+    G.text(TR('Tu caballito más largo') + ': ' + Math.round(R2.best) + ' m', W / 2, 102, 12, '#ffffff', 'center', 800);
+    E.rows.forEach((o, i) => { const y = 124 + i * 19, x = 200;
+      G.rr(x, y - 12, 240, 17, 5); c.fillStyle = o.me ? 'rgba(255,211,107,.18)' : 'rgba(255,255,255,.05)'; c.fill();
+      G.text((i + 1) + '. ' + o.n, x + 8, y + 1, 11, o.out ? G.COL.RED : o.me ? G.COL.GOLD : '#ffffff', 'left', o.me ? 900 : 700);
+      G.text((o.out ? '❌ ' : '') + Math.round(o.m) + ' m', x + 232, y + 1, 11, o.out ? G.COL.RED : '#ffffff', 'right', 900); });
+    const y2 = Math.min(258, 124 + E.rows.length * 19 + 10);
+    if (E.win || E.meOut) G.text(E.win ? (E.firstWin ? '+' + G.money(E.money) + ' · +10 ♦' : '+' + G.money(E.money)) : E.money ? TR('Rondas superadas') + ': ' + (E.round - 1) + ' · +' + G.money(E.money) : TR('A la próxima'), W / 2, y2, 13, G.COL.GOLD, 'center', 900);
+    else G.text(TR('Quedáis') + ' ' + (E.rows.length - 1) + ' · ' + TR('se va el más corto'), W / 2, y2, 12, G.COL.INK, 'center', 800);
+    c.restore();
+    const back = () => { R0 = null; if (EL && EL.done) EL = null; G.mode = 'motoModos'; };
+    if (E.win || E.meOut) { G.button(176, 272, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 272, 136, 36, 'OTRA VEZ', 'primary', () => elimStart(), 16); }
+    else { G.button(176, 272, 136, 36, 'ABANDONAR', 'ghost', () => { EL = null; R0 = null; G.mode = 'motoModos'; }, 15); G.button(328, 272, 136, 36, TR('RONDA') + ' ' + EL.round + ' ›', 'primary', () => start('cab', { v: 'dist', elim: 1 }), 15); }
+  }
+
   function saltoLogic(dt) {
     const r = R0, me = r.me, C = CIRCUITOS[r.opt.circ];
     if (!me.cold) r.timeLeft -= dt;
@@ -1717,7 +1818,7 @@
     if (r.rival) bike(c, r, r.rival, true);
     if (r.pack) { for (const b of r.pack) bike(c, r, b, false); for (const b of r.pack) tag4(c, r, b); }
     if (city) cityActors(c, r);
-    else { if (r.cop) copBike(c, r, r.cop.x, r.cop.y, true); bike(c, r, r.me, false); }
+    else { if (r.cop) copBike(c, r, r.cop.x, r.cop.y, true); if (r.mode === 'crono') ghostDraw(c, r); bike(c, r, r.me, false); }
     drawParts(c, r, false);
     // líneas de velocidad
     const v = r.me.vx; if (v > 16 && !r.me.crash) { c.save(); c.globalAlpha = Math.min(0.5, (v - 16) / 10); c.strokeStyle = '#ffffff'; c.lineWidth = 1; for (let i = 0; i < 8; i++) { const yy = 40 + ((i * 97 + Math.floor(G.clock * 30) * 31) % 260), xx = (i * 211 + G.clock * 900) % (W + 200) - 100; c.beginPath(); c.moveTo(W - xx, yy); c.lineTo(W - xx + 40 + v * 2, yy); c.stroke(); } c.restore(); }
@@ -1760,7 +1861,7 @@
   function riderPose(r, b) {
     const base = basePose(b.key, b.st), rel = wrapA(b.a - r.course.slope(b.x)), res = r.res;
     let pose = base;
-    const won = res && ((res.k === 'arr' && (b === r.me ? res.win : !res.win)) || (res.k === 'banda' && b.team !== undefined && (b.team ? !res.win : res.win)) || (b === r.me && ((res.k === 'salto' && res.ok) || (res.k === 'cab' && res.best > 0))));
+    const won = res && ((res.k === 'arr' && (b === r.me ? res.win : !res.win)) || (res.k === 'banda' && b.team !== undefined && (b.team ? !res.win : res.win)) || (b === r.me && ((res.k === 'salto' && res.ok) || (res.k === 'cab' && res.best > 0 && !(res.elim && res.elim.meOut)) || (res.k === 'crono' && res.med > 0))));
     if (won) pose = 5;
     else if (b.noHands) pose = 5; // sin manos: brazos arriba
     else if (b.post === 1) pose = 4; // v1.02: caballito con una mano
@@ -1887,7 +1988,9 @@
       if (r.cabNow > 0.5) { if (v === 'lento') { const fast = me.vx >= SLOW, sl = S.run ? S.run.slow : 0; G.outlined(G.fmt(sl, 1) + ' s', W / 2, 92, 30, fast ? '#ffb347' : G.COL.GOLD, 'center', 5); G.text(fast ? '¡MÁS DESPACIO!' : 'DESPACIO', W / 2, 106, 9.5, '#ffffff', 'center', 900); }
         else { G.outlined(Math.round(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } } // v0.95: más pequeño
       else if (r.gates && r.gates[S.gi] && HO.lv < 2) { const g = r.gates[S.gi], dz = g.a - me.x; if (dz > 0) G.text('Zona ⤴ en ' + Math.round(dz) + ' m', W / 2, 100, 12, '#7dff9a', 'center', 900); }
-    } else if (r.mode === 'ciudad') cityHud(c, r);
+      if (r.opt.elim && EL && HO.lv < 2) G.text(TR('ELIMINACIÓN') + ' · ' + TR('RONDA') + ' ' + EL.round + ' · ' + TR('quedáis') + ' ' + (EL.ai.filter(a => !a.out).length + 1), W / 2, 58, 10.5, G.COL.GOLD, 'center', 900); // v1.09
+    } else if (r.mode === 'crono') cronoHud(c, r); // v1.09
+    else if (r.mode === 'ciudad') cityHud(c, r);
     else if (r.mode === 'salto') {
       const C = CIRCUITOS[r.opt.circ];
       G.text('⏱ ' + Math.max(0, Math.ceil(r.timeLeft)) + ' s', 60, 27, 15, r.timeLeft < 15 ? G.COL.RED : '#ffffff', 'left', 900);
@@ -1941,11 +2044,12 @@
     else if (r.t - r.goAt < 0.8 && !r.res) G.outlined('¡YA!', W / 2, r.hint ? 180 : 130, 44, G.COL.GREEN, 'center', 6);
   }
   function results(c, r) {
-    const R2 = r.res, won = ((R2.k === 'arr' || R2.k === 'banda') && R2.win) || (R2.k === 'salto' && R2.ok) || (R2.k === 'cab' && R2.best > 0);
+    const R2 = r.res, won = ((R2.k === 'arr' || R2.k === 'banda') && R2.win) || (R2.k === 'salto' && R2.ok) || (R2.k === 'cab' && R2.best > 0) || (R2.k === 'crono' && R2.med > 0);
     const a = Math.min(1, (r.t - (r.resAt || (r.resAt = r.t)) - (won ? 1.4 : 0)) / 0.3); // si ganas, primero se ve al piloto celebrarlo
     if (a <= 0) return;
     if (G.Clip && G.Clip.hold) G.Clip.hold(true); // v1.08: lo que se graba para la repetición acaba aquí
     c.fillStyle = `rgba(3,6,10,${0.7 * a})`; c.fillRect(0, 0, W, H);
+    if (R2.elim) { elimResults(c, r, R2, a); if (G.Clip && G.Clip.replayReady && G.Clip.replayReady()) G.button(158, 48, 32, 28, '⏪', 'ghost', () => G.Clip.replay('moto'), 13); return; } // v1.09
     c.save(); c.globalAlpha = a; G.panel(150, 50, 340, 262);
     let title, col, lines = [];
     if (R2.k === 'arr') {
@@ -1957,6 +2061,11 @@
       lines = ['Tu peña ' + R2.pts[0] + ' – ' + R2.pts[1] + ' ' + R2.bn, R2.why === 'fin' ? 'Llegas ' + R2.place + 'º (' + P4(R2.place - 1) + ' pts) · ' + G.fmt(R2.me || 0, 2) + ' s · ' + G.speed(R2.vmax) + ' ' + G.unit() : R2.why === 'nula' ? 'Has acelerado antes del verde.' : 'Sin puntos: tu peña corre con 3.'];
       if (R2.copa && R2.copa.done) title = R2.copa.win ? '🏆 ¡COPA GANADA!' : 'COPA PERDIDA'; // v1.06
       if (R2.money) lines.push((R2.copa ? (R2.copa.done && R2.copa.win ? '🏆 ' + TR(R2.copa.n) + ' · ' : '') : R2.first ? '🏆 Banda vencida · ' : R2.win ? 'Revancha · ' : '') + '+' + G.money(R2.money));
+    } else if (R2.k === 'crono') { // v1.09
+      const T = CRONO[R2.tr] || CRONO[0];
+      title = R2.rec && !R2.first ? '¡NUEVO RÉCORD!' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = R2.rec && !R2.first ? G.COL.GOLD : ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
+      lines = [TR(T.n) + ' · ' + G.fmt(R2.t, 3) + ' s', R2.prev ? (R2.rec ? TR('Antes') + ': ' + G.fmt(R2.prev, 3) + ' s · −' + G.fmt(R2.prev - R2.t, 3) + ' s' : TR('Tu récord') + ': ' + G.fmt(R2.prev, 3) + ' s · +' + G.fmt(R2.t - R2.prev, 3) + ' s') : TR('Primera vuelta: ya tienes fantasma'),
+        T.med[R2.med] !== undefined ? ['🥉', '🥈', '🥇'][R2.med] + ' ' + TR('a') + ' ' + G.fmt(T.med[R2.med], 1) + ' s' : '🥇 ' + TR('Oro'), 'Premio: +' + G.money(R2.money)];
     } else if (R2.k === 'cab') {
       title = R2.rec || R2.recP ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec || R2.recP ? G.COL.GOLD : '#ffffff'; // v1.02
       const P = 'Puntos: ' + (R2.pts || 0).toLocaleString('es-ES') + (R2.recP ? ' · ¡récord!' : ''), cmb = 'Mejor combo x' + G.fmt(R2.bestC || 1, 1) + ' · Limpios: ' + (R2.clean || 0) + ' / ' + (R2.runs || 0);
@@ -1972,7 +2081,7 @@
     const arrFin = R2.k === 'arr' && R2.why === 'fin';
     if (arrFin) arrStats(c, R2); // v1.01: resultados completos del arrancón
     if (R2.k === 'banda' && R2.copa) G.textFit(TR(R2.copa.n) + ' · ' + TR('carrera') + ' ' + R2.copa.i + '/3 · ' + TR('tu peña') + ' ' + R2.copa.pts[0] + ' – ' + R2.copa.pts[1], W / 2, 126, 12, 320, G.COL.GOLD, 'center', 900);
-    if (R2.k === 'salto' && R2.med) for (let i = 0; i < 3; i++) { c.globalAlpha = a * (i < R2.med ? 1 : 0.25); G.text('★', W / 2 - 30 + i * 30, 128, 26, i < R2.med ? G.COL.GOLD : '#556', 'center', 900); } c.globalAlpha = a;
+    if ((R2.k === 'salto' || R2.k === 'crono') && R2.med) for (let i = 0; i < 3; i++) { c.globalAlpha = a * (i < R2.med ? 1 : 0.25); G.text('★', W / 2 - 30 + i * 30, 128, 26, i < R2.med ? G.COL.GOLD : '#556', 'center', 900); } c.globalAlpha = a;
     if (R2.k === 'banda') R2.rows.forEach((o, i) => { const x = W / 2 - 152 + (i % 4) * 76, y = 212 + Math.floor(i / 4) * 20; // clasificación
       G.rr(x, y - 11, 72, 16, 5); c.fillStyle = o.me ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.06)'; c.fill(); c.fillStyle = o.team ? R2.bcol : MYCOL; c.fillRect(x + 3, y - 8, 3, 10);
       G.text((i + 1) + ' ' + o.n, x + 9, y + 1, 9.5, o.me ? '#ffffff' : G.COL.INK, 'left', o.me ? 900 : 700); G.text(String(o.p), x + 68, y + 1, 9, o.team ? R2.bcol : MYCOL, 'right', 900); });
@@ -1980,6 +2089,8 @@
     if (R2.xp && !arrFin) G.text('⭐ +' + R2.xp + ' XP DE PILOTO', W / 2, Math.min(244, 148 + lines.length * 22), 11, '#ffd36b', 'center', 900); // v0.97
     c.restore();
     const again = () => { const m = r.mode, o = r.opt; start(m, o); }, back = () => { if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode); };
+    if (R2.k === 'crono' && R2.med && (r.opt.tr | 0) + 1 < CRONO.length) { G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'OTRA VEZ', 'ghost', again, 15); // v1.09
+      G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('crono', { tr: (r.opt.tr | 0) + 1 }), 15); } else
     if (R2.k === 'banda' && R2.copa) { // v1.06: en la copa no hay revancha: se sigue o se vuelve (la copa queda a medias)
       const d = data(), CP = copaOf(r.opt.copa);
       if (!R2.copa.done && d.copa && CP) { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', () => { R0 = null; G.mode = 'motoCopas'; }, 16); G.button(328, 264, 136, 36, 'SIGUIENTE ›', 'primary', () => start('banda', { banda: CP.b[d.copa.i], copa: CP.id }), 16); }
@@ -2001,6 +2112,7 @@
     if (R2.k === 'arr' && R2.why === 'fin' && (R2.rec || R2.recM)) return Object.assign(base, { bike: R2.bike, sub: fullName(R2.bike), title: R2.rec ? '¡NUEVO RÉCORD!' : '¡Récord con esta moto!', mode: 'ARRANCÓN · ⅛ DE MILLA', val: G.fmt(R2.me, 3) + ' s' });
     if (R2.k === 'cab' && (R2.rec || R2.recP)) { const V = CABV[R2.v] || CABV.dist;
       return Object.assign(base, { mode: TR('CABALLITOS') + ' · ' + TR(V.n), val: R2.rec ? Math.round(R2.best) + ' m' : (R2.pts || 0).toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
+    if (R2.k === 'crono' && R2.rec && !R2.first) return Object.assign(base, { mode: TR('CONTRARRELOJ') + ' · ' + TR((CRONO[R2.tr] || CRONO[0]).n), val: G.fmt(R2.t, 3) + ' s' }); // v1.09
     if (R2.k === 'salto' && R2.rec) { const C = CIRCUITOS[R0 && R0.opt ? R0.opt.circ | 0 : 0] || CIRCUITOS[0];
       return Object.assign(base, { mode: TR('SALTOS') + ' · ' + TR(C.n), val: R2.total.toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
     return null;
@@ -2021,7 +2133,7 @@
     const pay = (R2.win ? (R2.first ? '🏆 ' : '') + '+' + G.money(R2.money) : '') + (R2.xp ? (R2.win ? ' · ' : '') + '⭐ +' + R2.xp + ' XP' : '');
     if (pay) G.text(pay, W / 2, 252, 12, G.COL.GOLD, 'center', 900);
   }
-  const m2back = m => m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
+  const m2back = m => m === 'crono' ? 'motoModos' : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
 
   // ---------- CIUDAD (v0.65): cuadrícula de 12 cruces y 17 calles, semáforos, tráfico, gente por la acera y policía ----------
   // Cada calle une dos cruces (a y b, [fila, columna]) y se puede recorrer en los dos sentidos (siempre se ve hacia la derecha).
@@ -2752,14 +2864,35 @@
     // modos
     const Xr = 420, BW = 210, cur = MOTOS[d.cur];
     G.text('Con tu ' + fullName(d.cur), Xr + 2, 60, 11, G.COL.MUTED, 'left', 800);
-    tileM(Xr, 66, BW, 50, '🏙 CIUDAD ABIERTA', 'Calles, atajos, carreras y policía', () => startCity(), true);
-    tileM(Xr, 120, BW, 36, '🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(RIVALES.length, d.liga + 1) + '/' + RIVALES.length, () => go('motoArr'), false, G.K.yellow);
-    tileM(Xr, 160, BW, 36, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'), false, G.K.blue);
-    tileM(Xr, 200, BW, 36, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 3 modos', () => go('motoCab'), false, '#ff5a2a');
+    tileM(Xr, 66, BW, 44, '🏙 CIUDAD ABIERTA', 'Calles, atajos, carreras y policía', () => startCity(), true); // v1.09: casillas algo más bajas para MÁS MODOS
+    tileM(Xr, 114, BW, 32, '🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(RIVALES.length, d.liga + 1) + '/' + RIVALES.length, () => go('motoArr'), false, G.K.yellow);
+    tileM(Xr, 149, BW, 32, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'), false, G.K.blue);
+    tileM(Xr, 184, BW, 32, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 3 modos', () => go('motoCab'), false, '#ff5a2a');
     const meds = CIRCUITOS.reduce((s, C) => s + ((d.best.salt[C.id] || {}).med || 0), 0);
-    tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'), false, G.K.green);
-    tileM(Xr, 280, BW, 36, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'), false, '#c9d3df');
-    tileM(Xr, 320, BW, 34, '🪪 AUTOESCUELA', 'Tu permiso: ' + CARNETS[d.lic | 0] + ((d.lic | 0) < 2 ? ' · saca el ' + CARNETS[(d.lic | 0) + 1] : ''), () => go('motoCarnet'), false, '#b48cff');
+    tileM(Xr, 219, BW, 32, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'), false, G.K.green);
+    tileM(Xr, 254, BW, 32, '⏱ MÁS MODOS', 'Contrarreloj y eliminación', () => go('motoModos'), false, '#ff4fa3');
+    tileM(Xr, 289, BW, 32, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'), false, '#c9d3df');
+    tileM(Xr, 324, BW, 32, '🪪 AUTOESCUELA', 'Tu permiso: ' + CARNETS[d.lic | 0] + ((d.lic | 0) < 2 ? ' · saca el ' + CARNETS[(d.lic | 0) + 1] : ''), () => go('motoCarnet'), false, '#b48cff');
+  };
+  // v1.09: MÁS MODOS: contrarreloj (3 recorridos) y eliminación
+  S.motoModos = () => {
+    const c = G.ctx, d = data(), B = d.best.crono || {}, E = d.elim || {}; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('MÁS MODOS', () => go(HUB()));
+    G.panel(12, 52, 370, 296, 0.92); G.text('⏱ CONTRARRELOJ', 26, 76, 15, G.COL.GOLD, 'left', 900);
+    G.textFit('Del principio a la meta lo antes posible. Corres contra tu fantasma: tu mejor vuelta.', 26, 94, 10, 344, G.COL.MUTED, 'left', 700);
+    CRONO.forEach((T, i) => { const y = 106 + i * 78, rec = B[T.id], lock = i > 0 && !((B[CRONO[i - 1].id] || {}).med > 0), len = Math.round(T.len || (T.len = build(T.piezas).fin));
+      G.rr(24, y, 346, 70, 10); c.fillStyle = lock ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.07)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = lock ? 'rgba(255,255,255,.1)' : 'rgba(255,79,163,.45)'; c.stroke();
+      G.textFit((lock ? '🔒 ' : '') + TR(T.n).toUpperCase(), 36, y + 22, 15, 200, lock ? G.COL.MUTED : '#ffffff', 'left', 900, true);
+      G.text(len + ' m', 36, y + 38, 9.5, G.COL.INK, 'left', 700);
+      G.textFit(lock ? TR('Saca bronce en') + ' ' + TR(T.prevN) : rec ? TR('Récord') + ' ' + G.fmt(rec.t, 3) + ' s' + (ghostLoad(T.id) ? ' · 👻' : '') : TR('Sin jugar'), 36, y + 58, 10.5, 200, lock ? G.COL.MUTED : '#ffffff', 'left', 800);
+      for (let m = 0; m < 3; m++) G.text('★', 250 + m * 20, y + 26, 18, rec && m < rec.med ? G.COL.GOLD : 'rgba(255,255,255,.18)', 'left', 900);
+      G.text('🥉' + G.fmt(T.med[0], 1) + ' 🥈' + G.fmt(T.med[1], 1) + ' 🥇' + G.fmt(T.med[2], 1), 362, y + 44, 8.5, G.COL.MUTED, 'right', 700);
+      if (!lock) { G.hit(24, y, 250, 70, () => start('crono', { tr: i })); G.button(282, y + 50, 80, 16, 'CORRER ›', 'primary', () => start('crono', { tr: i }), 9.5); } });
+    G.panel(394, 52, 234, 296, 0.92); G.text('🔥 ELIMINACIÓN', 408, 76, 15, G.COL.GOLD, 'left', 900);
+    G.wrap('6 pilotos, rondas de caballito de 25 s. En cada ronda se va el que hace el caballito más corto. Gana el último que queda.', 408, 96, 208, 10.5, G.COL.INK, 14, 'left', 700);
+    ELIM_RIV.forEach(([n], i) => G.text('· ' + n, 408 + (i % 2) * 104, 180 + Math.floor(i / 2) * 16, 10.5, '#ffffff', 'left', 800));
+    G.text(TR('Victorias') + ': ' + (E.w | 0) + ' · ' + TR('mejor ronda') + ': ' + (E.r | 0), 408, 238, 10.5, G.COL.GOLD, 'left', 800);
+    G.textFit((E.w ? TR('Premio') + ': ' + G.money(1000) : TR('Primera victoria') + ': ' + G.money(3000) + ' + 10 ♦'), 408, 256, 10.5, 208, G.COL.MUTED, 'left', 700);
+    G.button(408, 284, 206, 44, '🔥 EMPEZAR', 'primary', () => elimStart(), 16);
   };
   function tileM(x, y, w, h, title, sub, fn, main, col) { G.card(x, y, w, h, title, fn, { sub, main, col }); } // v0.93: diseño en G.card (ui.js)
   S.motoArr = () => {
@@ -3378,5 +3511,5 @@
     const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
     const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });
   }
-  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike, cardBike };
+  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
 })(window);
