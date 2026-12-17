@@ -47,7 +47,7 @@
     const vg = c.createLinearGradient(0, 0, 360, 0); vg.addColorStop(0, 'rgba(5,9,14,.65)'); vg.addColorStop(1, 'rgba(5,9,14,0)'); c.fillStyle = vg; c.fillRect(0, 0, 360, 190);
     G.outlined('ZONA', 22, 66, 56, '#ffffff', 'left', 7);
     G.outlined('AZUL', 22, 116, 56, '#2fd6ff', 'left', 7);
-    G.text('Modo historia · Arrancones · Conducción libre', 24, 138, 13, '#d5e0ea', 'left', 700);
+    G.text(G.SOLO_MOTOS ? 'Motos de barrio · Caballitos · Arrancones' : 'Modo historia · Arrancones · Conducción libre', 24, 138, 13, '#d5e0ea', 'left', 700);
     const a = 0.55 + 0.45 * Math.sin(G.clock * 4);
     c.globalAlpha = a; G.outlined('TOCA PARA EMPEZAR', W / 2, 346, 18, '#ffffff', 'center', 4); c.globalAlpha = 1;
     G.hit(0, 0, W, H, () => go(G.Nave && G.Nave.fromHash() ? 'nave' : 'home'));
@@ -90,7 +90,64 @@
     const on = /guardad[ao] en la nube|sincroniz|✓/i.test(t) || (G.save && G.save.uid);
     return { sub: t.length > 22 ? t.slice(0, 21) + '…' : t, col: /sin cuenta|inicia/i.test(t) ? '#ffb347' : on ? G.COL.GREEN : G.COL.MUTED };
   }
+  // v0.90: casilla alta de modo: icono grande arriba, nombre y detalle debajo
+  function modeTile(x, y, w, h, title, sub, fn) {
+    const c = G.ctx, anim = G.enter(c, x, y, w, h), T = G.L(title), sp = T.indexOf(' '), ico = T.slice(0, sp), name = T.slice(sp + 1); // traducido entero y luego partido
+    G.rr(x, y, w, h, 10); const g = c.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, 'rgba(14,20,28,.88)'); g.addColorStop(1, 'rgba(8,12,18,.8)');
+    c.fillStyle = g; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
+    c.fillStyle = G.COL.ORANGE; G.rr(x, y + 10, 4, h - 20, 2); c.fill();
+    G.text(ico, x + 14, y + 32, 22, '#ffffff', 'left', 900);
+    G.text('›', x + w - 12, y + 30, 22, G.COL.ORANGE, 'center', 900);
+    G.textFit(name, x + 13, y + 57, 15, w - 20, '#ffffff', 'left', 900, true);
+    G.textFit(sub, x + 13, y + 72, 9.5, w - 18, G.COL.MUTED, 'left', 700);
+    if (anim) c.restore();
+    G.hit(x, y, w, h, fn);
+  }
+  // v0.90: INICIO SOLO MOTOS. Tu moto en el taller, la ciudad abierta y los 4 modos; abajo, motos, taller, metas, cuenta, ajustes y Discord
+  function homeMotos() {
+    const c = G.ctx, M = root.Motos, d = M.data();
+    M.stage(c, 300, 246);
+    const vg = c.createLinearGradient(0, 0, 0, 92); vg.addColorStop(0, 'rgba(3,6,10,.85)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 92);
+    G.outlined('ZONA', 14, 33, 28, '#ffffff', 'left', 5);
+    c.font = 'italic 900 28px ' + (G.FONT || 'sans-serif'); G.outlined('AZUL', 14 + c.measureText('ZONA').width + 8, 33, 28, '#2fd6ff', 'left', 5);
+    G.text('MOTOS DE BARRIO', 16, 48, 10, '#9fe8ff', 'left', 900, true);
+    if (G.Piloto) G.Piloto.chip(252, 9);
+    { const bw = G.moneyBadge(W - 10, 10) || 180;
+      if (G.abrirTienda) G.button(W - 10 - bw - 104, 6, 94, 30, '🛒 TIENDA', 'green', () => G.abrirTienda(null, 'home'), 13); }
+    // ficha de tu moto
+    const id = d.cur, B = M.MOTOS[id], sp = M.spec(id, (d.own[id] || {}).up), fy = 252;
+    G.rr(14, fy, 386, 40, 10); c.fillStyle = 'rgba(5,9,14,.8)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
+    G.textFit(M.fullName(id), 24, fy + 18, 14, 260, '#ffffff', 'left', 800, true);
+    G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + M.CIL[sp.cil].replace(' de serie', '') + ' · punta ' + M.topKmh(id) + ' km/h', 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
+    G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.COL.INK, 'left', 800);
+    if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
+    // modos
+    const X = 418, BW = 208, sw = 101, gp = 6, th = 86;
+    tile(X, 48, BW, 56, '🏙 CIUDAD ABIERTA', 'Calles, pizzas, carreras y policía', () => { Snd.click(); M.startCity(); }, true);
+    const meds = M.CIRCUITOS.reduce((t, C) => t + ((d.best.salt[C.id] || {}).med || 0), 0);
+    const modes = [
+      ['🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(M.RIVALES.length, d.liga + 1) + '/' + M.RIVALES.length, () => go('motoArr')],
+      ['👥 4 CONTRA 4', 'Tu peña · banda ' + Math.min(M.BANDAS.length, (d.banda | 0) + 1) + '/' + M.BANDAS.length, () => go('motoBanda')],
+      ['🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m', () => { Snd.click(); M.start('cab'); }],
+      ['🚀 SALTOS', '★ ' + meds + '/' + M.CIRCUITOS.length * 3, () => go('motoSaltos')],
+    ];
+    modes.forEach(([t, sub, fn], i) => modeTile(X + (i % 2) * (sw + gp), 110 + Math.floor(i / 2) * (th + gp), sw, th, t, sub, fn));
+    // barra de abajo
+    const ny = 298, nh = 58, nx = 6, nw = (W - 12) / 6, pend = G.Metas && G.Metas.pending(), acc = cuenta();
+    const bar = c.createLinearGradient(0, ny - 6, 0, H); bar.addColorStop(0, 'rgba(3,6,10,0)'); bar.addColorStop(0.15, 'rgba(3,6,10,.88)'); bar.addColorStop(1, 'rgba(3,6,10,.97)');
+    c.fillStyle = bar; c.fillRect(0, ny - 6, W, H - ny + 6);
+    const nav = [
+      ['🏍', 'MOTOS', Object.keys(d.own).length + '/' + M.IDS.length, () => go('motos')],
+      ['🔧', 'TALLER', 'Mejoras y estilo', () => go('motoTaller')],
+      ['🎯', 'METAS', pend ? pend + ' premios' : G.Metas ? 'Nivel ' + G.Metas.lvl() : '', () => go('metas'), { dot: !!pend, subCol: pend ? '#ff8a9a' : null }],
+      ['👤', 'CUENTA', acc.sub, () => { const bt = root.document && document.getElementById('account-button'); if (bt) bt.click(); }, { subCol: acc.col }],
+      ['⚙', 'AJUSTES', 'Sonido y datos', () => go('settings')],
+      ['💬', 'DISCORD', 'Únete', () => { if (G.Share) { G.Share.open(G.Share.DISCORD); G.Metas && G.Metas.ev && G.Metas.ev('discord'); } }, { col: ['rgba(88,101,242,.95)', 'rgba(60,70,190,.95)'], ring: 'rgba(200,210,255,.5)', subCol: '#e0e4ff' }],
+    ];
+    nav.forEach(([ic, t, sub, fn, o], i) => navItem(nx + i * nw, ny, nw, nh, ic, t, sub, fn, o));
+  }
   S.home = () => {
+    if (G.SOLO_MOTOS && root.Motos && root.Motos.stage) return homeMotos();
     const c = G.ctx, bg = Scenes.img('menu3d'), own = Save.car(), b = Cars.BODIES[G.save.cur];
     if (bg) c.drawImage(bg, 0, 0, W, H); else { c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
     // anillo de luz que late bajo el coche
@@ -637,6 +694,7 @@
     G.panel(330, 54, 296, 168, 1);
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
+    if (G.SOLO_MOTOS && root.Motos) { const M = root.Motos, d = M.data(); rows.splice(3, 2, ['Motos', Object.keys(d.own).length + ' de ' + M.IDS.length], ['Rivales del arrancón', d.liga + ' de ' + M.RIVALES.length]); } // v0.90
     rows.forEach((r, i) => { G.text(r[0], 344, 104 + i * 22, 12.5, G.COL.MUTED, 'left', 600); G.text(String(r[1]), 612, 104 + i * 22, 12.5, '#ffffff', 'right', 800); });
     if (root.ZA) G.button(330, 316, 296, 24, '🌐 ' + G.L('IDIOMA') + ': ' + ZA.name, 'ghost', () => go('idioma'), 11); // v0.87
     G.button(330, 282, 296, 28, '🔥 BURNOUT ANTES DE SALIR: ' + (s.burnOff ? 'NO' : 'SÍ'), s.burnOff ? 'ghost' : 'on', () => { s.burnOff = !s.burnOff; Save.write(); Snd.click(); }, 11); // v0.40

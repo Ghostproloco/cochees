@@ -2,6 +2,13 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.90 · Zona Azul pasa a ser de motos
+- El juego abre en las motos: tu moto en el taller, CIUDAD ABIERTA, ARRANCÓN, 4 CONTRA 4, CABALLITOS y SALTOS; abajo MOTOS, TALLER, METAS, CUENTA, AJUSTES y DISCORD.
+- Los coches se esconden (no se borran): las partidas, el dinero y los diamantes siguen igual.
+- Bienvenida nueva de Nils y guía de 6 objetivos de moto con premio.
+- Misiones del día solo de moto (dos nuevas: ganar arrancones o 4 contra 4, y acabar un circuito de saltos).
+- Ajustes: estadísticas de motos.
+
 ## v0.89 · Seis mapas nuevos
 - Cañón Rojo, Parque Eólico (atardecer), Casco Antiguo (anochecer), Selva Húmeda (tierra), Pueblo Fantasma (noche) y La Presa (amanecer).
 - Salen en carrera rápida, conducción libre, distritos, rumores, eventos y trabajos (31 mapas en total).

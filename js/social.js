@@ -302,7 +302,7 @@
       if (n) { const p = 0.5 + 0.5 * Math.sin(G.clock * 6); c.fillStyle = `rgba(255,64,88,${0.7 + 0.3 * p})`; c.beginPath(); c.arc(x + 88, y + 3, 5, 0, 7); c.fill(); }
     });
   }
-  const home = S.home; S.home = function () { const r = home.apply(this, arguments); if (G.mode === 'home') homeChips(); return r; };
+  const home = S.home; S.home = function () { const r = home.apply(this, arguments); if (G.mode === 'home' && !G.SOLO_MOTOS) homeChips(); return r; }; // v0.90: distritos, club y obra van con coches
 
   G.Social = { pub, visit, rumors, rep, boss, week, wkStats, CL, members, homeChips, rumPending, obraKm, loadClub };
 })(window);

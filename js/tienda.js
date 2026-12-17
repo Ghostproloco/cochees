@@ -152,7 +152,7 @@
     const ids = Object.keys(Cars.BODIES).filter(k => !G.save.cars[k] && !(G.Secretos && G.Secretos.locked(k)));
     const goal = ids.filter(k => Cars.BODIES[k].price > G.save.money).sort((a, b) => Cars.BODIES[a].price - Cars.BODIES[b].price);
     const P = DINERO.find(p => G.save.money + p.m >= (goal[0] ? Cars.BODIES[goal[0]].price : Infinity));
-    if (goal[0]) {
+    if (goal[0] && !G.SOLO_MOTOS) { // v0.90: con solo motos no se anuncian coches
       const id = goal.filter(k => DINERO.some(p => G.save.money + p.m >= Cars.BODIES[k].price)).pop() || goal[0], b = Cars.BODIES[id];
       const c = G.ctx; G.rr(14, 252, W - 28, 76, 12); c.fillStyle = 'rgba(8,14,22,.85)'; c.fill(); c.strokeStyle = 'rgba(255,197,61,.35)'; c.lineWidth = 1.2; c.stroke();
       const P2 = DINERO.find(p => G.save.money + p.m >= b.price);
