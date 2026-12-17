@@ -1,5 +1,30 @@
 # Notas del proyecto
 
+## v0.99 · P1 (3.ª parte): PRIMEROS 5 MINUTOS
+- **Por qué:** punto 6 del plan maestro («Primeros cinco minutos»).
+- **Punto de vuelta atrás:** `main` en `5e57f6a` (v0.98).
+- **Bienvenida (`js/guia.js`):** en motos te recibe **Paco** (antes salía Nils, que es de los coches), dibujado en código (`paco()` en `js/motos.js`: gorra, bigote, mono). Botón «EMPEZAR A JUGAR». «Más tarde» sigue ahí (se puede saltar).
+- **Elegir moto (`S.motoInicio`):** 3 motos de 49 cc: Ponzio Pipo (automática, la de antes), Darro Ruta X Rodada (6 marchas, enduro) y Darro Ruta SM Rodada (supermotard). Las dos nuevas son de segunda mano (1.500 € en la tienda) y usan los dibujos de la Ruta X y la Ruta SM. Cada tarjeta tiene barras (salida, caballitos, saltos, fácil), botón 🔊 para escuchar el motor y ELEGIR. Al elegir, la moto sustituye a la Pipo regalada y empieza el arrancón contra Lolo. Solo sale si eres nuevo (solo la Pipo, sin mejoras, sin rivales ni bandas ganadas).
+- **Equilibrio (script `start.cjs`, piloto automático, reacción 0,3 s):** arrancón contra Lolo Pipo 16,87 s · Ruta X 16,87 s · Ruta SM 16,75 s; las tres ganan a Lolo. 4 contra 4 (banda 1): parecidas. Caballitos: las de marchas aguantan más (88 m frente a 63 m de la Pipo), pero la Pipo no hay que cambiarla. Potencias: 5,0 y 5,15 CV frente a 4,4 de la Pipo (las de marchas pierden tiempo al cambiar).
+- **Lolo** (primer rival) reacciona entre 0,50 y 0,75 s (antes entre 0,42 y 0,62): se le gana con reflejos normales (~0,6 s).
+- **Guía de motos (8 objetivos):**
+  - arrancón;
+  - **Hazla tuya** (nuevo): TALLER › ESTILO; el primer cambio de pago lo regala Paco;
+  - caballito de **10 m** (antes 30);
+  - **Sal a la ciudad** (nuevo; cuenta `best.city`);
+  - mejora, salto, 4 contra 4, segunda moto.
+
+  A quien ya jugaba le salen los 2 objetivos nuevos (premios pequeños).
+- **Mientras aprendes** (hasta salir a la ciudad), Paco repara **gratis**.
+- **Minuto 5:** si juegas sin cuenta, al acabar «Sal a la ciudad» sale una vez una tarjeta «GUARDA TU PARTIDA» con ENTRAR (abre la cuenta de siempre) y AHORA NO. No toca el sistema de cuentas.
+- **Escuchar el motor:** botón 🔊 en elegir moto y en el TALLER (arranque y dos acelerones, 3 s; se calla si te vas).
+- **AJUSTES › MANDOS Y MARCADOR:** fila AYUDAS (SÍ/NO: la frase de cómo se juega cada modo y las flechas de la guía) y **↺ REPETIR TUTORIAL** (vuelve la bienvenida y las frases; la partida no se toca).
+- **Pruebas hechas (navegador, Playwright):**
+  - jugador nuevo de principio a fin (`inicio.cjs`, es/de/fr): bienvenida → elegir → arrancón ganado → taller (1.º color gratis, 2.º cobra 120 €) → caballito → ciudad → tarjeta de la nube. 0 errores;
+  - jugador con progreso: REPETIR TUTORIAL no toca motos, dinero ni rivales; no le deja elegir moto; con AYUDAS en NO no sale la frase;
+  - textos largos 6 idiomas (pantalla nueva incluida): 0; mono (2 semillas, pasa por la pantalla nueva): 0 errores; simulación 174 pruebas sin NaN; emulador 3/3; preparar web 2/2.
+- **No probado:** con jugadores nuevos reales (si el tutorial se entiende sin leer); el sonido de ESCUCHAR solo se ha comprobado que no da error (el navegador de pruebas no tiene altavoz); en móvil real. Sin compilar Android.
+
 ## v0.98 · P1 (2.ª parte): MARCADOR CON 3 NIVELES Y MANDOS A MEDIDA
 - **Por qué:** siguiente punto de P1 del plan maestro («HUD mínimo con 3 niveles; tamaño y transparencia de los mandos»).
 - **Punto de vuelta atrás:** `main` en `5cb0c55` (v0.97).

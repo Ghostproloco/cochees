@@ -18,6 +18,9 @@
   const M = (m, n, tipo, cv, kg, susp, lift, grip, cda, price, imgs, txt) => ({ m, n, tipo, cv, kg, susp, lift, grip, cda, price, imgs, txt });
   const MOTOS = {
     zip: M('piaggio', 'Pipo', 'scooter', 4.4, 80, 0.35, 0.45, 1, 0.6, 0, ['zip'], 'Pequeña y ligera. La primera de casi todos.'),
+    // v0.99: las otras dos motos para elegir al empezar (de segunda mano, con el motor cansado: tan buenas como la Pipo, cada una en lo suyo)
+    rodada: M('derbi', 'Ruta X Rodada', 'marchas', 5.0, 95, 0.85, 0.86, 1.0, 0.62, 1500, ['sendar'], 'De segunda mano, con 6 marchas: tú cambias. Cae de pie en los saltos.'),
+    smrodada: M('derbi', 'Ruta SM Rodada', 'marchas', 5.15, 98, 0.6, 0.76, 1.06, 0.58, 1500, ['sendasm'], 'Supermotard pequeña de segunda mano: la de los caballitos.'),
     neos: M('yamaha', 'Nube', 'scooter', 4.6, 88, 0.4, 0.5, 1, 0.6, 1200, ['neos', 'neos2'], 'Cómoda y fiable, con ruedas grandes.'),
     booster: M('mbk', 'Búfalo', 'scooter', 4.8, 92, 0.7, 0.55, 1.08, 0.64, 1600, ['booster'], 'Ruedas gordas de taco: aguanta cualquier caída.'),
     ark: M('beta', 'Arpa', 'scooter', 5, 85, 0.45, 0.55, 1, 0.6, 1800, ['ark'], 'Deportiva de barrio, ágil en ciudad.'),
@@ -99,6 +102,7 @@
     m.liga = Math.round(num(m.liga, 0, RIVALES.length));
     if (m.banda !== undefined) m.banda = Math.round(num(m.banda, 0, 6)); // v0.79: 4 contra 4
     if (b.placa !== undefined) b.placa = num(b.placa, 0, 2000);
+    if (b.city !== undefined) b.city = Math.round(num(b.city, 0, 1e6)); // v0.99: veces que has salido a la ciudad
     if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
     if (m.ptsDay !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(m.ptsDay))) delete m.ptsDay;
     m.jobs = Math.round(num(m.jobs, 0, 1e6));
@@ -206,7 +210,7 @@
   // Arrancón: escalera de 8 rivales (⅛ de milla). Nombres inventados.
   const R = (n, moto, up, rt, sh, premio, col) => ({ n, moto, up, rt, sh, premio, col: col || 0 });
   const RIVALES = [
-    R('Lolo', 'zip', {}, [0.42, 0.62], 0.86, 250), R('La Pecas', 'neos', {}, [0.34, 0.5], 0.88, 350, 1), R('Rulo', 'booster', { escape: 1 }, [0.3, 0.44], 0.9, 450),
+    R('Lolo', 'zip', {}, [0.5, 0.75], 0.86, 250), R('La Pecas', 'neos', {}, [0.34, 0.5], 0.88, 350, 1), R('Rulo', 'booster', { escape: 1 }, [0.3, 0.44], 0.9, 450),
     R('Yeray', 'jogrr', { escape: 1, carbu: 1 }, [0.26, 0.4], 0.92, 600, 1), R('Chusta', 'speedfight', { escape: 2, carbu: 1, vari: 1 }, [0.22, 0.34], 0.94, 800),
     R('Kiko', 'aerox', { escape: 2, carbu: 2, vari: 2 }, [0.2, 0.3], 0.95, 1000, 1), R('Mamen', 'sendasm', { escape: 2, carbu: 2, vari: 2, gomas: 2, cilindro: 1 }, [0.17, 0.26], 0.96, 1300),
     R('Rayo', 'gpr', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 1, encendido: 1 }, [0.14, 0.22], 0.98, 2000),
@@ -906,7 +910,7 @@
     else { const C = CIRCUITOS[opt.circ]; course = build(C.piezas); scene = C.scene; }
     R0 = { mode, opt, me, rival, pack, course, scene, t: 0, phase: mode === 'cab' || mode === 'salto' ? 'go' : 'luces', lightT: 0, camX: -3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, cabBest: 0, cabTot: 0, cp: 0, crashes: 0, timeLeft: mode === 'cab' ? 60 : mode === 'salto' ? CIRCUITOS[opt.circ].t : 0,
-      res: null, cars: [], hint: !((G.save.tut || {})['moto_' + mode]) };
+      res: null, cars: [], hint: HO.ay !== 0 && !((G.save.tut || {})['moto_' + mode]) };
     if (mode === 'salto') R0.cars = [];
     weather(R0); if (!isDrag(R0)) coldStart(me); // v0.71: en frío hay que arrancarla a patadas
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
@@ -1553,8 +1557,8 @@
   const BTN0 = { up: [10, 168, 96, 86], down: [10, 262, 96, 88], gas: [522, 222, 110, 128], shift: [414, 262, 98, 88], lup: [420, 214, 94, 64], ldn: [420, 286, 94, 64], trick: [414, 262, 98, 88] };
   // v0.98: marcador con 3 niveles (0 completo, 1 normal, 2 mínimo) y mandos con 3 tamaños y 3 transparencias. Se guarda en este móvil
   // (no en la cuenta): cada pantalla y cada mano es distinta
-  const HUDK = 'rr.hud', HUD0 = { lv: 1, sz: 1, al: 1 };
-  let HO = (() => { try { const o = JSON.parse(localStorage.getItem(HUDK) || 'null'); if (o) return { lv: [0, 1, 2].includes(o.lv) ? o.lv : 1, sz: [0, 1, 2].includes(o.sz) ? o.sz : 1, al: [0, 1, 2].includes(o.al) ? o.al : 1 }; } catch (e) {} return Object.assign({}, HUD0); })();
+  const HUDK = 'rr.hud', HUD0 = { lv: 1, sz: 1, al: 1, ay: 1 }; // v0.99: ay = ayudas (frase de cómo se juega y flechas de la guía)
+  let HO = (() => { try { const o = JSON.parse(localStorage.getItem(HUDK) || 'null'); if (o) return { lv: [0, 1, 2].includes(o.lv) ? o.lv : 1, sz: [0, 1, 2].includes(o.sz) ? o.sz : 1, al: [0, 1, 2].includes(o.al) ? o.al : 1, ay: o.ay === 0 ? 0 : 1 }; } catch (e) {} return Object.assign({}, HUD0); })();
   const hudSet = (k, v) => { HO[k] = v; BTNk = -1; try { localStorage.setItem(HUDK, JSON.stringify(HO)); } catch (e) {} };
   const SZ = [0.85, 1, 1.15];
   let BTN = BTN0, BTNk = -1;
@@ -1806,9 +1810,10 @@
     preload();
     st = st && st.e ? st : { e: 'h10', dir: 1, x: 5 };
     const d = data(), own = d.own[d.cur] || { up: {}, col: 0 }, T = tramo(st.e, st.dir || 1);
+    d.best.city = (d.best.city | 0) + 1;
     const me = newBike(d.cur, own.up, own.col, st.x, own.st, own.ch); me.sp.W *= 1 - (own.dmg || 0) * 0.0012; me.y = T.C.h(st.x); me.vx = st.v || 0; me.lane = me.laneF = st.lane !== undefined ? st.lane : 3;
     R0 = { mode: 'ciudad', opt: {}, me, rival: null, course: T.C, scene: T.scene, tr: T, t: 0, phase: 'go', camX: st.x - 3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
-      score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: !((G.save.tut || {}).moto_ciudad2), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false,
+      score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: HO.ay !== 0 && !((G.save.tut || {}).moto_ciudad2), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false,
       traffic: [], peds: [], spawnT: 0, near: 0, ncombo: 0, nbank: 0, nT: 0 };
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {};
     Snd.init && Snd.init(); G.mode = 'moto'; Snd.music && Snd.music(false);
@@ -2508,6 +2513,68 @@
   };
   // v0.97: MI PEÑA (menú nuevo): tu peña del 4 contra 4, cómo vais contra las bandas y vuestros récords
   const PENA_TXT = ['Nunca frena antes de tiempo', 'La reina del caballito', 'Siempre llega… pero llega'];
+  // v0.99: PACO, el mecánico, dibujado (cara redonda, gorra azul, bigote y mono con grasa). cx, cy: centro; r: radio
+  function paco(c, cx, cy, r) {
+    c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = '#24405e'; c.fill(); c.clip();
+    const k = r / 50;
+    c.fillStyle = '#2d5d9c'; c.beginPath(); c.moveTo(cx - 46 * k, cy + 60 * k); c.quadraticCurveTo(cx - 40 * k, cy + 24 * k, cx, cy + 22 * k); c.quadraticCurveTo(cx + 40 * k, cy + 24 * k, cx + 46 * k, cy + 60 * k); c.fill(); // mono
+    c.fillStyle = '#1f4677'; c.fillRect(cx - 4 * k, cy + 24 * k, 8 * k, 30 * k); c.fillStyle = '#c9a227'; c.beginPath(); c.arc(cx - 15 * k, cy + 36 * k, 2.6 * k, 0, 7); c.arc(cx + 15 * k, cy + 36 * k, 2.6 * k, 0, 7); c.fill();
+    c.fillStyle = '#d39a6f'; c.fillRect(cx - 9 * k, cy + 10 * k, 18 * k, 14 * k); // cuello
+    c.beginPath(); c.ellipse(cx - 23 * k, cy - 2 * k, 5 * k, 7 * k, 0, 0, 7); c.ellipse(cx + 23 * k, cy - 2 * k, 5 * k, 7 * k, 0, 0, 7); c.fill(); // orejas
+    c.fillStyle = '#e4ad80'; c.beginPath(); c.ellipse(cx, cy - 2 * k, 22 * k, 25 * k, 0, 0, 7); c.fill(); // cara
+    c.fillStyle = 'rgba(180,90,60,.25)'; c.beginPath(); c.arc(cx - 12 * k, cy + 6 * k, 5 * k, 0, 7); c.arc(cx + 12 * k, cy + 6 * k, 5 * k, 0, 7); c.fill(); // mofletes
+    c.fillStyle = 'rgba(40,30,25,.35)'; c.beginPath(); c.ellipse(cx + 13 * k, cy + 13 * k, 4 * k, 2.5 * k, 0.4, 0, 7); c.fill(); // mancha de grasa
+    c.fillStyle = '#2a1c14'; c.beginPath(); c.arc(cx - 8 * k, cy - 4 * k, 2.6 * k, 0, 7); c.arc(cx + 8 * k, cy - 4 * k, 2.6 * k, 0, 7); c.fill(); // ojos
+    c.strokeStyle = '#4a3020'; c.lineWidth = 2.6 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - 13 * k, cy - 11 * k); c.lineTo(cx - 4 * k, cy - 10 * k); c.moveTo(cx + 4 * k, cy - 10 * k); c.lineTo(cx + 13 * k, cy - 11 * k); c.stroke(); // cejas
+    c.fillStyle = '#d0906a'; c.beginPath(); c.ellipse(cx, cy + 3 * k, 4.5 * k, 6 * k, 0, 0, 7); c.fill(); // nariz
+    c.fillStyle = '#4a3020'; c.beginPath(); c.moveTo(cx - 17 * k, cy + 13 * k); c.quadraticCurveTo(cx - 10 * k, cy + 5 * k, cx, cy + 9 * k); c.quadraticCurveTo(cx + 10 * k, cy + 5 * k, cx + 17 * k, cy + 13 * k); c.quadraticCurveTo(cx + 8 * k, cy + 14 * k, cx, cy + 12 * k); c.quadraticCurveTo(cx - 8 * k, cy + 14 * k, cx - 17 * k, cy + 13 * k); c.fill(); // bigote
+    c.fillStyle = '#2e63a6'; c.beginPath(); c.moveTo(cx - 25 * k, cy - 12 * k); c.quadraticCurveTo(cx - 24 * k, cy - 36 * k, cx, cy - 37 * k); c.quadraticCurveTo(cx + 24 * k, cy - 36 * k, cx + 25 * k, cy - 12 * k); c.closePath(); c.fill(); // gorra
+    c.fillStyle = '#21497d'; c.beginPath(); c.moveTo(cx - 26 * k, cy - 13 * k); c.lineTo(cx + 34 * k, cy - 13 * k); c.quadraticCurveTo(cx + 30 * k, cy - 7 * k, cx + 20 * k, cy - 8 * k); c.lineTo(cx - 26 * k, cy - 9 * k); c.closePath(); c.fill(); // visera
+    c.fillStyle = '#ffd36b'; c.font = '900 ' + Math.round(12 * k) + 'px ' + G.FONT; c.textAlign = 'center'; c.fillText('P', cx, cy - 20 * k); c.textAlign = 'left';
+    c.restore(); c.lineWidth = Math.max(2, 3 * k); c.strokeStyle = '#ffd36b'; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
+  }
+  // v0.99: ESCUCHAR EL MOTOR fuera de la carrera: arranca, dos acelerones y se apaga (3 s)
+  let REV = null;
+  function revStart(id) { if (!Snd.ctx) return; preload(); sfx('arranque', 0.7, 'motor'); REV = { id, t0: G.clock + 0.45 }; }
+  function revTick() {
+    if (!REV) return; const t = G.clock - REV.t0, B = MOTOS[REV.id], kind = B.tipo === 'scooter' ? 's' : 'm';
+    if (t > 3.4 || !['motoInicio', 'motoTaller'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; return; }
+    if (t < 0) return;
+    const k = t < 0.5 ? 0 : t < 1.1 ? (t - 0.5) / 0.6 : t < 1.4 ? 1 : t < 1.9 ? 0.15 : t < 2.5 ? (t - 1.9) / 0.6 : t < 2.8 ? 1 : 0;
+    engine('rev', 1700 + k * 9600, k > 0.12, true, 1, 0, kind, 0, tiempos(REV.id) === 4);
+  }
+  setInterval(() => { if (REV && !['motoInicio', 'motoTaller'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; } }, 300); // si te vas a mitad, se calla
+  const START = ['zip', 'rodada', 'smrodada'];
+  const START_TXT = { zip: ['AUTOMÁTICA', 'Gas y a correr: no hay que cambiar.', [3, 2, 2, 5]], rodada: ['6 MARCHAS', 'Tú cambias. Aterriza los saltos como nadie.', [3, 3, 4, 3]], smrodada: ['SUPERMOTARD', '6 marchas. Levanta la rueda casi sola.', [3, 4, 3, 3]] };
+  // ¿puede elegir? jugador nuevo: solo la moto regalada, sin mejoras ni carreras ganadas
+  const canChoose = () => { const d = data(), ks = Object.keys(d.own); return (d.liga | 0) === 0 && (d.banda | 0) === 0 && ks.length === 1 && ks[0] === 'zip' && !Object.values(d.own.zip.up || {}).some(v => +v > 0); };
+  // v0.99: ELIGE TU PRIMERA MOTO (minuto 1 del plan maestro): tres de 49, ninguna mejor que las otras, cada una en lo suyo
+  S.motoInicio = () => {
+    const c = G.ctx; giveStarter(); revTick();
+    if (!canChoose()) { G.mode = 'home'; return; }
+    showroom(c, 0, 0, W, H); c.fillStyle = 'rgba(3,6,10,.55)'; c.fillRect(0, 0, W, H);
+    G.header('ELIGE TU PRIMERA MOTO', () => go('home'));
+    paco(c, 40, 76, 22);
+    G.textFit('Paco: «Tengo tres de 49 listas. Las tres andan igual: elige la que más te guste.»', 72, 80, 11.5, 556, '#ffffff', 'left', 800, true);
+    START.forEach((id, i) => {
+      const x = 14 + i * 206, y = 104, w = 200, h = 246, B = MOTOS[id], T = START_TXT[id], key = keyOf(id, 0);
+      G.rr(x, y, w, h, 10); c.fillStyle = 'rgba(8,13,20,.92)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,211,107,.35)'; c.stroke();
+      if (META()[key]) drawBike(c, key, x + 30, y + 106, 0, 0.25, {});
+      G.text(T[0], x + w - 12, y + 18, 9.5, G.COL.GOLD, 'right', 900);
+      G.textFit(fullName(id), x + 12, y + 126, 15, w - 24, '#ffffff', 'left', 900, true);
+      G.textFit(T[1], x + 12, y + 141, 9.5, w - 24, G.COL.MUTED, 'left', 700);
+      ['SALIDA', 'CABALLITOS', 'SALTOS', 'FÁCIL'].forEach((n, j) => { const yy = y + 152 + j * 13;
+        G.text(n, x + 12, yy + 7, 8.5, G.COL.INK, 'left', 800);
+        for (let q = 0; q < 5; q++) { c.fillStyle = q < T[2][j] ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; G.rr(x + 92 + q * 20, yy, 17, 7, 3); c.fill(); } });
+      G.button(x + 10, y + 208, 70, 32, '🔊', REV && REV.id === id ? 'on' : 'ghost', () => revStart(id), 13);
+      G.button(x + 86, y + 208, 104, 32, 'ELEGIR', 'primary', () => {
+        const d = data(); d.own = { [id]: { up: {}, col: 0 } }; d.cur = id; Save.write(); Snd.click();
+        if (REV) { engine('rev', 1500, 0, false); REV = null; }
+        G.toast('🔑 ' + fullName(id) + ': es tuya', G.COL.GOLD);
+        if (G.Guia && G.Guia.PASOS_M) G.Guia.PASOS_M[0].go(); else G.mode = 'home';
+      }, 14);
+    });
+  };
   // v0.98: MANDOS Y MARCADOR (desde AJUSTES): 3 niveles de marcador, tamaño y transparencia de los mandos, con vista previa
   S.mandos = () => {
     const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
@@ -2516,11 +2583,15 @@
     const row = (y, t, k, names) => { G.text(t, 24, y, 12, G.COL.GOLD, 'left', 900);
       names.forEach((n, i) => G.button(24 + i * 94, y + 8, 88, 28, n, HO[k] === i ? 'on' : 'ghost', () => { hudSet(k, i); Snd.click(); }, 11)); };
     row(76, 'MARCADOR', 'lv', ['COMPLETO', 'NORMAL', 'MÍNIMO']);
-    G.wrap(['Todo: vueltas del motor, grados del caballito, récords y rótulos.', 'Lo importante: velocidad, marcha y temperatura.', 'Solo velocidad y avisos. Mandos sin rótulo.'][HO.lv], 24, 128, 276, 10, G.COL.MUTED, 13, 'left', 700);
-    row(164, 'TAMAÑO DE LOS MANDOS', 'sz', ['PEQUEÑOS', 'NORMALES', 'GRANDES']);
-    row(226, 'MANDOS', 'al', ['SÓLIDOS', 'NORMALES', 'SUAVES']);
-    const same = HO.lv === HUD0.lv && HO.sz === HUD0.sz && HO.al === HUD0.al;
-    G.button(24, 296, 276, 30, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; for (const k in HUD0) hudSet(k, HUD0[k]); Snd.click(); }, 11);
+    G.textFit(['Todo: vueltas del motor, grados del caballito, récords y rótulos.', 'Lo importante: velocidad, marcha y temperatura.', 'Solo velocidad y avisos. Mandos sin rótulo.'][HO.lv], 24, 132, 10, 276, G.COL.MUTED, 'left', 700);
+    row(156, 'TAMAÑO DE LOS MANDOS', 'sz', ['PEQUEÑOS', 'NORMALES', 'GRANDES']);
+    row(210, 'MANDOS', 'al', ['SÓLIDOS', 'NORMALES', 'SUAVES']);
+    // v0.99: ayudas (frase de cómo se juega cada modo y flechas de la guía) y repetir el tutorial
+    G.text('AYUDAS', 24, 264, 12, G.COL.GOLD, 'left', 900);
+    [['SÍ', 1], ['NO', 0]].forEach(([n, v], i) => G.button(24 + i * 64, 272, 58, 28, n, HO.ay === v ? 'on' : 'ghost', () => { hudSet('ay', v); Snd.click(); }, 11));
+    G.button(156, 272, 144, 28, '↺ REPETIR TUTORIAL', 'ghost', () => { if (G.Guia && G.Guia.repetir) G.Guia.repetir(); }, 10);
+    const same = HO.lv === HUD0.lv && HO.sz === HUD0.sz && HO.al === HUD0.al && HO.ay === HUD0.ay;
+    G.button(24, 310, 276, 28, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; for (const k in HUD0) hudSet(k, HUD0[k]); Snd.click(); }, 11);
     // vista previa: la pantalla de carrera en pequeño
     const px = 324, py = 56, k = 304 / W, pw = 304, ph = H * k;
     c.save(); c.beginPath(); c.rect(px, py, pw, ph); c.clip(); c.translate(px, py); c.scale(k, k);
@@ -2625,6 +2696,8 @@
     const key = keyOf(id, own.col), mt = META()[key];
     if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0, st: own.st }); }
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
+    revTick(); G.button(16, 104, 104, 24, REV ? '🔊 …' : '🔊 ESCUCHAR', REV ? 'on' : 'ghost', () => { if (!REV) revStart(id); }, 10); // v0.99: oír tu moto
+    if (G.Guia && G.Guia.regalo && G.Guia.regalo()) G.text('🎁 Paco te regala el primer cambio de ESTILO', 16, 146, 10.5, G.COL.GOLD, 'left', 900, true);
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · ' + cilName(id, sp.cil).replace(' de serie', '') + ' · carbu ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
     const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' }; ['carraca', 'spray', 'pegatina'].forEach(sbuf); // v0.78
@@ -2656,10 +2729,10 @@
     G.text('🧔 PACO', X0, 102, 13, G.COL.GOLD, 'left', 900, true); G.text('el mecánico del barrio', X0 + 66, 102, 9.5, G.COL.MUTED, 'left', 700);
     G.wrap('«' + q + '»', X0, 117, 306, 10, '#ffffff', 12, 'left', 700);
     // estado y reparación
-    const price = Math.round(dmg * (2 + MOTOS[id].price / 2000) * PF('mRepair') / 10) * 10;
+    const price = G.Guia && G.Guia.aprendiendo && G.Guia.aprendiendo() ? 0 : Math.round(dmg * (2 + MOTOS[id].price / 2000) * PF('mRepair') / 10) * 10; // v0.99: aprendiendo, gratis
     G.text('Estado de la moto: ' + (100 - dmg) + ' %' + (dmg ? ' · −' + Math.round(dmg * 0.12) + ' % potencia' : ''), X0, 148, 10.5, dmg >= 50 ? G.COL.RED : dmg ? G.COL.ORANGE : G.COL.GREEN, 'left', 800);
     c.fillStyle = 'rgba(255,255,255,.12)'; G.rr(X0, 154, 170, 6, 3); c.fill(); c.fillStyle = dmg >= 50 ? G.COL.RED : dmg ? G.COL.ORANGE : G.COL.GREEN; G.rr(X0, 154, 170 * (100 - dmg) / 100, 6, 3); c.fill();
-    G.button(X0 + 182, 136, 126, 30, dmg ? 'REPARAR · ' + G.money(price) : '✓ COMO NUEVA', dmg && G.save.money >= price ? 'green' : 'off', () => { if (dmg && Save.spend(price)) { own.dmg = 0; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.Metas && G.Metas.ev('reparar'); G.toast('Paco: «Como nueva. No me la rompas»', G.COL.GREEN); } }, 11);
+    G.button(X0 + 182, 136, 126, 30, dmg ? (price ? 'REPARAR · ' + G.money(price) : 'REPARAR GRATIS') : '✓ COMO NUEVA', dmg && G.save.money >= price ? 'green' : 'off', () => { if (dmg && (!price || Save.spend(price))) { own.dmg = 0; Save.write(); Snd.fx && Snd.fx('pieza', 0.6); G.Metas && G.Metas.ev('reparar'); G.toast('Paco: «Como nueva. No me la rompas»', G.COL.GREEN); } }, 11);
     // chiclé
     G.text('CHICLÉ DEL CARBURADOR', X0, 186, 11, G.COL.GOLD, 'left', 900);
     G.button(X0, 192, 38, 34, '−', 'ghost', () => set(ch - 2), 20); G.button(X0 + 96, 192, 38, 34, '+', 'ghost', () => set(ch + 2), 20);
@@ -2680,8 +2753,12 @@
   // pestaña de estilo del taller: elegir es gratis si ya lo tienes; cada cambio cuesta poco y se ve al momento
   function buyStyle(own, k, v, price, label) {
     const st = sanStyle(own); if (st[k] === v) return;
+    const gift = price && G.Guia && G.Guia.regalo && G.Guia.regalo(); if (gift) price = 0; // v0.99: el primer cambio de estilo de la guía lo regala Paco
     if (price && !Save.spend(price)) { G.toast('Te faltan ' + G.money(price - G.save.money), G.COL.RED); return; }
-    if (v === null || v === 0 || v === '') delete st[k]; else st[k] = v; Save.write();
+    if (gift) { G.Guia.regalado(); G.toast('Paco: «Esta te la regalo yo»', G.COL.GOLD); label = null; }
+    if (v === null || v === 0 || v === '') delete st[k]; else st[k] = v;
+    if (gift && k === 'vinilo' && v) { st.vins = st.vins || []; if (st.vins.indexOf(v) < 0) st.vins.push(v); } // regalado: ya es tuyo
+    Save.write();
     const snd = { c1: 'spray', c2: 'spray', fin: 'spray', llanta: 'spray', vinilo: 'pegatina', vcol: 'spray', vcol2: 'spray', pg: 'pegatina' }[k]; // v0.78
     if (snd) sfx(snd, 0.55, 'pieza'); else Snd.fx && Snd.fx('pieza', 0.5); if (label) G.toast(label + (price ? ' · −' + G.money(price) : ''), G.COL.GREEN);
   }
@@ -2892,6 +2969,6 @@
     G.text(!ok ? 'Cumple antes los requisitos' : G.save.money < P.tasa ? 'Te faltan ' + G.money(P.tasa - G.save.money) : '5 preguntas · apruebas con 4', 515, 282, 10, ok && G.save.money >= P.tasa ? G.COL.MUTED : G.COL.RED, 'center', 800);
   };
 
-  root.Motos = { hud: { get: () => Object.assign({}, HO), set: hudSet }, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
+  root.Motos = { hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
   G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
 })(window);

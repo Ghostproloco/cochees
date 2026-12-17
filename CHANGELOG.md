@@ -2,6 +2,14 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.99 · Primeros 5 minutos
+- Paco, el mecánico, te recibe y te deja elegir entre 3 motos de 49: Ponzio Pipo (automática), Darro Ruta X Rodada (6 marchas) y Darro Ruta SM Rodada (supermotard).
+- Puedes escuchar el motor antes de elegir y en el taller.
+- Guía nueva: arrancón → «Hazla tuya» (Paco regala el primer cambio de estilo) → caballito de 10 m → salir a la ciudad.
+- Reparar es gratis mientras aprendes. Lolo, el primer rival, es algo más lento.
+- Al final, una vez, se ofrece guardar la partida en la nube (sin obligar).
+- AJUSTES › MANDOS: ayudas sí/no y repetir el tutorial.
+
 ## v0.98 · Mandos y marcador a tu gusto
 - AJUSTES › MANDOS Y MARCADOR, con vista previa.
 - Marcador: COMPLETO, NORMAL (por defecto) o MÍNIMO.
