@@ -90,7 +90,7 @@
     const b = m.best = m.best && typeof m.best === 'object' ? m.best : {};
     b.cab = num(b.cab, 0, 5000); b.arr = num(b.arr, 0, 60); b.tot = num(b.tot, 0, 1e7);
     b.salt = b.salt && typeof b.salt === 'object' ? b.salt : {};
-    for (const k in b.salt) { const v = b.salt[k]; if (!v || typeof v !== 'object') { delete b.salt[k]; continue; } v.p = Math.round(num(v.p, 0, 1e6)); v.med = Math.round(num(v.med, 0, 3)); }
+    for (const k in b.salt) { const v = b.salt[k]; if (!v || typeof v !== 'object') { delete b.salt[k]; continue; } v.p = Math.round(num(v.p, 0, 1e6)); v.med = Math.round(num(v.med, 0, 3)); v.fin = v.fin || v.med > 0 ? 1 : 0; }
     m.liga = Math.round(num(m.liga, 0, RIVALES.length));
     if (m.banda !== undefined) m.banda = Math.round(num(m.banda, 0, 6)); // v0.79: 4 contra 4
     if (b.placa !== undefined) b.placa = num(b.placa, 0, 2000);
@@ -119,7 +119,7 @@
     const m = B.kg + 72 + cil * 1.5, Wt = cv * 735.5 * 0.86, cda = B.cda * (1 - 0.09 * (u.aero | 0)), crr = 0.015 * m * GRAV;
     let v = 15; for (let i = 0; i < 30; i++) { const f = 0.6 * cda * v * v * v + crr * v - Wt, df = 1.8 * cda * v * v + crr; v -= f / df; } // punta sin límite de régimen
     const wb = (mt.f[0] - mt.r[0]) / PXM, Rr = mt.r[2] / PXM, Rf = mt.f[2] / PXM;
-    return { id, tipo: B.tipo, cv, W: Wt, m, cda, crr, vtop: v, wb, Rr, Rf, acc: 1 + 0.06 * (u.vari | 0), susp: Math.min(1, B.susp + 0.07 * (u.susp | 0)),
+    return { id, tipo: B.tipo, t4: tiempos(id) === 4, cv, W: Wt, m, cda, crr, vtop: v, wb, Rr, Rf, acc: 1 + 0.06 * (u.vari | 0), susp: Math.min(1, B.susp + 0.07 * (u.susp | 0)),
       lift: B.lift, grip: B.grip * (1 + 0.05 * (u.gomas | 0)), carbu: u.carbu | 0, jet, cil, heat: 1 + 0.18 * cil,
       gears: B.tipo === 'marchas' ? [3, 2.1, 1.62, 1.32, 1.13, 1].map(k => k * 11400 / (v * 1.03)) : null };
   }
@@ -205,7 +205,14 @@
     R('Yeray', 'jogrr', { escape: 1, carbu: 1 }, [0.26, 0.4], 0.92, 600, 1), R('Chusta', 'speedfight', { escape: 2, carbu: 1, vari: 1 }, [0.22, 0.34], 0.94, 800),
     R('Kiko', 'aerox', { escape: 2, carbu: 2, vari: 2 }, [0.2, 0.3], 0.95, 1000, 1), R('Mamen', 'sendasm', { escape: 2, carbu: 2, vari: 2, gomas: 2, cilindro: 1 }, [0.17, 0.26], 0.96, 1300),
     R('Rayo', 'gpr', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 1, encendido: 1 }, [0.14, 0.22], 0.98, 2000),
+    // v0.94: categoría A1 (hasta 125 cc) y A2: hace falta el permiso para correr contra ellos
+    R('Neno', 'semiauto', { escape: 2, carbu: 1 }, [0.2, 0.3], 0.94, 2500), R('Lore', 'cafe125', { escape: 2, carbu: 2, vari: 1 }, [0.18, 0.27], 0.95, 3200),
+    R('Kevin', 'smoto125', { escape: 2, carbu: 2, vari: 2, gomas: 1 }, [0.16, 0.24], 0.96, 4000), R('Tano', 'pistera', { escape: 3, carbu: 3, vari: 2, gomas: 2, cilindro: 1 }, [0.14, 0.22], 0.97, 5000),
+    R('Yaiza', 'doble', { escape: 2, carbu: 2 }, [0.16, 0.24], 0.95, 6000), R('Bruno', 'chopera', { escape: 3, carbu: 2, vari: 2, cilindro: 1 }, [0.15, 0.22], 0.96, 7500),
+    R('Sheila', 'sport300', { escape: 2, carbu: 2, vari: 2, gomas: 2, cilindro: 1 }, [0.13, 0.2], 0.97, 9500), R('El Jefe', 'naked400', { escape: 3, carbu: 3, vari: 3, gomas: 3, cilindro: 2, encendido: 1 }, [0.12, 0.18], 0.985, 12000),
   ];
+  const RIV49 = 8, rivCat = i => i < RIV49 ? 0 : i < RIV49 + 4 ? 1 : 2; // 0-7: 49 cc · 8-11: A1 · 12-15: A2
+  const rivOk = (i, d) => i <= (d.liga | 0) && rivCat(i) <= (d.lic | 0); // se puede correr contra él
 
   // v0.79: 4 CONTRA 4: tú y tu peña (Toni, Rocío y Bubu) contra una banda, ¼ de milla. Puntos por puesto; gana el equipo que sume más.
   const PTS4 = [10, 8, 6, 5, 4, 3, 2, 1], D4 = 402.336, PENA = ['Toni', 'Rocío', 'Bubu']; // suman 39: con los 8 en meta no hay empate
@@ -243,8 +250,10 @@
     v.lt = c.currentTime; v.dip = 0;
     return (voices[id] = v);
   }
-  function engine(id, rpm, thr, on, gainK, pan, kind, cil) {
+  function engine(id, rpm, thr, on, gainK, pan, kind, cil, t4) {
     const sv = kind && sampleVoice(id, kind);
+    // v0.94: 4 TIEMPOS (las del carnet): más grave (explota una vez cada dos vueltas) y con el «ladrido» saturado siempre puesto
+    if (t4) { rpm = 1600 + (rpm - 1600) * 0.58; cil = Math.max(cil || 0, 2.4); }
     if (sv) {
       // cada bucle tiene su tono medido (ENG.f): se busca el tono que toca a estas revoluciones, suenan los dos bucles
       // más cercanos (mezcla de igual potencia) y cada uno se reafina lo justo para dar ese tono: casi no se deforman
@@ -254,7 +263,7 @@
       sv.layers.forEach((L, j) => { const g = j === i ? Math.cos(w * Math.PI / 2) : j === i + 1 ? Math.sin(w * Math.PI / 2) : 0;
         L.src.playbackRate.setTargetAtTime(Math.max(0.6, Math.min(1.7, F / f[j])), t, 0.03); L.g.gain.setTargetAtTime(g, t, 0.06); });
       sv.out.gain.setTargetAtTime(on ? (0.6 + (thr ? 0.4 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.05);
-      sv.lp.frequency.setTargetAtTime(thr ? 11000 : 2600 + rpm * 0.25, t, 0.08); // sin gas suena más apagado
+      sv.lp.frequency.setTargetAtTime(t4 ? (thr ? 5200 : 1900 + rpm * 0.15) : thr ? 11000 : 2600 + rpm * 0.25, t, 0.08); // sin gas suena más apagado
       if (sv.bg) sv.bg.gain.setTargetAtTime(on && cil ? (thr ? 0.13 : 0.06) * cil : 0, t, 0.06);
       if (sv.pan && pan !== undefined) sv.pan.pan.setTargetAtTime(pan, t, 0.1);
       if (voices[id]) voices[id].vol.gain.setTargetAtTime(0, t, 0.05); // el sintetizado, callado
@@ -1224,7 +1233,7 @@
       else if (r.mode === 'ciudad') cityLogic(dt);
       else saltoLogic(dt);
       stoppieScore(r, me, dt); plateScore(r, me, dt);
-      if (me.crash && me.crash.t > 1.7) { if (r.mode === 'arr') finishArr(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else if (r.mode === 'banda') finishBanda(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else respawn(me); }
+      if (me.crash && me.crash.t > 1.7 && !r.res) { if ((r.mode === 'arr' || r.mode === 'banda') && me.fin !== undefined) { /* v0.94: ya habías llegado */ } else if (r.mode === 'arr') finishArr(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else if (r.mode === 'banda') finishBanda(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else respawn(me); }
     }
     r.gasWas = inp.gas;
     // efectos: humo del 2 tiempos, rueda patinando, chispas del corte
@@ -1264,12 +1273,12 @@
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
-    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1 + 0.08 * (me.sp.cil || 0), 0, me.sp.tipo === 'marchas' ? 'm' : 's', me.sp.cil || 0);
+    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1 + 0.08 * (me.sp.cil || 0), 0, me.sp.tipo === 'marchas' ? 'm' : 's', me.sp.cil || 0, me.sp.t4);
     windStep(me.crash ? 0 : Math.hypot(me.vx, me.vy || 0), me.air);
     loopFx('raspado', me.plate > 0 && !me.air ? 0.25 + Math.min(0.35, me.vx * 0.03) : me.crash && me.crash.slide ? 0.35 : 0, 0.8 + Math.min(0.5, Math.max(me.vx, me.crash ? me.crash.vx : 0) * 0.04)); // v0.79
     if (r.pack) { const near = r.pack.slice().sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x)); // v0.79: suenan las 2 más cercanas
-      near.slice(0, 2).forEach((b, i) => { const dx = b.x - me.x; engine(i ? 'rv2' : 'rv', b.rpm, b.thr, true, Math.max(0.1, (i ? 0.5 : 0.65) - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), b.sp.tipo === 'marchas' ? 'm' : 's', b.sp.cil || 0); }); }
-    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's', r.rival.sp.cil || 0); }
+      near.slice(0, 2).forEach((b, i) => { const dx = b.x - me.x; engine(i ? 'rv2' : 'rv', b.rpm, b.thr, true, Math.max(0.1, (i ? 0.5 : 0.65) - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), b.sp.tipo === 'marchas' ? 'm' : 's', b.sp.cil || 0, b.sp.t4); }); }
+    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's', r.rival.sp.cil || 0, r.rival.sp.t4); }
   }
   function plateScore(r, me, dt) { // v0.79: «a matrícula»: metros con la placa sacando chispas
     if (me.plate > 0 && !me.crash) { me.plD = (me.plD || 0) + me.vx * dt;
@@ -1300,6 +1309,7 @@
     if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(rv.fin === undefined || me.fin + (me.react || 0) * 0 < rv.fin, 'fin');
   }
   function finishArr(win, why) {
+    if (!R0 || R0.res) return; // v0.94: nunca se acaba dos veces
     const r = R0, d = data(), rv = r.rival, i = r.opt.rival, ri = RIVALES[i];
     let money = 0, first = false;
     if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; if (!d.best.arr || r.me.fin < d.best.arr) d.best.arr = r.me.fin; Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
@@ -1325,9 +1335,10 @@
     r.lastPos = pos;
     const others = r.pack.filter(b => !b.crash), lastF = others.every(b => b.fin !== undefined) ? Math.max(...others.map(b => b.fin)) : undefined;
     if (me.fin !== undefined && (lastF !== undefined || t - me.fin > 4)) finishBanda(null, 'fin');
-    else if (me.fin === undefined && lastF !== undefined && t - lastF > 3) finishBanda(null, me.x < 5 ? 'lento' : 'fin');
+    else if (me.fin === undefined && lastF !== undefined && t - lastF > 3) finishBanda(me.x < 5 ? false : null, me.x < 5 ? 'lento' : 'fin'); // v0.94: sin salir no se gana
   }
   function finishBanda(win, why) {
+    if (!R0 || R0.res) return; // v0.94
     const r = R0, d = data(), gi = r.opt.banda | 0, B = BANDAS[gi], order = bandaOrder(r), dnf = why !== 'fin';
     const pts = [0, 0], rows = [];
     order.filter(b => !(dnf && b === r.me)).forEach((b, i) => { pts[b.team] += PTS4[i]; rows.push({ n: b.nm, team: b.team, me: b === r.me, p: PTS4[i] }); });
@@ -1354,7 +1365,7 @@
     } else if (r.cabNow > 0) { r.offT = (r.offT || 0) + dt; if (r.offT > 0.2 || me.crash) { if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 8) pop(Math.round(r.cabNow) + ' m', 'de caballito', '#ffffff'); if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0; } }
     if (r.timeLeft <= 0) {
       if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0;
-      const d = data(), rec = r.cabBest > (d.best.cab || 0), money = Math.min(2500, Math.round(r.cabTot * 3 + r.cabBest * 4));
+      const d = data(), rec = r.cabBest > (d.best.cab || 0), money = Math.min(1500, Math.round(r.cabTot * 2 + r.cabBest * 4)); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
       if (rec) d.best.cab = Math.round(r.cabBest * 10) / 10; d.best.tot = (d.best.tot || 0) + r.cabTot;
       Save.earn(money); Save.write(); if (rec) Snd.fx && Snd.fx('fanfarria', 0.5);
       r.res = { k: 'cab', best: r.cabBest, tot: r.cabTot, money, rec };
@@ -1375,7 +1386,7 @@
       const MED = [0, 300, 700, 1500];
       if (med > rec.med) for (let m = rec.med + 1; m <= med; m++) money += Math.round(MED[m] * C.premio);
       const isRec = total > rec.p;
-      d.best.salt[C.id] = { p: Math.max(rec.p, total), med: Math.max(rec.med, med) };
+      d.best.salt[C.id] = { p: Math.max(rec.p, total), med: Math.max(rec.med, med), fin: rec.fin || ok ? 1 : 0 }; // v0.94: fin = has llegado alguna vez
       Save.earn(money); Save.write(); if (med) Snd.fx && Snd.fx('fanfarria', 0.6);
       if (ok && G.Metas) G.Metas.ev('m_salto'); // v0.90
       r.res = { k: 'salto', ok, score: r.score, bonus, total, med, money, rec: isRec, crashes: r.crashes };
@@ -1539,12 +1550,20 @@
   }
   // ---------- Controles y marcador ----------
   const BTN = { up: [10, 168, 96, 86], down: [10, 262, 96, 88], gas: [522, 222, 110, 128], shift: [414, 262, 98, 88], lup: [420, 214, 94, 64], ldn: [420, 286, 94, 64], trick: [414, 262, 98, 88] };
-  function pad(c, k, label, sub, on, col) {
-    const [x, y, w, h] = BTN[k];
-    c.save(); c.globalAlpha = on ? 0.95 : 0.6;
-    G.rr(x, y, w, h, 18); c.fillStyle = on ? col : 'rgba(10,16,24,.55)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,.35)'; c.stroke();
-    G.text(label, x + w / 2, y + h / 2 + 4, k === 'gas' ? 24 : 26, '#ffffff', 'center', 900, true);
-    G.text(sub, x + w / 2, y + h - 10, 10, on ? '#ffffff' : 'rgba(255,255,255,.7)', 'center', 800);
+  function pad(c, k, label, sub, on, col) { // v0.93/0.94: mandos al estilo nuevo: caja con esquina cortada, color del mando y flecha dibujada
+    const [x0, y0, w, h] = BTN[k], dn = on ? 2 : 0, x = x0 + dn, y = y0 + dn, cut = 14, acc = col.replace(/rgba?\(([^)]+?),\s*[\d.]+\)/, 'rgb($1)');
+    c.save();
+    if (!on) { G.cutBox(x0 + 3, y0 + 3, w, h, cut); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); }
+    G.cutBox(x, y, w, h, cut); c.fillStyle = on ? col : 'rgba(8,12,18,.5)'; c.fill(); c.lineWidth = 2; c.strokeStyle = on ? '#07090d' : acc; c.globalAlpha = on ? 1 : 0.75; c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = acc; c.beginPath(); c.moveTo(x + w - cut, y); c.lineTo(x + w, y + cut); c.lineTo(x + w, y); c.closePath(); c.fill();
+    const ink = on ? '#07090d' : '#ffffff', cx = x + w / 2, cy = y + h / 2 - 6, A = 15;
+    c.strokeStyle = c.fillStyle = ink; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round';
+    const head = (px, py, ang) => { c.beginPath(); c.moveTo(px + Math.cos(ang) * 10, py + Math.sin(ang) * 10); c.lineTo(px + Math.cos(ang + 2.4) * 10, py + Math.sin(ang + 2.4) * 10); c.lineTo(px + Math.cos(ang - 2.4) * 10, py + Math.sin(ang - 2.4) * 10); c.closePath(); c.fill(); };
+    if (label === '⤴') { c.beginPath(); c.arc(cx + A * 0.9, cy + A * 0.9, A * 1.4, Math.PI, Math.PI * 1.5); c.stroke(); head(cx + A * 0.9 + 2, cy + A * 0.9 - A * 1.4, 0); }
+    else if (label === '⬇') { c.beginPath(); c.moveTo(cx, cy - A); c.lineTo(cx, cy + A * 0.4); c.stroke(); head(cx, cy + A * 0.7, Math.PI / 2); }
+    else if (label === '▲' || label === '▼') { const d = label === '▲' ? -1 : 1; c.beginPath(); c.moveTo(cx - A, cy - d * A * 0.45); c.lineTo(cx, cy + d * A * 0.45); c.lineTo(cx + A, cy - d * A * 0.45); c.stroke(); }
+    else G.textFit(label, cx, y + h / 2 + 4, k === 'gas' ? 26 : 24, w - 12, ink, 'center', 900, true);
+    G.textFit(sub, cx, y + h - 10, 10, w - 10, on ? ink : 'rgba(255,255,255,.8)', 'center', 900, true);
     c.restore();
   }
   function hud(c, r) {
@@ -1686,7 +1705,7 @@
     if (R2.k === 'banda' && R2.win && (r.opt.banda | 0) + 1 < BANDAS.length) {
       G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'REVANCHA', 'ghost', again, 15);
       G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('banda', { banda: (r.opt.banda | 0) + 1 }), 15);
-    } else if (R2.k === 'arr' && R2.win && r.opt.rival + 1 < RIVALES.length) {
+    } else if (R2.k === 'arr' && R2.win && r.opt.rival + 1 < RIVALES.length && rivOk(r.opt.rival + 1, data())) {
       G.button(166, 264, 96, 36, 'VOLVER', 'ghost', back, 15); G.button(270, 264, 96, 36, 'REVANCHA', 'ghost', again, 15);
       G.button(374, 264, 100, 36, 'SIGUIENTE ›', 'primary', () => start('arr', Object.assign({}, r.opt, { rival: r.opt.rival + 1 })), 15);
     } else { G.button(176, 264, 136, 36, 'VOLVER', 'ghost', back, 16); G.button(328, 264, 136, 36, 'OTRA VEZ', 'primary', again, 16); }
@@ -2089,7 +2108,7 @@
     // cruce: sigues por la salida elegida (o recto)
     if (me.x >= T.len && !me.crash) {
       const list = salidas(T), s = (r.want && list.find(o => o.e === r.want.e)) || defSalida(T, list), N = tramo(s.e, s.dir);
-      if (r.cop && (me.x - r.cop.x > 20 || N.tierra)) r.cop.lost = 1;
+      if (r.cop && r.cop.t > 4 && (me.x - r.cop.x > 20 || N.tierra)) r.cop.lost = 1; // v0.94: antes, saltarte un rojo junto al cruce pagaba 150 € seguros
       goTramo(N, me.x - T.len); if (r.cop && r.cop.lost) endChase(false);
       return;
     }
@@ -2307,7 +2326,7 @@
   function cityRace(cr) {
     const r = R0, d = data(), back = { e: r.tr.e, dir: r.tr.dir, x: cr.at + 10, dest: null, lane: r.me.lane };
     sirenOff();
-    if (cr.t === 'arr') start('arr', { rival: Math.min(d.liga, RIVALES.length - 1), city: back, scene: 'poligono' });
+    if (cr.t === 'arr') { let ri = Math.min(d.liga, RIVALES.length - 1); while (ri > 0 && !rivOk(ri, d)) ri--; start('arr', { rival: ri, city: back, scene: 'poligono' }); }
     else if (cr.t === 'cab') start('cab', { city: back });
     else {
       const ok = cr.circ === 0 || ((d.best.salt[CIRCUITOS[cr.circ - 1].id] || {}).med || 0) >= 1;
@@ -2377,7 +2396,8 @@
   S.motos = () => {
     const c = G.ctx, d = data(); if (giveStarter()) G.toast('🎁 Te regalamos una '+fullName('zip')+' para empezar', G.COL.GOLD);
     if (ui.i === undefined || ui.first === undefined) { ui.i = Math.max(0, IDS.indexOf(d.cur)); ui.first = 1; }
-    const id = IDS[(ui.i + IDS.length) % IDS.length], B = MOTOS[id], own = d.own[id], col = own ? own.col : Math.min(ui.col, B.imgs.length - 1);
+    ui.i = ((ui.i % IDS.length) + IDS.length) % IDS.length; // v0.94: dar la vuelta entera con ‹ rompía la pantalla
+    const id = IDS[ui.i], B = MOTOS[id], own = d.own[id], col = own ? own.col : Math.min(ui.col, B.imgs.length - 1);
     c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('MOTOS', () => go('home'));
     showroom(c, 0, 43, 410, H);
@@ -2385,7 +2405,7 @@
     const key = keyOf(id, col), mt = META()[key];
     if (mt) { const s = 196 / mt.w * (mt.w / 480), wb = (mt.f[0] - mt.r[0]) * s; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(205, 263, wb * 0.75, 6, 0, 0, 7); c.fill();
       drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0, st: own && own.st, pose: own && G.clock % 8 < 1.4 ? 4 : undefined }); }
-    G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i--; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i++; ui.col = 0; Snd.click(); }, 22);
+    G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i = (ui.i - 1 + IDS.length) % IDS.length; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i = (ui.i + 1) % IDS.length; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
     G.text((B.tipo === 'scooter' ? 'Scooter automática' : 'Moto de 6 marchas') + ' · ' + ccOf(id) + ' cc ' + tiempos(id) + 'T · permiso ' + CARNETS[licOf(id)], 18, 106, 11, G.COL.INK, 'left', 700);
@@ -2425,9 +2445,13 @@
   function tileM(x, y, w, h, title, sub, fn, main, col) { G.card(x, y, w, h, title, fn, { sub, main, col }); } // v0.93: diseño en G.card (ui.js)
   S.motoArr = () => {
     const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('ARRANCÓN · ⅛ DE MILLA', () => go(HUB()));
-    G.text('Gana a los 8 del barrio, uno detrás de otro. Cada rival nuevo da su premio; la revancha, un 30 %.', 16, 64, 11, G.COL.INK, 'left', 700);
-    RIVALES.forEach((rv, i) => {
-      const x = 16 + (i % 4) * 154, y = 76 + Math.floor(i / 4) * 134, w = 146, h = 126, beat = i < d.liga, next = i === d.liga, lock = i > d.liga;
+    if (ui.arrCat === undefined) ui.arrCat = Math.min(rivCat(Math.min(d.liga | 0, RIVALES.length - 1)), d.lic | 0); // v0.94: abre en la categoría que te toca
+    const CATS = ['49 CC', 'A1 · 125 CC', 'A2'];
+    CATS.forEach((t, k) => G.button(16 + k * 124, 52, 116, 24, (k > (d.lic | 0) ? '🔒 ' : '') + t, ui.arrCat === k ? 'on' : 'ghost', () => { ui.arrCat = k; Snd.click(); }, 11));
+    if (d.best.arr) G.text('Tu mejor ⅛: ' + G.fmt(d.best.arr, 3) + ' s', W - 16, 69, 11, G.COL.GOLD, 'right', 800);
+    const cat = ui.arrCat, list = RIVALES.map((rv, i) => [rv, i]).filter(([, i]) => rivCat(i) === cat);
+    list.forEach(([rv, i], j) => {
+      const x = 16 + (j % 4) * 154, y = 84 + Math.floor(j / 4) * 132, w = 146, h = 124, beat = i < d.liga, noLic = rivCat(i) > (d.lic | 0), next = i === d.liga && !noLic, lock = !rivOk(i, d);
       const anim = G.enter(c, x, y, w, h);
       G.cutBox(x + 3, y + 3, w, h, 14); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); // v0.93
       G.cutBox(x, y, w, h, 14); c.fillStyle = next ? '#2a2508' : beat ? '#111a16' : '#11161e'; c.fill(); c.lineWidth = 2; c.strokeStyle = next ? G.K.yellow : beat ? '#27543c' : '#273243'; c.stroke();
@@ -2436,12 +2460,18 @@
       if (mt) { c.save(); if (lock) c.globalAlpha = 0.35; const s = 0.15; drawBike(c, key, x + w / 2 - (mt.f[0] - mt.r[0]) * s / 2, y + 78, 0, s, { esc: (rv.up && rv.up.escape) | 0 }); c.restore(); }
       G.textFit(fullName(rv.moto), x + 10, y + 15, 9.5, w - 30, G.COL.MUTED, 'left', 700); // v0.93: la moto arriba, ya no pisa el nombre
       G.textFit((i + 1) + '. ' + rv.n, x + 10, y + 96, 15, w - 20, lock ? '#9aa6b5' : '#ffffff', 'left', 900, true);
-      G.text(beat ? '✔ Vencido · revancha ' + G.money(Math.round(rv.premio * 0.3 / 10) * 10) : lock ? '🔒 Gana al anterior' : 'Premio ' + G.money(rv.premio), x + 10, y + 110, 10, beat ? G.COL.GREEN : lock ? G.COL.MUTED : G.COL.GOLD, 'left', 800);
+      G.textFit(beat ? '✔ Vencido · revancha ' + G.money(Math.round(rv.premio * 0.3 / 10) * 10) : noLic ? '🔒 Necesitas el ' + CARNETS[rivCat(i)] : lock ? '🔒 Gana al anterior' : 'Premio ' + G.money(rv.premio), x + 10, y + 110, 10, w - 16, beat ? G.COL.GREEN : lock ? G.COL.MUTED : G.COL.GOLD, 'left', 800);
       G.text('Reacción ' + G.fmt(rv.rt[0], 2) + '-' + G.fmt(rv.rt[1], 2) + ' s', x + 10, y + 121, 9, G.COL.MUTED, 'left', 700);
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('arr', { rival: i }));
+      else if (noLic) G.hit(x, y, w, h, () => go('motoCarnet'));
     });
-    if (d.best.arr) G.text('Tu mejor ⅛: ' + G.fmt(d.best.arr, 3) + ' s', W - 16, 64, 11, G.COL.GOLD, 'right', 800);
+    if (cat === 0) G.text('Gana a los 8 del barrio, uno detrás de otro. Cada rival nuevo da su premio; la revancha, un 30 %.', 16, 352, 10, G.COL.MUTED, 'left', 700);
+    else {
+      G.wrap(cat === 1 ? 'Motos de hasta 125 cc. Para correr aquí necesitas el permiso A1 y ganar antes a los 8 del barrio.' : 'Las más rápidas del barrio. Necesitas el permiso A2 y ganar a los de A1.', 16, 236, 380, 12, G.COL.INK, 16, 'left', 700);
+      if (cat > (d.lic | 0)) G.button(16, 280, 200, 34, '🪪 IR A LA AUTOESCUELA', 'primary', () => go('motoCarnet'), 13);
+      else if (!Object.keys(d.own).some(id => licOf(id) === cat)) G.button(16, 280, 200, 34, '🏍 VER MOTOS ' + CARNETS[cat], 'ghost', () => go('motos'), 13);
+    }
   };
   S.motoBanda = () => { // v0.79
     const c = G.ctx, d = data(), lv = d.banda | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go(HUB()));
@@ -2460,7 +2490,7 @@
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('banda', { banda: i }));
     });
-    G.text('Si llegas 1º tú: +' + G.money(100), W - 16, 64 - 14, 10, G.COL.GOLD, 'right', 800);
+    G.text('Si llegas 1º tú: +' + G.money(100), W - 16, 355, 10, G.COL.GOLD, 'right', 800); // v0.94: abajo (arriba pisaba la cabecera)
   };
   S.motoSaltos = () => {
     const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('SALTOS Y MORTALES', () => go(HUB()));
@@ -2691,7 +2721,7 @@
   ];
   // requisitos de cada permiso: [texto, ¿cumplido?]
   const reqs = (l, d) => l === 1 ? [['Gana a 4 rivales del arrancón', (d.liga | 0) >= 4], ['Gana a una banda en 4 contra 4', (d.banda | 0) >= 1]]
-    : l === 2 ? [['Gana a los ' + RIVALES.length + ' rivales del arrancón', (d.liga | 0) >= RIVALES.length], ['Gana a 3 bandas en 4 contra 4', (d.banda | 0) >= 3], ['Ten una moto del A1', IDS.some(id => d.own[id] && licOf(id) === 1)]] : [];
+    : l === 2 ? [['Gana a los ' + RIV49 + ' rivales del arrancón', (d.liga | 0) >= RIV49], ['Gana a 3 bandas en 4 contra 4', (d.banda | 0) >= 3], ['Ten una moto del A1', IDS.some(id => d.own[id] && licOf(id) === 1)]] : [];
   // preguntas: [pregunta, respuesta buena, mala, mala] (las respuestas se barajan)
   const TEST = {
     1: [['¿Qué cilindrada máxima permite el permiso A1?', '125 cc', '250 cc', 'Lo que aguante el motor'],
@@ -2737,7 +2767,7 @@
       for (let i = 0; i < 5; i++) { G.rr(W - 24 - (5 - i) * 22, 60, 18, 8, 4); c.fillStyle = i < X.i ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.fill(); }
       G.wrap(q.q, 24, 104, W - 48, 18, '#ffffff', 22, 'left', 800);
       q.o.forEach((t, i) => { const y = 158 + i * 56, ans = X.pick >= 0, st = ans ? (i === q.ok ? 'green' : i === X.pick ? 'off' : 'ghost') : 'ghost';
-        G.button(24, y, W - 48, 46, (ans && i === q.ok ? '✓ ' : ans && i === X.pick ? '✗ ' : '') + t, st, ans ? null : () => { X.pick = i; X.t = G.clock; if (i === q.ok) { X.good++; Snd.fx && Snd.fx('pieza', 0.5); } else Snd.fx && Snd.fx('golpe', 0.3); }, 14); });
+        G.button(24, y, W - 48, 46, (ans && i === q.ok ? '✓ ' : ans && i === X.pick ? '✗ ' : '') + t, st, ans ? null : () => { if (X.pick >= 0) return; X.pick = i; X.t = G.clock; if (i === q.ok) { X.good++; Snd.fx && Snd.fx('pieza', 0.5); } else Snd.fx && Snd.fx('golpe', 0.3); }, 14); });
       if (X.pick >= 0 && G.clock - X.t > 1.1) { X.pick = -1; X.i++; if (X.i >= 5) { X.done = true; if (X.good >= 4) { d.lic = Math.max(lic, X.l); Save.write(); Snd.fx && Snd.fx('fanfarria', 0.6); G.Metas && G.Metas.ev('m_carnet'); } } }
       return;
     }

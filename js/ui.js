@@ -222,6 +222,7 @@
     const sp = G.splitIcon ? G.splitIcon(L(title)) : [null, L(title)];
     raw(sp[1], tx + 18, 31, 24, '#ffffff', 'left', 900, true);
     G.moneyBadge(G.W - 10, 12);
+    return tx + 18 + c.measureText(sp[1]).width + 12; // v0.94: dónde acaba el título (para poner algo al lado)
   };
   G.gemIcon = (x, y, r) => { // diamante: rombo tallado
     const c = G.ctx; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r * 0.9, y - r * 0.25); c.lineTo(x, y + r); c.lineTo(x - r * 0.9, y - r * 0.25); c.closePath();

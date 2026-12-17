@@ -2,6 +2,19 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.94 · Fallos arreglados y arrancón por categorías
+- Arrancón por categorías: 49 CC, A1 · 125 CC y A2, con 8 rivales nuevos.
+- Las motos de 4 tiempos suenan más graves.
+- Botones de carrera nuevos, con flechas dibujadas.
+- Arreglado:
+  - el botón de Discord en la web sacaba del juego;
+  - el concesionario se rompía al dar la vuelta hacia atrás;
+  - caerse tras la meta repetía o volvía a cobrar la carrera;
+  - doble respuesta en el examen;
+  - despistes falsos de la policía;
+  - la cuenta atrás de las misiones usaba la hora UTC;
+  - textos que se salían en otros idiomas.
+
 ## v0.93 · Diseño nuevo
 - Botones y casillas nuevos, como pegatinas de taller: inclinados, colores planos y sombra dura.
 - Iconos dibujados en lugar de emojis; cada modo tiene su color.

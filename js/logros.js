@@ -60,9 +60,9 @@
   const ui = { page: 0 };
   S.logros = () => {
     hook(); const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    G.header('LOGROS', () => { G.mode = 'metas'; Snd.click(); });
+    const hx = G.header('LOGROS', () => { G.mode = 'metas'; Snd.click(); }) || 160;
     const tot = L.length * 3, have = L.reduce((n, a) => n + got(a), 0);
-    G.text('Medallas: ' + have + ' / ' + tot, 160, 30, 12, G.COL.GOLD, 'left', 900);
+    G.text('Medallas: ' + have + ' / ' + tot, hx, 30, 12, G.COL.GOLD, 'left', 900);
     const per = 9, pages = Math.ceil(L.length / per); ui.page = Math.max(0, Math.min(pages - 1, ui.page));
     L.slice(ui.page * per, ui.page * per + per).forEach((a, i) => {
       const x = 10 + (i % 3) * 208, y = 50 + Math.floor(i / 3) * 92, w = 202, h = 86, t = tier(a), g = got(a), can = g < t, v = val(a);

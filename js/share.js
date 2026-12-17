@@ -16,7 +16,9 @@
   const N = () => root.RRNative;
   function open(url) {
     if (N()) return N().openUrl(url).catch(() => { location.href = url; });
-    const w = root.open(url, '_blank', 'noopener'); if (!w) location.href = url;
+    // Ojo: con 'noopener' window.open devuelve SIEMPRE null y antes se iba también la pestaña del juego.
+    const w = root.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) {} return; }
+    G.ask('Abrir enlace', url, v => { if (v !== null) location.href = url; }, 200);
   }
   async function shareText(text, url) {
     try {
