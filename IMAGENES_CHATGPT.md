@@ -66,20 +66,24 @@ Una imagen por mensaje. Si sale con fondo blanco en vez de transparente, vale ig
 8. `minimoto` · **Minimoto de carreras**: «Ilustración estilo videojuego con contorno negro y sombreado suave. Minimoto de carreras (pocket bike) de 49cc, carenado deportivo completo en miniatura, cúpula, colín afilado, muy bajita. Inventada, que no se parezca a ningún modelo real. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
 
 ## 7. Lote de motos para el juego de motos (v0.91)
-Una imagen por mensaje. Cada mensaje: «Ilustración estilo videojuego con contorno negro y sombreado suave.» + la descripción + «Inventada, que no se parezca a ningún modelo real. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
+**Idea:** que cada moto **recuerde** a las que se ven por la calle (la gente la reconoce: «esa es como la de mi primo»), pero que **no sea copia** de ningún modelo concreto y lleve **nombre nuestro**. Es lo mismo que ya hacemos: la Kanzaki Aeris recuerda a un scooter deportivo de los de siempre, sin serlo.
+
+Una imagen por mensaje. Cada mensaje: «Ilustración estilo videojuego con contorno negro y sombreado suave, proporciones y piezas realistas.» + la descripción + «Que recuerde a las motos de este tipo que se ven por la calle, pero que NO sea copia de ningún modelo concreto: cambia a tu manera la forma del faro, del depósito, de los plásticos y del colín. Vista lateral exacta mirando a la DERECHA, SIN RUEDAS (sin neumáticos ni llantas), SIN piloto, color BLANCO, sin letras, sin logotipos, sin marcas, fondo transparente, 1500 px de ancho.»
+
+No pongas en el prompt nombres de marcas ni de modelos reales (ChatGPT la copiaría o se negaría). El nombre que sale en el juego es el de la lista, con nuestras marcas inventadas (Kanzaki, Darro, Ponzio, Mobix, Ribalta, Escorpa, Fausto, Lírica, Zenda, Corsario).
 
 **Latinoamérica y barrio**
-1. `pistera` · Pistera de piques (Colombia/Venezuela): Moto de 110-125cc preparada para piques (arrancones de calle): basculante muy alargado, chasis muy bajo, sin guardabarros, depósito pequeño, asiento fino de una plaza, manillar bajo y recto, escape de expansión cromado.
-2. `grau` · Naked de 160 para el «grau» (Brasil): Moto naked urbana de 160cc de las de trabajo, depósito con tapas laterales, faro redondo, manillar alto, colín corto, cubrecadena, la típica de los barrios de Latinoamérica.
-3. `motoneta` · Motoneta urbana 150 (México): Scooter urbano de 150cc, carenado completo, plataforma plana para los pies, baúl trasero, faro grande en el frontal, parabrisas pequeño.
-4. `semiauto` · Semiautomática 110: Moto semiautomática de 110cc tipo cub: cuadro bajo en forma de U, escudo para las piernas, sin depósito entre las piernas, portabultos trasero, guardabarros delantero grande.
-5. `chopera` · Chopera 150: Moto custom chopper de 150cc: horquilla larga e inclinada, manillar alto, asiento bajo de dos alturas con respaldo, depósito en forma de gota, mucho cromo, alforjas de cuero.
-6. `doble` · Doble propósito 250: Moto trail de doble propósito de 250cc: depósito alto, guardabarros delantero alto, cubrecárter, asiento largo, faro con protector, defensas y portaequipajes.
+1. `pistera` · **Darro Pique 115** (pistera de piques, Colombia/Venezuela): Moto de 110-125cc preparada para piques (arrancones de calle): basculante muy alargado, chasis muy bajo, sin guardabarros, depósito pequeño, asiento fino de una plaza, manillar bajo y recto, escape de expansión cromado.
+2. `grau` · **Kanzaki Faena 160** (la de trabajo de todo el barrio, Brasil): Moto naked urbana de 160cc de las de trabajo, depósito con tapas laterales, faro redondo, manillar alto, colín corto, cubrecadena.
+3. `motoneta` · **Ponzio Urbana 150** (motoneta, México): Scooter urbano de 150cc, carenado completo, plataforma plana para los pies, baúl trasero, faro grande en el frontal, parabrisas pequeño.
+4. `semiauto` · **Mobix Hormiga 110** (semiautomática de reparto): Moto semiautomática de 110cc: cuadro bajo en forma de U, escudo para las piernas, sin depósito entre las piernas, portabultos trasero, guardabarros delantero grande.
+5. `chopera` · **Corsario Coyote 150** (chopera): Moto custom chopper de 150cc: horquilla larga e inclinada, manillar alto, asiento bajo de dos alturas con respaldo, depósito en forma de gota, mucho cromo, alforjas de cuero.
+6. `doble` · **Ribalta Sierra 250** (doble propósito): Moto trail de 250cc: depósito alto, guardabarros delantero alto, cubrecárter, asiento largo, faro con protector, defensas y portaequipajes.
 
 **Carnet A1 y A2**
-7. `smoto125` · Supermotard 125: plásticos de motocross afilados, asiento plano largo, guardabarros delantero bajo de carretera, escape alto, placa lateral de dorsal sin número.
-8. `cafe125` · Café racer 125: depósito largo, asiento de una plaza con colín redondeado, semimanillares, faro redondo con rejilla.
-9. `sport300` · Deportiva 300: carenado completo afilado, cúpula, semimanillares, colín levantado, escape corto.
-10. `naked400` · Naked 400: faro pequeño y afilado, depósito musculoso, chasis tubular a la vista, colín corto y levantado, escape corto bajo el motor.
+7. `smoto125` · **Escorpa Dardo SM 125** (supermotard): plásticos de motocross afilados, asiento plano largo, guardabarros delantero bajo de carretera, escape alto, placa lateral de dorsal sin número.
+8. `cafe125` · **Fausto Café 125** (café racer): depósito largo, asiento de una plaza con colín redondeado, semimanillares, faro redondo con rejilla.
+9. `sport300` · **Lírica Saeta 300** (deportiva): carenado completo afilado, cúpula, semimanillares, colín levantado, escape corto.
+10. `naked400` · **Zenda Lobo 400** (naked): faro pequeño y afilado, depósito musculoso, chasis tubular a la vista, colín corto y levantado, escape corto bajo el motor.
 
 **Pegatinas** (mensaje entero): «Hoja de 12 pegatinas de patrocinadores INVENTADOS para motos de barrio, estilo motocross y carreras de calle latinoamericanas, colores vivos, contorno blanco grueso de pegatina, separadas entre sí, fondo transparente. Nombres: «Taller El Primo», «Llantas Lolo», «Gasolinera La 49», «Pizzería Rayo», «Turbo Arepa», «Escapes Chispa», «Repuestos Don Ramón», «Lavado El Charco», «Radio Barrio FM», «Tacos El Piston», «Pinturas Neón», «Grúas Rocío». Sin ninguna marca real.»
