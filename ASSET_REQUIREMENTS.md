@@ -16,3 +16,4 @@ Los encargos detallados (medidas, estilo, cómo pedírselos a ChatGPT) están en
 | Iconos de menú JUGAR / TALLER / RETOS / MI PEÑA / MI PILOTO | P1 | Se pueden dibujar en código (`js/iconos.js`) | Sin imágenes |
 | Escapes de diseño de 4 tiempos | P1–P5 | Pendiente | Las 10 motos de 4 tiempos traen su escape dibujado; para cambiarlo haría falta un juego de escapes de 4 tiempos y el dibujo de cada moto sin escape |
 | Sonidos de 4 tiempos grabados | P1 | Pendiente | Hoy son sintetizados |
+| Poses de caballito: una mano, de pie y celebración | P1 | Pendiente (v1.02 reutiliza saludo y de pie) | Piloto solo, de lado, mirando a la derecha, mismos puntos de anclaje que las 6 poses actuales (manos en el manillar, pies en las estriberas, cadera en el asiento) |

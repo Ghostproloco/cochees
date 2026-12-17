@@ -117,7 +117,7 @@
     const modes = [
       ['🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(M.RIVALES.length, d.liga + 1) + '/' + M.RIVALES.length, () => go('motoArr')],
       ['👥 4 CONTRA 4', 'Tu peña · banda ' + Math.min(M.BANDAS.length, (d.banda | 0) + 1) + '/' + M.BANDAS.length, () => go('motoBanda')],
-      ['🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m', () => { Snd.click(); M.start('cab'); }],
+      ['🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m', () => { Snd.click(); G.mode = 'motoCab'; }],
       ['🚀 SALTOS', '★ ' + meds + '/' + M.CIRCUITOS.length * 3, () => go('motoSaltos')],
     ];
     const MCOL = [G.K.yellow, G.K.blue, '#ff5a2a', G.K.green]; // cada modo, su color

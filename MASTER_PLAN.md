@@ -46,7 +46,7 @@ Plan maestro de la actualización grande del juego de motos. Viene del documento
 | Primeros 5 minutos: 3 motos de inicio y Paco | Probada (navegador, v0.99). **Necesita jugadores nuevos de verdad** |
 | Física 2.0 y suspensión | Pendiente |
 | Sonido y animaciones | Pendiente |
-| Caballitos 2.0 | Pendiente |
+| Caballitos 2.0: indicador de equilibrio, puntos con combo, 3 modos (distancia, lento, precisión), posturas, récords | Probada (navegador y piloto automático, v1.02). Falta: estilo libre, supervivencia, duelo contra fantasma, copa semanal, repetición, validación online |
 | Arrancones 2.0: semáforo, 7 perfiles de rival, parcial, resultados completos, récords | Probada (navegador y simulación, v1.01). Falta: ajustes previos, comparar motos, elegir ayudas |
 | 4 contra 4 2.0 · Guerras de peñas: liga de 49, +4 al ganador, 6 compañeros con especialidad | Probada (navegador y simulación, v1.00). Falta: elegir estrategia y copas nuevas; revisar con jugadores |
 

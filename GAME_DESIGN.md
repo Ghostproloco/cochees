@@ -12,7 +12,7 @@ Zona Azul es un juego de motos de barrio en 2D, de lado. Se juega en horizontal 
 |---|---|---|
 | Arrancón | ⅛ de milla contra un rival. 16 rivales en 3 categorías (49 cc, A1, A2), cada uno con perfil (Salidas, Cambios, Constante, Agresivo, Nervioso, Técnico, Veterano) y sus errores. Verde a tiempo variable; el que se adelanta pierde | `js/motos.js` |
 | 4 contra 4 | Liga de 49 cc: tú y 3 compañeros (de 6, cada uno con especialidad; se cambian en MI PEÑA) contra una banda. Puntos por puesto 10-8-6-5-4-3-2-1 y +4 a quien gane la carrera; gana el equipo que sume más (43 en total, sin empates). 6 bandas | `js/motos.js` |
-| Caballitos | Mantener la rueda arriba: metros y récord | `js/motos.js` |
+| Caballitos | 3 modos: distancia (60 s), control lento (solo cuenta por debajo de 20 km/h) y precisión (levantar y bajar en zonas). Puntos = metros + control (aguja en la zona ★) + estabilidad + trucos (alto, lento, una mano, de pie, cambio de postura, a matrícula) + aterrizaje limpio, por el combo (hasta x3). Repetir truco vale menos; caerse pierde el caballito y el combo | `js/motos.js` |
 | Saltos | Circuitos con rampas y medallas | `js/motos.js` |
 | Ciudad | Calles con cruces, tráfico, peatones, policía, repartos de pizza, palomas | `js/motos.js` |
 | Autoescuela | Examen teórico y prácticas para cada carnet | `js/motos.js` |

@@ -2,6 +2,13 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v1.02 · Caballitos 2.0
+- Indicador de equilibrio nuevo: zona segura, zona óptima ★, precaución y riesgo, con los grados.
+- 3 modos: distancia, control lento (por debajo de 20 km/h) y precisión (levantar y bajar en zonas marcadas).
+- Puntos por metros, control, estabilidad, trucos y aterrizaje limpio, con combo hasta x3.
+- Posturas en el caballito: una mano y de pie (botón 🙌).
+- Récords por modo, mejor combo y récord con cada moto.
+
 ## v1.01 · Arrancones 2.0
 - El verde ya no sale siempre a la vez: hay que reaccionar.
 - Cada rival tiene un perfil (nervioso, agresivo, técnico…) y falla a su manera; si se adelanta, pierde él.
