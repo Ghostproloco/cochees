@@ -19,8 +19,11 @@
   const MD = () => root.Motos.data(), MG = m => () => { G.mode = m; };
   const PASOS_M = [
     { id: 'm_arr', t: 'Tu primer arrancón', d: 'ARRANCÓN: gana a Lolo', ok: () => MD().liga >= 1, go: () => { root.Motos.giveStarter(); root.Motos.start('arr', { rival: 0 }); }, g: 5 },
+    // v0.99: primeros 5 minutos del plan maestro: arrancón → tu estilo (Paco regala el primero) → caballito → ciudad; después lo de siempre
+    { id: 'm_estilo', t: 'Hazla tuya', d: 'TALLER › ESTILO: Paco te regala el primero', ok: () => Object.values(MD().own).some(o => o.st && Object.keys(o.st).some(k => k !== 'vins' && o.st[k])), go: () => { const T = S.motoTaller; T.ui = Object.assign(T.ui || {}, { tab: 'estilo', sub: 'pintura' }); G.mode = 'motoTaller'; }, g: 5 },
+    { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 10 m', ok: () => (MD().best.cab || 0) >= 10, go: () => root.Motos.start('cab'), g: 10 },
+    { id: 'm_ciudad', t: 'Sal a la ciudad', d: 'CIUDAD ABIERTA: date una vuelta', ok: () => (MD().best.city | 0) >= 1, go: () => root.Motos.startCity(), g: 5, m: 500 },
     { id: 'm_mejora', t: 'Mejora tu moto', d: 'TALLER: compra una mejora', ok: () => Object.values(MD().own).some(o => Object.values(o.up || {}).some(v => +v > 0)), go: MG('motoTaller'), g: 10, m: 1000 },
-    { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 30 m', ok: () => (MD().best.cab || 0) >= 30, go: () => root.Motos.start('cab'), g: 10 },
     { id: 'm_salto', t: 'Tu primer salto', d: 'SALTOS: llega a la meta en Polígono', ok: () => { const q = MD().best.salt.poligono || {}; return !!(q.fin || q.med > 0); }, /* v0.94: llegar de verdad a la meta */ go: MG('motoSaltos'), g: 10 },
     { id: 'm_banda', t: 'Tú y tu peña', d: '4 CONTRA 4: gana a Los del Parque', ok: () => (MD().banda | 0) >= 1, go: MG('motoBanda'), g: 15, m: 2000 },
     { id: 'm_moto2', t: 'Tu segunda moto', d: 'Cómprate otra en MOTOS', ok: () => Object.keys(MD().own).length >= 2, go: MG('motos'), g: 25 },
@@ -74,21 +77,23 @@
     const c = G.ctx, H = 360;
     G.hit(0, 0, W, H, () => {});
     c.fillStyle = 'rgba(2,5,9,.82)'; c.fillRect(0, 0, W, H);
-    const face = Scenes.img('cara_nils');
-    G.panel(W / 2 - 220, 52, 440, 250, 0.97);
-    if (face) { c.save(); G.rr(W / 2 - 200, 78, 92, 92, 14); c.clip(); c.drawImage(face, W / 2 - 200, 78, 92, 92); c.restore(); }
     const moto = G.SOLO_MOTOS && root.Motos; // v0.90
+    const face = moto ? null : Scenes.img('cara_nils');
+    G.panel(W / 2 - 220, 52, 440, 250, 0.97);
+    if (moto && root.Motos.paco) root.Motos.paco(c, W / 2 - 154, 124, 46); // v0.99: en motos te recibe Paco, el mecánico
+    else if (face) { c.save(); G.rr(W / 2 - 200, 78, 92, 92, 14); c.clip(); c.drawImage(face, W / 2 - 200, 78, 92, 92); c.restore(); }
     G.outlined(moto ? '¡BIENVENIDO AL BARRIO!' : '¡BIENVENIDO A PUERTO ROJO!', W / 2 - 92, 100, 20, G.COL.GOLD, 'left');
-    G.wrap(moto ? 'Soy Nils, el del taller. Aquí todos empezamos con una 49 y el carnet AM. Te dejo una scooter: gánale un arrancón a Lolo y a ver de qué pasta estás hecho.' : 'Soy Nils, el del taller. Aquí todo se decide en un cuarto de milla. Te reto a una carrera: te enseño a salir y a cambiar de marcha. ¿Vamos?', W / 2 - 92, 122, 300, 12, '#e6eef6', 16, 'left', 700);
+    G.wrap(moto ? 'Soy Paco, el mecánico del barrio. Aquí todos empezamos con una 49. Elige moto, gánale un arrancón a Lolo y luego hablamos.' : 'Soy Nils, el del taller. Aquí todo se decide en un cuarto de milla. Te reto a una carrera: te enseño a salir y a cambiar de marcha. ¿Vamos?', W / 2 - 92, 122, 300, 12, '#e6eef6', 16, 'left', 700);
     const p = 0.5 + 0.5 * Math.sin(G.clock * 5);
     c.save(); c.shadowColor = 'rgba(255,198,26,.9)'; c.shadowBlur = 10 + 12 * p;
-    G.button(W / 2 - 130, 196, 260, 56, '🏁 ¡A CORRER!', 'primary', () => { st().intro = 1; Save.write(); if (moto) { Snd.click(); PASOS_M[0].go(); } else G.tutorialRace(); }, 24);
+    G.button(W / 2 - 130, 196, 260, 56, moto ? '🏁 EMPEZAR A JUGAR' : '🏁 ¡A CORRER!', 'primary', () => { st().intro = 1; Save.write(); if (moto) { Snd.click(); if (root.Motos.canChoose && root.Motos.canChoose()) G.mode = 'motoInicio'; else PASOS_M[0].go(); } else G.tutorialRace(); }, 24);
     c.restore();
     G.button(W / 2 - 60, 264, 120, 26, 'Más tarde', 'ghost', () => { st().intro = 1; Save.write(); Snd.click(); }, 11);
   }
   // v0.83: FOCO. En la pantalla a la que te lleva un objetivo, un aro que late y una flecha señalan qué tocar.
   function foco(id, x, y, w, h, msg, abajo) {
     const p = paso(); if (!p || p.id !== id || p.ok()) return;
+    if (root.Motos && root.Motos.hud && root.Motos.hud.get().ay === 0) return; // v0.99: ayudas apagadas
     const c = G.ctx, k = 0.5 + 0.5 * Math.sin(G.clock * 6), up = y > 70 && !abajo; // flecha encima (o debajo si no cabe)
     c.save(); c.lineWidth = 3; c.strokeStyle = `rgba(255,211,107,${0.55 + 0.45 * k})`; c.shadowColor = '#ffd36b'; c.shadowBlur = 8 + 12 * k;
     G.rr(x - 3, y - 3, w + 6, h + 6, 11); c.stroke(); c.restore();
@@ -111,9 +116,29 @@
   S.home = function () {
     const r = home.apply(this, arguments);
     if (G.mode !== 'home') return r;
-    tarjeta();
+    tarjeta(); nube();
     if ((G.SOLO_MOTOS || !G.save.tut.race) && !st().intro && !(root.document && document.querySelector('dialog[open]'))) bienvenida();
     return r;
   };
-  G.Guia = { PASOS, PASOS_M, paso, recoger, foco, marcarEstilo: () => { if (!st().estilo) { st().estilo = 1; Save.write(); } } };
+  // v0.99: Paco regala el primer cambio de estilo mientras el objetivo es «Hazla tuya»; reparar es gratis mientras aprendes
+  const regalo = () => G.SOLO_MOTOS && !st().regalo && !!paso() && paso().id === 'm_estilo';
+  const aprendiendo = () => { if (!G.SOLO_MOTOS) return false; const p = paso(), i = p ? PASOS_M.indexOf(p) : PASOS_M.length; return i >= 0 && i <= PASOS_M.findIndex(q => q.id === 'm_ciudad'); };
+  function repetir() { // el tutorial otra vez: bienvenida, frases de cómo se juega y flechas (la partida no se toca)
+    const s = st(); s.intro = 0; s.nube = 0; const t = G.save.tut || {}; for (const k of Object.keys(t)) if (/^moto_/.test(k)) delete t[k];
+    if (root.Motos && root.Motos.hud) root.Motos.hud.set('ay', 1); Save.write(); Snd.click(); G.mode = 'home'; G.toast('Tutorial reiniciado: tu partida sigue igual', '#bff1ff');
+  }
+  // v0.99: minuto 5: si juegas sin cuenta, una vez, se ofrece guardar en la nube (sin obligar; se cierra con AHORA NO)
+  function nube() {
+    const s = st(); if (s.nube || !G.SOLO_MOTOS || !s.got.m_ciudad || G.save.uid) return;
+    const el = root.document && document.getElementById('cloud-status'), t = el ? el.textContent : '';
+    if (/nube|sincroniz/i.test(t) && !/sin cuenta/i.test(t)) return;
+    const c = G.ctx, x = 14, y = 132, w = 196, h = 86;
+    G.cutBox(x, y, w, h, 12); c.fillStyle = 'rgba(8,11,16,.94)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#7fe8ff'; c.stroke();
+    G.text('💾 GUARDA TU PARTIDA', x + 12, y + 17, 10, '#7fe8ff', 'left', 900);
+    G.wrap('Ahora solo está en este móvil. Con una cuenta, va a la nube.', x + 12, y + 32, w - 24, 9.5, '#ffffff', 12, 'left', 700);
+    const shut = () => { s.nube = 1; Save.write(); Snd.click(); };
+    G.button(x + 10, y + 54, 84, 24, 'ENTRAR', 'primary', () => { shut(); const b = root.document && document.getElementById('account-button'); if (b) b.click(); }, 11);
+    G.button(x + 100, y + 54, 86, 24, 'AHORA NO', 'ghost', shut, 10);
+  }
+  G.Guia = { PASOS, PASOS_M, paso, recoger, foco, regalo, regalado: () => { st().regalo = 1; Save.write(); }, aprendiendo, repetir, marcarEstilo: () => { if (!st().estilo) { st().estilo = 1; Save.write(); } } };
 })(window);
