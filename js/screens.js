@@ -118,7 +118,7 @@
     const id = d.cur, B = M.MOTOS[id], sp = M.spec(id, (d.own[id] || {}).up), fy = 252;
     G.rr(14, fy, 386, 40, 10); c.fillStyle = 'rgba(5,9,14,.8)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.08)'; c.stroke();
     G.textFit(M.fullName(id), 24, fy + 18, 14, 260, '#ffffff', 'left', 800, true);
-    G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + M.CIL[sp.cil].replace(' de serie', '') + ' · punta ' + M.topKmh(id) + ' km/h', 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
+    G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + (M.cilName ? M.cilName(id, sp.cil) : M.CIL[sp.cil]).replace(' de serie', '') + ' · punta ' + M.topKmh(id) + ' km/h', 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
     G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.COL.INK, 'left', 800);
     if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
     // modos

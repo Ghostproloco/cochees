@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.92 · Autoescuela y 10 motos nuevas
+- 10 motos de calle nuevas, de 110 a 400 cc: ciclomotor de reparto, dos tiempos de piques, café racer, supermotard, scooter grande, moto de trabajo, custom, trail, deportiva y naked.
+- Autoescuela: saca el A1 (hasta 125 cc) y el A2 (hasta 47 CV) con requisitos de arrancón y bandas y un examen teórico de 5 preguntas.
+- Kits de motor propios para las motos grandes en el taller.
+
 ## v0.91 · Vinilos de moto
 - Vinilos nuevos: bandera de tu país (24 países), kit de carreras con patrocinador y dorsal, tu nombre y grafiti.
 - Elige dorsal, marca, país, texto y un segundo color (contornos y detalles).

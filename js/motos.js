@@ -32,7 +32,22 @@
     shercose: M('sherco', 'Dardo EN', 'marchas', 7.2, 93, 0.95, 0.9, 1.04, 0.62, 6000, ['shercose'], 'Enduro de carreras: vuela y aterriza como nadie.'),
     rs50: M('aprilia', 'Bala 50', 'marchas', 7.6, 104, 0.35, 0.5, 1.12, 0.46, 6600, ['rs50'], 'Deportiva carenada: la más rápida en recta.'),
     gpr: M('derbi', 'Furia GP', 'marchas', 7.8, 102, 0.35, 0.5, 1.14, 0.45, 7200, ['gpr'], 'Réplica de carreras: con el 86 cc pasa de 160.'),
+    // v0.92: motos del CARNET. A1 (hasta 125 cc) y A2 (hasta 47 CV). Cada una con su escape de serie dibujado.
+    semiauto: M('mbk', 'Hormiga 110', 'marchas', 8.6, 99, 0.5, 0.55, 1.04, 0.62, 9000, ['semiauto'], 'La de reparto de toda la vida: no se rompe nunca.'),
+    pistera: M('derbi', 'Pique 115', 'marchas', 13, 95, 0.4, 0.5, 1.12, 0.5, 11000, ['pistera'], 'Preparada para piques: basculante largo y escape de expansión.'),
+    cafe125: M('peugeot', 'Café 125', 'marchas', 12.5, 126, 0.45, 0.6, 1.1, 0.52, 13000, ['cafe125'], 'Clásica de las de antes, con semimanillares.'),
+    smoto125: M('sherco', 'Dardo SM 125', 'marchas', 15, 134, 0.7, 0.85, 1.14, 0.56, 15500, ['smoto125'], 'Supermotard de 125: caballitos y derrapes.'),
+    motoneta: M('piaggio', 'Urbana 150', 'scooter', 14, 130, 0.45, 0.5, 1.06, 0.55, 17000, ['motoneta'], 'Scooter grande: cómoda, rápida y con baúl.'),
+    grau: M('yamaha', 'Faena 160', 'marchas', 15, 122, 0.55, 0.78, 1.08, 0.56, 19000, ['grau'], 'La de trabajo de todo el barrio. Caballitos de los buenos.'),
+    chopera: M('gilera', 'Coyote 160', 'marchas', 15, 150, 0.5, 0.45, 1.06, 0.6, 21000, ['chopera'], 'Custom baja: para pasear… y para ganar a lo bruto.'),
+    doble: M('rieju', 'Sierra 250', 'marchas', 22, 130, 0.95, 0.85, 1.06, 0.62, 27000, ['doble'], 'Trail de 250: salta y aguanta lo que le eches.'),
+    sport300: M('aprilia', 'Saeta 300', 'marchas', 39, 172, 0.4, 0.55, 1.16, 0.42, 42000, ['sport300'], 'Deportiva carenada de verdad: pasa de 160.'),
+    naked400: M('beta', 'Lobo 400', 'marchas', 44, 163, 0.55, 0.8, 1.16, 0.5, 52000, ['naked400'], 'Naked de 400: la más bestia del barrio.'),
   };
+  // v0.92: cilindrada, tiempos y carnet (0 AM hasta 50 cc · 1 A1 hasta 125 cc · 2 A2 hasta 47 CV · 3 A)
+  const CC = { semiauto: 110, pistera: 115, cafe125: 125, smoto125: 125, motoneta: 150, grau: 160, chopera: 160, doble: 250, sport300: 300, naked400: 400 };
+  const ccOf = id => CC[id] || 49, tiempos = id => (CC[id] && id !== 'pistera' ? 4 : 2);
+  const CARNETS = ['AM', 'A1', 'A2', 'A'], licOf = id => ccOf(id) <= 50 ? 0 : ccOf(id) <= 125 ? 1 : 2;
   const IDS = Object.keys(MOTOS);
   const fullName = id => MARCAS[MOTOS[id].m] + ' ' + MOTOS[id].n;
   const UPS = {
@@ -47,6 +62,8 @@
   };
   const CARBU = ['de serie', '17,5 mm', '19 mm', '21 mm'];
   const CIL = ['50 cc de serie', '70 cc', '86 cc', '86 cc carreras'], CILK = [1, 1.55, 2.3, 2.72]; // v0.77: kits de cilindro (potencia ×)
+  const CILG = ['de serie', 'Kit 1', 'Kit 2', 'Kit de carreras'], CILKG = [1, 1.15, 1.3, 1.45]; // v0.92: en las grandes, kits más suaves
+  const cilName = (id, l) => (CC[id] ? CILG : CIL)[Math.max(0, Math.min(3, l | 0))];
   const upPrice = (id, k, lvl) => Math.round(UPS[k].p * (lvl + 1) * (1 + MOTOS[id].price / 5000) / 10) * 10;
 
   // ---------- Partida (G.save.moto) ----------
@@ -80,6 +97,8 @@
     if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
     if (m.ptsDay !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(m.ptsDay))) delete m.ptsDay;
     m.jobs = Math.round(num(m.jobs, 0, 1e6));
+    // v0.92: permiso de la autoescuela (0 AM, 1 A1, 2 A2). Si ya tienes una moto de un permiso, ese permiso cuenta como sacado.
+    m.lic = Math.round(num(m.lic, 0, 2)); for (const id in m.own) m.lic = Math.max(m.lic, licOf(id));
   }
   const owned = id => !!(data() && data().own[id]);
   function giveStarter() { const d = data(); if (!Object.keys(d.own).length) { d.own.zip = { up: {}, col: 0 }; d.cur = 'zip'; Save.write(); return true; } return false; }
@@ -96,7 +115,7 @@
   }
   function spec(id, up, ch) {
     const B = MOTOS[id], u = up || {}, mt = META()[B.imgs[0]] || { r: [70, 370, 70], f: [400, 370, 72] }, jet = jetFx(u.carbu, ch);
-    const cil = Math.min(3, u.cilindro | 0), cv = B.cv * (1 + 0.08 * (u.escape | 0) + 0.06 * (u.carbu | 0) + 0.06 * (u.encendido | 0)) * CILK[cil] * jet.pw;
+    const cil = Math.min(3, u.cilindro | 0), cv = B.cv * (1 + 0.08 * (u.escape | 0) + 0.06 * (u.carbu | 0) + 0.06 * (u.encendido | 0)) * (CC[id] ? CILKG : CILK)[cil] * jet.pw;
     const m = B.kg + 72 + cil * 1.5, Wt = cv * 735.5 * 0.86, cda = B.cda * (1 - 0.09 * (u.aero | 0)), crr = 0.015 * m * GRAV;
     let v = 15; for (let i = 0; i < 30; i++) { const f = 0.6 * cda * v * v * v + crr * v - Wt, df = 1.8 * cda * v * v + crr; v -= f / df; } // punta sin límite de régimen
     const wb = (mt.f[0] - mt.r[0]) / PXM, Rr = mt.r[2] / PXM, Rf = mt.f[2] / PXM;
@@ -555,7 +574,7 @@
   const PEGS = [['rayo', '⚡ Rayo', 80], ['llama', '🔥 Fuego', 80], ['num', '#49', 60], ['2t', '2T POWER', 100], ['ojos', '👀 Ojos', 90], ['calavera', '💀 Calavera', 120], ['estrella', '⭐ Estrella', 70], ['pizza', '🍕 Pizza', 60]];
   // v0.79: MATRÍCULA colgando detrás (de serie, amarilla como las de los ciclomotores). Por moto: punta de la cola [x, y],
   // borde de abajo de la placa [x, y] (px del dibujo) y el ángulo de caballito al que roza el suelo (rad). Medido con tools (ver NOTAS v0.79).
-  const PLACA = {"aerox":[44,207,36,235,1.319],"aerox2":[46,243,38,271,1.331],"ark":[31,322,23,350,1.021],"booster":[40,350,32,378,1.067],"gpr":[25,187,17,215,1.078],"jogrr":[26,248,18,276,1.165],"jogrr2":[39,293,31,321,1.082],"mrt":[16,307,8,335,0.979],"neos":[37,269,29,297,1.245],"neos2":[48,307,40,335,1.084],"rr":[34,318,26,346,1.133],"rs50":[33,186,25,214,1.167],"runner":[33,285,25,313,1.116],"sendar":[31,318,23,346,1.058],"sendasm":[40,302,32,330,1.066],"shercose":[31,331,23,359,1.11],"shercosm":[24,293,16,321,0.993],"speedfight":[18,251,10,279,1.171],"sr50":[58,309,50,337,1.158],"zip":[73,300,65,328,1.192]};
+  const PLACA = {"aerox":[44,207,36,235,1.319],"aerox2":[46,243,38,271,1.331],"ark":[31,322,23,350,1.021],"booster":[40,350,32,378,1.067],"gpr":[25,187,17,215,1.078],"jogrr":[26,248,18,276,1.165],"jogrr2":[39,293,31,321,1.082],"mrt":[16,307,8,335,0.979],"neos":[37,269,29,297,1.245],"neos2":[48,307,40,335,1.084],"rr":[34,318,26,346,1.133],"rs50":[33,186,25,214,1.167],"runner":[33,285,25,313,1.116],"sendar":[31,318,23,346,1.058],"sendasm":[40,302,32,330,1.066],"shercose":[31,331,23,359,1.11],"shercosm":[24,293,16,321,0.993],"speedfight":[18,251,10,279,1.171],"sr50":[58,309,50,337,1.158],"zip":[73,300,65,328,1.192],"pistera":[60,74,52,102,1.449],"grau":[18,144,10,172,1.002],"semiauto":[5,166,-3,194,1.017],"motoneta":[17,128,9,156,1.175],"chopera":[4,174,-4,202,0.89],"doble":[39,156,31,184,1.246],"smoto125":[23,182,15,210,1.17],"cafe125":[33,137,25,165,1.163],"sport300":[39,160,31,188,1.197],"naked400":[46,143,38,171,1.282]}; // v0.92: las del carnet, de tools/motos_carnet.py
   const PLACAS = [['blanca', 'Blanca', 80], ['negra', 'Negra', 120], ['carbono', 'Carbono', 200], ['neon', 'Neón', 300], ['oro', 'Oro', 400]];
   const PLACOL = { '': ['#f2c21b', '#15151a'], blanca: ['#f2f2f2', '#15151a'], negra: ['#16161a', '#f2f2f2'], carbono: ['#2a2a30', '#cfd3da'], neon: ['#0b1d2a', '#3ff0ff'], oro: ['#e8b93a', '#3a2600'] };
   function drawPlaca(c, key, rc, s, st, scrape) { // en coordenadas del dibujo de la moto (ya giradas)
@@ -2360,7 +2379,7 @@
     if (ui.i === undefined || ui.first === undefined) { ui.i = Math.max(0, IDS.indexOf(d.cur)); ui.first = 1; }
     const id = IDS[(ui.i + IDS.length) % IDS.length], B = MOTOS[id], own = d.own[id], col = own ? own.col : Math.min(ui.col, B.imgs.length - 1);
     c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
-    G.header('MOTOS 49cc', () => go('home'));
+    G.header('MOTOS', () => go('home'));
     showroom(c, 0, 43, 410, H);
     const pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4); c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(205, 262, 6, 205, 262, 150); gl.addColorStop(0, `rgba(255,120,40,${0.12 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = gl; c.save(); c.translate(205, 262); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore(); c.restore();
     const key = keyOf(id, col), mt = META()[key];
@@ -2369,7 +2388,7 @@
     G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i--; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i++; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
-    G.text((B.tipo === 'scooter' ? 'Scooter automática' : 'Moto de 6 marchas') + ' · 49 cc 2T', 18, 106, 11, G.COL.INK, 'left', 700);
+    G.text((B.tipo === 'scooter' ? 'Scooter automática' : 'Moto de 6 marchas') + ' · ' + ccOf(id) + ' cc ' + tiempos(id) + 'T · permiso ' + CARNETS[licOf(id)], 18, 106, 11, G.COL.INK, 'left', 700);
     G.wrap(B.txt, 18, 121, 200, 10, G.COL.MUTED, 12, 'left', 600);
     G.text(((ui.i % IDS.length) + IDS.length) % IDS.length + 1 + '/' + IDS.length, 392, 64, 11, G.COL.MUTED, 'right', 800);
     if (B.imgs.length > 1) B.imgs.forEach((k2, i) => { const on = i === col, x = 300 + i * 30, y = 74; G.rr(x, y, 24, 18, 6); c.fillStyle = on ? 'rgba(255,122,47,.4)' : 'rgba(255,255,255,.08)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.2)'; c.stroke(); G.text(String(i + 1), x + 12, y + 13, 11, '#fff', 'center', 900); G.hit(x, y, 24, 18, () => { if (own) { own.col = i; Save.write(); } else ui.col = i; Snd.click(); }); });
@@ -2377,12 +2396,15 @@
     // ficha
     const up = (own || {}).up, sp = spec(id, up);
     G.rr(12, 286, 386, 66, 10); c.fillStyle = 'rgba(5,9,14,.82)'; c.fill();
-    stat(c, 24, 302, 110, sp.cv / 11, 'Potencia', G.fmt(sp.cv, 1) + ' CV');
-    stat(c, 148, 302, 110, (sp.vtop * 3.6 - 50) / 110, 'Punta', Math.round(sp.vtop * 3.6) + ' km/h');
+    stat(c, 24, 302, 110, Math.log(sp.cv / 3) / Math.log(60 / 3), 'Potencia', G.fmt(sp.cv, 1) + ' CV'); // v0.92: escala para 4 a 60 CV
+    stat(c, 148, 302, 110, (sp.vtop * 3.6 - 50) / 150, 'Punta', Math.round(sp.vtop * 3.6) + ' km/h');
     stat(c, 272, 302, 110, (sp.cv / sp.m * sp.acc - 0.025) / 0.035, 'Aceleración', (B.tipo === 'scooter' ? 'auto' : '6 vel.'));
     stat(c, 24, 332, 170, sp.susp, 'Saltos (suspensión)', Math.round(sp.susp * 100) + '%');
     stat(c, 212, 332, 170, sp.lift, 'Caballitos', Math.round(sp.lift * 100) + '%');
-    if (!own) {
+    if (!own && licOf(id) > (d.lic | 0)) { // v0.92: sin el permiso no se puede comprar
+      G.button(232, 230, 166, 42, '🪪 NECESITAS EL ' + CARNETS[licOf(id)], 'green', () => go('motoCarnet'), 13);
+      G.text('Sácalo en la autoescuela', 315, 284, 10, G.COL.GOLD, 'center', 800);
+    } else if (!own) {
       const can = G.save.money >= B.price;
       G.button(232, 230, 166, 42, 'COMPRAR · ' + G.money(B.price), can ? 'primary' : 'off', () => { if (Save.spend(B.price)) { d.own[id] = { up: {}, col }; d.cur = id; Save.write(); Snd.cash && Snd.cash(); G.toast('¡' + fullName(id) + ' es tuya!', G.COL.GREEN); } }, 14);
       if (!can) G.text('Te faltan ' + G.money(B.price - G.save.money), 315, 284, 10, G.COL.RED, 'center', 800);
@@ -2398,7 +2420,7 @@
     const meds = CIRCUITOS.reduce((s, C) => s + ((d.best.salt[C.id] || {}).med || 0), 0);
     tileM(Xr, 240, BW, 36, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'));
     tileM(Xr, 280, BW, 36, '🔧 TALLER DE MOTOS', 'Escape, carburador ' + CARBU[((d.own[d.cur] || {}).up || {}).carbu | 0] + '…', () => go('motoTaller'));
-    G.text((cur.tipo === 'scooter' ? 'Automática' : '6 marchas: cambias tú') + ' · punta ' + topKmh(d.cur) + ' km/h', Xr + 2, 334, 10, G.COL.MUTED, 'left', 700);
+    tileM(Xr, 320, BW, 34, '🪪 AUTOESCUELA', 'Tu permiso: ' + CARNETS[d.lic | 0] + ((d.lic | 0) < 2 ? ' · saca el ' + CARNETS[(d.lic | 0) + 1] : ''), () => go('motoCarnet'));
   };
   function tileM(x, y, w, h, title, sub, fn, main) {
     const c = G.ctx, anim = G.enter(c, x, y, w, h);
@@ -2484,7 +2506,7 @@
     const key = keyOf(id, own.col), mt = META()[key];
     if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0, st: own.st }); }
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
-    const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · ' + CIL[sp.cil].replace(' de serie', '') + ' · carbu ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
+    const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · ' + cilName(id, sp.cil).replace(' de serie', '') + ' · carbu ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
     const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' }; ['carraca', 'spray', 'pegatina'].forEach(sbuf); // v0.78
     [['motor', '🔧 MOTOR'], ['carbu', '🧰 PACO'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
@@ -2494,7 +2516,7 @@
       const U = UPS[k], lvl = own.up[k] | 0, y = 86 + i * 34, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
       G.rr(x, y, w, 31, 8); c.fillStyle = k === 'cilindro' ? 'rgba(255,140,40,.09)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
       G.text(U.n, x + 10, y + 13, 11.5, '#ffffff', 'left', 900, true);
-      G.text(k === 'carbu' ? CARBU[lvl] + (max ? '' : ' → ' + CARBU[lvl + 1]) : k === 'cilindro' ? CIL[lvl] + (max ? '' : ' → ' + CIL[lvl + 1]) : U.d, x + 10, y + 25, 9, G.COL.MUTED, 'left', 700);
+      G.text(k === 'carbu' ? CARBU[lvl] + (max ? '' : ' → ' + CARBU[lvl + 1]) : k === 'cilindro' ? cilName(id, lvl) + (max ? '' : ' → ' + cilName(id, lvl + 1)) : U.d, x + 10, y + 25, 9, G.COL.MUTED, 'left', 700);
       for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + w - 128 + l * 9, y + 12, 7, 7, 2); c.fill(); }
       G.button(x + w - 96, y + 4, 90, 23, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); if (['susp', 'gomas'].includes(k)) Snd.fx && Snd.fx('pieza', 0.6); else sfx('carraca', 0.6, 'pieza'); G.toast(k === 'cilindro' ? 'Cilindro de ' + CIL[lvl + 1] + ' montado' : U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 11);
     });
@@ -2670,6 +2692,83 @@
     G.hit(x, y, w, h, () => go('motos'));
   }
 
-  root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
+  // ---------- v0.92: AUTOESCUELA · permisos AM → A1 → A2 (→ A, pronto). Requisitos del barrio + examen teórico (5 preguntas, aprueba con 4) ----------
+  const PERM = [
+    { n: 'AM', d: 'Ciclomotores de 50 cc', tasa: 0 },
+    { n: 'A1', d: 'Motos de hasta 125 cc', tasa: 1500 },
+    { n: 'A2', d: 'Motos de hasta 47 CV', tasa: 4000 },
+    { n: 'A', d: 'Sin límite · muy pronto', tasa: 0 },
+  ];
+  // requisitos de cada permiso: [texto, ¿cumplido?]
+  const reqs = (l, d) => l === 1 ? [['Gana a 4 rivales del arrancón', (d.liga | 0) >= 4], ['Gana a una banda en 4 contra 4', (d.banda | 0) >= 1]]
+    : l === 2 ? [['Gana a los ' + RIVALES.length + ' rivales del arrancón', (d.liga | 0) >= RIVALES.length], ['Gana a 3 bandas en 4 contra 4', (d.banda | 0) >= 3], ['Ten una moto del A1', IDS.some(id => d.own[id] && licOf(id) === 1)]] : [];
+  // preguntas: [pregunta, respuesta buena, mala, mala] (las respuestas se barajan)
+  const TEST = {
+    1: [['¿Qué cilindrada máxima permite el permiso A1?', '125 cc', '250 cc', 'Lo que aguante el motor'],
+      ['El semáforo se pone en ámbar. ¿Qué haces?', 'Paro si puedo hacerlo con seguridad', 'Acelero para pasar', 'Hago un caballito'],
+      ['¿Cuándo hay que llevar casco?', 'Siempre, en ciudad y en carretera', 'Solo en autopista', 'Cuando hace frío'],
+      ['¿Por qué lado se adelanta a un coche?', 'Por la izquierda', 'Por la acera', 'Entre los peatones'],
+      ['Con lluvia, la distancia de frenado…', 'Es más larga', 'Es igual', 'Es más corta'],
+      ['¿Qué significa la señal de STOP?', 'Parar del todo y ceder el paso', 'Frenar un poquito', 'Tocar el claxon'],
+      ['Llevas a un amigo detrás. ¿Qué necesita?', 'Casco y su sitio con estribos', 'Agarrarse fuerte y ya', 'Nada si el viaje es corto'],
+      ['De noche, la luz de cruce…', 'Va siempre encendida', 'Solo si hay policía', 'Se apaga para ahorrar'],
+      ['Un peatón cruza por el paso de cebra. ¿Qué haces?', 'Paro y le dejo pasar', 'Le pito para que corra', 'Lo esquivo sin frenar'],
+      ['¿Dónde se hacen los caballitos?', 'En un circuito o zona cerrada', 'En la avenida', 'Delante del colegio']],
+    2: [['¿Qué potencia máxima permite el permiso A2?', '35 kW (unos 47 CV)', '100 CV', 'Sin límite'],
+      ['En una curva, ¿hacia dónde miras?', 'Hacia la salida de la curva', 'A la rueda delantera', 'Al móvil'],
+      ['Frenando fuerte, ¿qué freno sujeta más?', 'El delantero', 'El trasero', 'El de mano del vecino'],
+      ['Con los neumáticos fríos…', 'Agarran menos: cuidado al principio', 'Agarran más', 'Da igual'],
+      ['Antes de cambiar de carril…', 'Retrovisor, intermitente y giro la cabeza', 'Solo acelero', 'Toco el claxon dos veces'],
+      ['Si la moto empieza a bailar a mucha velocidad…', 'Suelto gas poco a poco, sin frenar de golpe', 'Freno a fondo', 'Me pongo de pie'],
+      ['¿Qué ropa te protege más?', 'Chaqueta, guantes y botas de moto', 'Chanclas y bañador', 'Una sudadera'],
+      ['Has bebido alcohol. ¿Qué haces?', 'No conduzco', 'Conduzco despacio', 'Solo por el barrio'],
+      ['Para rodar en grupo…', 'En zigzag y con distancia', 'Pegados en fila', 'Uno al lado del otro, rozando'],
+      ['Con la moto cargada o con pasajero…', 'Frena antes y ajusta la suspensión', 'Corre más para compensar', 'No cambia nada']],
+  };
+  const EX = { q: null };
+  function examStart(l) {
+    const d = data(), P = PERM[l]; if (!Save.spend(P.tasa)) { G.toast('Te faltan ' + G.money(P.tasa - G.save.money), G.COL.RED); return; }
+    const L = TEST[l].slice().sort(() => Math.random() - 0.5).slice(0, 5).map(q => { const o = [q[1], q[2], q[3]].sort(() => Math.random() - 0.5); return { q: q[0], o, ok: o.indexOf(q[1]) }; });
+    EX.q = { l, L, i: 0, good: 0, pick: -1, t: 0, done: false }; Save.write(); Snd.click();
+  }
+  S.motoCarnet = () => {
+    const c = G.ctx, d = data(), lic = d.lic | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const X = EX.q;
+    if (X) { // examen en curso
+      G.header('EXAMEN TEÓRICO · PERMISO ' + PERM[X.l].n, () => { EX.q = null; go('motoCarnet'); });
+      if (X.done) {
+        const ok = X.good >= 4; G.outlined(ok ? '¡APROBADO!' : 'SUSPENSO', W / 2, 140, 40, ok ? G.COL.GREEN : G.COL.RED, 'center', 6);
+        G.text(X.good + ' de 5 bien', W / 2, 172, 16, '#ffffff', 'center', 800);
+        G.text(ok ? 'Ya tienes el permiso ' + PERM[X.l].n + ': ' + PERM[X.l].d.toLowerCase() + '.' : 'Hace falta acertar 4. Puedes repetir el examen (se paga la tasa otra vez).', W / 2, 198, 12, G.COL.INK, 'center', 700);
+        G.button(W / 2 - 110, 240, 220, 46, ok ? 'VER MOTOS NUEVAS' : 'VOLVER', ok ? 'primary' : 'ghost', () => { EX.q = null; go(ok ? 'motos' : 'motoCarnet'); }, 16);
+        return;
+      }
+      const q = X.L[X.i]; G.text('Pregunta ' + (X.i + 1) + ' de 5', 24, 70, 12, G.COL.MUTED, 'left', 800);
+      for (let i = 0; i < 5; i++) { G.rr(W - 24 - (5 - i) * 22, 60, 18, 8, 4); c.fillStyle = i < X.i ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; c.fill(); }
+      G.wrap(q.q, 24, 104, W - 48, 18, '#ffffff', 22, 'left', 800);
+      q.o.forEach((t, i) => { const y = 158 + i * 56, ans = X.pick >= 0, st = ans ? (i === q.ok ? 'green' : i === X.pick ? 'off' : 'ghost') : 'ghost';
+        G.button(24, y, W - 48, 46, (ans && i === q.ok ? '✓ ' : ans && i === X.pick ? '✗ ' : '') + t, st, ans ? null : () => { X.pick = i; X.t = G.clock; if (i === q.ok) { X.good++; Snd.fx && Snd.fx('pieza', 0.5); } else Snd.fx && Snd.fx('golpe', 0.3); }, 14); });
+      if (X.pick >= 0 && G.clock - X.t > 1.1) { X.pick = -1; X.i++; if (X.i >= 5) { X.done = true; if (X.good >= 4) { d.lic = Math.max(lic, X.l); Save.write(); Snd.fx && Snd.fx('fanfarria', 0.6); G.Metas && G.Metas.ev('m_carnet'); } } }
+      return;
+    }
+    G.header('AUTOESCUELA', () => go(HUB()));
+    G.text('Saca los permisos para llevar motos más grandes. Cada uno pide algo de calle y un examen teórico.', 16, 62, 11, G.COL.INK, 'left', 700);
+    PERM.forEach((P, i) => { const x = 16 + i * 154, y = 74, w = 146, h = 86, has = i <= lic, next = i === lic + 1 && i < 3, soon = i === 3;
+      G.rr(x, y, w, h, 12); c.fillStyle = has ? 'rgba(43,184,109,.16)' : next ? 'rgba(255,122,47,.18)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = next ? 2 : 1; c.strokeStyle = has ? G.COL.GREEN : next ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
+      G.outlined(P.n, x + 14, y + 38, 30, has ? '#ffffff' : next ? G.COL.ORANGE : '#6b7785', 'left', 5);
+      G.textFit(P.d, x + 12, y + 58, 10, w - 20, G.COL.MUTED, 'left', 700);
+      G.text(has ? '✔ LO TIENES' : soon ? '🔒 MUY PRONTO' : next ? 'SIGUIENTE' : '🔒', x + 12, y + 76, 10, has ? G.COL.GREEN : next ? G.COL.ORANGE : G.COL.MUTED, 'left', 900); });
+    const n = lic + 1;
+    if (n > 2) { G.text('Tienes el A2: todas las motos del juego son para ti.', 16, 196, 14, G.COL.GREEN, 'left', 900); G.text('El permiso A (motos grandes) llegará pronto.', 16, 218, 11, G.COL.MUTED, 'left', 700); return; }
+    const P = PERM[n], R = reqs(n, d), ok = R.every(r => r[1]);
+    G.rr(16, 172, 608, 176, 12); c.fillStyle = 'rgba(5,9,14,.82)'; c.fill();
+    G.text('PERMISO ' + P.n + ' · ' + P.d.toUpperCase(), 30, 196, 13, G.COL.ORANGE, 'left', 900);
+    R.forEach((r, i) => G.text((r[1] ? '✔ ' : '✗ ') + r[0], 30, 222 + i * 20, 12, r[1] ? G.COL.GREEN : '#ffffff', 'left', 800));
+    const list = IDS.filter(id => licOf(id) === n).map(id => fullName(id)); G.wrap('Motos que abre: ' + list.join(', '), 30, 292, 360, 10, G.COL.MUTED, 13, 'left', 700);
+    G.button(420, 214, 190, 50, 'EXAMEN · ' + G.money(P.tasa), ok && G.save.money >= P.tasa ? 'primary' : 'off', () => examStart(n), 15);
+    G.text(!ok ? 'Cumple antes los requisitos' : G.save.money < P.tasa ? 'Te faltan ' + G.money(P.tasa - G.save.money) : '5 preguntas · apruebas con 4', 515, 282, 10, ok && G.save.money >= P.tasa ? G.COL.MUTED : G.COL.RED, 'center', 800);
+  };
+
+  root.Motos = { MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
   G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike };
 })(window);
