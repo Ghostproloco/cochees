@@ -678,11 +678,15 @@
     const av = G.Avisos && G.Avisos.button(170, 276, 148, 22, 11); // v0.79: notificaciones (solo en la app de Android)
     G.textFit(av ? '📲 Jugando en la app' : app ? '📲 Estás jugando en la app.' : '📲 Hazlo app: en Safari pulsa Compartir › «Añadir a pantalla de inicio».', 14, 290, 11, 310, app ? G.COL.GREEN : '#bff1ff', 'left', 700);
     const D = root.DEVICE; // v0.35: solo horizontal y dispositivo detectado
-    G.textFit(D ? '📱 ' + D.name + ' · ' + 'calidad ' + (['mínima', 'ahorro', 'alta'][G.calidad ? G.calidad() : D.low ? 1 : 2]) + ' (automática)' + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, 310, G.COL.MUTED, 'left', 600);
+    G.textFit(D ? '📱 ' + D.name + ' · ' + 'calidad ' + (['mínima', 'ahorro', 'alta'][G.calidad ? G.calidad() : D.low ? 1 : 2]) + ' · solo en horizontal' : 'Se juega solo en horizontal.', 14, 306, 11, 310, G.COL.MUTED, 'left', 600); // v0.96: si es automática lo dice la fila «Gráficos»
     G.button(14, 314, 150, 22, '🎬 CLIPS: ' + (s.clips === false ? 'NO' : 'SÍ'), s.clips === false ? 'ghost' : 'on', () => { s.clips = s.clips === false; Save.write(); if (!s.clips) G.Clip && G.Clip.reset(); }, 11); // v0.70
     if (G.Share) G.Share.discordButton(170, 314, 148, 22, 11);
     G.text('Zona Azul · marcas y modelos inventados', 14, 352, 11, '#4f5d6c', 'left', 600);
-    G.panel(330, 54, 296, 168, 1);
+    G.panel(330, 54, 296, 148, 1);
+    if (G.setCalidad) { // v0.96: gráficos a mano o automáticos (BAJO = menos resolución y efectos; para móviles que se calientan)
+      const f = G.calidadFija(); G.text('Gráficos', 334, 224, 12, '#ffffff', 'left', 800);
+      [[-1, 'AUTO'], [0, 'BAJO'], [1, 'MEDIO'], [2, 'ALTO']].forEach(([v, n], i) => G.button(392 + i * 59, 207, 56, 24, n, f === v ? 'on' : 'ghost', () => { G.setCalidad(v); Snd.click(); }, 10));
+    }
     G.text('Estadísticas', 344, 78, 14, '#ffffff', 'left', 800);
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
     if (G.SOLO_MOTOS && root.Motos) { const M = root.Motos, d = M.data(); rows.splice(3, 2, ['Motos', Object.keys(d.own).length + ' de ' + M.IDS.length], ['Rivales del arrancón', d.liga + ' de ' + M.RIVALES.length]); } // v0.90

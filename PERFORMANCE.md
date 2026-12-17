@@ -13,9 +13,12 @@ Medidas reales en el entorno de Claude (Chromium sin tarjeta gráfica). **No son
 | Traducir textos al pintar (v0.87, alemán) | — | 0,03–0,08 ms por fotograma (español: 0,01) | v0.87 |
 | Diccionario de idioma (solo el elegido; español no descarga nada) | — | 51 KB (es-419) – 199 KB (fr) | v0.87 |
 | Código JS | — | ~22.400 líneas en `js/` | v0.85 |
+| Descargado al abrir en modo motos (a los 30 s) | 13,5 MB, 250 archivos | 8,4 MB, 128 archivos (sin coches ni sus escenarios) | v0.96 |
+| Código JS | — | ~23.500 líneas en `js/` | v0.96 |
 
 ## Qué hay para móviles flojos
 - Calidad automática (`js/main.js`): alta / ahorro / mínima según FPS (ventanas de 3 s).
+- v0.96: o fija a mano en AJUSTES › Gráficos (BAJO / MEDIO / ALTO).
 - Carga por turnos (`G.afterLoad`): lo esencial primero.
 - Grabador de clips a 15/12/8 fps según calidad.
 

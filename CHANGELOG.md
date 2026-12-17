@@ -2,6 +2,15 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v0.96 · Fase cero: base estable
+- El juego descarga 5 MB menos al abrir (ya no baja las imágenes de coches).
+- AJUSTES › Gráficos: AUTO, BAJO, MEDIO o ALTO.
+- 4 contra 4: las bandas 4 y 6 ya se pueden ganar (antes se perdía aunque llegaras 1º).
+- 12 logros de moto nuevos. El pase ya no da premios de coche en el juego de motos.
+- Iconos del juego en lugar de emojis en avisos y textos.
+- El escape de diseño no se vende en las motos de 4 tiempos (no se veía); si lo pagaste, se te devuelve.
+- Plan maestro y documentos del proyecto (`MASTER_PLAN.md` y otros).
+
 ## v0.95 · Menos texto, más tráfico y mascotas nuevas
 - Mucho menos texto mientras juegas:
   - el tutorial es una línea corta arriba;

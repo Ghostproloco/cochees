@@ -9,6 +9,7 @@
     { g: 5 }, { m: 15000 }, { wheel: 'hojas' }, { g: 8 }, { m: 25000 }, { wheel: 'ventilador' }, { g: 10 }, { m: 40000 }, { wheel: 'aspa' }, { g: 12 },
     { m: 50000 }, { wheel: 'gota' }, { g: 12 }, { m: 60000 }, { wheel: 'carbono' }, { g: 15 }, { m: 75000 }, { wheel: 'malla2' }, { g: 15 }, { m: 90000 },
     { wheel: 'retro' }, { g: 20 }, { m: 100000 }, { wheel: 'alambre' }, { g: 25 }, { m: 120000 }, { wheel: 'bloque' }, { g: 30 }, { m: 150000 }, { car: 'dbs', g: 50 }];
+  if (G.motoRew) for (let i = 1; i < REW2.length; i++) { REW2[i] = G.motoRew(REW2[i]); if (!REW2[i].m) delete REW2[i].m; if (!REW2[i].g) delete REW2[i].g; } // v0.96: motos
   const P = () => { G.Metas.lvl(); const p = G.save.pase; p.got2 = p.got2 || {}; return p; };
   const hasOro = () => !!(G.save.pase && G.save.pase.oro);
   function buyOro() {
@@ -123,7 +124,7 @@
     G.button(8, 322, 52, 30, '‹', ui.page ? 'ghost' : 'off', () => { ui.page = Math.max(0, ui.page - 1); Snd.click(); }, 18);
     G.button(W - 60, 322, 52, 30, '›', ui.page < pages - 1 ? 'ghost' : 'off', () => { ui.page = Math.min(pages - 1, ui.page + 1); Snd.click(); }, 18);
     const info = ui.sel ? (ui.sel.row ? 'ORO · ' : 'GRATIS · ') + 'nivel ' + ui.sel.lv + ': ' + text(ui.sel.r)
-      : oro ? 'Tienes el PASE ORO: recoges las dos filas' : 'El PASE ORO da el doble de premios, llantas exclusivas y un coche de leyenda al nivel 30';
+      : oro ? 'Tienes el PASE ORO: recoges las dos filas' : (G.SOLO_MOTOS ? 'El PASE ORO da una segunda fila de premios: dinero y diamantes en cada nivel' : 'El PASE ORO da el doble de premios, llantas exclusivas y un coche de leyenda al nivel 30');
     G.text(info, W / 2, 333, 10, oro ? '#ffe3a1' : '#e9dcff', 'center', 800);
     G.text('Gana XP corriendo, en libre, con misiones y trabajos · ' + (ui.page * per + 1) + '–' + Math.min(MAX, ui.page * per + per) + ' de ' + MAX, W / 2, 349, 9, '#a596c2', 'center', 700);
     // aviso del premio

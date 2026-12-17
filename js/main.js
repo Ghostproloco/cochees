@@ -28,19 +28,25 @@
   // v0.84: CALIDAD AUTOMÁTICA. Cada 3 s mira a cuántas imágenes por segundo va el juego. Si va a menos de 40 (o de 24 ya en ahorro), baja un paso
   // (2 alta → 1 ahorro: menos resolución y humo → 0 mínima: resolución 1×) y lo recuerda para la próxima vez.
   // Si luego va sobrado (más de 57) 12 s seguidos, vuelve a subir un paso.
-  let qual = (() => { try { const v = localStorage.getItem('rr.q'); if (v !== null && +v >= 0 && +v <= 2) return +v; } catch (e) {} return window.DEVICE && DEVICE.low ? 1 : 2; })();
+  // v0.96: en AJUSTES se puede fijar a mano (BAJO 0 · MEDIO 1 · ALTO 2); entonces el automático no la toca. -1 = automática
+  let fix = (() => { try { const v = localStorage.getItem('rr.qfix'); if (v !== null && +v >= 0 && +v <= 2) return +v; } catch (e) {} return -1; })();
+  let qual = fix >= 0 ? fix : (() => { try { const v = localStorage.getItem('rr.q'); if (v !== null && +v >= 0 && +v <= 2) return +v; } catch (e) {} return window.DEVICE && DEVICE.low ? 1 : 2; })();
   const Q = { n: 0, sum: 0, good: 0 };
   function applyQ() { const D = window.DEVICE; if (D) { D.q = qual; D.low = qual < 2; } try { localStorage.setItem('rr.q', String(qual)); } catch (e) {} resize(); }
   function govern(ms) {
     if (document.hidden || paused || G.mode === 'title' || G.clock - (G.modeAt || 0) < 2 || ms > 700) { Q.n = 0; Q.sum = 0; return; } // al cambiar de pantalla carga imágenes: no cuenta
     Q.n++; Q.sum += ms; if (Q.sum < 3000) return;
     const fps = 1000 * Q.n / Q.sum; Q.n = 0; Q.sum = 0; G.fps = Math.round(fps);
+    if (fix >= 0) return;
     if (fps < (qual === 2 ? 40 : 24) && qual > 0) { qual--; // a mínima solo si va muy mal (con ahorro de batería algunos móviles van a 30 fijos)
       Q.good = 0; applyQ(); }
     else if (fps > 57 && qual < 2) { if (++Q.good >= 4) { qual++; Q.good = 0; applyQ(); } }
     else Q.good = 0;
   }
   G.calidad = () => qual;
+  G.calidadFija = () => fix;
+  G.setCalidad = v => { fix = v >= 0 && v <= 2 ? v | 0 : -1; try { fix >= 0 ? localStorage.setItem('rr.qfix', String(fix)) : localStorage.removeItem('rr.qfix'); } catch (e) {}
+    Q.good = 0; if (fix >= 0 && fix !== qual) { qual = fix; applyQ(); } };
   function frame(now) {
     const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; govern(ms);
     // v0.35: en vertical (móvil o tableta) el juego se para y no suena hasta que lo gires

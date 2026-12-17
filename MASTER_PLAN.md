@@ -1,0 +1,67 @@
+# MASTER_PLAN.md · Zona Azul · actualización «Leyendas del Barrio»
+
+Plan maestro de la actualización grande del juego de motos. Viene del documento de diseño que la persona dueña preparó con ChatGPT (diciembre de 2026). Aquí se apunta el **estado real**: lo que se dice hecho se ha probado. Lo que falta probar en un móvil de verdad se dice.
+
+**Estados:** Pendiente · En desarrollo · Implementada · Probada · Bloqueada · Necesita prueba en dispositivo real.
+
+**Punto de vuelta atrás:** `main` en `83c81f0` (v0.95) es la última versión antes de esta actualización. Para volver: revertir los PR posteriores desde GitHub.
+
+## Reglas que no se rompen
+- Sin marcas, logotipos ni modelos reales en el juego ni en el repositorio público.
+- Sin pagar para ganar ni cajas de botín. Apto para menores, sin violencia gráfica.
+- No se borran sistemas ni el contenido de coches: se aíslan y se apagan (`?coches=1` los enseña).
+- Sin servicios de pago (tampoco Firebase Blaze).
+- No se publica en producción de Google Play. No se cambian el paquete `com.ricjuram.redlinerush` ni la clave de firma.
+- No se suben secretos. No se finge que algo funciona ni resultados de pruebas.
+- Se mantienen los 7 idiomas (es, es-419, en, pt, fr, de, it).
+- Se conservan cuentas, garajes, monedas y progreso.
+- Por ahora **no se compila Android** (lo pidió la persona dueña).
+
+## P0 · Fase cero: estabilidad y base — v0.96
+| Tarea | Estado | Notas |
+|---|---|---|
+| Auditoría del estado real | Implementada | `KNOWN_ISSUES.md`, este plan, `AUDIT.md` (Fase 1, v0.85) |
+| Copia de seguridad / punto de vuelta | Implementada | `83c81f0`; cada cambio va en su PR |
+| Separar el contenido de coches | Probada | En modo motos no se descargan coches ni sus escenarios; logros y pase propios de motos |
+| Carga más ligera | Probada (navegador) | 13,5 MB → 8,4 MB al abrir; **necesita prueba en dispositivo real** |
+| Banda 6 del 4 contra 4 injusta | Probada (simulación) | También la banda 4 era imposible. Ver `ECONOMY_BALANCE.md` |
+| Escapes que no se ven en 10 motos | Probada | Esas motos llevan su escape de 4 tiempos dibujado: ya no se vende el diseño de 2 tiempos y se devuelve si se pagó |
+| Emojis sueltos | Probada | Avisos, títulos y textos usan los iconos dibujados del juego |
+| Referencias a coches en menús de motos | Probada | Logros, pase, aviso del cambio de nombre |
+| Panel de diagnóstico (solo desarrollo) | Probada | `?diag=1` lo enciende, `?diag=0` lo apaga |
+| Perfiles gráficos Bajo / Medio / Alto | Probada (navegador) | AJUSTES › Gráficos; AUTO por defecto. **Necesita prueba en dispositivo real** |
+| Online sin consultas cada 20 s en motos | Implementada | Cada 5 min solo se publica el perfil |
+| Botones atascados / pantallas sin salida | Probada | Prueba del mono: 0 pantallas sin salida |
+| Audio al minimizar | Probada (v0.74) | Ya estaba resuelto |
+| Eventos duplicados | Pendiente | No se ha encontrado ninguno; falta una prueba específica |
+| Prueba en iPhone y Android barato reales | Necesita prueba en dispositivo real | Lo hace la persona dueña o testers |
+
+## P1 · Lo que se nota al jugar
+| Tarea | Estado |
+|---|---|
+| Menú nuevo: JUGAR / TALLER / RETOS / MI PEÑA / MI PILOTO | Pendiente |
+| HUD mínimo con 3 niveles; tamaño y transparencia de los mandos | Pendiente (v0.95 ya quitó texto y aclaró los mandos) |
+| Primeros 5 minutos: 3 motos de inicio y Paco | Pendiente |
+| Física 2.0 y suspensión | Pendiente |
+| Sonido y animaciones | Pendiente |
+| Caballitos 2.0 | Pendiente |
+| Arrancones 2.0 | Pendiente |
+| Equilibrio del 4 contra 4 | Implementada (curva de bandas, v0.96); falta revisar con jugadores |
+
+## P2 · Volver cada día
+Retos diarios y semanales con racha, pase de temporada de motos con premios propios (hoy se pagan en dinero y diamantes), logros de motos ampliados. — Pendiente.
+
+## P3 · Online sin servidor caro
+Fantasmas asíncronos de jugadores reales, clasificaciones por modo. — Pendiente.
+
+## P4 · Compartir
+Clips y retos por enlace (ya existen), tarjetas de récord. — Pendiente.
+
+## P5 · Contenido
+Carnet A y 6 motos grandes inventadas, modos nuevos. — Pendiente. Necesita imágenes (`ASSET_REQUIREMENTS.md`).
+
+## P6 · Futuro
+Lo que quede del documento maestro. — Pendiente.
+
+## Informe por fase
+Cada fase termina con: qué se hizo, problemas, archivos, pruebas, rendimiento, seguridad, imágenes que faltan, estado, siguiente fase y versión jugable. El de la fase cero está en `NOTAS.md` (v0.96).

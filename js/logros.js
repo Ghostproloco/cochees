@@ -24,6 +24,22 @@
     { id: 'amigo', k: 'amigo', t: 'Social', d: 'Retos con amigos', n: [3, 15, 50], ic: '🤝' },
     { id: 'horn', k: 'horn', t: 'Pesado', d: 'Toca la bocina', n: [30, 150, 600], ic: '📯' },
   ];
+  // v0.96: en el juego de motos, logros de moto (los de coche no se pueden conseguir sin coches). Cuentan los mismos eventos de G.Metas.
+  const LM = [
+    { id: 'mwin', k: 'm_win', t: 'Ganador', d: 'Gana arrancones y 4 contra 4', n: [5, 25, 100], ic: '🏆' },
+    { id: 'mliga', k: 'f:mliga', t: 'El barrio', d: 'Vence a los rivales del ARRANCÓN', n: [4, 8, 16], ic: '👑' },
+    { id: 'mbanda', k: 'f:mbanda', t: 'Jefe de peña', d: 'Gana a las bandas del 4 contra 4', n: [2, 4, 6], ic: '👥' },
+    { id: 'mcab', k: 'm_cab', t: 'Caballitos', d: 'Metros de caballito', n: [500, 5000, 30000], ic: '⤴' },
+    { id: 'msalto', k: 'm_salto', t: 'Saltos', d: 'Circuitos de saltos superados', n: [3, 15, 50], ic: '🚀' },
+    { id: 'mstop', k: 'm_stoppie', t: 'Stoppies', d: 'Stoppies limpios', n: [10, 50, 200], ic: '🔥' },
+    { id: 'mnear', k: 'm_near', t: 'Por los pelos', d: 'Roces al límite en la CIUDAD', n: [50, 250, 1000], ic: '⚡' },
+    { id: 'mesc', k: 'm_escape', t: 'Fugitivo', d: 'Despista a la policía', n: [3, 15, 50], ic: '🚨' },
+    { id: 'mreparto', k: 'm_reparto', t: 'Repartidor', d: 'Pizzas entregadas', n: [5, 25, 100], ic: '🍕' },
+    { id: 'mpaloma', k: 'm_paloma', t: 'Palomazo', d: 'Espanta palomas en la CIUDAD', n: [5, 25, 100], ic: '🎯' },
+    { id: 'mgaraje', k: 'f:motos', t: 'Coleccionista', d: 'Ten motos en tu garaje', n: [3, 8, 15], ic: '🏍' },
+    { id: 'mpaco', k: 'reparar', t: 'Cliente de Paco', d: 'Arregla tu moto en el taller', n: [3, 15, 50], ic: '🔧' },
+  ];
+  const LL = G.SOLO_MOTOS ? LM : L;
   const MED = [{ n: 'BRONCE', c: '#d08a4a', g: 5 }, { n: 'PLATA', c: '#c9d3de', g: 15 }, { n: 'ORO', c: '#ffd36b', g: 40 }];
   function st() {
     const s = G.save; if (!s.logros) { // primera vez: se parte de lo que ya consta en la partida
@@ -35,11 +51,12 @@
     const s = G.save;
     if (a.k === 'f:liga') return s.career | 0;
     if (a.k === 'f:coches') return Object.keys(s.cars).filter(k => !s.cars[k].cliente).length;
+    if (a.k.startsWith('f:m') && root.Motos && Motos.data) { const d = Motos.data() || {}; return a.k === 'f:mliga' ? d.liga | 0 : a.k === 'f:mbanda' ? d.banda | 0 : Object.keys(d.own || {}).length; }
     return st().c[a.k] || 0;
   }
   const tier = a => { const v = val(a); let t = 0; while (t < 3 && v >= a.n[t]) t++; return t; }; // medallas alcanzadas
   const got = a => st().got[a.id] | 0;
-  const pending = () => G.save ? L.reduce((n, a) => n + Math.max(0, tier(a) - got(a)), 0) : 0;
+  const pending = () => G.save ? LL.reduce((n, a) => n + Math.max(0, tier(a) - got(a)), 0) : 0;
   function claim(a) {
     const g = got(a); if (g >= tier(a)) return;
     const M = MED[g]; st().got[a.id] = g + 1; Save.gemsEarn(M.g); Save.write(); Snd.gem(); g === 2 && Snd.fx('fanfarria', 0.5); G.vib && G.vib([20, 40, 40]);
@@ -50,8 +67,8 @@
     if (!G.Metas || G.Metas._logros) return; const ev = G.Metas.ev; G.Metas._logros = 1;
     G.Metas.ev = function (k, n) {
       const r = ev.apply(this, arguments);
-      if (G.save) { const c = st().c, before = L.filter(a => a.k === k).map(tier); c[k] = (c[k] || 0) + (n === undefined ? 1 : n);
-        L.filter(a => a.k === k).forEach((a, i) => { const t = tier(a); if (t > before[i]) G.toast('🏅 ¡Logro! ' + a.t + ' · ' + MED[t - 1].n + ' (recógelo en METAS)', MED[t - 1].c); }); }
+      if (G.save) { const c = st().c, before = LL.filter(a => a.k === k).map(tier); c[k] = (c[k] || 0) + (n === undefined ? 1 : n);
+        LL.filter(a => a.k === k).forEach((a, i) => { const t = tier(a); if (t > before[i]) G.toast('🏅 ¡Logro! ' + a.t + ' · ' + MED[t - 1].n + ' (recógelo en METAS)', MED[t - 1].c); }); }
       return r;
     };
     const pend = G.Metas.pending; G.Metas.pending = () => pend() + pending();
@@ -61,10 +78,10 @@
   S.logros = () => {
     hook(); const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     const hx = G.header('LOGROS', () => { G.mode = 'metas'; Snd.click(); }) || 160;
-    const tot = L.length * 3, have = L.reduce((n, a) => n + got(a), 0);
+    const tot = LL.length * 3, have = LL.reduce((n, a) => n + got(a), 0);
     G.text('Medallas: ' + have + ' / ' + tot, hx, 30, 12, G.COL.GOLD, 'left', 900);
-    const per = 9, pages = Math.ceil(L.length / per); ui.page = Math.max(0, Math.min(pages - 1, ui.page));
-    L.slice(ui.page * per, ui.page * per + per).forEach((a, i) => {
+    const per = 9, pages = Math.ceil(LL.length / per); ui.page = Math.max(0, Math.min(pages - 1, ui.page));
+    LL.slice(ui.page * per, ui.page * per + per).forEach((a, i) => {
       const x = 10 + (i % 3) * 208, y = 50 + Math.floor(i / 3) * 92, w = 202, h = 86, t = tier(a), g = got(a), can = g < t, v = val(a);
       G.rr(x, y, w, h, 10); c.fillStyle = can ? 'rgba(77,255,154,.1)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = can ? 2 : 1; c.strokeStyle = can ? G.COL.GREEN : '#2c3a4a'; c.stroke();
       G.text(a.ic, x + 22, y + 32, 22, '#ffffff', 'center', 700);
@@ -88,5 +105,5 @@
     G.button(170, 8, 150, 28, '🏅 LOGROS' + (n ? ' · ' + n : ''), n ? 'green' : 'primary', () => { G.mode = 'logros'; Snd.click(); }, 12); c.restore();
     return r;
   };
-  G.Logros = { L, pending, claim, tier, val };
+  G.Logros = { L: LL, pending, claim, tier, val };
 })(window);
