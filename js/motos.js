@@ -19,6 +19,9 @@
   // lift: facilidad para levantarla (0-1). grip: agarre. cda: resistencia al aire. imgs: colores (la primera, de serie).
   const M = (m, n, tipo, cv, kg, susp, lift, grip, cda, price, imgs, txt) => ({ m, n, tipo, cv, kg, susp, lift, grip, cda, price, imgs, txt });
   const MOTOS = {
+    brisa: M('piaggio', 'Brisa 50', 'scooter', 4.9, 86, .48, .56, 1.03, .61, 2800, ['brisa'], 'Clásica de chapa redonda: suave, ligera y hecha para personalizar.'),
+    pulga: M('sherco', 'Pulga 125', 'marchas', 11, 78, .93, .88, 1.05, .65, 12500, ['pulga'], 'Pit bike compacta: poco peso, mucho recorrido y diversión en las rampas.'),
+    fenix: M('derbi', 'Fénix 200', 'marchas', 26, 119, .57, .78, 1.10, .54, 24500, ['fenix'], 'Dos tiempos de calle: patada arriba y chasis ligero.'),
     zip: M('piaggio', 'Pipo', 'scooter', 4.4, 80, 0.35, 0.45, 1, 0.6, 0, ['zip'], 'Pequeña y ligera. La primera de casi todos.'),
     // v0.99: las otras dos motos para elegir al empezar (de segunda mano, con el motor cansado: tan buenas como la Pipo, cada una en lo suyo)
     rodada: M('derbi', 'Ruta X Rodada', 'marchas', 5.0, 95, 0.85, 0.86, 1.0, 0.62, 1500, ['sendar'], 'De segunda mano, con 6 marchas: tú cambias. Cae de pie en los saltos.'),
@@ -66,12 +69,12 @@
     custom: { n: 'Custom', pro: 'Centro de gravedad bajo: la más estable', con: 'Cuesta levantarla y salta poco', g: 1.12, d: 1.15, up: 0.85, tr: 0.75, bump: 0.95, land: 0.95 },
     cafe: { n: 'Café racer', pro: 'Clásica y equilibrada', con: 'Ni muy ágil ni muy cómoda', g: 1, d: 1.02, up: 1, tr: 0.8, bump: 0.95, land: 0.97 },
   };
-  const CLS_OF = { rodada: 'enduro', sendar: 'enduro', rr: 'enduro', shercose: 'enduro', doble: 'trail', smrodada: 'motard', sendasm: 'motard', mrt: 'motard', shercosm: 'motard', smoto125: 'motard',
+  const CLS_OF = { pulga: 'enduro', fenix: 'naked', rodada: 'enduro', sendar: 'enduro', rr: 'enduro', shercose: 'enduro', doble: 'trail', smrodada: 'motard', sendasm: 'motard', mrt: 'motard', shercosm: 'motard', smoto125: 'motard',
     rs50: 'sport', gpr: 'sport', sport300: 'sport', pistera: 'sport', naked400: 'naked', grau: 'naked', chopera: 'custom', cafe125: 'cafe', semiauto: 'ciclo' };
   const clsKey = id => CLS_OF[id] || (MOTOS[id] && MOTOS[id].tipo === 'scooter' ? 'scooter' : 'ciclo'), clsOf = id => CLS[clsKey(id)];
   // v0.92: cilindrada, tiempos y carnet (0 AM hasta 50 cc · 1 A1 hasta 125 cc · 2 A2 hasta 47 CV · 3 A)
-  const CC = { semiauto: 110, pistera: 115, cafe125: 125, smoto125: 125, motoneta: 150, grau: 160, chopera: 160, doble: 250, sport300: 300, naked400: 400 };
-  const ccOf = id => CC[id] || 49, tiempos = id => (CC[id] && id !== 'pistera' ? 4 : 2);
+  const CC = { pulga: 125, fenix: 200, semiauto: 110, pistera: 115, cafe125: 125, smoto125: 125, motoneta: 150, grau: 160, chopera: 160, doble: 250, sport300: 300, naked400: 400 };
+  const ccOf = id => CC[id] || 49, tiempos = id => (CC[id] && !['pistera', 'fenix'].includes(id) ? 4 : 2);
   const CARNETS = ['AM', 'A1', 'A2', 'A'], licOf = id => ccOf(id) <= 50 ? 0 : ccOf(id) <= 125 ? 1 : 2;
   const IDS = Object.keys(MOTOS);
   const fullName = id => MARCAS[MOTOS[id].m] + ' ' + MOTOS[id].n;
@@ -112,6 +115,7 @@
       if (!MOTOS[id] || !m.own[id] || typeof m.own[id] !== 'object') { delete m.own[id]; continue; }
       const o = m.own[id], up = o.up = o.up && typeof o.up === 'object' ? o.up : {};
       for (const k in up) if (!UPS[k]) delete up[k]; else up[k] = Math.round(num(up[k], 0, UPS[k].max));
+      if (o.builds) { const v = o.builds; o.builds = {}; if (v && typeof v === 'object') for (const k of ['calle', 'cab', 'salto']) if (v[k] === 1) o.builds[k] = 1; }
       o.col = Math.round(num(o.col, 0, MOTOS[id].imgs.length - 1));
       if (o.dmg !== undefined) o.dmg = Math.round(num(o.dmg, 0, 100)); // v0.72: daños (los arregla Paco)
       if (o.ch !== undefined) o.ch = Math.round(num(o.ch, JET[0], JET[1]) / 2) * 2; // v0.71: chiclé del carburador
@@ -242,6 +246,7 @@
     { id: 'puerto', n: 'Puerto', scene: 'puerto', t: 90, med: [6000, 14000, 24000], premio: 2.2, piezas: [['llano', 28], ['rampa', 4.4, 1.9], ['llano', 32], ['foso', 5, 2.2, 7, 8], ['llano', 26], ['escalon', 4.5, 2, 6], ['llano', 26], ['rampa', 5.2, 2.5], ['llano', 36], ['foso', 5.5, 2.5, 8.5, 9], ['llano', 24], ['badenes', 4], ['llano', 22], ['mesa', 5.5, 2.7, 7, 9], ['llano', 30], ['foso', 6, 2.8, 10, 10], ['llano', 32], ['meta']] },
     // v0.89: Cañón Rojo, el más largo y alto (se abre con bronce en Puerto)
     { id: 'canon', n: 'Cañón Rojo', scene: 'canon', t: 100, med: [7000, 16000, 28000], premio: 2.8, piezas: [['llano', 28], ['rampa', 4.6, 2.1], ['llano', 34], ['mesa', 5.5, 2.6, 7, 9], ['llano', 26], ['olas', 5], ['llano', 24], ['foso', 5.5, 2.6, 9, 9], ['llano', 28], ['escalon', 5, 2.4, 7], ['llano', 28], ['rampa', 5.6, 2.9], ['llano', 38], ['foso', 6, 3, 10.5, 10], ['llano', 26], ['badenes', 4], ['llano', 24], ['mesa', 6, 3.1, 8, 10], ['llano', 32], ['foso', 6.5, 3.2, 11, 11], ['llano', 34], ['meta']] },
+    { id: 'patio', get n() { return G.MotoWorkshop ? G.MotoWorkshop.tx('patio') : 'Patio de saltos'; }, scene: 'poligono', practice: 1, t: 90, med: [4500, 10000, 17000], premio: .8, piezas: [['llano', 42], ['mesa', 7, 1.8, 4, 10], ['llano', 35], ['rampa', 7, 2.4], ['llano', 44], ['mesa', 8, 2.6, 5, 12], ['llano', 42], ['rampa', 8, 3.2], ['llano', 50], ['meta']] },
   ];
 
   // Arrancón: escalera de 8 rivales (⅛ de milla). Nombres inventados.
@@ -388,7 +393,7 @@
   function loopsOff() { const c = Snd.ctx; for (const k in LOOPS) { const L = LOOPS[k]; delete LOOPS[k]; try { L.g.gain.setTargetAtTime(0, c.currentTime, 0.05); L.s.stop(c.currentTime + 0.4); } catch (e) { } } }
   function windOff() { if (!wind) return; const w = wind; wind = null; try { const t = Snd.ctx.currentTime; w.gn.gain.setTargetAtTime(0, t, 0.12); w.s.stop(t + 0.7); } catch (e) { } }
   function ambOff() { if (!ambSrc) return; const { s, g } = ambSrc; ambSrc = null; try { const t = Snd.ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.8); } catch (e) { } }
-  function silence() { ambOff(); sirenOff(); windOff(); loopsOff(); root.MotoSound.silence(REV && ['motoInicio', 'motoTaller'].includes(G.mode) ? 'rev' : null); }
+  function silence() { ambOff(); sirenOff(); windOff(); loopsOff(); root.MotoSound.silence(REV && ['motoInicio', 'motoTaller', 'mezcla'].includes(G.mode) ? 'rev' : null); }
 
   // ---------- Imágenes ----------
   const IMG = {};
@@ -614,7 +619,7 @@
   const PEGS = [['rayo', '⚡ Rayo', 80], ['llama', '🔥 Fuego', 80], ['num', '#49', 60], ['2t', '2T POWER', 100], ['ojos', '👀 Ojos', 90], ['calavera', '💀 Calavera', 120], ['estrella', '⭐ Estrella', 70], ['pizza', '🍕 Pizza', 60]];
   // v0.79: MATRÍCULA colgando detrás (de serie, amarilla como las de los ciclomotores). Por moto: punta de la cola [x, y],
   // borde de abajo de la placa [x, y] (px del dibujo) y el ángulo de caballito al que roza el suelo (rad). Medido con tools (ver NOTAS v0.79).
-  const PLACA = {"aerox":[44,207,36,235,1.319],"aerox2":[46,243,38,271,1.331],"ark":[31,322,23,350,1.021],"booster":[40,350,32,378,1.067],"gpr":[25,187,17,215,1.078],"jogrr":[26,248,18,276,1.165],"jogrr2":[39,293,31,321,1.082],"mrt":[16,307,8,335,0.979],"neos":[37,269,29,297,1.245],"neos2":[48,307,40,335,1.084],"rr":[34,318,26,346,1.133],"rs50":[33,186,25,214,1.167],"runner":[33,285,25,313,1.116],"sendar":[31,318,23,346,1.058],"sendasm":[40,302,32,330,1.066],"shercose":[31,331,23,359,1.11],"shercosm":[24,293,16,321,0.993],"speedfight":[18,251,10,279,1.171],"sr50":[58,309,50,337,1.158],"zip":[73,300,65,328,1.192],"pistera":[60,74,52,102,1.449],"grau":[18,144,10,172,1.002],"semiauto":[5,166,-3,194,1.017],"motoneta":[17,128,9,156,1.175],"chopera":[4,174,-4,202,0.89],"doble":[39,156,31,184,1.246],"smoto125":[23,182,15,210,1.17],"cafe125":[33,137,25,165,1.163],"sport300":[39,160,31,188,1.197],"naked400":[46,143,38,171,1.282]}; // v0.92: las del carnet, de tools/motos_carnet.py
+  const PLACA = {"aerox":[44,207,36,235,1.319],"aerox2":[46,243,38,271,1.331],"ark":[31,322,23,350,1.021],"booster":[40,350,32,378,1.067],"gpr":[25,187,17,215,1.078],"jogrr":[26,248,18,276,1.165],"jogrr2":[39,293,31,321,1.082],"mrt":[16,307,8,335,0.979],"neos":[37,269,29,297,1.245],"neos2":[48,307,40,335,1.084],"rr":[34,318,26,346,1.133],"rs50":[33,186,25,214,1.167],"runner":[33,285,25,313,1.116],"sendar":[31,318,23,346,1.058],"sendasm":[40,302,32,330,1.066],"shercose":[31,331,23,359,1.11],"shercosm":[24,293,16,321,0.993],"speedfight":[18,251,10,279,1.171],"sr50":[58,309,50,337,1.158],"zip":[73,300,65,328,1.192],"pistera":[60,74,52,102,1.449],"grau":[18,144,10,172,1.002],"semiauto":[5,166,-3,194,1.017],"motoneta":[17,128,9,156,1.175],"chopera":[4,174,-4,202,0.89],"doble":[39,156,31,184,1.246],"smoto125":[23,182,15,210,1.17],"cafe125":[33,137,25,165,1.163],"sport300":[39,160,31,188,1.197],"naked400":[46,143,38,171,1.282],"brisa":[25,155,18,181,1.129],"pulga":[28,61,23,77,1.372],"fenix":[26,49,19,71,1.379]}; // v0.92: las del carnet, de tools/motos_carnet.py
   const PLACAS = [['blanca', 'Blanca', 80], ['negra', 'Negra', 120], ['carbono', 'Carbono', 200], ['neon', 'Neón', 300], ['oro', 'Oro', 400]];
   const PLACOL = { '': ['#f2c21b', '#15151a'], blanca: ['#f2f2f2', '#15151a'], negra: ['#16161a', '#f2f2f2'], carbono: ['#2a2a30', '#cfd3da'], neon: ['#0b1d2a', '#3ff0ff'], oro: ['#e8b93a', '#3a2600'] };
   function drawPlaca(c, key, rc, s, st, scrape) { // en coordenadas del dibujo de la moto (ya giradas)
@@ -839,6 +844,7 @@
     if (st.vis !== undefined && !VISE.some(v => v[0] === st.vis)) delete st.vis;
     if (st.acc !== undefined && !ACCS.some(v => v[0] === st.acc)) delete st.acc;
     if (st.pet !== undefined && st.pet !== 1) delete st.pet;
+    if (st.riding !== undefined && ![0, 1, 2].includes(st.riding)) delete st.riding;
     if (st.post !== undefined && ![0, 1, 2].includes(st.post)) delete st.post;
     if (st.vinilo && !VINILOS.some(v => v[0] === st.vinilo)) delete st.vinilo;
     // v0.91: vinilos ya comprados (volver a uno no se cobra otra vez); solo ids del juego
@@ -1129,10 +1135,7 @@
       // ---- en el aire: balística; ⤴ gira hacia atrás y ⬇ hacia delante; el acelerador también levanta un poco (la rueda gira)
       b.gPrev = null;
       b.vx -= 0.6 * sp.cda * b.vx * b.vx / sp.m * dt; b.vy -= GRAV * dt; b.stop = 0; b.plate = 0;
-      let al = b.noHands ? (b.thr ? 1.2 : 0) : (ctl.up ? 14 : 0) - (ctl.down ? 14 : 0) + (b.thr ? 1.2 : 0); // sin manos no se puede girar
-      if (b.ai) al = -b.a * 6;
-      b.w += al * dt; b.w *= Math.exp(-0.6 * dt); b.w = Math.max(-9, Math.min(9, b.w));
-      const da = b.w * dt; b.a += da; b.rot += da; b.airT += dt;
+      root.MotoAir.step(b, ctl, dt); b.airT += dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.maxY = Math.max(b.maxY, b.y);
       if (isMe) airTricks(b);
       if (isMe && R0.mode === 'salto' && b.vy < 0 && b.vy + GRAV * dt >= 0 && b.maxY > 2.6 && R0.slowT <= 0) { R0.slow = 0.55; R0.slowT = 0.28; } // punto más alto: un instante a cámara lenta
@@ -1236,10 +1239,10 @@
   }
   function airTricks(b) {
     if (R0.mode !== 'salto') return;
-    const turns = b.a / (2 * Math.PI), n = Math.floor(Math.abs(turns) + 0.1); // vueltas completas respecto a la moto recta
+    const turns = b.rot / (2 * Math.PI), n = root.MotoAir.turns(b.rot); // vueltas completas desde el despegue, sin contar la inclinación inicial
     if (n > (b.flips || 0)) {
-      b.flips = n; const back = turns > 0, pts = (back ? 1500 : 1800) * n * (b.noHands ? 2 : 1);
-      R0.combo += pts; pop((n > 1 ? (back ? '¡DOBLE MORTAL ATRÁS' : '¡DOBLE MORTAL ADELANTE') : back ? '¡MORTAL ATRÁS' : '¡MORTAL ADELANTE') + (b.noHands ? ' SIN MANOS!' : '!'), '+' + pts, G.COL.GOLD);
+      const added = n - (b.flips || 0); b.flips = n; const back = turns > 0, pts = (back ? 1500 : 1800) * added * (b.noHands ? 2 : 1);
+      R0.combo += pts; const name = G.MotoWorkshop ? G.MotoWorkshop.tx(back ? 'backflip' : 'frontflip') : back ? 'MORTAL ATRÁS' : 'MORTAL ADELANTE'; pop((n > 1 ? n + ' × ' : '') + name + (b.noHands ? ' · ' + TR('SIN MANOS') : ''), '+' + pts, G.COL.GOLD);
       R0.slow = 0.45; R0.slowT = 0.35; Snd.fx && Snd.fx('publico', 0.35); G.vib && G.vib(25); G.Clip && G.Clip.mark && G.Clip.mark('EL MORTAL'); // v1.08
     }
   }
@@ -1546,7 +1549,7 @@
     if (Math.abs(me.w) > 0.25) { const dr = Math.sign(me.w), ta = na + dr * 0.2, tr = rr + 10; c.fillStyle = c.strokeStyle; c.beginPath(); // hacia dónde va la rueda
       c.moveTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr); c.lineTo(cx + Math.cos(na) * (tr - 5), cy + Math.sin(na) * (tr - 5)); c.lineTo(cx + Math.cos(na) * (tr + 5), cy + Math.sin(na) * (tr + 5)); c.closePath(); c.fill(); }
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(cx, cy, 3.5, 0, 7); c.fill();
-    if (HO.lv < 2) G.text(Math.round(a * 57) + '°', cx, cy + 15, 11, '#ffffff', 'center', 900);
+    if (HO.lv < 2) G.text(Math.round(a * 180 / Math.PI) + '°', cx, cy + 15, 11, '#ffffff', 'center', 900);
     c.restore();
   }
   function cabWorld(c, r, x0, x1) { // v1.02: zonas de precisión pintadas en el suelo (flechas, no solo color) y su cartel
@@ -1753,6 +1756,7 @@
     }
     if (G.Clip && G.Clip.snap) G.Clip.snap(); // v1.08: foto para la repetición, sin los mandos
     hud(c, r);
+    if (!r.res && !r.hint && r.mode === 'salto' && G.MotoWorkshop) G.MotoWorkshop.airHUD(c, r.me, r.course);
     if (!r.res && !r.hint && G.MotoGarage) G.MotoGarage.risk(c, r.me);
     if (r.map) cityMap(c, r);
     if (r.res) results(c, r);
@@ -1794,7 +1798,12 @@
         c.strokeStyle = 'rgba(40,20,8,.45)'; c.lineWidth = 1; for (let yy = Y(0) - 7; yy > Y(o.h) - 2; yy -= 7) { c.beginPath(); c.moveTo(X(o.x0), yy); c.lineTo(X(o.x1), yy); c.stroke(); }
         c.strokeStyle = 'rgba(30,16,6,.5)'; c.lineWidth = 2; for (let xx = X(o.x0) + 18; xx < X(o.x1); xx += 26) { c.beginPath(); c.moveTo(xx, Y(0)); c.lineTo(xx, Y(o.h)); c.stroke(); }
         c.restore();
-        c.strokeStyle = '#ffd36b'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.stroke();
+        const edge = o.k === 'caida' ? '#6dffb8' : '#66d6ff';
+        c.save(); wood(c, pts); c.clip(); c.strokeStyle = '#293946'; c.lineWidth = 3;
+        for (let xx = X(o.x0) + 10; xx < X(o.x1) - 5; xx += 22) { c.beginPath(); c.moveTo(xx, Y(0) - 1); c.lineTo(Math.min(X(o.x1), xx + 20), Y(o.h) + 5); c.stroke(); }
+        c.restore();
+        if (G.MotoWorkshop && o.x0 - r.me.x < 18 && o.x0 - r.me.x > -1) G.textFit(G.MotoWorkshop.tx(o.k === 'caida' ? 'landing' : 'ramp'), (X(o.x0) + X(o.x1)) / 2, Y(o.h) - 12, 10, 135, edge, 'center', 900);
+        c.strokeStyle = edge; c.lineWidth = 3; c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.stroke();
         if (o.k === 'rampa' || o.drop) { const lx = X(o.x1); c.fillStyle = '#ff5a6e'; c.fillRect(lx - 3, Y(o.h) - 1, 3, o.h * PPM + 1); }
       } else if (o.k === 'baden') {
         const a = X(o.x0), b = X(o.x1);
@@ -1869,13 +1878,19 @@
     else if (b.post === 1) pose = 4; // v1.02: caballito con una mano
     else if (b.post === 2) pose = 2; // v1.02: caballito de pie
     else if ((b.waveT || 0) > r.t) pose = 4;
-    else if (b.air && (b.airT || 0) > 0.12) pose = 2;
+    else if (b.air) {
+      const near = b.vy < 0 && b.y - r.course.h(b.x + b.vx * .2) < 1.8;
+      pose = b.airT < .18 || Math.abs(b.w) > 1.7 && !near ? 1 : near ? 2 : (b.st && b.st.riding === 2 ? 4 : 2);
+    }
+    else if (!b.air && r.mode === 'salto' && b.vx > 5 && r.course.slope(b.x + b.sp.wb + b.vx * .12) > .12) pose = 1; // se prepara antes del labio
     else if ((b.landT || 0) > r.t) pose = 1; // v1.05: recepción: se agacha al caer
     else if (rel > 0.3) pose = 3;
-    else if (rel < -0.18 || b.stop > 0.15) pose = 1;
+    else if (rel < -0.18 || b.stop > 0.15 || (b.accS || 0) < -3) pose = 1;
     else if (base === 0 && b.thr && b.vx > 0.62 * b.sp.vtop) pose = 1; // a fondo se agacha solo
+    const airLean = b.air && pose < 4 ? Math.max(-.22, Math.min(.22, -(b.w || 0) * .045)) : 0;
+    const personality = (b.st && b.st.riding || 0) === 1 ? 1.4 : 1;
     const correction = pose === 3 ? Math.max(-.12, Math.min(.18, -(b.w || 0) * .09 + (b.plateLoad || 0) * .14)) : 0;
-    const lean = correction + (pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0));
+    const lean = airLean + correction + (pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018 * personality)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0));
     const idle = !won && !b.air && b.vx < 0.3 && !b.thr; // v1.05: parado: respira y se echa un poco atrás
     const land = Math.max(0, (b.landT || 0) - r.t);
     const bob = (b.sq || 0) * 1.5 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0) + (idle ? Math.sin(G.clock * 2.2) * 0.7 : 0) + land * 6;
@@ -2001,7 +2016,7 @@
       if (r.combo > 0) { G.outlined('+' + Math.round(r.combo).toLocaleString('es-ES') + (r.mult > 1 ? ' x' + r.mult : ''), W / 2, 92, 22, G.COL.ORANGE, 'center', 4); }
       const k = Math.min(1, Math.max(0, me.x / r.course.fin)); c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(120, 40, 200, 5, 2.5); c.fill(); c.fillStyle = G.COL.ORANGE; G.rr(120, 40, 200 * k, 5, 2.5); c.fill();
       const md = C.med.findIndex(v => r.score < v); if (HO.lv < 2) G.text(md < 0 ? '🥇 Oro asegurado' : medAt(md, C.med[md].toLocaleString(LOC())), 120, 58, 9.5, G.COL.MUTED, 'left', 800);
-      if (me.air && me.airT > 0.3 && !me.crash && HO.lv < 2) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 57) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
+      if (me.air && me.airT > 0.3 && !me.crash && HO.lv < 2) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 180 / Math.PI) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
     }
     // avisos (trucos). v0.95: más pequeños y que duran menos: solo el último va grande; el anterior, pequeño y sin subtítulo
     const LIFE = 1.4, vis = r.pops.filter(p => r.t - p.at <= LIFE).slice(-2);
@@ -2774,8 +2789,11 @@
   // ---------- Entrada ----------
   function which(x, y) {
     const ex = R0 && R0.mode === 'ciudad' ? ['lup', 'ldn'] : R0 && (R0.mode === 'salto' || R0.mode === 'cab') ? ['trick'] : [];
-    for (const k of ex) { const [bx, by, w, h] = layout()[k]; if (x >= bx - 4 && x <= bx + w + 4 && y >= by - 4 && y <= by + h + 4) return k; }
-    for (const k of ['up', 'down', 'gas', 'shift']) { const [bx, by, w, h] = layout()[k]; if (x >= bx - 8 && x <= bx + w + 8 && y >= by - 8 && y <= by + h + 8) return k; }
+    const active = ex.concat(['up', 'down', 'gas', 'shift']);
+    for (const k of active) { const [bx, by, w, h] = layout()[k]; if (x >= bx && x <= bx + w && y >= by && y <= by + h) return k; }
+    let nearest = null, distance = Infinity;
+    for (const k of active) { const [bx, by, w, h] = layout()[k], dx = Math.max(bx - x, 0, x - bx - w), dy = Math.max(by - y, 0, y - by - h), d = Math.hypot(dx, dy); if (d <= 8 && d < distance) { distance = d; nearest = k; } }
+    if (nearest) return nearest;
     if (x > W * 0.62) return 'gas';
     if (x < W * 0.3) return y < (layout().up[1] + layout().up[3] + layout().down[1]) / 2 ? 'up' : 'down'; // v0.98: entre los dos mandos (cambian de tamaño)
     return null;
@@ -2838,16 +2856,17 @@
     const id = IDS[ui.i], B = MOTOS[id], own = d.own[id], col = own ? own.col : Math.min(ui.col, B.imgs.length - 1);
     c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
     G.header('MOTOS', () => go('home'));
+    if (G.MotoWorkshop) G.button(190, 7, 116, 28, G.MotoWorkshop.tx('catalog'), 'ghost', () => G.MotoWorkshop.catalog(), 11);
     showroom(c, 0, 43, 410, H);
     const pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4); c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(205, 262, 6, 205, 262, 150); gl.addColorStop(0, `rgba(255,120,40,${0.12 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = gl; c.save(); c.translate(205, 262); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.restore(); c.restore();
     const key = keyOf(id, col), mt = META()[key];
-    if (mt) { const s = 196 / mt.w * (mt.w / 480), wb = (mt.f[0] - mt.r[0]) * s; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(205, 263, wb * 0.75, 6, 0, 0, 7); c.fill();
-      drawBike(c, key, 205 - wb / 2, 262 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0, st: own && own.st, pose: own && G.clock % 8 < 1.4 ? 4 : undefined }); }
+    if (mt) { const s = .28, wb = (mt.f[0] - mt.r[0]) * s; c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(205, 263, wb * 0.75, 6, 0, 0, 7); c.fill();
+      drawBike(c, key, 205 - wb / 2, 251 + Math.sin(G.clock * 2) * 0.6, Math.max(0, Math.sin(G.clock * 0.9) * 0.06) * 0, s * 1.0, { esc: own ? own.up.escape | 0 : 0, st: own && own.st, pose: own && G.clock % 8 < 1.4 ? 4 : undefined }); }
     G.button(14, 170, 34, 46, '‹', 'ghost', () => { ui.i = (ui.i - 1 + IDS.length) % IDS.length; ui.col = 0; Snd.click(); }, 22); G.button(362, 170, 34, 46, '›', 'ghost', () => { ui.i = (ui.i + 1) % IDS.length; ui.col = 0; Snd.click(); }, 22);
     G.text(MARCAS[B.m].toUpperCase(), 18, 64, 12, G.COL.ORANGE, 'left', 900);
     G.outlined(B.n, 18, 90, 26, '#ffffff', 'left', 5);
     G.text(TR(clsOf(id).n) + ' · ' + TR(B.tipo === 'scooter' ? 'automática' : '6 marchas') + ' · ' + ccOf(id) + ' cc ' + tiempos(id) + 'T · ' + TR('permiso') + ' ' + CARNETS[licOf(id)], 18, 106, 11, G.COL.INK, 'left', 700);
-    G.wrap(B.txt, 18, 121, 200, 10, G.COL.MUTED, 12, 'left', 600);
+    G.wrap(G.MotoWorkshop && G.MotoWorkshop.description(id) || B.txt, 18, 119, 380, 10, G.COL.MUTED, 12, 'left', 600);
     G.text(((ui.i % IDS.length) + IDS.length) % IDS.length + 1 + '/' + IDS.length, 392, 64, 11, G.COL.MUTED, 'right', 800);
     if (B.imgs.length > 1) B.imgs.forEach((k2, i) => { const on = i === col, x = 300 + i * 30, y = 74; G.rr(x, y, 24, 18, 6); c.fillStyle = on ? 'rgba(255,122,47,.4)' : 'rgba(255,255,255,.08)'; c.fill(); c.lineWidth = on ? 2 : 1; c.strokeStyle = on ? G.COL.ORANGE : 'rgba(255,255,255,.2)'; c.stroke(); G.text(String(i + 1), x + 12, y + 13, 11, '#fff', 'center', 900); G.hit(x, y, 24, 18, () => { if (own) { own.col = i; Save.write(); } else ui.col = i; Snd.click(); }); });
     if (B.imgs.length > 1) G.text('COLOR', 296, 87, 9, G.COL.MUTED, 'right', 800);
@@ -2861,21 +2880,21 @@
     stat(c, 212, 327, 170, sp.lift, 'Caballitos', Math.round(sp.lift * 100) + '%');
     { const cl = clsOf(id); G.textFit('▲ ' + TR(cl.pro), 24, 352, 9, 178, '#7dffb0', 'left', 800); G.textFit('▼ ' + TR(cl.con), 212, 352, 9, 178, '#ffb38a', 'left', 800); } // v1.04: ventaja y pega de la categoría
     if (!own && licOf(id) > (d.lic | 0)) { // v0.92: sin el permiso no se puede comprar
-      G.button(232, 230, 166, 42, '🪪 NECESITAS EL ' + CARNETS[licOf(id)], 'green', () => go('motoCarnet'), 13);
-      G.text('Sácalo en la autoescuela', 315, 284, 10, G.COL.GOLD, 'center', 800);
+      G.button(16, 255, 382, 30, '🪪 NECESITAS EL ' + CARNETS[licOf(id)], 'green', () => go('motoCarnet'), 13);
+      G.textFit('Sácalo en la autoescuela', 18, 151, 10, 160, G.COL.GOLD, 'left', 800);
     } else if (!own) {
       const can = G.save.money >= B.price;
-      G.button(232, 230, 166, 42, 'COMPRAR · ' + G.money(B.price), can ? 'primary' : 'off', () => { if (Save.spend(B.price)) { d.own[id] = { up: {}, col }; d.cur = id; Save.write(); Snd.cash && Snd.cash(); G.toast('¡' + fullName(id) + ' es tuya!', G.COL.GREEN); } }, 14);
-      if (!can) G.text('Te faltan ' + G.money(B.price - G.save.money), 315, 284, 10, G.COL.RED, 'center', 800);
-    } else if (d.cur !== id) G.button(262, 230, 136, 40, 'USAR ESTA', 'green', () => { d.cur = id; Save.write(); Snd.click(); }, 15);
-    else G.text('✔ LA LLEVAS', 392, 258, 13, G.COL.GREEN, 'right', 900, true);
+      G.button(16, 255, 382, 30, 'COMPRAR · ' + G.money(B.price), can ? 'primary' : 'off', () => { if (Save.spend(B.price)) { d.own[id] = { up: {}, col }; d.cur = id; Save.write(); Snd.cash && Snd.cash(); G.toast('¡' + fullName(id) + ' es tuya!', G.COL.GREEN); } }, 14);
+      if (!can) G.textFit('Te faltan ' + G.money(B.price - G.save.money), 18, 151, 10, 160, G.COL.RED, 'left', 800);
+    } else if (d.cur !== id) G.button(16, 255, 382, 30, 'USAR ESTA', 'green', () => { d.cur = id; Save.write(); Snd.click(); }, 15);
+    else G.text('✔ LA LLEVAS', 392, 278, 13, G.COL.GREEN, 'right', 900, true);
     // modos
     const Xr = 420, BW = 210, cur = MOTOS[d.cur];
     G.text('Con tu ' + fullName(d.cur), Xr + 2, 60, 11, G.COL.MUTED, 'left', 800);
     tileM(Xr, 66, BW, 44, '🏙 CIUDAD ABIERTA', 'Calles, atajos, carreras y policía', () => startCity(), true); // v1.09: casillas algo más bajas para MÁS MODOS
     tileM(Xr, 114, BW, 32, '🏁 ARRANCÓN', '⅛ de milla · rival ' + Math.min(RIVALES.length, d.liga + 1) + '/' + RIVALES.length, () => go('motoArr'), false, G.K.yellow);
     tileM(Xr, 149, BW, 32, '👥 4 CONTRA 4', 'Tu peña vs banda · ' + Math.min(BANDAS.length, (d.banda | 0) + 1) + '/' + BANDAS.length, () => go('motoBanda'), false, G.K.blue);
-    tileM(Xr, 184, BW, 32, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · 3 modos', () => go('motoCab'), false, '#ff5a2a');
+    tileM(Xr, 184, BW, 32, '🔥 CABALLITOS', 'Récord ' + Math.round(d.best.cab || 0) + ' m · ' + (G.MotoWorkshop ? G.MotoWorkshop.tx('cabModes') : '5 modos'), () => go('motoCab'), false, '#ff5a2a');
     const meds = CIRCUITOS.reduce((s, C) => s + ((d.best.salt[C.id] || {}).med || 0), 0);
     tileM(Xr, 219, BW, 32, '🚀 SALTOS Y MORTALES', CIRCUITOS.length + ' circuitos · ★ ' + meds + '/' + CIRCUITOS.length * 3, () => go('motoSaltos'), false, G.K.green);
     tileM(Xr, 254, BW, 32, '⏱ MÁS MODOS', 'Contrarreloj y eliminación', () => go('motoModos'), false, '#ff4fa3');
@@ -3006,12 +3025,12 @@
   function revStart(id) { Snd.init && Snd.init(); if (!Snd.ctx) return; preload(); sfx('arranque', 0.7, 'motor'); REV = { id, t0: G.clock + 0.45 }; }
   function revTick() {
     if (!REV) return; const t = G.clock - REV.t0, B = MOTOS[REV.id], kind = B.tipo === 'scooter' ? 's' : 'm';
-    if (t > 3.4 || !['motoInicio', 'motoTaller'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; return; }
+    if (t > 3.4 || !['motoInicio', 'motoTaller', 'mezcla'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; return; }
     if (t < 0) return;
     const k = t < 0.5 ? 0 : t < 1.1 ? (t - 0.5) / 0.6 : t < 1.4 ? 1 : t < 1.9 ? 0.15 : t < 2.5 ? (t - 1.9) / 0.6 : t < 2.8 ? 1 : 0;
     engine('rev', 1700 + k * 9600, k > 0.12, true, 1, 0, kind, 0, tiempos(REV.id) === 4, REV.id);
   }
-  setInterval(() => { if (REV && !['motoInicio', 'motoTaller'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; } }, 300); // si te vas a mitad, se calla
+  setInterval(() => { if (REV && !['motoInicio', 'motoTaller', 'mezcla'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; } }, 300); // si te vas a mitad, se calla
   const START = ['zip', 'rodada', 'smrodada'];
   const START_TXT = { zip: ['AUTOMÁTICA', 'Gas y a correr: no hay que cambiar.', [3, 2, 2, 5]], rodada: ['6 MARCHAS', 'Tú cambias. Aterriza los saltos como nadie.', [3, 3, 4, 3]], smrodada: ['SUPERMOTARD', '6 marchas. Levanta la rueda casi sola.', [3, 4, 3, 3]] };
   // ¿puede elegir? jugador nuevo: solo la moto regalada, sin mejoras ni carreras ganadas
@@ -3082,20 +3101,22 @@
     G.header('SONIDO Y CÁMARA', () => go('settings'));
     G.panel(12, 52, 300, 296, 0.92); G.panel(324, 52, 304, 296, 0.92);
     G.text('VOLUMEN (%)', 24, 74, 12, G.COL.GOLD, 'left', 900);
-    const test = { motor: () => Snd.fx('cambio', 0.7, 1, 0, 'motor'), fx: () => Snd.fx('golpe', 0.6), amb: () => Snd.fx('viento', 0.7, 1, 0, 'amb'), mus: () => {}, ui: () => {} };
+    revTick(); const test = { motor: () => { if (!REV) revStart(data().cur); }, fx: () => Snd.fx('golpe', 0.6), amb: () => Snd.fx('viento', 0.7, 1, 0, 'amb'), mus: () => {}, ui: () => {} };
     [['motor', 'MOTOR'], ['fx', 'EFECTOS'], ['amb', 'AMBIENTE'], ['mus', 'MÚSICA'], ['ui', 'BOTONES']].forEach(([k, n], i) => {
       const y = 96 + i * 48; G.text(n, 24, y, 11, '#ffffff', 'left', 800);
       [0, 0.25, 0.5, 0.75, 1].forEach((v, j) => G.button(24 + j * 55, y + 6, 52, 26, String(v * 100), m && m[k] === v ? 'on' : 'ghost', () => { if (!Snd.setMix) return; Snd.init && Snd.init(); Snd.setMix(k, v); test[k](); }, 11));
     });
     if (sv.sound === false) G.textFit('El sonido está apagado en AJUSTES', 24, 340, 10, 276, '#ffb347', 'left', 700);
+    G.text('MOTOR', 336, 266, 11, G.COL.GOLD, 'left', 900);
+    if (G.MotoWorkshop) ['recorded', 'generated'].forEach((k, i) => G.button(336 + i * 142, 275, 136, 32, G.MotoWorkshop.tx(k), root.MotoSound.source() === k ? 'green' : 'ghost', () => { root.MotoSound.setSource(k); Snd.click(); }, 10));
     G.text('CÁMARA', 336, 74, 12, G.COL.GOLD, 'left', 900);
     ['NORMAL', 'SUAVE', 'QUIETA'].forEach((n, i) => G.button(336 + i * 96, 82, 90, 28, n, CAM === i ? 'on' : 'ghost', () => { camSet(i); Snd.click(); }, 11));
     G.wrap(['Tiembla en los golpes y en las caídas.', 'Tiembla poco. El zoom se mueve despacio.', 'No tiembla. Para quien se marea.'][CAM], 336, 128, 280, 10, G.COL.MUTED, 13, 'left', 700);
     G.text('VIBRACIÓN', 336, 170, 12, G.COL.GOLD, 'left', 900);
     [['SÍ', true], ['NO', false]].forEach(([n, v], i) => G.button(336 + i * 66, 178, 60, 28, n, (sv.vibra !== false) === v ? 'on' : 'ghost', () => { sv.vibra = v; Save.write(); if (v) G.vib && G.vib([30]); }, 11));
     G.wrap('Al cambiar de marcha, al salir en verde, al caer de un salto y al batir un récord.', 336, 224, 280, 10, G.COL.MUTED, 13, 'left', 700);
-    const same = CAM === 0 && (!m || Snd.MIX.every(k => m[k] === 1));
-    G.button(336, 310, 280, 28, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; camSet(0); if (Snd.setMix) Snd.MIX.forEach(k => Snd.setMix(k, 1)); Snd.click(); }, 11);
+    const same = root.MotoSound.source() === 'recorded' && CAM === 0 && (!m || Snd.MIX.every(k => m[k] === 1));
+    G.button(336, 310, 280, 28, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; camSet(0); root.MotoSound.setSource('recorded'); if (Snd.setMix) Snd.MIX.forEach(k => Snd.setMix(k, 1)); Snd.click(); }, 11);
   };
   S.pena = () => {
     const c = G.ctx, d = data(), lv = d.banda | 0, B = BANDAS[Math.min(lv, BANDAS.length - 1)]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
@@ -3211,8 +3232,9 @@
   S.motoSaltos = () => {
     const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('SALTOS Y MORTALES', () => go(HUB()));
     G.text('Llega a la meta haciendo trucos: mortales, caballitos y aterrizajes perfectos. Cada medalla nueva da premio.', 16, 64, 11, G.COL.INK, 'left', 700);
-    CIRCUITOS.forEach((C, i) => {
-      const N = CIRCUITOS.length, w = Math.floor((W - 32 - (N - 1) * 8) / N), x = 16 + i * (w + 8), y = 76, h = 230, rec = d.best.salt[C.id] || { p: 0, med: 0 }, prev = i ? (d.best.salt[CIRCUITOS[i - 1].id] || {}).med || 0 : 1, lock = !prev;
+    const pages = Math.ceil(CIRCUITOS.length / 2), pg = Math.min(pages - 1, S.motoSaltos.page | 0);
+    CIRCUITOS.slice(pg * 2, pg * 2 + 2).forEach((C, j) => { const i = pg * 2 + j;
+      const N = 2, w = Math.floor((W - 32 - (N - 1) * 8) / N), x = 16 + j * (w + 8), y = 76, h = 230, rec = d.best.salt[C.id] || { p: 0, med: 0 }, prev = i ? (d.best.salt[CIRCUITOS[i - 1].id] || {}).med || 0 : 1, lock = !prev && !C.practice;
       const anim = G.enter(c, x, y, w, h);
       c.save(); G.rr(x, y, w, h, 14); c.clip();
       const sky = Scenes.img(C.scene + '_sky'), mid = Scenes.img(C.scene + '_mid');
@@ -3224,7 +3246,7 @@
       for (let xx = 0; xx <= Cc.fin; xx += 1) { const hh = Cc.h(xx), px = x + 10 + xx * k, py = y + 150 - Math.max(-1.2, hh) * 9; xx ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
       c.restore();
       c.lineWidth = lock ? 1 : 2; c.strokeStyle = lock ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.3)'; G.rr(x, y, w, h, 14); c.stroke();
-      const tn = G.L(C.n).toUpperCase(); c.font = 'italic 900 20px ' + G.FONT; // v0.89: el título encoge si no cabe (4 tarjetas, idiomas largos)
+      const tn = (C.practice && G.MotoWorkshop ? G.MotoWorkshop.tx('patio') : G.L(C.n)).toUpperCase(); c.font = 'italic 900 20px ' + G.FONT; // v0.89: el título encoge si no cabe (4 tarjetas, idiomas largos)
       G.outlined(tn, x + 12, y + 30, Math.max(11, Math.min(20, 20 * (w - 22) / c.measureText(tn).width)), '#ffffff', 'left', 5);
       G.text(C.t + ' s · ' + Math.round(Cc.fin) + ' m', x + 12, y + 46, 10, G.COL.INK, 'left', 800);
       for (let m = 0; m < 3; m++) G.text('★', x + 14 + m * 22, y + 182, 20, m < rec.med ? G.COL.GOLD : 'rgba(255,255,255,.18)', 'left', 900);
@@ -3233,31 +3255,35 @@
       if (anim) c.restore();
       if (!lock) G.hit(x, y, w, h, () => start('salto', { circ: i }));
     });
-    const M2 = MOTOS[d.cur]; G.text('Para saltar, mejor una de campo (Ruta X, Cabra RR, Dardo EN): aguantan caídas más duras. Mejora la suspensión en el taller.', 16, 336, 10, M2.susp > 0.8 ? G.COL.MUTED : G.COL.GOLD, 'left', 700);
+    G.button(16, 319, 84, 32, '‹', 'ghost', () => { S.motoSaltos.page = (pg + pages - 1) % pages; }, 18); G.button(540, 319, 84, 32, '›', 'ghost', () => { S.motoSaltos.page = (pg + 1) % pages; }, 18); G.text((pg + 1) + ' / ' + pages, 320, 341, 12, G.COL.MUTED, 'center', 800);
   };
   S.motoTaller = () => {
     const c = G.ctx, d = data(), id = d.cur, own = d.own[id]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('TALLER DE MOTOS', () => go(HUB()));
     if (!own) { go('motos'); return; }
     showroom(c, 0, 43, 300, H);
     const key = keyOf(id, own.col), mt = META()[key];
-    if (mt) { const s = 220 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 270, 0, s, { esc: own.up.escape | 0, st: own.st }); }
+    if (mt) { const s = 180 / mt.w; drawBike(c, key, 150 - (mt.f[0] - mt.r[0]) * s / 2, 291, 0, s, { esc: own.up.escape | 0, st: own.st }); }
     G.outlined(fullName(id), 16, 76, 22, '#ffffff', 'left', 5);
+    if (G.MotoWorkshop) G.button(136, 104, 151, 28, G.MotoWorkshop.tx('builds'), 'ghost', () => G.MotoWorkshop.open(), 10);
     revTick(); G.button(16, 104, 104, 24, REV ? '🔊 …' : '🔊 ESCUCHAR', REV ? 'on' : 'ghost', () => { if (!REV) revStart(id); }, 10); // v0.99: oír tu moto
-    if (G.Guia && G.Guia.regalo && G.Guia.regalo()) G.text('🎁 Paco te regala el primer cambio de ESTILO', 16, 146, 10.5, G.COL.GOLD, 'left', 900, true);
+    if (G.Guia && G.Guia.regalo && G.Guia.regalo()) G.textFit('🎁 Paco te regala el primer cambio de ESTILO', 16, 335, 10.5, 278, G.COL.GOLD, 'left', 900, true);
     const sp = spec(id, own.up); G.text(G.fmt(sp.cv, 1) + ' CV · punta ' + Math.round(sp.vtop * 3.6) + ' km/h · ' + cilName(id, sp.cil).replace(' de serie', '') + ' · carbu ' + CARBU[own.up.carbu | 0], 16, 94, 10.5, G.COL.INK, 'left', 700);
     c.fillStyle = G.COL.BG; c.fillRect(300, 43, W - 300, H - 43);
     const TS = S.motoTaller.ui = S.motoTaller.ui || { tab: 'motor', sub: 'pintura' }; ['carraca', 'spray', 'pegatina'].forEach(sbuf); // v0.78
     [['motor', '🔧 MOTOR'], ['carbu', '🧰 PACO'], ['estilo', '🎨 ESTILO']].forEach(([k, t], i) => G.button(312 + i * 107, 50, 101, 30, t, TS.tab === k ? 'primary' : 'ghost', () => { TS.tab = k; Snd.click(); }, 11));
     if (TS.tab === 'estilo') { tallerEstilo(c, d, id, own, TS); return; }
     if (TS.tab === 'carbu') { tallerCarbu(c, id, own); return; }
-    Object.keys(UPS).forEach((k, i) => { // v0.77: 8 mejoras en filas compactas
-      const U = UPS[k], lvl = own.up[k] | 0, y = 86 + i * 34, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
-      G.rr(x, y, w, 31, 8); c.fillStyle = k === 'cilindro' ? 'rgba(255,140,40,.09)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
-      G.text(U.n, x + 10, y + 13, 11.5, '#ffffff', 'left', 900, true);
-      G.text(k === 'carbu' ? CARBU[lvl] + (max ? '' : ' → ' + CARBU[lvl + 1]) : k === 'cilindro' ? cilName(id, lvl) + (max ? '' : ' → ' + cilName(id, lvl + 1)) : U.d, x + 10, y + 25, 9, G.COL.MUTED, 'left', 700);
+    const ks = Object.keys(UPS), pg = TS.motorPage | 0;
+    ks.slice(pg * 4, pg * 4 + 4).forEach((k, j) => { const i = j; // v0.77: 8 mejoras en filas compactas
+      const U = UPS[k], lvl = own.up[k] | 0, y = 86 + i * 56, x = 312, w = 316, max = lvl >= U.max, p = max ? 0 : upPrice(id, k, lvl);
+      G.rr(x, y, w, 51, 8); c.fillStyle = k === 'cilindro' ? 'rgba(255,140,40,.09)' : 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.1)'; c.stroke();
+      G.textFit(U.n, x + 10, y + 17, 11.5, 177, '#ffffff', 'left', 900, true);
+      G.textFit(k === 'carbu' ? CARBU[lvl] + (max ? '' : ' → ' + CARBU[lvl + 1]) : k === 'cilindro' ? cilName(id, lvl) + (max ? '' : ' → ' + cilName(id, lvl + 1)) : U.d, x + 10, y + 34, 9, 177, G.COL.MUTED, 'left', 700);
       for (let l = 0; l < U.max; l++) { c.fillStyle = l < lvl ? G.COL.ORANGE : 'rgba(255,255,255,.15)'; G.rr(x + w - 128 + l * 9, y + 12, 7, 7, 2); c.fill(); }
-      G.button(x + w - 96, y + 4, 90, 23, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); if (['susp', 'gomas'].includes(k)) Snd.fx && Snd.fx('pieza', 0.6); else sfx('carraca', 0.6, 'pieza'); G.toast(k === 'cilindro' ? 'Cilindro de ' + CIL[lvl + 1] + ' montado' : U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 11);
+      G.button(x + w - 96, y + 6, 90, 38, max ? 'AL MÁXIMO' : G.money(p), max ? 'off' : G.save.money >= p ? 'primary' : 'off', () => { if (Save.spend(p)) { own.up[k] = lvl + 1; Save.write(); if (['susp', 'gomas'].includes(k)) Snd.fx && Snd.fx('pieza', 0.6); else sfx('carraca', 0.6, 'pieza'); G.toast(k === 'cilindro' ? 'Cilindro de ' + cilName(id, lvl + 1) + ' montado' : U.n + ' nivel ' + (lvl + 1), G.COL.GREEN); } }, 11);
     });
+    G.button(312, 320, 148, 30, '‹ 1 / 2', pg === 0 ? 'off' : 'ghost', () => { TS.motorPage = 0; Snd.click(); }, 12);
+    G.button(468, 320, 160, 30, '2 / 2 ›', pg === 1 ? 'off' : 'ghost', () => { TS.motorPage = 1; Snd.click(); }, 12);
   };
 
 
@@ -3370,8 +3396,7 @@
       crow(Y0 + 58, 'RAYAS DE LA CHAQUETA', 'chq', 'Chaqueta', 60);
       crow(Y0 + 96, 'PANTALÓN', 'pan', 'Pantalón', 60);
       G.text('El casco se pinta en la pestaña CASCO.', X0, Y0 + 138, 9, G.COL.MUTED, 'left', 700);
-      G.text('Solo: en el aire se pone de pie, en el caballito se echa atrás,', X0, Y0 + 154, 9, G.COL.MUTED, 'left', 700);
-      G.text('a fondo se agacha, saluda al pitar y lo celebra al ganar.', X0, Y0 + 167, 9, G.COL.MUTED, 'left', 700);
+      if (G.MotoWorkshop) ['suave', 'racing', 'libre'].forEach((k, i) => G.button(X0 + i * 105, Y0 + 148, 99, 34, G.MotoWorkshop.tx(k), (st.riding || 0) === i ? 'green' : 'ghost', () => buyStyle(own, 'riding', i, 0, G.MotoWorkshop.tx(k)), 10));
     } else if (TS.sub === 'ruedas') {
       const names = P.ruedasN || [], at = img('ruedas'), T = P.T || 169, page = TS.rpage | 0, per = 8;
       const opts = [0].concat(names.map((_, i) => 11 + i)), shown = opts.slice(page * per, page * per + per);
@@ -3515,7 +3540,7 @@
     G.text(!ok ? 'Cumple antes los requisitos' : G.save.money < P.tasa ? 'Te faltan ' + G.money(P.tasa - G.save.money) : '5 preguntas · apruebas con 4', 515, 282, 10, ok && G.save.money >= P.tasa ? G.COL.MUTED : G.COL.RED, 'center', 800);
   };
 
-  root.Motos = { hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
+  root.Motos = { view: id => { if (MOTOS[id]) { ui.i = IDS.indexOf(id); ui.first = 1; G.mode = 'motos'; Snd.click(); } }, hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter };
   function cardBike(g, id, cx, gy, wbPx) { // v1.08: la moto (con su pintura y piloto) haciendo el caballito, para la tarjeta de récord
     const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
     const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });

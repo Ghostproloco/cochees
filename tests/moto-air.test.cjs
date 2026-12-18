@@ -1,0 +1,5 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),Air=require('../js/moto-air.js');
+const bike=m=>({w:0,a:0,rot:0,thr:0,sp:{m,cl:{up:1}}});
+test('una vuelta solo se concede al completar 360 grados, hacia ambos lados',()=>{for(const sign of [-1,1]){assert.equal(Air.turns(sign*Math.PI*1.8),0);assert.equal(Air.turns(sign*(Math.PI*2-.001)),0);assert.equal(Air.turns(sign*Math.PI*2),1);assert.equal(Air.turns(sign*Math.PI*4),2);}});
+test('giro finito, reacción al peso y soltar el mando frena la rotación',()=>{const light=bike(150),heavy=bike(300);for(let i=0;i<60;i++){Air.step(light,{up:true},1/60);Air.step(heavy,{up:true},1/60);}assert.ok(light.rot>heavy.rot);const w=light.w;for(let i=0;i<60;i++)Air.step(light,{},1/60);assert.ok(light.w<w*.2);assert.ok([light.w,light.a,light.rot].every(Number.isFinite));});
+test('mandos opuestos se cancelan y sin manos no aplica par de giro',()=>{const b=bike(180);Air.step(b,{up:true,down:true},1/60);assert.equal(b.w,0);b.noHands=1;Air.step(b,{up:true},1/60);assert.equal(b.w,0);});

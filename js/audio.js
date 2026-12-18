@@ -184,21 +184,22 @@
       if (k === 'mus') { if (this.mus && this.musEl && !this.musEl.paused) this.music(true); }
       else if (this.ctx && this.bus && this.bus[k]) this.bus[k].gain.setTargetAtTime(m[k], this.ctx.currentTime, 0.05); },
     out(k) { return (this.bus && this.bus[k]) || this.master; },
-    setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.05); },
+    setOn(v) { this.on = v; if (this.ctx) this.master.gain.setTargetAtTime(v ? 0.7 : 0, this.ctx.currentTime, 0.05); if (this.mus) this.music(this.musicWanted); },
     // v0.25: música del menú (assets/music/menu.mp3, «Nocturnal Gear»). Va por un <audio> enganchado al contexto para poder
     // bajar el volumen también en iPhone (allí <audio>.volume no hace nada). Suena en los menús y se apaga en carrera y en libre.
     music(want) {
+      this.musicWanted = !!want;
       const on = want && this.on && (!root.G || !G.save || G.save.musica !== false);
       if (!this.ctx) return;
       if (!this.mus) {
         if (!on) return;
         const a = this.musEl = new Audio('assets/music/menu.mp3'); a.loop = true; a.preload = 'auto'; a.crossOrigin = 'anonymous';
-        try { const src = this.ctx.createMediaElementSource(a); this.mus = this.ctx.createGain(); this.mus.gain.value = 0; src.connect(this.mus); this.mus.connect(this.ctx.destination); }
+        try { const src = this.ctx.createMediaElementSource(a); this.mus = this.ctx.createGain(); this.mus.gain.value = 0; src.connect(this.mus); this.mus.connect(this.master); }
         catch (e) { this.mus = { gain: { setTargetAtTime() {} } }; a.volume = 0.5; }
       }
       const a = this.musEl, t = this.ctx.currentTime;
       this.mus.gain.cancelScheduledValues && this.mus.gain.cancelScheduledValues(t);
-      this.mus.gain.setTargetAtTime(on ? 0.42 * this.mix().mus : 0, t, on ? 0.6 : 0.25);
+      this.mus.gain.setTargetAtTime(on ? 0.30 * this.mix().mus : 0, t, on ? 0.6 : 0.25);
       clearTimeout(this.musT);
       if (on) { if (a.paused) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } }
       else this.musT = setTimeout(() => { try { a.pause(); } catch (e) {} }, 1200);
