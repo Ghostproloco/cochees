@@ -104,8 +104,8 @@
     c.fillStyle = 'rgba(7,14,25,.86)'; c.fillRect(408, 42, 226, 254);
     c.fillStyle = '#2799ff'; c.fillRect(408, 42, 3, 250);
     c.fillStyle = 'rgba(255,255,255,.09)'; c.fillRect(14, 53, 378, 1);
-    G.text('TU GARAJE', 24, 144, 10, G.K.mute, 'left', 900);
-    G.button(298, 130, 94, 26, '🔧 TALLER', 'ghost', () => go('motoTaller'), 11);
+    if (G.MotoGarage) G.MotoGarage.homeCard();
+    G.button(298, 155, 94, 26, '🔧 TALLER', 'ghost', () => go('motoTaller'), 11);
     const vg = c.createLinearGradient(0, 0, 0, 92); vg.addColorStop(0, 'rgba(3,6,10,.85)'); vg.addColorStop(1, 'rgba(3,6,10,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 92);
     G.logo(14, 32, 27, G.L('MOTOS DE BARRIO')); // v0.93
     if (G.Piloto) G.Piloto.chip(252, 9);
