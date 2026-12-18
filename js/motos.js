@@ -1098,12 +1098,13 @@
         if (rel <= 0 && al < 0) al = 0;
         b.w += al * dt; b.w *= Math.exp(-2.4 * cl.d * dt);
         rel += b.w * dt;
-        // v0.79: A MATRÍCULA: la placa toca el asfalto y hace de tope (si llegas muy fuerte, te pasas igual)
+        // v1.17: A MATRÍCULA: contacto flexible; corregir evita cargarla hasta caer hacia atrás.
         const PL = PLACA[b.key], thP = PL && Math.min(PL[4], 1.29 + 0.08 * sp.lift);
-        if (PL && rel >= thP) { if (b.w > 3.4) { crash(b, 'loop'); return; }
+        if (PL && (rel >= thP || b.plate > 0 && rel >= thP - .025 && !ctl.down)) { if (b.w > 3.4) { crash(b, 'loop'); return; }
           if (!b.plate && isMe) { sfx('chapa', Math.min(0.9, 0.35 + b.w * 0.2), 'golpe'); shake(1.5 + b.w); G.vib && G.vib(12); }
-          rel = thP; b.w = -Math.max(0, b.w) * 0.15; b.plate = (b.plate || 0) + dt; b.vx = Math.max(0, b.vx - 1.4 * dt); }
-        else b.plate = 0;
+          const contact = root.MotoBalance.contact(b, ctl, dt, Math.max(rel, thP), thP);
+          rel = contact.angle; if (contact.crash) { crash(b, 'loop'); return; } }
+        else { b.plate = 0; b.plateLoad = Math.max(0, (b.plateLoad || 0) - dt * 1.8); }
         if (rel <= 0) { if ((b.wheelie || 0) > 0.05) b.landW = b.w; /* v1.02: con qué fuerza baja la rueda */ if (b.w < -1.6 && isMe) { b.sqv = Math.max(b.sqv || 0, -b.w * 2.2); Snd.fx && Snd.fx('golpe', Math.min(0.5, -b.w / 8)); shake(-b.w * 0.7); } rel = 0; b.w = Math.max(0, b.w); }
         if (rel > 1.35 + 0.08 * sp.lift) { crash(b, 'loop'); return; }
         // v0.71: STOPPIE: frenando fuerte (⬇ sin gas) a más de unos 40 km/h se levanta la rueda de atrás. Suelta ⬇ para bajarla.
@@ -1368,7 +1369,7 @@
       if (!me.plHint && me.plate > 0.25) { me.plHint = 1; pop('¡A MATRÍCULA!', r.mode === 'cab' ? 'Los metros cuentan doble' : 'Chispas por todo el asfalto', '#ffb347'); Snd.fx && Snd.fx('publico', 0.3); } }
     else if (me.plD && (me.plate <= 0 || me.crash)) {
       const m = me.plD; me.plD = 0; me.plHint = 0;
-      if (m > 3 && !me.crash) { const money = r.mode === 'ciudad' ? Math.min(90, Math.round(m * 5)) : 0; if (money) Save.earn(money); const d = data(); if (d && m > (d.best.placa || 0)) d.best.placa = Math.round(m * 10) / 10;
+      if (m > 3 && !me.crash) { if (G.MotoGarage) G.MotoGarage.event('scrape', m); const money = r.mode === 'ciudad' ? Math.min(90, Math.round(m * 5)) : 0; if (money) Save.earn(money); const d = data(); if (d && m > (d.best.placa || 0)) d.best.placa = Math.round(m * 10) / 10;
         pop('¡MATRÍCULA ' + G.fmt(m, 1) + ' m!', money ? '+' + G.money(money) : r.mode === 'salto' ? '+' + Math.round(m * 80) : 'Récord: ' + G.fmt((data().best.placa || 0), 1) + ' m', '#ffb347'); }
     }
   }
@@ -1514,7 +1515,7 @@
     // posturas y aterrizaje) se sumaban también a toda velocidad: un caballito a 46 km/h daba ~700 puntos. Ahora van en proporción.
     const kSlow = v === 'lento' ? Math.min(1, R.slow / Math.max(R.t, 1e-6)) : 1;
     if (v === 'lento' && kSlow < 0.05) { me.landW = 0; S.mult = 1; S.lastTags = []; S.lastEnd = r.t; pop(TR('DEMASIADO RÁPIDO') + ': 0', 'Solo cuenta por debajo de 20 km/h', '#ffb347'); return; }
-    const clean = (me.landW || 0) > -1.0; me.landW = 0; if (clean) S.clean++;
+    const clean = (me.landW || 0) > -1.0; me.landW = 0; if (clean) { S.clean++; if (G.MotoGarage && me.wheelie <= .1 && !me.air) G.MotoGarage.event('wheelie', R.d); }
     const base = v === 'lento' ? Math.round(R.slow * 60) : v === 'prec' ? Math.round(R.d * 3) : Math.round(R.d * 10);
     const control = Math.round(R.opt * 40), stab = R.t >= 2 ? Math.round(R.t * 25 * Math.max(0, 1 - sd / 0.12)) : 0;
     let trick = 0; for (const t of tags) { const used = S.recent.filter(x => x.includes(t)).length; trick += Math.round((TRK[t] + (t === 'MATRÍCULA' ? R.pl * 15 : 0)) * Math.pow(0.6, used)); } // repetir vale menos
@@ -1752,6 +1753,7 @@
     }
     if (G.Clip && G.Clip.snap) G.Clip.snap(); // v1.08: foto para la repetición, sin los mandos
     hud(c, r);
+    if (!r.res && !r.hint && G.MotoGarage) G.MotoGarage.risk(c, r.me);
     if (r.map) cityMap(c, r);
     if (r.res) results(c, r);
   }
@@ -1872,7 +1874,8 @@
     else if (rel > 0.3) pose = 3;
     else if (rel < -0.18 || b.stop > 0.15) pose = 1;
     else if (base === 0 && b.thr && b.vx > 0.62 * b.sp.vtop) pose = 1; // a fondo se agacha solo
-    const lean = pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0);
+    const correction = pose === 3 ? Math.max(-.12, Math.min(.18, -(b.w || 0) * .09 + (b.plateLoad || 0) * .14)) : 0;
+    const lean = correction + (pose >= 4 ? 0 : Math.max(-0.12, Math.min(0.12, -(b.accS || 0) * 0.018)) + (pose === 3 ? -Math.min(0.25, Math.max(0, rel - 0.3) * 0.4) : 0));
     const idle = !won && !b.air && b.vx < 0.3 && !b.thr; // v1.05: parado: respira y se echa un poco atrás
     const land = Math.max(0, (b.landT || 0) - r.t);
     const bob = (b.sq || 0) * 1.5 + (won ? -Math.abs(Math.sin(r.t * 7)) * 3 : 0) + (b.vx < 0.5 && !b.air ? Math.sin(G.clock * 70) * 0.25 : 0) + (idle ? Math.sin(G.clock * 2.2) * 0.7 : 0) + land * 6;
@@ -2817,13 +2820,14 @@
   // v0.90: escenario del inicio (solo motos): el taller de fondo y tu moto en el centro, con un caballito de vez en cuando
   function stage(c, cx, gy, size) {
     const d = data(); giveStarter(); showroom(c, 0, 0, W, H);
+    if (G.MotoGarage && (G.mode === 'home' || G.mode === 'motoGarage')) G.MotoGarage.background(c);
     const id = d.cur, own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col), mt = META()[key], pulse = 0.5 + 0.5 * Math.sin(G.clock * 2.4);
     c.save(); c.globalCompositeOperation = 'lighter'; const gl = c.createRadialGradient(cx, gy, 6, cx, gy, 160); gl.addColorStop(0, `rgba(47,214,255,${0.1 + 0.1 * pulse})`); gl.addColorStop(1, 'rgba(47,214,255,0)');
     c.fillStyle = gl; c.save(); c.translate(cx, gy); c.scale(1, 0.2); c.beginPath(); c.arc(0, 0, 160, 0, 7); c.fill(); c.restore(); c.restore();
     if (!mt) return;
     const s = size || 0.42, wb = (mt.f[0] - mt.r[0]) * s, t = G.clock % 9, lift = !size && t > 6 && t < 8 ? Math.sin((t - 6) / 2 * Math.PI) * 0.32 : 0;
     c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, gy + 1, wb * 0.8, 6, 0, 0, 7); c.fill();
-    drawBike(c, key, cx - wb / 2, gy, lift, s, { esc: own.up.escape | 0, st: own.st, pose: lift ? 4 : undefined });
+    drawBike(c, key, cx - wb / 2, gy, lift, s, { esc: own.up.escape | 0, st: own.st, pose: lift ? 4 : undefined, lean: Math.sin(G.clock * 1.7) * .025, bob: Math.sin(G.clock * 2.2) * .5 });
   }
   function stat(c, x, y, w, k, label, val) { G.bar(x, y, w, k, G.COL.ORANGE, label, val); }
   const topKmh = id => Math.round(spec(id, (data().own[id] || {}).up).vtop * 3.6);
