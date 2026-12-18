@@ -146,8 +146,13 @@
       for (const r of ['lo', 'hi']) fetch('assets/snd/motor_' + prof + '_' + r + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
         .then(b => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko))).then(buf => { E[r] = buf; }).catch(() => {});
     },
+    resume() {
+      if (this.ctx && ['suspended', 'interrupted'].includes(this.ctx.state)) {
+        try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+      }
+    },
     init() {
-      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      if (this.ctx) { this.resume(); return; }
       const AC = root.AudioContext || root.webkitAudioContext;
       if (!AC) return;
       const c = this.ctx = new AC();
@@ -168,7 +173,7 @@
       // eco de calle para los petardazos: reverberación generada (rebotes en las fachadas + cola)
       this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.4);
       this.verbIn = c.createGain(); this.verbIn.gain.value = 0.5; this.verbIn.connect(this.verb); this.verb.connect(this.out('fx'));
-      this.loadSfx(); this.loadFx();
+      this.loadSfx(); this.loadFx(); this.resume();
       if (this.pending) for (const k in this.pending) this.voice(k, ...this.pending[k]);
     },
     // v1.05: volúmenes del mezclador (0..1 en pasos de 25 %), guardados en este aparato
