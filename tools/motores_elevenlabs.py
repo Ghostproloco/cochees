@@ -9,12 +9,13 @@ OUT=ROOT/'assets/sonidos/motos/motores'
 # Elección entre cuatro variantes: estabilidad de nivel/tono y margen de pico.
 SELECT={'s2_lo':(1,85),'s2_mid':(2,150),'s2_hi':(4,240),
         'm2_lo':(1,95),'m2_mid':(4,165),'m2_hi':(1,280),
-        'mono_lo':(4,90),'mono_mid':(1,140),'mono_hi':(1,220)}
+        'mono_lo':(4,90),'mono_mid':(1,140),'mono_hi':(1,220),
+        'twin_lo':(1,100),'twin_mid':(4,180),'twin_hi':(4,300)}
 def sha(b):return hashlib.sha256(b).hexdigest()
 def dominant(a):
  f=np.fft.rfftfreq(len(a),1/24000);s=abs(np.fft.rfft(a*np.hanning(len(a))));ix=np.where((f>40)&(f<500))[0];return float(f[ix[np.argmax(s[ix])]])
 def main():
- folder=pathlib.Path(sys.argv[1]);records=json.loads((folder/'recuperadas.json').read_text());manifest={'provider':'ElevenLabs Sound Effects v3','generatedAt':'2026-12-18','planObserved':'Starter','sharing':'disabled','creditsUsed':477,'terms':'https://elevenlabs.io/creative-terms','license':'Contenido generado por la cuenta propietaria para incorporar al juego; no CC0 ni biblioteca de muestras independiente. Uso comercial según el plan y los términos de ElevenLabs.','loops':{}}
+ folder=pathlib.Path(sys.argv[1]);records=json.loads((folder/'recuperadas.json').read_text());manifest={'provider':'ElevenLabs Sound Effects v3','generatedAt':'2026-12-18','planObserved':'Starter','sharing':'disabled','creditsUsed':636,'terms':'https://elevenlabs.io/creative-terms','license':'Contenido generado por la cuenta propietaria para incorporar al juego; no CC0 ni biblioteca de muestras independiente. Uso comercial según el plan y los términos de ElevenLabs.','loops':{}}
  for key,(variant,target) in SELECT.items():
   row=next(v for v in records if v['key']==key and v['variant']==variant);source=pathlib.Path(row['path']);original=source.read_bytes()
   a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(source),'-ac','1','-ar','24000','-f','f32le','-']),'<f4').copy()

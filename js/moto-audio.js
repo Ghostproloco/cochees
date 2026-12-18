@@ -1,4 +1,4 @@
-// Motores v1.15: tres regímenes por familia generados en ElevenLabs; deportiva CC0.
+// Motores v1.16: tres regímenes por familia generados en ElevenLabs, incluida la deportiva.
 // Son perfiles adaptados para el juego, no réplicas de marcas ni RPM de laboratorio.
 // Se conserva síntesis mientras cargan los WAV, sin necesitar servicios externos al jugar.
 (function (root) {
@@ -9,7 +9,7 @@
     marchas2t: { clips: ["el_m2_lo", "el_m2_mid", "el_m2_hi"], f: [95.0, 165.0, 280.0], range: [75, 310], filter: 10000, gain: 0.72, boost: 0.15 },
     scooter4t: { clips: ["el_mono_lo", "el_mono_mid", "el_mono_hi"], f: [93.3, 135.3, 220.0], range: [65, 235], filter: 3500, gain: 0.8, boost: 0 },
     mono4t: { clips: ["el_mono_lo", "el_mono_mid", "el_mono_hi"], f: [93.3, 135.3, 220.0], range: [60, 250], filter: 5200, gain: 0.78, boost: 0 },
-    twin4t: { clips: ['twin_lo', 'twin_hi'], f: [165, 190], range: [125, 340], filter: 7600, gain: .78 },
+    twin4t: { clips: ['el_twin_lo', 'el_twin_mid', 'el_twin_hi'], f: [100.0, 180.0, 300.0], range: [75, 340], filter: 7600, gain: .78 },
   };
   function profile(kind, t4, bike) {
     if (!t4) return kind === 's' ? 'scooter2t' : 'marchas2t';

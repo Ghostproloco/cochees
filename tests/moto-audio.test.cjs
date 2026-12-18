@@ -44,7 +44,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
     await page.evaluate(a=>play(5500,.5,...a),[kind,t4,bike]);await page.waitForTimeout(300);const mid=await page.evaluate(()=>measure());
     assert.ok(mid.rms>.008,`${key}: régimen medio sin huecos`);
     await page.evaluate(a=>play(10500,1,...a),[kind,t4,bike]);await page.waitForTimeout(400);const gas=await page.evaluate(()=>measure());
-    const state=await page.evaluate(()=>MotoSound.state());assert.equal(state.length,1);assert.equal(state[0].profile,key);assert.equal(state[0].layers,key==='twin4t'?2:3);
+    const state=await page.evaluate(()=>MotoSound.state());assert.equal(state.length,1);assert.equal(state[0].profile,key);assert.equal(state[0].layers,3);
     assert.ok(gas.rms>idle.rms*1.05,`${key}: gas más presente que ralentí`);assert.ok(idle.rms>.003&&gas.rms>.008,`${key}: ralentí y gas audibles`);assert.ok(gas.peak<.95,`${key}: margen de pico`);
     assert.ok(gas.centroid>idle.centroid*1.1,`${key}: timbre asciende al acelerar (${idle.centroid} → ${gas.centroid})`);
     results.push({key,idle:idle.rms,mid:mid.rms,gas:gas.rms,peak:gas.peak,centroid:[idle.centroid,mid.centroid,gas.centroid]});
@@ -72,5 +72,11 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   await page.waitForFunction(()=>MotoSound.state().some(v=>v.id==='rev'&&v.sampled));
   await page.waitForTimeout(900);assert.ok(await page.evaluate(()=>MotoSound.state().some(v=>v.id==='rev')));
   await page.waitForFunction(()=>MotoSound.state().length===0,null,{timeout:10000});
+  // La deportiva recibe su familia por la moto real seleccionada, también en carrera.
+  await page.evaluate(()=>{const d=Motos.data();d.own.sport300={up:{},col:0};d.cur='sport300';Motos.start('arr',{rival:0});});
+  await page.waitForFunction(()=>MotoSound.state().some(v=>v.id==='me'&&v.profile==='twin4t'&&v.sampled&&v.layers===3));
+  await page.waitForFunction(()=>G.Moto.state.phase==='go');await page.keyboard.down('ArrowRight');await page.waitForTimeout(500);await page.keyboard.up('ArrowRight');
+  assert.ok(await page.evaluate(()=>G.Moto.state.me.rpm>1600));
+  await page.evaluate(()=>{G.mode='home';});await page.waitForTimeout(400);assert.deepEqual(await page.evaluate(()=>MotoSound.state()),[]);
   assert.deepEqual(errors,[]);
 });
