@@ -35,3 +35,12 @@ Los ocho WAV de `motores/` proceden de grabaciones **CC0 1.0**, aptas para uso c
 
 Licencia: https://creativecommons.org/publicdomain/zero/1.0/
 Procesamiento: mono 24 kHz/16 bits, retirada de DC/subgraves, solape de 50 ms, normalización limitada a pico 0,85 y RMS 0,20. Total añadido: 614.748 bytes de WAV. Son perfiles adaptados al juego; **no** grabaciones exactas de cada moto dibujada ni una colaboración con las marcas. Las motos mantienen sus nombres ficticios. Los antiguos motores `s_*.mp3`/`m_*.mp3` de v0.63 ya no se reproducen (no se atribuyen a CC0).
+
+
+## Motores generados en ElevenLabs · v1.15
+
+`el_s2_lo/mid/hi.wav`, `el_m2_lo/mid/hi.wav` y `el_mono_lo/mid/hi.wav`: generados expresamente con ElevenLabs Sound Effects **v3** en la cuenta de la persona propietaria, el 18/12/2026. Se comprobó visualmente el plan **Starter**. Compartir en Explore quedó desactivado. Se realizaron nueve generaciones, cuatro variantes por generación: saldo observado 9.026 → 8.549, **477 créditos**. No son grabaciones reales ni pertenecen a CC0.
+
+Se usan como parte del juego, sujetos a los términos del proveedor: https://elevenlabs.io/creative-terms (Exhibit 4, Sound Effects). No se ofrecen como biblioteca de efectos independiente. `elevenlabs.json` recoge el prompt, variante, SHA-256 de origen/destino y procesamiento. `tools/motores_elevenlabs.py` reproduce los nueve WAV desde los originales de la cuenta (sin llamadas al proveedor ni consumo de créditos).
+
+Procesado: zona sostenida 1–3 s; mono 24 kHz; retirada de DC/subgraves <20 Hz; ajuste moderado de tono para continuidad entre capas; solape de 50 ms; RMS máximo 0,18 y pico máximo 0,82; PCM de 16 bits. Las referencias Hz son componentes espectrales para afinar, no certificaciones de RPM. Tamaño de los nueve WAV: 911.414 bytes. La scooter 4T adapta la base monocilíndrica con otro filtro/rango. La deportiva sigue usando los bucles reales CC0 de v1.14; las tres nuevas generaciones de esa familia quedaron bloqueadas por la revisión automática del presupuesto y no se realizaron.
