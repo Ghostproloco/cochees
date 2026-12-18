@@ -1,0 +1,17 @@
+{
+  "brisa": {
+    "tool": "image_gen",
+    "transparent_background": true,
+    "prompt": "Use case: stylized-concept. Production game sprite for a 2D side-view motorcycle game, crisp black contour and soft clean shaded illustration matching a small mobile racing game. ONE original classic small 50cc scooter, strict orthographic exact SIDE VIEW FACING RIGHT. Rounded 1960s European silhouette, round handlebar headlamp, curving white front legshield, white rear metal panels, black separate saddle, compact engine case, silver suspension, black rear mudguard, no logos or lettering. IMPORTANT: NO RIDER, NO WHEELS, NO TYRES, NO RIMS. Leave fully transparent empty space where both wheels will be, but include the visible front fork ending at the front wheel axle and swingarm ending at the rear wheel axle. Both axle points on same horizontal line; body fits inside frame with margin below for wheels. White and light gray body panels that can be recolored in game. Transparent background, no ground or shadow, no 3/4 perspective. Large landscape canvas, one scooter centered, high quality coherent mechanical proportions."
+  },
+  "pulga": {
+    "tool": "image_gen",
+    "transparent_background": true,
+    "prompt": "Use case: stylized-concept. A production sprite for a 2D mobile motorcycle racing game. ONE original 125cc mini PIT BIKE without wheels, strict orthographic exact SIDE VIEW FACING RIGHT. Crisp black outlines and clean soft shaded game illustration, high mechanical detail. Compact frame, short tall white front fender, sharp white side panels, slim white fuel shrouds, small black flat high saddle, black tubular trellis frame, silver small horizontal four stroke engine, black exhaust high under the tail on the visible side, long gold inverted front fork ending in an obvious axle hole and rear silver swingarm ending in an obvious axle hole. Those two axle holes are on the same horizontal line. NO WHEELS OR TYRES OR RIMS whatsoever, wheel spaces completely empty transparent, NO PILOT. White neutral bodywork ready for recoloring, silver and black mechanical parts, no brand names, no lettering. Transparent background, no cast shadow or glow or ground. Single bike centered with margin, landscape."
+  },
+  "fenix": {
+    "tool": "image_gen",
+    "transparent_background": true,
+    "prompt": "Use case: stylized-concept. Production game sprite, a single original lightweight 200cc TWO STROKE street motorcycle body, exact orthographic side view FACING RIGHT. For a clean 2D mobile motorcycle racing game: bold black outline, soft polished illustration shading, detailed coherent mechanics. Angular white fuel tank, short white tail, long black slightly stepped seat, simple round black headlight, straight handlebar with visible grip, compact exposed silver two-stroke single-cylinder engine, distinctive bulging silver expansion chamber below engine then black exhaust silencer along rear side. Black tubular frame, conventional silver front fork and silver elongated rear swingarm, both ending at clear axle holes on the same horizontal line. NO WHEELS, NO TYRES, NO RIMS, NO PILOT; wheel spaces empty transparent. Neutral white paintable body panels, black and silver mechanics, no words no logos no decals no brand resemblance requirement. Transparent background, no shadow, no glow, no ground, no perspective. Keep whole motorcycle inside the landscape canvas with margins."
+  }
+}

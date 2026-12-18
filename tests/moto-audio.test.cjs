@@ -25,6 +25,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource/.test(m.text()))errors.push(m.text());});
   await page.goto(origin+'/audio-harness');await page.getByRole('button',{name:'Audio'}).click();
   await page.evaluate(()=>{
+    MotoSound.setSource('generated');
     window.meter=Snd.ctx.createAnalyser();meter.fftSize=2048;meter.smoothingTimeConstant=0;Snd.master.connect(meter);
     window.measure=async()=>{let sum=0,peak=0;const a=new Float32Array(meter.fftSize);for(let n=0;n<12;n++){await new Promise(r=>setTimeout(r,25));meter.getFloatTimeDomainData(a);for(const v of a){sum+=v*v;peak=Math.max(peak,Math.abs(v));}}const spectrum=new Float32Array(meter.frequencyBinCount);meter.getFloatFrequencyData(spectrum);let energy=0,weighted=0;for(let i=1;i<spectrum.length;i++){const w=10**(spectrum[i]/20);energy+=w;weighted+=w*i*Snd.ctx.sampleRate/meter.fftSize;}return {rms:Math.sqrt(sum/(12*a.length)),peak,centroid:weighted/(energy||1)};};
     window.play=(rpm=1800,gas=0,kind='s',t4=false,bike='zip')=>MotoSound.step('qa',rpm,gas,true,1,0,kind,0,t4,bike);
@@ -49,6 +50,14 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
     assert.ok(gas.centroid>idle.centroid*1.1,`${key}: timbre asciende al acelerar (${idle.centroid} → ${gas.centroid})`);
     results.push({key,idle:idle.rms,mid:mid.rms,gas:gas.rms,peak:gas.peak,centroid:[idle.centroid,mid.centroid,gas.centroid]});
   }
+  await page.evaluate(()=>{MotoSound.setSource('recorded');play();});
+  for(const [kind,t4,bike] of [['s',false,'zip'],['m',false,'fenix'],['s',true,'motoneta'],['m',true,'pulga'],['m',true,'sport300']]){
+    await page.evaluate(a=>play(1800,0,...a),[kind,t4,bike]);
+    await page.waitForFunction(a=>{play(1800,0,...a);return MotoSound.state()[0].sampled;},[kind,t4,bike]);
+    await page.waitForTimeout(300);const low=await page.evaluate(()=>measure());
+    await page.evaluate(a=>play(11000,1,...a),[kind,t4,bike]);await page.waitForTimeout(400);const high=await page.evaluate(()=>measure());
+    assert.ok(low.rms>.005);assert.ok(high.rms>low.rms);assert.ok(high.peak<.95);assert.equal((await page.evaluate(()=>MotoSound.state()))[0].layers,2);
+  }
   await page.evaluate(()=>Snd.setMix('motor',0));await page.waitForTimeout(700);assert.ok((await page.evaluate(()=>measure())).rms<.0001);
   await page.evaluate(()=>Snd.setMix('motor',1));await page.waitForTimeout(300);
   await page.evaluate(()=>Snd.setOn(false));await page.waitForTimeout(700);assert.ok((await page.evaluate(()=>measure())).rms<.0001);
@@ -56,6 +65,10 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   await page.evaluate(()=>Snd.ctx.suspend());assert.equal(await page.evaluate(()=>Snd.ctx.state),'suspended');
   await page.getByRole('button',{name:'Audio'}).click();await page.waitForFunction(()=>Snd.ctx.state==='running');assert.ok((await page.evaluate(()=>measure())).rms>.005);
   await page.evaluate(()=>MotoSound.step('qa',1500,0,false));await page.waitForTimeout(350);assert.deepEqual(await page.evaluate(()=>MotoSound.state()),[]);assert.ok((await page.evaluate(()=>measure())).rms<.0001,'apagado sin bucle residual');
+  await page.evaluate(()=>Snd.music(true));await page.waitForFunction(()=>Snd.musEl&&!Snd.musEl.paused);await page.waitForTimeout(900);
+  assert.ok((await page.evaluate(()=>measure())).rms>.002,'la música pasa por el volumen general');
+  await page.evaluate(()=>Snd.setOn(false));await page.waitForTimeout(700);assert.ok((await page.evaluate(()=>measure())).rms<.0001,'silencio general también silencia música');
+  await page.evaluate(()=>{Snd.setOn(true);Snd.music(false);});await page.waitForTimeout(1600);
   console.log('PCM motores:',JSON.stringify(results));
   // Integración del juego: no depende de la cuenta ni de proveedores externos.
   await page.goto(origin);await page.locator('#guest-play').click({timeout:15000});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
@@ -74,7 +87,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   await page.waitForFunction(()=>MotoSound.state().length===0,null,{timeout:10000});
   // La deportiva recibe su familia por la moto real seleccionada, también en carrera.
   await page.evaluate(()=>{const d=Motos.data();d.own.sport300={up:{},col:0};d.cur='sport300';Motos.start('arr',{rival:0});});
-  await page.waitForFunction(()=>MotoSound.state().some(v=>v.id==='me'&&v.profile==='twin4t'&&v.sampled&&v.layers===3));
+  await page.waitForFunction(()=>MotoSound.state().some(v=>v.id==='me'&&v.profile==='twin4t'&&v.sampled&&v.layers===2));
   await page.waitForFunction(()=>G.Moto.state.phase==='go');await page.keyboard.down('ArrowRight');await page.waitForTimeout(500);await page.keyboard.up('ArrowRight');
   assert.ok(await page.evaluate(()=>G.Moto.state.me.rpm>1600));
   await page.evaluate(()=>{G.mode='home';});await page.waitForTimeout(400);assert.deepEqual(await page.evaluate(()=>MotoSound.state()),[]);

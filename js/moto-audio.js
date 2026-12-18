@@ -1,16 +1,27 @@
-// Motores v1.16: tres regímenes por familia generados en ElevenLabs, incluida la deportiva.
+// Motores v1.18: grabaciones por defecto y alternativa generada seleccionable.
 // Son perfiles adaptados para el juego, no réplicas de marcas ni RPM de laboratorio.
 // Se conserva síntesis mientras cargan los WAV, sin necesitar servicios externos al jugar.
 (function (root) {
   'use strict';
   const clamp = (x, a, b) => Math.max(a, Math.min(b, Number.isFinite(x) ? x : a));
-  const profiles = {
+  const generated = {
     scooter2t: { clips: ["el_s2_lo", "el_s2_mid", "el_s2_hi"], f: [85.0, 150.0, 240.0], range: [70, 285], filter: 7800, gain: 0.78, boost: 0.12 },
     marchas2t: { clips: ["el_m2_lo", "el_m2_mid", "el_m2_hi"], f: [95.0, 165.0, 280.0], range: [75, 310], filter: 10000, gain: 0.72, boost: 0.15 },
     scooter4t: { clips: ["el_mono_lo", "el_mono_mid", "el_mono_hi"], f: [93.3, 135.3, 220.0], range: [65, 235], filter: 3500, gain: 0.8, boost: 0 },
     mono4t: { clips: ["el_mono_lo", "el_mono_mid", "el_mono_hi"], f: [93.3, 135.3, 220.0], range: [60, 250], filter: 5200, gain: 0.78, boost: 0 },
     twin4t: { clips: ['el_twin_lo', 'el_twin_mid', 'el_twin_hi'], f: [100.0, 180.0, 300.0], range: [75, 340], filter: 7600, gain: .78 },
   };
+  const recorded = {
+    scooter2t: { clips: ['s2_lo', 's2_hi'], f: [94, 210], range: [74, 300], filter: 6500, gain: .72, boost: .18 },
+    marchas2t: { clips: ['m2_lo', 'm2_hi'], f: [125, 224], range: [95, 335], filter: 7800, gain: .72, boost: .65 },
+    scooter4t: { clips: ['mono_lo', 'mono_hi'], f: [135, 155], range: [100, 235], filter: 3500, gain: .8 },
+    mono4t: { clips: ['mono_lo', 'mono_hi'], f: [135, 155], range: [85, 270], filter: 5200, gain: .78 },
+    twin4t: { clips: ['twin_lo', 'twin_hi'], f: [165, 190], range: [125, 340], filter: 6800, gain: .78 }
+  };
+  let source = 'recorded'; try { if (root.localStorage.getItem('rr.engineSource') === 'generated') source = 'generated'; } catch (_) {}
+  const profiles = { ...recorded };
+  function setSource(value) { if (!['recorded', 'generated'].includes(value)) return false; silence(); source = value; Object.assign(profiles, value === 'recorded' ? recorded : generated); try { root.localStorage.setItem('rr.engineSource', value); } catch (_) {} return true; }
+  if (source === 'generated') Object.assign(profiles, generated);
   function profile(kind, t4, bike) {
     if (!t4) return kind === 's' ? 'scooter2t' : 'marchas2t';
     if (kind === 's') return 'scooter4t';
@@ -99,5 +110,5 @@
     if (v.pan) v.pan.pan.setTargetAtTime(clamp(pan || 0, -.85, .85), t, .1);
   }
   function silence(except) { for (const id of voices.keys()) if (id !== except) stop(id); }
-  root.MotoSound = { step, silence, preload, profile, profiles, state: () => Array.from(voices, ([id, v]) => ({ id, profile: v.key, sampled: v.sampled, layers: v.layers.length })) };
+  root.MotoSound = { source: () => source, setSource, step, silence, preload, profile, profiles, state: () => Array.from(voices, ([id, v]) => ({ id, profile: v.key, sampled: v.sampled, layers: v.layers.length })) };
 })(typeof window !== 'undefined' ? window : globalThis);

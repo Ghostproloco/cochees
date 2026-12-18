@@ -1,0 +1,170 @@
+[
+  {
+    "id": "brisa",
+    "source": "exec-afc892be-2576-4256-afeb-d94649c2f10b.png",
+    "sourceSha256": "c58b849485123ff3690f6172ca3302fa9ac070ca79a3753eddfdb96b074ea211",
+    "width": 471,
+    "height": 314,
+    "wheelbase": 1.26,
+    "origin": "Original generado para Zona Azul con image_gen; sin logos. Empaquetado y máscara por polígonos medidos.",
+    "anchors": {
+      "file": "exec-afc892be-2576-4256-afeb-d94649c2f10b.png",
+      "r": [
+        260,
+        817
+      ],
+      "f": [
+        1329,
+        817
+      ],
+      "wb": 1.26,
+      "rr": 0.235,
+      "rf": 0.235,
+      "wr": 1,
+      "wf": 1,
+      "seat": [
+        520,
+        300
+      ],
+      "grip": [
+        959,
+        200
+      ],
+      "foot": [
+        830,
+        720
+      ],
+      "plate": [
+        80,
+        505,
+        60,
+        590
+      ],
+      "main": [
+        "105,530 285,420 750,421 630,700 200,690",
+        "1020,220 1190,230 1230,450 1150,600 1055,770 990,760",
+        "1240,495 1490,585 1450,620 1240,580"
+      ],
+      "second": [
+        "425,707 995,685 1005,735 425,765"
+      ]
+    },
+    "generation": {
+      "tool": "image_gen",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Production game sprite for a 2D side-view motorcycle game, crisp black contour and soft clean shaded illustration matching a small mobile racing game. ONE original classic small 50cc scooter, strict orthographic exact SIDE VIEW FACING RIGHT. Rounded 1960s European silhouette, round handlebar headlamp, curving white front legshield, white rear metal panels, black separate saddle, compact engine case, silver suspension, black rear mudguard, no logos or lettering. IMPORTANT: NO RIDER, NO WHEELS, NO TYRES, NO RIMS. Leave fully transparent empty space where both wheels will be, but include the visible front fork ending at the front wheel axle and swingarm ending at the rear wheel axle. Both axle points on same horizontal line; body fits inside frame with margin below for wheels. White and light gray body panels that can be recolored in game. Transparent background, no ground or shadow, no 3/4 perspective. Large landscape canvas, one scooter centered, high quality coherent mechanical proportions."
+    }
+  },
+  {
+    "id": "pulga",
+    "source": "exec-d2f2d681-0888-4cac-bec1-589713fbe6af.png",
+    "sourceSha256": "b78498801d84d4a84bb47945dd8e496c61f3ee39551b458833ff0a8bbf0c55b6",
+    "width": 446,
+    "height": 270,
+    "wheelbase": 1.21,
+    "origin": "Original generado para Zona Azul con image_gen; sin logos. Empaquetado y máscara por polígonos medidos.",
+    "anchors": {
+      "file": "exec-d2f2d681-0888-4cac-bec1-589713fbe6af.png",
+      "r": [
+        244,
+        770
+      ],
+      "f": [
+        1494,
+        770
+      ],
+      "wb": 1.21,
+      "rr": 0.265,
+      "rf": 0.285,
+      "wr": 7,
+      "wf": 6,
+      "seat": [
+        640,
+        275
+      ],
+      "grip": [
+        1090,
+        70
+      ],
+      "foot": [
+        810,
+        787
+      ],
+      "plate": [
+        112,
+        243,
+        92,
+        305
+      ],
+      "main": [
+        "115,235 340,225 440,290 520,320 640,492 480,520 325,330",
+        "780,315 1020,230 1250,302 1260,375 1100,420 1000,378",
+        "1330,334 1560,330 1690,445 1580,422 1400,375"
+      ],
+      "second": [
+        "1290,150 1340,145 1390,295 1360,315"
+      ]
+    },
+    "generation": {
+      "tool": "image_gen",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. A production sprite for a 2D mobile motorcycle racing game. ONE original 125cc mini PIT BIKE without wheels, strict orthographic exact SIDE VIEW FACING RIGHT. Crisp black outlines and clean soft shaded game illustration, high mechanical detail. Compact frame, short tall white front fender, sharp white side panels, slim white fuel shrouds, small black flat high saddle, black tubular trellis frame, silver small horizontal four stroke engine, black exhaust high under the tail on the visible side, long gold inverted front fork ending in an obvious axle hole and rear silver swingarm ending in an obvious axle hole. Those two axle holes are on the same horizontal line. NO WHEELS OR TYRES OR RIMS whatsoever, wheel spaces completely empty transparent, NO PILOT. White neutral bodywork ready for recoloring, silver and black mechanical parts, no brand names, no lettering. Transparent background, no cast shadow or glow or ground. Single bike centered with margin, landscape."
+    }
+  },
+  {
+    "id": "fenix",
+    "source": "exec-57c28823-31f5-4e93-88d6-7d6fd81af5d0.png",
+    "sourceSha256": "9b8ea5c8f53f6338dd923c617a419276b21ce73008574a45c0da655991e426ac",
+    "width": 468,
+    "height": 277,
+    "wheelbase": 1.4,
+    "origin": "Original generado para Zona Azul con image_gen; sin logos. Empaquetado y máscara por polígonos medidos.",
+    "anchors": {
+      "file": "exec-57c28823-31f5-4e93-88d6-7d6fd81af5d0.png",
+      "r": [
+        222,
+        746
+      ],
+      "f": [
+        1603,
+        746
+      ],
+      "wb": 1.4,
+      "rr": 0.3,
+      "rf": 0.3,
+      "wr": 4,
+      "wf": 4,
+      "seat": [
+        690,
+        282
+      ],
+      "grip": [
+        1220,
+        85
+      ],
+      "foot": [
+        900,
+        780
+      ],
+      "plate": [
+        100,
+        185,
+        72,
+        270
+      ],
+      "main": [
+        "830,240 1000,172 1170,180 1310,250 1250,336 1000,375 810,360",
+        "108,175 220,172 375,340 260,333",
+        "1460,425 1610,430 1715,470 1600,480 1500,535"
+      ],
+      "second": [
+        "486,378 804,389 771,470 693,500 540,440"
+      ]
+    },
+    "generation": {
+      "tool": "image_gen",
+      "transparent_background": true,
+      "prompt": "Use case: stylized-concept. Production game sprite, a single original lightweight 200cc TWO STROKE street motorcycle body, exact orthographic side view FACING RIGHT. For a clean 2D mobile motorcycle racing game: bold black outline, soft polished illustration shading, detailed coherent mechanics. Angular white fuel tank, short white tail, long black slightly stepped seat, simple round black headlight, straight handlebar with visible grip, compact exposed silver two-stroke single-cylinder engine, distinctive bulging silver expansion chamber below engine then black exhaust silencer along rear side. Black tubular frame, conventional silver front fork and silver elongated rear swingarm, both ending at clear axle holes on the same horizontal line. NO WHEELS, NO TYRES, NO RIMS, NO PILOT; wheel spaces empty transparent. Neutral white paintable body panels, black and silver mechanics, no words no logos no decals no brand resemblance requirement. Transparent background, no shadow, no glow, no ground, no perspective. Keep whole motorcycle inside the landscape canvas with margins."
+    }
+  }
+]

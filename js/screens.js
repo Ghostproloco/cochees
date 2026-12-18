@@ -96,7 +96,7 @@
   // v0.90: INICIO SOLO MOTOS. Tu moto en el taller, la ciudad abierta y los 4 modos; abajo, motos, taller, metas, cuenta, ajustes y Discord
   function homeMotos() {
     const c = G.ctx, M = root.Motos, d = M.data();
-    M.stage(c, 204, 246, 0.34);
+    M.stage(c, 204, 246, 0.30);
     // Garaje a la izquierda; zona de juego y navegación siempre en el mismo sitio.
     const shade = c.createLinearGradient(0, 0, 0, H);
     shade.addColorStop(0, 'rgba(5,11,21,.78)'); shade.addColorStop(.58, 'rgba(5,11,21,.12)'); shade.addColorStop(1, 'rgba(5,11,21,.78)');
