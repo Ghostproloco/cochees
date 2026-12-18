@@ -44,3 +44,10 @@ Procesamiento: mono 24 kHz/16 bits, retirada de DC/subgraves, solape de 50 ms, n
 Se usan como parte del juego, sujetos a los términos del proveedor: https://elevenlabs.io/creative-terms (Exhibit 4, Sound Effects). No se ofrecen como biblioteca de efectos independiente. `elevenlabs.json` recoge el prompt, variante, SHA-256 de origen/destino y procesamiento. `tools/motores_elevenlabs.py` reproduce los nueve WAV desde los originales de la cuenta (sin llamadas al proveedor ni consumo de créditos).
 
 Procesado: zona sostenida 1–3 s; mono 24 kHz; retirada de DC/subgraves <20 Hz; ajuste moderado de tono para continuidad entre capas; solape de 50 ms; RMS máximo 0,18 y pico máximo 0,82; PCM de 16 bits. Las referencias Hz son componentes espectrales para afinar, no certificaciones de RPM. Tamaño de los nueve WAV: 911.414 bytes. La scooter 4T adapta la base monocilíndrica con otro filtro/rango. La deportiva sigue usando los bucles reales CC0 de v1.14; las tres nuevas generaciones de esa familia quedaron bloqueadas por la revisión automática del presupuesto y no se realizaron.
+
+
+## Deportiva generada en ElevenLabs · v1.16
+
+Se añaden `el_twin_lo.wav`, `el_twin_mid.wav` y `el_twin_hi.wav` con el mismo procedimiento y condiciones de incorporación al juego: ElevenLabs Sound Effects v3, cuenta propietaria en plan Starter, compartir en Explore desactivado. Tres generaciones adicionales (12 variantes); 159 créditos adicionales y **636 en total**, saldo observado **8.390**. La autorización ampliada resuelve el bloqueo de v1.15. Los 12 WAV seleccionados ocupan 1,220,184 bytes y sus orígenes, prompts y hashes están en `elevenlabs.json`.
+
+Las cinco familias del motor usan ahora tres capas. Los bucles CC0 de deportiva de v1.14 se conservan como material anterior, pero ya no los reproduce el perfil de deportiva. Los nuevos sonidos son generados y adaptados, no CC0 ni grabaciones del modelo real representado. Condiciones de uso: https://elevenlabs.io/creative-terms (Exhibit 4).
