@@ -1,13 +1,14 @@
-// Motores v1.14: grabaciones CC0 por arquitectura; no son réplicas de marcas.
+// Motores v1.15: tres regímenes por familia generados en ElevenLabs; deportiva CC0.
+// Son perfiles adaptados para el juego, no réplicas de marcas ni RPM de laboratorio.
 // Se conserva síntesis mientras cargan los WAV, sin necesitar servicios externos al jugar.
 (function (root) {
   'use strict';
   const clamp = (x, a, b) => Math.max(a, Math.min(b, Number.isFinite(x) ? x : a));
   const profiles = {
-    scooter2t: { clips: ['s2_lo', 's2_hi'], f: [94, 210], range: [74, 300], filter: 7800, gain: .72, boost: .18 },
-    marchas2t: { clips: ['m2_lo', 'm2_hi'], f: [125, 224], range: [95, 335], filter: 10000, gain: .72, boost: 1.0 },
-    scooter4t: { clips: ['mono_lo', 'mono_hi'], f: [135, 155], range: [100, 235], filter: 3500, gain: .80 },
-    mono4t: { clips: ['mono_lo', 'mono_hi'], f: [135, 155], range: [85, 270], filter: 5200, gain: .78 },
+    scooter2t: { clips: ["el_s2_lo", "el_s2_mid", "el_s2_hi"], f: [85.0, 150.0, 240.0], range: [70, 285], filter: 7800, gain: 0.78, boost: 0.12 },
+    marchas2t: { clips: ["el_m2_lo", "el_m2_mid", "el_m2_hi"], f: [95.0, 165.0, 280.0], range: [75, 310], filter: 10000, gain: 0.72, boost: 0.15 },
+    scooter4t: { clips: ["el_mono_lo", "el_mono_mid", "el_mono_hi"], f: [93.3, 135.3, 220.0], range: [65, 235], filter: 3500, gain: 0.8, boost: 0 },
+    mono4t: { clips: ["el_mono_lo", "el_mono_mid", "el_mono_hi"], f: [93.3, 135.3, 220.0], range: [60, 250], filter: 5200, gain: 0.78, boost: 0 },
     twin4t: { clips: ['twin_lo', 'twin_hi'], f: [165, 190], range: [125, 340], filter: 7600, gain: .78 },
   };
   function profile(kind, t4, bike) {
@@ -80,10 +81,12 @@
     const hash = Array.from(bike || '').reduce((n, ch) => n + ch.charCodeAt(0), 0);
     const detune = .97 + (hash % 7) * .01;
     const F = p.range[0] * Math.pow(p.range[1] / p.range[0], x) * detune;
-    const blend = clamp((F - p.f[0]) / (p.f[1] - p.f[0]), 0, 1);
+    let band = 0; while (band < p.f.length - 2 && F > p.f[band + 1]) band++;
+    const blend = clamp(Math.log(F / p.f[band]) / Math.log(p.f[band + 1] / p.f[band]), 0, 1);
     for (const [j, L] of v.layers.entries()) {
       L.s.playbackRate.setTargetAtTime(clamp(F / p.f[j], .6, 2.2), t, .045);
-      L.g.gain.setTargetAtTime(j ? Math.sin(blend * Math.PI / 2) : Math.cos(blend * Math.PI / 2), t, .08);
+      const weight = j === band ? Math.cos(blend * Math.PI / 2) : j === band + 1 ? Math.sin(blend * Math.PI / 2) : 0;
+      L.g.gain.setTargetAtTime(weight, t, .08);
     }
     // Breve caída de carga al cambiar de marcha; no añade golpes a cada fotograma.
     if (kind === 'm' && v.lastRpm - r > 1600 && th > .1) v.shiftUntil = t + .07;

@@ -1,0 +1,200 @@
+{
+  "provider": "ElevenLabs Sound Effects v3",
+  "generatedAt": "2026-12-18",
+  "planObserved": "Starter",
+  "sharing": "disabled",
+  "creditsUsed": 477,
+  "terms": "https://elevenlabs.io/creative-terms",
+  "license": "Contenido generado por la cuenta propietaria para incorporar al juego; no CC0 ni biblioteca de muestras independiente. Uso comercial según el plan y los términos de ElevenLabs.",
+  "loops": {
+    "el_s2_lo": {
+      "family": "s2",
+      "regime": "lo",
+      "variant": 1,
+      "prompt": "Seamless loop, close dry microphone: 50cc single-cylinder two-stroke scooter engine idling steadily at 1800 RPM, light uneven puttering and crisp small exhaust pulses. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "47fb6e1ed6e38fa79d220ff326346bf17bbd2a1ca233915e909366fddbf77bb4",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 0.762332,
+      "referenceHz": 85.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 2.5735,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.1569,
+      "peak": 0.82,
+      "sha256": "3aa7837fdbd2d8142945002cbddaab4e58bd83f80e6fb371ccb7891f68ed958f"
+    },
+    "el_s2_mid": {
+      "family": "s2",
+      "regime": "mid",
+      "variant": 2,
+      "prompt": "Seamless loop of a close-miked 50cc single-cylinder two-stroke scooter engine held at a steady 5500 RPM. Crisp raspy exhaust buzz and clear mechanical pulses. Constant engine speed, loudness and microphone distance. Dry isolated recording. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "3d679e49fa6c7ddf28af2ec358410a7df0d959b397ea748810a8142c3a98b786",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 1.052632,
+      "referenceHz": 150.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 1.85,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.1384,
+      "peak": 0.82,
+      "sha256": "13c92bd15ffe9f20c4c486f81e96ef1bad2ae450ba9c3bdd50e475a6b32f1dca"
+    },
+    "el_s2_hi": {
+      "family": "s2",
+      "regime": "hi",
+      "variant": 4,
+      "prompt": "Seamless loop, close dry microphone: 50cc single-cylinder two-stroke scooter engine held steadily at 10000 RPM under full load, dense high-pitched raspy exhaust buzz. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "ac02fc72c212c2564516a84569171347d50b0f79a62936637486fd7e4bdff039",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 1.140143,
+      "referenceHz": 240.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 1.704167,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.1526,
+      "peak": 0.82,
+      "sha256": "5ba4987e370af91369dd633780ce951935cb214f713c88610d730f4909186383"
+    },
+    "el_m2_lo": {
+      "family": "m2",
+      "regime": "lo",
+      "variant": 1,
+      "prompt": "Seamless loop, close dry microphone: 125cc single-cylinder two-stroke manual motorcycle engine idling at 1800 RPM, dry ring-ding pulses and expansion chamber resonance. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "65b4e091a137491228077fc567ff2c40d678d788f4726da02f38636ff64c00cb",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 0.646259,
+      "referenceHz": 95.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 3.044708,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.18,
+      "peak": 0.8006,
+      "sha256": "f19d4dfbcc3ab9059d39038147cd7a1bdff9cd2701bedaefd60ebc65056ea3ca"
+    },
+    "el_m2_mid": {
+      "family": "m2",
+      "regime": "mid",
+      "variant": 4,
+      "prompt": "Seamless loop, close dry microphone: 125cc single-cylinder two-stroke manual motorcycle engine held steadily at 6000 RPM, strong metallic ring-ding expansion chamber exhaust. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "6816e830f5655c9f95b41908e2ede4cc18a6827d6f4eccab53f39f99abd53114",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 1.01227,
+      "referenceHz": 165.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 1.92575,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.18,
+      "peak": 0.6696,
+      "sha256": "be98603983bbc4267b6f6694dd795fcca9ceaee70c2f3514c2300c46e41867b3"
+    },
+    "el_m2_hi": {
+      "family": "m2",
+      "regime": "hi",
+      "variant": 1,
+      "prompt": "Seamless loop, close dry microphone: 125cc single-cylinder two-stroke manual motorcycle engine held steadily at 11000 RPM under full load, sharp screaming expansion chamber exhaust. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "be348201bd501f270cc9834a1866b96c330bbe0edec386504a42b792b569e028",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 0.99115,
+      "referenceHz": 280.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 1.967833,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.18,
+      "peak": 0.7398,
+      "sha256": "1bbc5800fa8557a52b5a61133ab2149f2a51f7f012f554bc20efb57431b7a0a9"
+    },
+    "el_mono_lo": {
+      "family": "mono",
+      "regime": "lo",
+      "variant": 4,
+      "prompt": "Seamless loop, close dry microphone: 160cc single-cylinder four-stroke motorcycle engine idling steadily at 1600 RPM, distinct low thumping exhaust and gentle mechanical ticking. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "6d72167dd2725353c28e9d6b62616360bae086a5a7b25c8a4977991bb2f7d1f6",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 0.6,
+      "referenceHz": 93.3,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 3.283292,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.18,
+      "peak": 0.752,
+      "sha256": "98a38eb1f96d04f67d7d8d3a846247e0a47ec162e57516defbb8cf3ae6361fa1"
+    },
+    "el_mono_mid": {
+      "family": "mono",
+      "regime": "mid",
+      "variant": 1,
+      "prompt": "Seamless loop, close dry microphone: 160cc single-cylinder four-stroke motorcycle engine held steadily at 5000 RPM under load, rhythmic throaty single-cylinder exhaust pulses. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "c32dec742ad31ab34c9355f335972542f5c6db13b801ba94b1642e93d9f267c6",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 1.65,
+      "referenceHz": 135.3,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 1.162125,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.18,
+      "peak": 0.6764,
+      "sha256": "48b50400971bf4209224cb804cd2888933d43304237f8b0f5d0aad187fc93da3"
+    },
+    "el_mono_hi": {
+      "family": "mono",
+      "regime": "hi",
+      "variant": 1,
+      "prompt": "Seamless loop, close dry microphone: 160cc single-cylinder four-stroke motorcycle engine held steadily at 8500 RPM under full load, urgent coarse exhaust bark with mechanical detail. Hold exactly the same engine speed, loudness and microphone distance throughout. Engine sound only. No acceleration sweep, gear changes, starting, stopping, passing by, wind, traffic, voices, music or reverb.",
+      "sourceSha256": "3f72881e26e5bb2b38567130fb0147e55ee16ddd454d05addd78304417346ec7",
+      "sourceSeconds": [
+        1,
+        3
+      ],
+      "playbackResample": 1.317365,
+      "referenceHz": 220.0,
+      "referenceType": "componente espectral de la fuente afinada por resampling; no medida física de RPM",
+      "loopSeconds": 1.468167,
+      "crossfadeMs": 50,
+      "sampleRate": 24000,
+      "channels": 1,
+      "rms": 0.18,
+      "peak": 0.6496,
+      "sha256": "e94c2236f99c9674b020a8c80a49f25fb35f5f96b947e77b850950aae853dba1"
+    }
+  }
+}

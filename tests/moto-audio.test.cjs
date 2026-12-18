@@ -8,7 +8,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');
     if(url.pathname==='/audio-harness'){res.setHeader('content-type','text/html');res.end('<button onclick="Snd.init()">Audio</button><script src="/js/audio.js"></script><script src="/js/moto-audio.js"></script>');return;}
-    if(url.pathname.endsWith('/s2_lo.wav')){attempts.low=(attempts.low||0)+1;if(attempts.low===1){res.writeHead(503).end();return;}}
+    if(url.pathname.endsWith('/el_s2_lo.wav')){attempts.low=(attempts.low||0)+1;if(attempts.low===1){res.writeHead(503).end();return;}}
     const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));
     if(file!==root&&!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
     const target=fs.existsSync(file)&&fs.statSync(file).isDirectory()?path.join(file,'index.html'):file;
@@ -41,11 +41,13 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
     // La carga es asíncrona; en la carrera step se llama cada paso de física.
     await page.waitForFunction(a=>{play(1800,0,...a);return MotoSound.state()[0].sampled;},[kind,t4,bike]);
     await page.waitForTimeout(300);const idle=await page.evaluate(()=>measure());
+    await page.evaluate(a=>play(5500,.5,...a),[kind,t4,bike]);await page.waitForTimeout(300);const mid=await page.evaluate(()=>measure());
+    assert.ok(mid.rms>.008,`${key}: régimen medio sin huecos`);
     await page.evaluate(a=>play(10500,1,...a),[kind,t4,bike]);await page.waitForTimeout(400);const gas=await page.evaluate(()=>measure());
-    const state=await page.evaluate(()=>MotoSound.state());assert.equal(state.length,1);assert.equal(state[0].profile,key);assert.equal(state[0].layers,2);
+    const state=await page.evaluate(()=>MotoSound.state());assert.equal(state.length,1);assert.equal(state[0].profile,key);assert.equal(state[0].layers,key==='twin4t'?2:3);
     assert.ok(gas.rms>idle.rms*1.05,`${key}: gas más presente que ralentí`);assert.ok(idle.rms>.003&&gas.rms>.008,`${key}: ralentí y gas audibles`);assert.ok(gas.peak<.95,`${key}: margen de pico`);
     assert.ok(gas.centroid>idle.centroid*1.1,`${key}: timbre asciende al acelerar (${idle.centroid} → ${gas.centroid})`);
-    results.push({key,idle:idle.rms,gas:gas.rms,peak:gas.peak,centroid:[idle.centroid,gas.centroid]});
+    results.push({key,idle:idle.rms,mid:mid.rms,gas:gas.rms,peak:gas.peak,centroid:[idle.centroid,mid.centroid,gas.centroid]});
   }
   await page.evaluate(()=>Snd.setMix('motor',0));await page.waitForTimeout(700);assert.ok((await page.evaluate(()=>measure())).rms<.0001);
   await page.evaluate(()=>Snd.setMix('motor',1));await page.waitForTimeout(300);
