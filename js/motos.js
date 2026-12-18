@@ -336,56 +336,9 @@
   ];
   const copaOf = id => COPAS.find(C => C.id === id);
 
-  // ---------- Sonido: 2 tiempos sintetizado («ring-ding» con escape de expansión) ----------
-  const voices = {};
-  function voice(id) {
-    const c = Snd.ctx; if (!c) return null;
-    if (voices[id]) return voices[id];
-    const v = {}, osc = (t, f) => { const o = c.createOscillator(); o.type = t; o.frequency.value = f; o.start(); return o; }, gain = x => { const g = c.createGain(); g.gain.value = x; return g; };
-    v.o1 = osc('sawtooth', 60); v.o2 = osc('square', 120); v.g1 = gain(0.55); v.g2 = gain(0.16); v.am = gain(1);
-    v.sh = c.createWaveShaper(); const n = 512, cu = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; cu[i] = (1 + 26) * x / (1 + 26 * Math.abs(x)); } v.sh.curve = cu;
-    v.bp = c.createBiquadFilter(); v.bp.type = 'peaking'; v.bp.Q.value = 1.4; v.bp.gain.value = 9;
-    v.lp = c.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.Q.value = 2;
-    v.vol = gain(0); v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
-    v.o1.connect(v.g1); v.o2.connect(v.g2); v.g1.connect(v.am); v.g2.connect(v.am); v.am.connect(v.sh); v.sh.connect(v.bp); v.bp.connect(v.lp); v.lp.connect(v.vol);
-    if (v.pan) { v.vol.connect(v.pan); v.pan.connect(OUT('motor')); } else v.vol.connect(OUT('motor'));
-    if (Snd.noise) { v.ns = c.createBufferSource(); v.ns.buffer = Snd.noise; v.ns.loop = true; v.nf = c.createBiquadFilter(); v.nf.type = 'bandpass'; v.nf.Q.value = 1.2; v.ng = gain(0); v.ns.connect(v.nf); v.nf.connect(v.ng); v.ng.connect(v.vol); v.ns.start(); }
-    v.lt = c.currentTime; v.dip = 0;
-    return (voices[id] = v);
-  }
-  function engine(id, rpm, thr, on, gainK, pan, kind, cil, t4) {
-    const sv = kind && sampleVoice(id, kind);
-    // v0.94: 4 TIEMPOS (las del carnet): más grave (explota una vez cada dos vueltas) y con el «ladrido» saturado siempre puesto
-    if (t4) { rpm = 1600 + (rpm - 1600) * 0.58; cil = Math.max(cil || 0, 2.4); }
-    if (sv) {
-      // cada bucle tiene su tono medido (ENG.f): se busca el tono que toca a estas revoluciones, suenan los dos bucles
-      // más cercanos (mezcla de igual potencia) y cada uno se reafina lo justo para dar ese tono: casi no se deforman
-      const c = Snd.ctx, t = c.currentTime, E = ENG[kind], x = Math.pow(Math.max(0, Math.min(1, (rpm - 1600) / 10800)), 0.85);
-      const F = E.lo * Math.pow(E.hi / E.lo, x), f = E.f; let i = 0; while (i < f.length - 2 && F > f[i + 1]) i++;
-      const w = Math.max(0, Math.min(1, Math.log(F / f[i]) / Math.log(f[i + 1] / f[i])));
-      sv.layers.forEach((L, j) => { const g = j === i ? Math.cos(w * Math.PI / 2) : j === i + 1 ? Math.sin(w * Math.PI / 2) : 0;
-        L.src.playbackRate.setTargetAtTime(Math.max(0.6, Math.min(1.7, F / f[j])), t, 0.03); L.g.gain.setTargetAtTime(g, t, 0.06); });
-      sv.out.gain.setTargetAtTime(on ? (0.6 + (thr ? 0.4 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.05);
-      sv.lp.frequency.setTargetAtTime(t4 ? (thr ? 5200 : 1900 + rpm * 0.15) : thr ? 11000 : 2600 + rpm * 0.25, t, 0.08); // sin gas suena más apagado
-      if (sv.bg) sv.bg.gain.setTargetAtTime(on && cil ? (thr ? 0.13 : 0.06) * cil : 0, t, 0.06);
-      if (sv.pan && pan !== undefined) sv.pan.pan.setTargetAtTime(pan, t, 0.1);
-      if (voices[id]) voices[id].vol.gain.setTargetAtTime(0, t, 0.05); // el sintetizado, callado
-      return;
-    }
-    const v = voice(id); if (!v) return; const c = Snd.ctx, t = c.currentTime, dt = Math.min(0.1, t - v.lt); v.lt = t;
-    const f = Math.max(18, rpm / 60);
-    v.o1.frequency.setTargetAtTime(f, t, 0.012); v.o2.frequency.setTargetAtTime(f * 2.003, t, 0.012);
-    v.bp.frequency.setTargetAtTime(500 + rpm * 0.11, t, 0.03); v.lp.frequency.setTargetAtTime(1300 + rpm * 0.3 + (thr ? 1600 : 0), t, 0.03);
-    // ralentí a trompicones (el 2 tiempos «cuatrotiempea» abajo)
-    if (rpm < 3200 && on) { if (v.dip <= 0 && Math.random() < dt * 6) v.dip = 0.03 + Math.random() * 0.05; }
-    if (v.dip > 0) v.dip -= dt;
-    v.am.gain.setTargetAtTime(v.dip > 0 ? 0.35 : 1, t, 0.008);
-    v.vol.gain.setTargetAtTime(on ? (0.05 + (thr ? 0.1 : 0)) * (gainK === undefined ? 1 : gainK) : 0, t, 0.04);
-    if (v.ng) { v.nf.frequency.setTargetAtTime(1800 + rpm * 0.25, t, 0.05); v.ng.gain.setTargetAtTime(on ? (thr ? 0.05 : 0.012) : 0, t, 0.05); }
-    if (v.pan && pan !== undefined) v.pan.pan.setTargetAtTime(pan, t, 0.1);
-  }
-  // ---------- Sonidos grabados (v0.63, generados con ElevenLabs): 3 bucles de motor de scooter y 4 de marchas, elegidos
-  // entre varios por tener el tono más estable, con su tono medido; y golpes sueltos. Si no han cargado, suena el sintetizado.
+  // Motores reales CC0 por familia. Los efectos de calle mantienen su cargador propio.
+  const engine = (...args) => root.MotoSound.step(...args);
+  // ---------- Efectos grabados: calle, arranque y golpes (créditos en assets/sonidos/motos).
   const SBUF = {};
   function sbuf(name) {
     if (SBUF[name] !== undefined) return SBUF[name] || null;
@@ -398,24 +351,7 @@
     }).catch(() => { SBUF[name] = false; });
     return null;
   }
-  const ENG = { s: { f: [75.4, 125.2, 240.9], lo: 70, hi: 252 }, m: { f: [51.8, 87.5, 215.3, 289.4], lo: 50, hi: 300 } }; // Hz de cada bucle
-  const layerNames = k => ENG[k].f.map((_, i) => k + '_' + (i + 1));
-  function preload() { for (const k of ['s', 'm']) layerNames(k).forEach(sbuf); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque', 'patada', 'gripa', 'bache', 'perro', 'palomas', 'splat', 'agua', 'propina', 'trueno', 'trombon', 'boing', 'ciudad', 'viento', 'intermitente', 'raspado', 'chapa', 'bocinas']) sbuf(n); } // v0.75: sonidos nuevos
-  function sampleVoice(id, kind) {
-    const c = Snd.ctx, bufs = layerNames(kind).map(sbuf); if (!c || bufs.some(b => !b)) return null;
-    let v = voices['smp_' + id];
-    if (v && v.kind !== kind) { try { v.layers.forEach(L => L.src.stop()); v.out.disconnect(); } catch (e) {} v = null; }
-    if (v) return v;
-    v = { kind, layers: [] }; v.out = c.createGain(); v.out.gain.value = 0; v.pan = c.createStereoPanner ? c.createStereoPanner() : null;
-    v.lp = c.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 4000; v.lp.Q.value = 0.5; v.out.connect(v.lp);
-    // v0.78: «ladrido» de los cilindros grandes: el mismo motor saturado y realzado en medios, mezclado según los cc
-    v.sh = c.createWaveShaper(); const cu = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 127.5 - 1; cu[i] = Math.tanh(x * 4); } v.sh.curve = cu;
-    v.bk = c.createBiquadFilter(); v.bk.type = 'peaking'; v.bk.frequency.value = 900; v.bk.Q.value = 1.1; v.bk.gain.value = 8; v.bg = c.createGain(); v.bg.gain.value = 0;
-    v.out.connect(v.sh); v.sh.connect(v.bk); v.bk.connect(v.bg); v.bg.connect(v.lp);
-    if (v.pan) { v.lp.connect(v.pan); v.pan.connect(OUT('motor')); } else v.lp.connect(OUT('motor'));
-    bufs.forEach((b, i) => { const src = c.createBufferSource(); src.buffer = b; src.loop = true; src.loopStart = b._ls; src.loopEnd = b._le; const g = c.createGain(); g.gain.value = 0; src.connect(g); g.connect(v.out); src.start(0, b._ls + Math.random() * (b._le - b._ls) * 0.5); v.layers.push({ src, g }); });
-    return (voices['smp_' + id] = v);
-  }
+  function preload() { const id = data().cur, B = MOTOS[id]; if (B) root.MotoSound.preload(root.MotoSound.profile(B.tipo === 'scooter' ? 's' : 'm', tiempos(id) === 4, id)); for (const n of ['cambio', 'caida', 'aterriza', 'sirena', 'claxon_a', 'claxon_b', 'timbre', 'arranque', 'patada', 'gripa', 'bache', 'perro', 'palomas', 'splat', 'agua', 'propina', 'trueno', 'trombon', 'boing', 'ciudad', 'viento', 'intermitente', 'raspado', 'chapa', 'bocinas']) sbuf(n); } // v0.75: sonidos nuevos
   function bang(vol) { // petardeo del escape (v0.68): estallido corto de ruido grave
     const c = Snd.ctx; if (!c || !Snd.noise) return; const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = Snd.noise; f.type = 'lowpass'; f.frequency.value = 700 + Math.random() * 700; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
@@ -452,7 +388,7 @@
   function loopsOff() { const c = Snd.ctx; for (const k in LOOPS) { const L = LOOPS[k]; delete LOOPS[k]; try { L.g.gain.setTargetAtTime(0, c.currentTime, 0.05); L.s.stop(c.currentTime + 0.4); } catch (e) { } } }
   function windOff() { if (!wind) return; const w = wind; wind = null; try { const t = Snd.ctx.currentTime; w.gn.gain.setTargetAtTime(0, t, 0.12); w.s.stop(t + 0.7); } catch (e) { } }
   function ambOff() { if (!ambSrc) return; const { s, g } = ambSrc; ambSrc = null; try { const t = Snd.ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.15); s.stop(t + 0.8); } catch (e) { } }
-  function silence() { ambOff(); sirenOff(); windOff(); loopsOff(); for (const k in voices) { const v = voices[k]; if (v.layers) { if (Snd.ctx) v.out.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.05); } else engine(k, 1500, 0, false); } }
+  function silence() { ambOff(); sirenOff(); windOff(); loopsOff(); root.MotoSound.silence(REV && ['motoInicio', 'motoTaller'].includes(G.mode) ? 'rev' : null); }
 
   // ---------- Imágenes ----------
   const IMG = {};
@@ -1418,12 +1354,12 @@
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
-    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1 + 0.08 * (me.sp.cil || 0), 0, me.sp.tipo === 'marchas' ? 'm' : 's', me.sp.cil || 0, me.sp.t4);
+    engine('me', me.crash ? 1500 : me.rpm, me.thr, (!me.crash || me.crash.t < 0.3) && me.eng !== false, 1 + 0.08 * (me.sp.cil || 0), 0, me.sp.tipo === 'marchas' ? 'm' : 's', me.sp.cil || 0, me.sp.t4, me.id);
     windStep(me.crash ? 0 : Math.hypot(me.vx, me.vy || 0), me.air);
     loopFx('raspado', me.plate > 0 && !me.air ? 0.25 + Math.min(0.35, me.vx * 0.03) : me.crash && me.crash.slide ? 0.35 : 0, 0.8 + Math.min(0.5, Math.max(me.vx, me.crash ? me.crash.vx : 0) * 0.04)); // v0.79
     if (r.pack) { const near = r.pack.slice().sort((a, b) => Math.abs(a.x - me.x) - Math.abs(b.x - me.x)); // v0.79: suenan las 2 más cercanas
-      near.slice(0, 2).forEach((b, i) => { const dx = b.x - me.x; engine(i ? 'rv2' : 'rv', b.rpm, b.thr, true, Math.max(0.1, (i ? 0.5 : 0.65) - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), b.sp.tipo === 'marchas' ? 'm' : 's', b.sp.cil || 0, b.sp.t4); }); }
-    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, true, Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's', r.rival.sp.cil || 0, r.rival.sp.t4); }
+      near.slice(0, 2).forEach((b, i) => { const dx = b.x - me.x; engine(i ? 'rv2' : 'rv', b.rpm, b.thr, b.eng !== false && (!b.crash || b.crash.t < 0.3), Math.max(0.1, (i ? 0.5 : 0.65) - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), b.sp.tipo === 'marchas' ? 'm' : 's', b.sp.cil || 0, b.sp.t4, b.id); }); }
+    if (r.rival) { const dx = r.rival.x - me.x; engine('rv', r.rival.rpm, r.rival.thr, r.rival.eng !== false && (!r.rival.crash || r.rival.crash.t < 0.3), Math.max(0.15, 0.75 - Math.abs(dx) * 0.03), Math.max(-0.8, Math.min(0.8, dx * 0.05)), r.rival.sp.tipo === 'marchas' ? 'm' : 's', r.rival.sp.cil || 0, r.rival.sp.t4, r.rival.id); }
   }
   function plateScore(r, me, dt) { // v0.79: «a matrícula»: metros con la placa sacando chispas
     if (me.plate > 0 && !me.crash) { me.plD = (me.plD || 0) + me.vx * dt;
@@ -3063,13 +2999,13 @@
   }
   // v0.99: ESCUCHAR EL MOTOR fuera de la carrera: arranca, dos acelerones y se apaga (3 s)
   let REV = null;
-  function revStart(id) { if (!Snd.ctx) return; preload(); sfx('arranque', 0.7, 'motor'); REV = { id, t0: G.clock + 0.45 }; }
+  function revStart(id) { Snd.init && Snd.init(); if (!Snd.ctx) return; preload(); sfx('arranque', 0.7, 'motor'); REV = { id, t0: G.clock + 0.45 }; }
   function revTick() {
     if (!REV) return; const t = G.clock - REV.t0, B = MOTOS[REV.id], kind = B.tipo === 'scooter' ? 's' : 'm';
     if (t > 3.4 || !['motoInicio', 'motoTaller'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; return; }
     if (t < 0) return;
     const k = t < 0.5 ? 0 : t < 1.1 ? (t - 0.5) / 0.6 : t < 1.4 ? 1 : t < 1.9 ? 0.15 : t < 2.5 ? (t - 1.9) / 0.6 : t < 2.8 ? 1 : 0;
-    engine('rev', 1700 + k * 9600, k > 0.12, true, 1, 0, kind, 0, tiempos(REV.id) === 4);
+    engine('rev', 1700 + k * 9600, k > 0.12, true, 1, 0, kind, 0, tiempos(REV.id) === 4, REV.id);
   }
   setInterval(() => { if (REV && !['motoInicio', 'motoTaller'].includes(G.mode)) { engine('rev', 1500, 0, false); REV = null; } }, 300); // si te vas a mitad, se calla
   const START = ['zip', 'rodada', 'smrodada'];
@@ -3580,5 +3516,5 @@
     const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
     const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });
   }
-  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => Object.keys(voices), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
+  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
 })(window);

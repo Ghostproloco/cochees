@@ -1,0 +1,96 @@
+{
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sources": {
+    "runner": {
+      "download": "https://cdn.freesound.org/previews/140/140384_581937-hq.mp3",
+      "page": "https://freesound.org/people/lovretta/sounds/140384/",
+      "author": "lovretta",
+      "sha256": "02ec9988e29cf93d3ef2b5a7a8115fec3db03cf67dfb02f4e5d50b5af8dda352"
+    },
+    "moped": {
+      "download": "https://lasonotheque.org/UPLOAD/mp3/0603.mp3",
+      "page": "https://lasonotheque.org/acceleration-moto-75-cm3-s0603.html",
+      "author": "Joseph SARDIN",
+      "sha256": "f0f9fd22fe9a551f1c29170bb746ebadc0ef64485bbba497c7445f2103ad1efc"
+    },
+    "mono": {
+      "download": "https://cdn.freesound.org/previews/331/331895_3385957-hq.mp3",
+      "page": "https://freesound.org/people/Sulainar/sounds/331895/",
+      "author": "Sulainar",
+      "sha256": "963b09e08f32160af7b2fc0680ec7ea3d3ab7c53464271982a524d06e72b3c10"
+    },
+    "twin": {
+      "download": "https://lasonotheque.org/UPLOAD/mp3/0884.mp3",
+      "page": "https://lasonotheque.org/depart-moto-s0884.html",
+      "author": "Joseph SARDIN",
+      "sha256": "f2399a9e46459e8217ab32c9b26e65b8a5b6143d52d60b181a365ea6647a6f10"
+    }
+  },
+  "loops": {
+    "s2_lo": {
+      "source": "runner",
+      "start": 6,
+      "seconds": 1.8,
+      "crossfadeMs": 50,
+      "sha256": "ba9ef096209b2c5633e9b43bbf46c05f17e134c18626e3d2bebe9e25cfe338be",
+      "rms": 0.2
+    },
+    "s2_hi": {
+      "source": "runner",
+      "start": 47,
+      "seconds": 1.8,
+      "crossfadeMs": 50,
+      "sha256": "065ad55fccae1371d552a6939a9c0c0b39c10d1dabafb86b3e806f4dadf32b63",
+      "rms": 0.1277
+    },
+    "m2_lo": {
+      "source": "moped",
+      "start": 0.35,
+      "seconds": 1.2,
+      "crossfadeMs": 50,
+      "sha256": "af74ba6ed7565a4cb00613e376431c97d0d675bcbc7e809bacb4e20e9cdd3ead",
+      "rms": 0.2
+    },
+    "m2_hi": {
+      "source": "moped",
+      "start": 3.65,
+      "seconds": 1.2,
+      "crossfadeMs": 50,
+      "sha256": "66951b13ea994dc81c9ee9cedf09f98ceb15b6f8912d0eb2d87d843975c60132",
+      "rms": 0.157
+    },
+    "mono_lo": {
+      "source": "mono",
+      "start": 0.4,
+      "seconds": 1.8,
+      "crossfadeMs": 50,
+      "sha256": "848ee843e39cab8f9ad172870774baaa584061a5d875852f257045da98aac232",
+      "rms": 0.1337
+    },
+    "mono_hi": {
+      "source": "mono",
+      "start": 10,
+      "seconds": 1.8,
+      "crossfadeMs": 50,
+      "sha256": "c67d28f867986837089c65cee3bc659abbc2400f4d5fd953599086e38b5d164e",
+      "rms": 0.1355
+    },
+    "twin_lo": {
+      "source": "twin",
+      "start": 14,
+      "seconds": 1.8,
+      "crossfadeMs": 50,
+      "sha256": "a18bcc72323a6d4fb3f83ddd40cd9ceb72af414ce483ff4910cbf287ee672748",
+      "rms": 0.1799
+    },
+    "twin_hi": {
+      "source": "twin",
+      "start": 32.3,
+      "seconds": 1.8,
+      "crossfadeMs": 50,
+      "sha256": "60c7eac0f04a12a9a9b9db867d94d9af633f77e5d3f38e18f21898040406d0ec",
+      "rms": 0.1933
+    }
+  }
+}

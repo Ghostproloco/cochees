@@ -23,7 +23,7 @@
         if (G.Moto && G.Moto.input) { const m = G.Moto.input; m.gas = m.up = m.down = m.trick = 0; m.ids = {}; }
         if (G.Libre && G.Libre.input && G.Libre.input.ids) { const l = G.Libre.input; for (const id in l.ids) l[l.ids[id]] = false; l.ids = {}; l.sw = {}; }
         if (Snd.ctx && Snd.ctx.state === 'running') { Snd.ctx.suspend(); bgHeld = true; }
-      } else if (bgHeld && Snd.ctx) { bgHeld = false; Snd.ctx.resume(); }
+      } else if (bgHeld && Snd.ctx) { bgHeld = false; Snd.resume(); }
     } catch (e) {}
   });
   // v0.84: CALIDAD AUTOMÁTICA. Cada 3 s mira a cuántas imágenes por segundo va el juego. Si va a menos de 40 (o de 24 ya en ahorro), baja un paso
@@ -58,7 +58,7 @@
       if (!paused) { paused = true; G.Moto && G.Moto.silence(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); Snd.screech(0); if (Snd.ctx && Snd.ctx.state === 'running') { Snd.ctx.suspend(); sndHeld = true; } }
       requestAnimationFrame(frame); return;
     }
-    if (paused) { timing.reset(); paused = false; if (sndHeld && Snd.ctx) Snd.ctx.resume(); sndHeld = false; }
+    if (paused) { timing.reset(); paused = false; if (sndHeld && Snd.ctx) Snd.resume(); sndHeld = false; }
     G.clock += dt; G.ui = [];
     if (G.save && G.save !== saneRef) { saneRef = G.save; Save.sanitize(G.save); } // v0.43: también la partida que llega de la nube
     try {
