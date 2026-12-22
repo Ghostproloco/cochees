@@ -13,7 +13,7 @@
   // v2.0: si en este móvil entra otra cuenta, fuera todo lo de la anterior (código, amigos, peña…)
   const quien = () => testTok() ? root.REDLINE_RR_TEST.uid || 'prueba' : (acc() || {}).uid || '';
   function signed() {
-    const A = acc(), si = !!testTok() || !!(A && A.ready && A.uid && !A.guest), u = si ? quien() : ''; if (u !== N.uid) { const antes = N.uid; N.uid = u; if (antes) { N.me = null; N.st = 'off'; N.err = ''; N.admin = false; N.ban = null; N.lastMe = 0; if (G.Online) Object.assign(G.Online.O, { st: 'off', me: null, code: '', mine: [], fans: {}, retosIn: [], retosOut: [], lastPub: '', lastLoad: 0, tried: 0 }); if (G.Pena) G.Pena.vacia(); } }
+    const A = acc(), si = !!testTok() || !!(A && A.ready && A.uid && !A.guest), u = si ? quien() : ''; if (u !== N.uid) { const antes = N.uid; N.uid = u; if (antes) { N.me = null; N.st = 'off'; N.err = ''; N.admin = false; N.ban = null; N.lastMe = 0; if (G.Online) Object.assign(G.Online.O, { st: 'off', me: null, code: '', mine: [], fans: {}, retosIn: [], retosOut: [], lastPub: '', lastLoad: 0, tried: 0 }); if (G.Pena) G.Pena.vacia(); if (G.Semana && G.Semana.vacia) G.Semana.vacia(); } }
     return si;
   }
   async function token(force) { if (testTok()) return testTok()(); const A = acc(); return A && A.token ? A.token(force) : null; }
@@ -37,7 +37,7 @@
   // estado general: se consulta al entrar y cada minuto (regalos, avisos, suspensiones, admin)
   async function refresh(force) {
     if (!signed()) { N.st = acc() && acc().guest ? 'invitado' : 'off'; return null; }
-    if (!force && Date.now() - N.lastMe < 55000 && N.me) return N.me;
+    if (!force && Date.now() - N.lastMe < (N.me ? 55000 : 8000)) return N.me; // si acaba de fallar, espera: hay pantallas que llaman en cada fotograma
     N.lastMe = Date.now(); const u = N.uid;
     try {
       const me = await api('/rr/me'); if (!signed() || N.uid !== u) return null; // ha entrado otra cuenta mientras tanto

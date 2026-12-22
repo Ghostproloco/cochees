@@ -84,7 +84,7 @@
   // ---------- CABALLITOS ----------
   let ayuda = false;
   function caballitos() {
-    const c = G.ctx, d = M().data(), b = d.best, n = v => Math.round(v || 0).toLocaleString('es-ES'); cab('CABALLITOS', 'costa');
+    const c = G.ctx, d = M().data(), b = d.best, n = v => Math.round(v || 0).toLocaleString('es-ES'); cab('CABALLITOS', 'costa'); if (G.Semana) G.Semana.boton(Math.min(G.hdrEnd + 6, G.mbLeft - 150), 4, 138, 36, 'cab');
     const L = [['dist', 'DISTANCIA', '60 segundos', 'costa', 'sendasm', 'Mamen', 0.72, n(b.cab) + ' m', '#ff7a2f'], ['lento', 'CONTROL LENTO', 'A menos de 20 km/h', 'casco', 'zip', 'Rulo', 0.95, n(b.cabL), '#2b9bff'], ['prec', 'PRECISIÓN', b.cabPrH && !b.cabPz ? TR('Histórico') + ' ' + n(b.cabPrH) : 'Clava la zona verde', 'poligono', 'aerox', 'Sheila', 0.6, n(b.cabPz), '#33dd86'], ['superv', 'SUPERVIVENCIA', 'Hasta que caiga', 'puerto', 'mrt', 'Bruno', 0.85, n(b.cabSv) + ' m', '#ffb347'], ['libre', 'ESTILO LIBRE', 'Sin reloj', 'neon', 'smrodada', 'Kiko', 1.05, '', '#b07bff']], B = rejilla(6, 3, 54, 350);
     L.forEach((o, i) => pega(...B(i), { n: o[1], sub: o[2], dato: o[7], col: o[8], bh: 46, pinta: calle(o[3], 1.15, 40 + i * 80, moto(o[5], o[4], o[6])), fn: () => M().start('cab', { v: o[0] }) }));
     const q = B(5); G.plate(q[0], q[1], q[2], q[3], { f: K.pa, d: '#e6dec8', o: INK }, { sk: 0, sh: 5, lw: 3.4 }); G.outlined(b.cab ? n(b.cab) + ' m' : '0 m', q[0] + q[2] / 2, q[1] + 56, 44, K.am, 'center', 8); G.textFit('Tu mejor caballito', q[0] + q[2] / 2, q[1] + 78, 16, q[2] - 20, INK, 'center', 900, true); G.button(q[0] + 26, q[1] + q[3] - 50, q[2] - 52, 38, '¿CÓMO PUNTÚA?', 'blue', () => { ayuda = true; Snd.click(); }, 18);
@@ -99,7 +99,7 @@
   }
   // ---------- CONTRARRELOJ ----------
   function crono() {
-    const d = M().data(), X = I(), B0 = d.best.crono || {}; cab('CONTRARRELOJ', 'sierra'); const B = rejilla(3, 3, 54, 296), U = [['Sheila', 'neos'], ['Kiko', 'rodada'], ['Rayo', 'gpr']];
+    const d = M().data(), X = I(), B0 = d.best.crono || {}; cab('CONTRARRELOJ', 'sierra'); if (G.Semana) G.Semana.boton(Math.min(G.hdrEnd + 6, G.mbLeft - 150), 4, 138, 36, 'crono'); const B = rejilla(3, 3, 54, 296), U = [['Sheila', 'neos'], ['Kiko', 'rodada'], ['Rayo', 'gpr']];
     X.CRONO.forEach((T, i) => { const r = B0[T.id], pv = i ? (B0[X.CRONO[i - 1].id] || {}).med | 0 : 1, b = B(i), lock = !pv; pega(...b, { n: TR(T.n).toUpperCase(), sub: lock ? TR('Saca bronce en') + ' ' + TR(X.CRONO[i - 1].n) : r ? G.fmt(r.t, 3) + ' s' : TR('Bronce') + ' ' + G.fmt(X.cronoL(T)[0], 1) + ' s', col: '#ff4fd8', bh: 56, lock, oscuro: lock, pinta: calle(T.scene, 1.1, 90 + i * 60, lock ? null : moto(U[i][0], U[i][1], 0, 0.3)), extra: lock ? null : estrellas(r ? (r.med | 0) + (r.pl ? 1 : 0) : 0, 4), fn: lock ? null : () => M().start('crono', { tr: i }) }); if (!lock) G.button(b[0] + 14, 306, b[2] - 28, 40, '🏆 RANKING', 'ghost', () => { X.ui.ctr = i; go('cronoTop'); }, 18); });
   }
   // ---------- COPAS ----------

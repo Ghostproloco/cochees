@@ -6,7 +6,7 @@
   const G = root.G || (root.G = {}), Q = ((root.location || {}).search || '').match(/[?&]zona=(\w)/), on = !(Q && Q[1] === '0');
   const DURA = 6, TOPE = 12, VALE = { verde: 0.3, acople: 0.28, cambio: 0.2, limpio: 0.3, caballo: 0.25, raro: 0.2, aterriza: 0.2, mortal: 0.35, doble: 0.6, pelos: 0.22, foto: 0 };
   const est = r => r.za || (r.za = { b: 0, t: 0, n: 0, d: 0, veces: 0, ent: 0, sal: 9 });
-  const primera = () => on && !(G.Pique && G.Pique.corriendo()) && !((G.save && G.save.tut) || {}).zona;
+  const primera = r => on && !(r && r.gr) && !(G.Pique && G.Pique.corriendo()) && !((G.save && G.save.tut) || {}).zona;
   function entra(r) {
     const z = est(r); z.b = 1; z.t = DURA; z.ent = 0; z.veces++; z.tot = 0; z.d = z.d || 0; z.d0 = z.d; if (G.Ropero) G.Ropero.zona(r, 'entra'); if (G.save && !(G.Pique && G.Pique.corriendo())) { (G.save.tut = G.save.tut || {}).zona = 1; }
     if (G.Impacto) G.Impacto.da(r, 'zona'); suena(1); G.Clip && G.Clip.mark && G.Clip.mark('ZONA AZUL'); G.Clip && G.Clip.caption && G.Clip.caption('¡ZONA AZUL!'); if (G.Musica && G.Musica.zona) G.Musica.zona(1);
@@ -14,7 +14,7 @@
   function acierto(r, k, n) {
     if (!on || !r || r.res || r.mode === 'lec') return; if (G.Impacto) G.Impacto.da(r, k); const z = est(r); z.n++; z.gol = G.clock;
     if (z.t > 0) { z.d++; const q = Math.min(1, TOPE - (z.ent + z.t)); if (q > 0) z.t += q; return; }
-    z.b += (VALE[k] || 0) * n * (primera() ? 1.6 : 1); if (z.b >= 0.999 && !r.me.crash) entra(r);
+    z.b += (VALE[k] || 0) * n * (primera(r) ? 1.6 : 1); if (z.b >= 0.999 && !r.me.crash) entra(r);
   }
   function fallo(r, q) { const z = r.za; if (on && z && z.t <= 0) z.b = Math.max(0, z.b - (q || 0.15)); }
   function sale(r) { const z = r.za; if (!z || z.t <= 0) return; if (G.Ropero) G.Ropero.zona(r, 'sale', { d: z.d - (z.d0 || 0), s: z.ent }); z.t = 0; z.b = 0; z.sal = 0; suena(0); if (G.Musica && G.Musica.zona) G.Musica.zona(0); }
@@ -24,7 +24,7 @@
     if (me.crash) z.b = 0;
     cuenta(r, dt0);
     // la primera vez entras sí o sí: la barra se llena sola a lo largo de la carrera
-    const D = r.mode === 'arr' ? 201 : r.mode === 'banda' ? 402 : 0; if (D && r.phase === 'go' && !me.crash && primera()) { z.b = Math.max(z.b, Math.min(1, me.x / (D * 0.5))); if (z.b >= 1) entra(r); }
+    const D = r.mode === 'arr' ? 201 : r.mode === 'banda' ? 402 : 0; if (D && r.phase === 'go' && !me.crash && primera(r)) { z.b = Math.max(z.b, Math.min(1, me.x / (D * 0.5))); if (z.b >= 1) entra(r); }
   }
   const activa = r => !!(r && r.za && r.za.t > 0);
   const k = r => { const z = r.za; if (!z) return 0; return z.t > 0 ? Math.min(1, z.ent / 0.18) : Math.max(0, 1 - z.sal / 0.35); }; // cuánto se ve (0..1)

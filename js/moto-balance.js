@@ -1,6 +1,7 @@
 // Matrícula: contacto flexible y sobrecarga recuperable. Sin azar ni caída por tiempo total.
 (function (root) {
   'use strict';
+  const Math = root.Mates || root.Math; // v2.0: las mismas cuentas en todos los móviles y en el servidor (js/mates.js)
   function contact(b, ctl, dt, angle, limit) {
     if (angle < limit || b.air) {
       b.plate = 0;

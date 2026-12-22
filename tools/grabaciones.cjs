@@ -1,0 +1,5 @@
+// Vuelve a grabar las carreras patrón (tests/grabaciones.json) con los pilotos de prueba: node tools/grabaciones.cjs · Solo cuando cambia F en js/graba.js. Copia el archivo a ../Basketball-game/server/test/zona-grabaciones.json.
+const fs = require('node:fs'), path = require('node:path'), J = require('./sim-servidor.cjs').nuevo(), L = [], pon = (cat, per, pil, sem) => { const q = J.piloto(cat, per, pil, sem || per); if (q) L.push({ cat, per, k: q.k, n: q.n, r: q.r }); };
+for (let p = 2970; p < 2977; p++) for (const l of [0, 1, 2]) { if (p > 2974 && l < 2) continue; pon('crono:' + l, p, 'bueno'); if (p === 2970) pon('crono:' + l, p, 'gas'); }
+for (const l of [0, 1, 2]) pon('cab:' + l, 2970 + l, 'bueno'); for (const [d, q] of [[20440, 'bueno'], [20441, 'experto'], [20442, 'torpe']]) pon('noche', d, q);
+const t = JSON.stringify({ f: J.F, L }); for (const f of [path.join(__dirname, '../tests/grabaciones.json'), path.join(__dirname, '../../Basketball-game/server/test/zona-grabaciones.json')]) if (fs.existsSync(path.dirname(f))) fs.writeFileSync(f, t); console.log(L.length, 'grabaciones,', Math.round(t.length / 1024) + ' KB');

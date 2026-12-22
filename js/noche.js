@@ -3,6 +3,7 @@
 // Se guarda en save.moto.noc = { hoy:{d,b,t,n}, lib, n, am, dias, s:{sello:1}, a:{apaño:1} }. Todo sale de una semilla: con la misma, mismas calles y mismos apaños.
 (function (root) {
   'use strict';
+  const Math = root.Mates || root.Math; // v2.0: las mismas cuentas en todos los móviles y en el servidor (js/mates.js)
   const G = root.G || (root.G = {}), on = !/[?&]noche=0/.test((root.location || {}).search || ''), M = () => root.Motos, K = () => G.Moto.K, J = () => G.Jefes, TR = t => G.L ? G.L(t) : t, cl = (v, a, b) => Math.max(a, Math.min(b, v)), AZUL = '#4fd2ff';
   // ---------- LOS NÚMEROS (probados con tests/pilotos-noche.js) ----------
   const N = { sale: 50, calle: 5, cab: 1.5, cabMax: 4, cae: 2, golpe: 4, tope: 75, baja: 0.90, cada: 3, alba: 24, jefe: 12, seg: 10.6, lev: 1.7 };
@@ -76,18 +77,19 @@
   }
   // ---------- EMPEZAR ----------
   function empieza(modo, o) {
-    o = o || {}; const d = M().data(), hoy = modo === 'hoy', P = o.moto || (hoy ? hoyMoto() : null), sem = o.sem !== undefined ? o.sem : hoy ? dia() * 31 + 7 : (Math.random() * 1e9) | 0; M().startCity({ noche: { modo, sem, presta: P, dia: dia(), regalo: o.regalo && API[o.regalo] ? o.regalo : undefined }, e: 'h10', dir: 1, x: 6 }); void d;
+    o = o || {}; const d = M().data(), hoy = modo === 'hoy', P = o.moto || (hoy ? hoyMoto(o.dia) : null), sem = o.sem !== undefined ? o.sem : hoy ? (o.dia !== undefined ? o.dia : dia()) * 31 + 7 : (Math.random() * 1e9) | 0; M().startCity({ noche: { modo, sem, presta: P, dia: o.dia !== undefined ? o.dia : dia(), regalo: o.regalo && API[o.regalo] ? o.regalo : undefined }, e: 'h10', dir: 1, x: 6 }); void d;
   }
   // lo llama startCity cuando la moto ya existe
   const trafico = q => q.m.dens * (q.obras ? 0.4 : Math.min(1.35, 0.75 + q.n * 0.022)); // cada hora hay más coches
+  const hoyG = st => st.modo === 'hoy' && G.Graba && st.sem === st.dia * 31 + 7 && !st.regalo;
   function nace(r, st) {
     const me = r.me, q = r.nc = { regalo: st.regalo, modo: st.modo, sem: st.sem, dia: st.dia, presta: st.presta || null, s: N.sale, n: 0, t: 0, m: { calle: 0, cab: 1, cae: N.cae, golpe: N.golpe, tope: N.tope, lev: N.lev, jefe: N.jefe, roce: 0, zona: 1, racha: 0, tres: 0, eur: 1, dens: 1 }, ap: [], prox: 0, ev: {}, jef: {}, cabT: 0, roz: 0, esc: 0, ret: 0, rs: 0, mejorR: 0, cai: 0, sube: [], pisa: [], largo: cl(N.seg * me.sp.vtop, 175, 700) };
-    q.orden = baraja(AP.map(a => a.id), de(q.sem, 5)); r.hint = false; const no = salidas(q, 0).map(o => o.e), s = { e: baraja(calles(), de(q.sem, 9)).find(e => !no.includes(e.id)).id, ev: 'nada', j: 0 }, v = D(); q.antes = q.modo === 'hoy' ? v.hoy.d === q.dia ? v.hoy.b | 0 : 0 : v.lib | 0; entra(r, q, s); const T = calle(q, 0, s); r.tr = T; r.course = T.C; r.scene = T.scene; if (st.regalo) { q.ap.push(st.regalo); q.orden = q.orden.filter(a => a !== st.regalo); API[st.regalo].f(q.m, q, me); } me.y = T.C.h(me.x); trasEntrar(r, q); return q;
+    if (hoyG(st)) G.Graba.empieza(r, q.sem); q.orden = baraja(AP.map(a => a.id), de(q.sem, 5)); r.hint = false; const no = salidas(q, 0).map(o => o.e), s = { e: baraja(calles(), de(q.sem, 9)).find(e => !no.includes(e.id)).id, ev: 'nada', j: 0 }, v = D(); q.antes = q.modo === 'hoy' ? v.hoy.d === q.dia ? v.hoy.b | 0 : 0 : v.lib | 0; entra(r, q, s); const T = calle(q, 0, s); r.tr = T; r.course = T.C; r.scene = T.scene; if (st.regalo) { q.ap.push(st.regalo); q.orden = q.orden.filter(a => a !== st.regalo); API[st.regalo].f(q.m, q, me); } me.y = T.C.h(me.x); trasEntrar(r, q); return q;
   }
   const f = q => Math.pow(N.baja, Math.floor(q.n / N.cada)) * (q.n > N.alba ? Math.pow(0.86, (q.n - N.alba) / 3) : 1), tope = q => q.m.techo ? Math.min(q.m.techo, q.m.tope) : q.m.tope;
   function gana(q, s, t, col) { const a = q.s; q.s = Math.min(Math.max(tope(q), a), a + s); const g = q.s - a; if (t !== null) { q.sube.push({ s, t: t || '', at: q.t, col: col || (s < 0 ? '#ff5a6e' : AZUL) }); if (q.sube.length > 4) q.sube.shift(); } if (q.s >= tope(q) - 0.01) q.lleno = 1; return g; }
   const recta = q => q.sal.find(o => o.ev === 'nada') || q.sal[0]; // si no eliges, la tranquila
-  function elige(r, i) { const q = r.nc, s = q && q.sal[i]; if (!s || q.elige === s || !cerca(r)) return; q.elige = s; q.eligeT = q.t; q.cola = [s.scene]; K().sfx('intermitente', 0.4); G.vib && G.vib(10); }
+  function elige(r, i) { const q = r.nc, s = q && q.sal[i]; if (!s || q.elige === s || !cerca(r)) return; if (r.gr) G.Graba.toque(r, 3 + i); q.elige = s; q.eligeT = q.t; q.cola = [s.scene]; K().sfx('intermitente', 0.4); G.vib && G.vib(10); }
   const cerca = r => r.tr.len - r.me.x < Math.max(70, r.me.vx * 5.2); // cuándo salen las tarjetas del cruce
   function entra(r, q, s) { // empieza una calle
     q.c = { ev: s.ev, reto: s.reto, e: s.e, cab: 0, cabS: 0, acu: 0, cae: 0, az: 0, pe: 0, fr: 0, tres: 0, ok: 0, vallas: [] }; q.sal = salidas(q, q.n); q.elige = null; q.cola = [recta(q)].concat(q.sal.filter(o => o !== recta(q)), recta(q)).map(o => o.scene); q.ev[s.ev] = (q.ev[s.ev] | 0) + 1; q.agua = s.ev === 'lluvia' || q.m.llueve && q.n < N.alba ? 1 : 0; q.oscuro = s.ev === 'apagon' || q.m.oscuro ? 1 : 0; q.obras = s.ev === 'obras';
@@ -137,7 +139,7 @@
     if (q.n % N.cada === 0 && q.orden.length >= 3) { q.cartas = q.orden.splice(0, 3); q.pideT = 0; q.luego = q.pide; q.pide = 'apano'; K().silence(); root.Save.write(); }
   }
   function coge(r, id) { // eliges un apaño y sigues
-    const q = r.nc; if (!q || q.pide !== 'apano' || !q.cartas.includes(id)) return; const a = API[id], v = D(); q.ap.push(id); v.a[id] = 1; const s0 = q.s; a.f(q.m, q, r.me); void s0; if (q.m.llueve && q.n < N.alba) q.agua = 1; if (q.m.oscuro) q.oscuro = 1; K().weather(r); if (q.m.dens > 1) K().populate(r, true); if (q.m.poli && !r.cop && q.luego !== 'jefe') { r.copCool = 0; K().startChase('Trato con la ley'); }
+    const q = r.nc; if (!q || q.pide !== 'apano' || !q.cartas.includes(id)) return; if (r.gr) G.Graba.toque(r, 6 + q.cartas.indexOf(id)); const a = API[id], v = D(); q.ap.push(id); v.a[id] = 1; const s0 = q.s; a.f(q.m, q, r.me); void s0; if (q.m.llueve && q.n < N.alba) q.agua = 1; if (q.m.oscuro) q.oscuro = 1; K().weather(r); if (q.m.dens > 1) K().populate(r, true); if (q.m.poli && !r.cop && q.luego !== 'jefe') { r.copCool = 0; K().startChase('Trato con la ley'); }
     q.cartas = null; q.pide = q.luego || null; q.luego = null; q.pideT = 0; K().sfx('carraca', 0.6, 'pieza'); if (!q.pide) sigue(r);
   }
   const sigue = r => { const q = r.nc; q.pide = null; r.slow = 0.35; r.slowT = 0.8; q.verde = q.t; root.Snd.beep && root.Snd.beep(1200, 0.12); };
@@ -162,7 +164,7 @@
     let money = 0; if (q.n) { const rep = E.on ? E.repe('noche') : 1; if (E.on) { E.paga(r, 'noche', 30, 1); r.topeM = 0; } money = E.red(Math.min(E.min(7), E.min(q.t / 60 + 0.2) * (0.55 + 0.75 * Math.min(1, q.n / N.alba)) * K().PF('mMoney')) * rep * q.m.eur); }
     // farolas: las que te has ganado en esas calles (entero, 3 y 5 aciertos), 4 como mucho. Y aunque pierdas, siempre dejas una
     let far = 0; if (G.Barrio && G.Barrio.on && q.n) { const max = Math.min(4, 1 + Math.floor(q.n / 8)), pone = (e, b) => { if (far < max && G.Barrio.enciende(e, b)) { far++; money += E.min(0.4); } }; for (const [e, m] of q.pisa) for (const b of [1, 2, 4]) if (m & b) pone(e, b); if (!far) for (const [e] of q.pisa) if (!far) pone(e, 1); }
-    if (money) root.Save.earn(money); r.res = { k: 'noche', modo: q.modo, n: q.n, hr: hora(q.n + p), p, rec: q.n > q.antes, antes: q.antes, money, sellos: q.nuevos || [], far, sale: sale ? 1 : 0, t: q.t, caidas: q.cai, falta: Math.max(1, Math.round((1 - p) * r.tr.len)), sig: hora(q.n + 1), alba: q.n >= N.alba, why: 'fin', win: q.n >= N.alba, crashes: q.cai, vmax: r.me.vmax || 0 }; r.resAt = r.t; r.mu = null; r.cop = null; K().sirenOff(); if (q.n) K().xp({ win: q.n >= 12 }); root.Save.write(); K().silence(); G.Resultado && G.Resultado.nuevo();
+    if (money) root.Save.earn(money); r.res = { k: 'noche', modo: q.modo, n: q.n, hr: hora(q.n + p), p, rec: q.n > q.antes, antes: q.antes, money, sellos: q.nuevos || [], far, sale: sale ? 1 : 0, t: q.t, caidas: q.cai, falta: Math.max(1, Math.round((1 - p) * r.tr.len)), sig: hora(q.n + 1), alba: q.n >= N.alba, why: 'fin', win: q.n >= N.alba, crashes: q.cai, vmax: r.me.vmax || 0 }; if (r.gr && G.Semana) r.res.q = G.Semana.apunta('noche', q.dia, r); r.resAt = r.t; r.mu = null; r.cop = null; K().sirenOff(); if (q.n) K().xp({ win: q.n >= 12 }); root.Save.write(); K().silence(); G.Resultado && G.Resultado.nuevo();
   }
   const azar = (q, k) => de(q.sem, k, q.n * 4 + (q.c ? CLA[q.c.e] = CLA[q.c.e] || M().CALLES.findIndex(e => e.id === q.c.e) + 1 : 0)), CLA = {}; // baches, aceite y coches de salida: los mismos para todos
   G.Noche = { on, azar, apunta, trafico, elige, cerca, recta, N, EV, RETO, AP, API, SELLOS, D, limpia, dia, hoyMoto, hora, salidas, calle, empieza, nace, trasEntrar, parado, paso, cruza, coge, sigue, acierto, cae, poli, pita, fin, avance, f, tope, rng, cielo };

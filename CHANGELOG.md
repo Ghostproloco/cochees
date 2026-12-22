@@ -61,6 +61,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - CON AMIGOS, dentro de PEÑA: añade amigos con su código, monta una peña de hasta 8 y llegad juntos a la meta de la semana. Cada finde, un evento. Los premios son ropa y pintura.
 - Si alguien gana tu pique, lo ves al entrar: «te ha ganado por 0,12 s». Con un toque, la revancha.
 - Puedes cambiar tu apodo, y bloquear o denunciar a quien te moleste.
+- LA SEMANA: contrarreloj y caballitos con clasificación, por carnet. Mismo circuito y misma moto prestada para todos; cambia cada lunes. Y la clasificación de la NOCHE DE HOY.
+- Solo cuentan las carreras comprobadas: el servidor vuelve a jugar tu carrera entera. En contrarreloj, cada obstáculo mal pasado suma 1 segundo.
+- Reta a quien quieras de la lista. Si hay poca gente, corren pilotos de la casa, marcados como CASA.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

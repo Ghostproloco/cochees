@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const SKIP = new Set(['colyseus.js', 'firebase-cloud.js', 'antilag-samples.js', 'i18n.js', 'android-app.js', 'admin.js', 'diag.js', 'apodos.js']);
 const files = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js') && !SKIP.has(f)).map(f => 'js/' + f).concat(['src/firebase-cloud.js']);
 // mensajes del servidor del online (repositorio Basketball-game): se copian a tools/i18n/servidor.js con
-// node tools/i18n/extract.cjs --servidor ../Basketball-game/server/src/redline.js,../Basketball-game/server/src/rr-pena.js
+// node tools/i18n/extract.cjs --servidor ../Basketball-game/server/src/redline.js,../Basketball-game/server/src/rr-pena.js,../Basketball-game/server/src/rr-sem.js
 { const i = process.argv.indexOf('--servidor'); if (i > 0) {
   const src = process.argv[i + 1].split(',').map(f => fs.readFileSync(f, 'utf8')).join('\n'), msgs = new Set();
   for (const m of src.matchAll(/bad\(((?:'[^']*'|[^()'])*?)(?:,\s*\d+)?\)/g)) msgs.add(m[1].trim());

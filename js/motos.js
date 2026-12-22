@@ -3,6 +3,7 @@
 // Física propia (no usa physics.js): la moto gira sobre la rueda trasera al levantarla y vuela en los saltos.
 (function (root) {
   'use strict';
+  const Math = root.Mates || root.Math; // v2.0: las mismas cuentas en todos los móviles y en el servidor (js/mates.js)
   const G = root.G, W = 640, H = 360, S = G.screens;
   const META = () => root.MOTOMETA || {};
   const PF = k => { const v = R0 && R0.opt.pique ? G.Pique.pf(k, R0) : undefined; return v !== undefined ? v : PF0(k); }; // v2.0: en un pique, las habilidades de quien te pica
@@ -992,10 +993,10 @@
     if (mode === 'salto') R0.cars = [];
     if (opt.jefe) G.Jefes.nace(R0); if (rival && !opt.jefe && !PQ) setRival(rival, RIVALES[opt.rival], R0);
     if (mode === 'cab') { R0.cv = CABV[opt.v] ? opt.v : 'dist'; R0.cs = { pts: 0, mult: 1, runs: 0, clean: 0, bestC: 1, bestS: 0, slow: 0, recent: [], lastTags: [], lastEnd: -9, gi: 0, gUp: -1, up: 0, dn: 0 }; if (R0.cv === 'prec') R0.gates = gates(); } // v1.02
-    weather(R0); if (!isDrag(R0) && mode !== 'lec' && !opt.jefe) coldStart(me); // v0.71: en frío hay que arrancarla a patadas
-    presenta(R0); if (isDrag(R0)) G.Manos.prepara(R0); if (G.Pique) G.Pique.nace(R0);
+    weather(R0); if (!isDrag(R0) && mode !== 'lec' && !opt.jefe && !(PQ && PQ.sem)) coldStart(me); // v0.71: en frío hay que arrancarla a patadas
+    presenta(R0); if (isDrag(R0)) G.Manos.prepara(R0); if (G.Pique) G.Pique.nace(R0); if (PQ && PQ.sem) G.Graba.empieza(R0, PQ.per * 31 + 11);
     if (pack && R0.wxk === 'lluvia') pack.forEach(b => { if (b.ai && b.ai.wet) b.rt = Math.max(0.1, b.rt - b.ai.wet); }); // v1.00: Rocío con lluvia
-    inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0;
+    inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0; inp.upAt = -9;
     Snd.init && Snd.init();
     G.mode = 'moto'; Snd.music && Snd.music(false); G.Musica.toca(G.Musica.tema(R0));
   }
@@ -1067,7 +1068,7 @@
     const rolling = b.vx > 4, cold = r.wxk === 'frio' && b.sp.jet.dj <= 0 ? 0.2 : 0, hot = b.temp > 0.85 ? 0.3 : 0, p = rolling || b.kicks >= 4 ? 1 : [0, 0.5, 0.72, 0.9][b.kicks] - cold - hot;
     sfx('patada', 0.75, 'golpe'); G.vib && G.vib(18); shake(1.5);
     const ex = b.x - 0.25, ey = b.y + 0.32;
-    if (Math.random() < p) {
+    if (G.Graba.az(r) < p) {
       b.eng = true; b.rpm = 4500; b.seized = 0; b.cold = 0; sfx('arranque', 0.8, 'motor');
       pop('¡ARRANCA!', '', G.COL.GREEN); // v0.95: sin subtítulo
       for (let i = 0; i < 16; i++) part('humo2t', ex, ey, -1.5 - Math.random() * 2, Math.random() * 0.6, 1 + Math.random(), 3 + Math.random() * 4);
@@ -1346,7 +1347,7 @@
       else { p.vx *= Math.exp(-1.2 * dt); p.size += dt * (p.k === 'humo2t' ? 4 : 6); } }
   }
   function update(dt0) {
-    const r = R0; if (!r) { G.mode = HUB(); return; }
+    const r = R0; if (!r) { G.mode = HUB(); return; } if (r.gr) G.Graba.paso(r, inp, dt0);
     if (r.vs) { const q = r.vs, a = q.t; q.t += dt0; if (a < 0.13 && q.t >= 0.13) { Snd.fx && Snd.fx('golpe', 0.5); G.vib && G.vib(25); } if (q.t >= G.Gente.DUR) { r.vs = null; inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; } return; } // v2.0
     if (r.nc && r.nc.pide && !r.res) { G.Noche.quieto(r, dt0); return; } // v2.0: LA NOCHE, semáforo en rojo: se para todo, también la ZONA AZUL
     if (r.slowT > 0) { r.slowT -= dt0; if (r.slowT <= 0) r.slow = 1; }
@@ -1576,11 +1577,11 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   // v2.0: RÁFAGAS. Antes, en Distancia y Supervivencia te tiraba el primer badén hicieras lo que hicieras. Ahora empuja el viento: avisa
   // 0,9 s antes hacia dónde va a tirar de la rueda y cada vez sopla más. Dura lo que tú aguantes.
   function viento(r, me, on, dt) {
-    const V = r.vi || (r.vi = { t: 0, n: 0, sig: RG.rafaga(r.cv, 0, Math.random).espera, dir: 0, k: 0 });
-    if (!on) { V.dir = 0; if (!S0run(r)) { V.t = 0; V.n = 0; V.sig = RG.rafaga(r.cv, 0, Math.random).espera; } return; }
+    const V = r.vi || (r.vi = { t: 0, n: 0, sig: RG.rafaga(r.cv, 0, G.Graba.rafaga(r, 0)).espera, dir: 0, k: 0 });
+    if (!on) { V.dir = 0; if (!S0run(r)) { V.t = 0; V.n = 0; V.sig = RG.rafaga(r.cv, 0, G.Graba.rafaga(r, 0)).espera; } return; }
     V.t += dt;
-    if (!V.dir && V.t >= V.sig - RG.AVISO) { const q = RG.rafaga(r.cv, V.n, Math.random); V.dir = q.dir; V.k = q.k; Snd.fx && Snd.fx('whoosh', 0.2); }
-    if (V.dir && V.t >= V.sig) { me.w += V.dir * V.k; shake(1 + V.k); Snd.fx && Snd.fx('whoosh', 0.35 + V.k * 0.2); G.vib && G.vib(14); V.n++; V.dir = 0; V.t = 0; V.sig = RG.rafaga(r.cv, V.n, Math.random).espera;
+    if (!V.dir && V.t >= V.sig - RG.AVISO) { const q = RG.rafaga(r.cv, V.n, G.Graba.rafaga(r, V.n)); V.dir = q.dir; V.k = q.k; Snd.fx && Snd.fx('whoosh', 0.2); }
+    if (V.dir && V.t >= V.sig) { me.w += V.dir * V.k; shake(1 + V.k); Snd.fx && Snd.fx('whoosh', 0.35 + V.k * 0.2); G.vib && G.vib(14); V.n++; V.dir = 0; V.t = 0; V.sig = RG.rafaga(r.cv, V.n, G.Graba.rafaga(r, V.n)).espera;
       for (let i = 0; i < 10; i++) part('polvo', me.x - 1 + Math.random() * 3, me.y + 0.3 + Math.random() * 1.6, -5 - Math.random() * 4, (Math.random() - 0.5) * 0.6, 0.5, 2 + Math.random() * 3); }
   }
   const S0run = r => !!(r.cs && r.cs.run);
@@ -1663,7 +1664,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   const cronoT = (r) => r.cr && r.cr.t0 !== null ? (r.res && r.res.k === 'crono' ? r.res.t : r.t - r.cr.t0) : 0;
   function cronoLogic(dt) {
     const r = R0, me = r.me, T = CRONO[r.opt.tr | 0] || CRONO[0], C = r.course, d = data();
-    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: !r.opt.pique && (d.best.crono || {})[T.id] || null, ghost: r.jf ? null : r.opt.rival ? r.opt.rival.ghost : ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3], g: RG.grupos(C), L: cronoL(T, me.id) });
+    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: !r.opt.pique && (d.best.crono || {})[T.id] || null, ghost: r.jf || r.opt.pique && !r.opt.rival ? null : r.opt.rival ? r.opt.rival.ghost : ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3], g: RG.grupos(C), L: cronoL(T, me.id) });
     if (cr.t0 === null) { if (me.x < 1) return; cr.t0 = r.t; Snd.beep && Snd.beep(1200, 0.15); }
     const t = r.t - cr.t0;
     for (const g of cr.g) if (g.ok === undefined && g.k === 'rueda' && me.x + me.sp.wb >= g.x0) { if (!me.crash) limpia(g, me.air || me.wheelie > RG.RUEDA); }
@@ -1689,7 +1690,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   function limpia(g, ok) { g.ok = ok; const cr = R0.cr, n = cr.g.filter(q => q.ok).length; // v2.0: obstáculo pasado limpio (o no)
     if (!ok) G.Zona.fallo(R0); else acierto('limpio'); if (R0.jf) { G.Jefes.limpio(R0, ok); return; }
-    if (ok) { pop('¡LIMPIO!', n + ' / ' + cr.g.length, '#4fd2ff'); Snd.fx && Snd.fx('publico', 0.18); } else if (HO.lv < 2) pop(g.k === 'rueda' ? 'RUEDA ABAJO' : 'CAÍSTE TORCIDO', g.k === 'rueda' ? '⤴ justo antes del badén' : 'Endereza en el aire con ⤴ ⬇', '#ffb347'); }
+    if (ok) { pop('¡LIMPIO!', n + ' / ' + cr.g.length, '#4fd2ff'); Snd.fx && Snd.fx('publico', 0.18); } else if (R0.opt.pique && R0.opt.pique.sem) pop('+1 SEGUNDO', g.k === 'rueda' ? '⤴ justo antes del badén' : 'Endereza en el aire con ⤴ ⬇', '#ffb347'); else if (HO.lv < 2) pop(g.k === 'rueda' ? 'RUEDA ABAJO' : 'CAÍSTE TORCIDO', g.k === 'rueda' ? '⤴ justo antes del badén' : 'Endereza en el aire con ⤴ ⬇', '#ffb347'); }
   // ---------- v1.10 · P3: clasificación del contrarreloj y fantasmas de otros jugadores (servidor propio, api.legendcourt.com) ----------
   const idOfKey = k => IDS.find(id => MOTOS[id].imgs.includes(k)) || null;
   function cronoUpload(T, t, f, quiet) {
@@ -1718,7 +1719,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   S.cronoTop = () => { // v2.0: filas grandes, por páginas; tocar una abre su ficha
     const c = G.ctx, i = ui.ctr | 0, T = CRONO[i] || CRONO[0], d = data(), mine = (d.best.crono || {})[T.id], INK = '#070a14';
-    G.bg('sierra'); G.header(TR('CLASIFICACIÓN'), () => go('motoModos'));
+    G.bg('sierra'); G.header('VUELTAS DE SIEMPRE', () => go('motoModos'));
     if (G.Net && G.Net.gate(c, W, H)) return;
     topLoad(T.id); const L = TOP[T.id] || {}, D = L.d, tab = ui.ctab | 0, pon = (k, v) => () => { ui[k] = v; ui.cpg = 0; Snd.click(); };
     CRONO.forEach((X, k) => G.button(14 + k * 122, 50, 118, 38, TR(X.n), k === i ? 'on' : 'ghost', pon('ctr', k), 15));
@@ -1740,7 +1741,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     G.outlined(mine ? G.fmt(mine.t, 2) + ' s' : '—', 446, 154, 30, '#ffffff', 'left', 5);
     if (D && D.me) G.textFit(TR('Puesto') + ' ' + D.me.rank, 446, 178, 16, 166, '#9fd8ff', 'left', 900);
     const gh = ghostLoad(T.id), canUp = mine && gh && (!D || !D.me || Math.round(mine.t * 1000) < D.me.ms);
-    if (canUp) G.button(442, 190, 174, 46, 'SUBIR MI VUELTA', 'blue', () => { cronoUpload(T, mine.t, gh.f).then(() => topLoad(T.id, true)); }, 17); else G.wrap('Reta a cualquiera: corres contra su vuelta grabada.', 446, 204, 168, 14, G.COL.MUTED, 18, 'left', 700);
+    if (canUp) G.button(442, 190, 174, 46, 'SUBIR MI VUELTA', 'blue', () => { cronoUpload(T, mine.t, gh.f).then(() => topLoad(T.id, true)); }, 17); else G.wrap('Con cualquier moto. Reta a quien quieras: corres contra su vuelta grabada.', 446, 204, 168, 14, G.COL.MUTED, 18, 'left', 700);
     G.button(442, 292, 174, 50, 'CORRER SOLO', 'primary', () => start('crono', { tr: i }), 20); if (G.Pena) G.Pena.capa();
   };
   function ghostDraw(c, r, g, nom, alfa) {
@@ -1756,7 +1757,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     G.outlined(cr && cr.t0 !== null ? G.fmt(t, 2) + ' s' : TR('Sal cuando quieras'), 60, 30, cr && cr.t0 !== null ? 22 : 13, '#ffffff', 'left', 4);
     const k = Math.min(1, Math.max(0, me.x / r.course.fin)); c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(220, 22, 200, 5, 2.5); c.fill(); c.fillStyle = G.COL.ORANGE; G.rr(220, 22, 200 * k, 5, 2.5); c.fill();
     for (const m of (cr ? cr.marks : [])) { c.fillStyle = '#ffffff'; c.fillRect(220 + 200 * m / r.course.fin - 1, 19, 2, 11); }
-    if (HO.lv < 2) G.text(best ? TR('Récord') + ' ' + G.fmt(best.t, 2) + ' s' : '🥉 ' + G.fmt(cronoL(T, me.id)[0], 1) + ' s', 220, 42, 9.5, G.COL.MUTED, 'left', 800);
+    if (r.opt.pique && r.opt.pique.sem) G.textFit(G.Semana.hud(r), 220, 43, 12, 120, '#ffffff', 'left', 900); else if (HO.lv < 2) G.text(best ? TR('Récord') + ' ' + G.fmt(best.t, 2) + ' s' : '🥉 ' + G.fmt(cronoL(T, me.id)[0], 1) + ' s', 220, 42, 9.5, G.COL.MUTED, 'left', 800);
     const bd = !r.res && r.course.o.find(o => (o.k === 'baden' || (o.k === 'mesa' && o.drop)) && o.x0 - me.x > 0 && o.x0 - me.x < 30); // aviso: badenes (frena un poco) y escalón
     if (bd && (bd.k !== 'baden' || me.wheelie < 0.1)) G.outlined(bd.k === 'baden' ? '⤴ ' + TR('LEVANTA EN EL BADÉN') : '⚠ ' + TR('ESCALÓN: SÚBELE EL MORRO'), W / 2, 92, 15, '#ffb347', 'center', 4);
     if (cr && !r.res) cr.g.forEach((g, i) => { const x = 416 - (cr.g.length - 1 - i) * 13, y = 40; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = g.ok ? '#2f9bff' : 'rgba(0,0,0,.45)'; c.fillRect(-4, -4, 8, 8); c.strokeStyle = g.ok === false ? '#ff8a5a' : '#ffffff'; c.lineWidth = 1.3; c.strokeRect(-4, -4, 8, 8); c.restore(); if (g.ok === false) { c.strokeStyle = '#ff8a5a'; c.beginPath(); c.moveTo(x - 3, y - 3); c.lineTo(x + 3, y + 3); c.stroke(); } }); // v2.0: un rombo por obstáculo: azul = limpio, tachado = no
@@ -2086,7 +2087,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   function hud(c, r) {
     const me = r.me;
     if (!r.res) {
-      G.button(8 + G.PL, 6, 38, 30, '‹', 'ghost', () => { if (r.nc && r.nc.n > 0) { G.Noche.fin(r, 1); return; } if (r.cop && !r.nc) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = HUB(); }, 24);
+      G.button(8 + G.PL, 6, 38, 30, '‹', 'ghost', () => { if (r.nc && r.nc.n > 0) { G.Noche.fin(r, 1); return; } if (r.cop && !r.nc) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } const sm = r.opt.pique && r.opt.pique.sem; R0 = null; G.mode = sm ? 'semana' : HUB(); }, 24);
       if (G.Clip) G.Clip.button(W - 22 + G.PR, 22, 14); // v0.70: guardar los últimos segundos como clip
       const manual = isDrag(r) && me.sp.gears && !arrSet().cambio, four = !!r.pack && G.Manos.on, aga = isDrag(r) && G.Manos.on && me.wheelie <= 0.02 && me.vx > 3; // v1.06: con la ayuda no sale el botón de marcha
       if (!four) pad(c, 'up', '⤴', me.air ? 'ATRÁS' : 'LEVANTA', inp.up, 'rgba(61,139,255,.85)');
@@ -2129,7 +2130,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       if (v === 'libre') G.text('∞', 60, 29, 18, '#c9a0ff', 'left', 900); else if (v === 'superv' && r.svOn) G.text('❤ 1', 60, 27, 15, '#ffb347', 'left', 900); // v1.06
       else G.text('⏱ ' + Math.max(0, Math.ceil(r.timeLeft)) + ' s', 60, 27, 15, r.timeLeft < 10 ? G.COL.RED : '#ffffff', 'left', 900);
       G.outlined(S.pts.toLocaleString('es-ES'), 196, 30, 22, '#ffffff', 'right', 4); G.text(S.mult > 1 ? 'PTS x' + G.fmt(S.mult, 1) : 'PTS', 200, 29, 10, S.mult > 1 ? G.COL.ORANGE : G.COL.INK, 'left', 900);
-      if (r.opt.pique) G.textFit(r.opt.pique.name + ' · ' + G.Pique.marca(r.opt.pique), 246, 28, 15, 180, '#ffffff', 'left', 900); else if (HO.lv < 2 && v !== 'libre') G.text(v === 'superv' ? 'Récord ' + Math.round(b.cabSv || 0) + ' m' : 'Récord ' + Math.round(b[K] || 0).toLocaleString('es-ES') + (v === 'dist' ? ' · ' + Math.round(b.cab || 0) + ' m' : ''), 246, 27, 10.5, G.COL.INK, 'left', 800);
+      if (r.opt.pique) G.textFit(r.opt.pique.sem ? G.Semana.hud(r) : r.opt.pique.name + ' · ' + G.Pique.marca(r.opt.pique), 246, 28, 15, 180, '#ffffff', 'left', 900); else if (HO.lv < 2 && v !== 'libre') G.text(v === 'superv' ? 'Récord ' + Math.round(b.cabSv || 0) + ' m' : 'Récord ' + Math.round(b[K] || 0).toLocaleString('es-ES') + (v === 'dist' ? ' · ' + Math.round(b.cab || 0) + ' m' : ''), 246, 27, 10.5, G.COL.INK, 'left', 800);
       if (r.cabNow > 0.5) { if (v === 'lento') { const fast = me.vx >= SLOW, sl = S.run ? S.run.slow : 0; G.outlined(G.fmt(sl, 1) + ' s', W / 2, 92, 30, fast ? '#ffb347' : G.COL.GOLD, 'center', 5); G.text(fast ? '¡MÁS DESPACIO!' : 'DESPACIO', W / 2, 106, 9.5, '#ffffff', 'center', 900); }
         else { G.outlined(mM(r.cabNow) + ' m', W / 2, 92, 30, G.COL.GOLD, 'center', 5); G.text('DE CABALLITO', W / 2, 106, 9.5, '#ffffff', 'center', 900); } } // v0.95: más pequeño
       else if (r.gates && r.gates[S.gi] && HO.lv < 2) { const g = r.gates[S.gi], dz = g.a - me.x; if (dz > 0) G.text('Zona ⤴ en ' + Math.round(dz) + ' m', W / 2, 100, 12, '#7dff9a', 'center', 900); }
@@ -2309,7 +2310,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     const pay = (R2.win ? (R2.first ? '🏆 ' : '') + '+' + G.money(R2.money) : '') + (R2.xp ? (R2.win ? ' · ' : '') + '⭐ +' + R2.xp + ' XP' : '');
     if (pay) G.text(pay, W / 2, 252, 12, G.COL.GOLD, 'center', 900);
   }
-  const m2back = (m, o) => o && o.mapa && G.Barrio && G.Barrio.on ? 'barrio' : m === 'crono' ? (o && o.rival ? 'cronoTop' : 'motoModos') : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
+  const m2back = (m, o) => o && o.pique && o.pique.sem ? 'semana' : o && o.mapa && G.Barrio && G.Barrio.on ? 'barrio' : m === 'crono' ? (o && o.rival ? 'cronoTop' : 'motoModos') : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
 
   // ---------- CIUDAD (v0.65): cuadrícula de 12 cruces y 17 calles, semáforos, tráfico, gente por la acera y policía ----------
   // Cada calle une dos cruces (a y b, [fila, columna]) y se puede recorrer en los dos sentidos (siempre se ve hacia la derecha).
@@ -2382,7 +2383,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     R0 = { mode: 'ciudad', opt: st.jefe ? { jefe: st.jefe, vs: st.vs, mapa: 1 } : st.noche ? { noche: st.noche } : {}, me, rival: null, course: T.C, scene: T.scene, tr: T, t: 0, phase: 'go', camX: st.x - 3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: HO.ay !== 0 && !((G.save.tut || {}).moto_ciudad2), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false,
       traffic: [], peds: [], spawnT: 0, near: 0, ncombo: 0, nbank: 0, nT: 0 };
-    inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0;
+    inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0; inp.upAt = -9;
     Snd.init && Snd.init(); G.mode = 'moto'; Snd.music && Snd.music(false); G.Musica.toca(G.Musica.tema(R0));
     if (st.noche) { me.eng = true; G.Noche.nace(R0, st.noche); weather(R0); R0.fun = []; hazards(R0); populate(R0, true); return; }
     weather(R0); if (!st.v && !st.jefe && !st.enc) coldStart(me);
@@ -2402,7 +2403,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   const TCOL = ['#e9e4f0', '#c8202c', '#1d4fbf', '#1c1c22', '#9aa1ab', '#f2c21b', '#2f8f4a', '#7a2b8f', '#e86a1c', '#5fb7e8'];
   const SKIN = ['#f1c7a5', '#d9a07a', '#a8714d', '#6e4429', '#f6d6bd'], HAIR = ['#1c140f', '#4a2c17', '#a8742f', '#e3c27a', '#777', '#b8322a'], ROPA = ['#d23b3b', '#2f6fd6', '#2fa25a', '#f2c230', '#8a3ffc', '#ffffff', '#222', '#e86ab0', '#24a6b8', '#ff8a2a'];
   function populate(r, all) {
-    const T = r.tr, me = r.me, urbano = URBANAS[T.scene] !== undefined ? URBANAS[T.scene] : 0, R = r.nc && all ? G.Noche.azar(r.nc, 11) : Math.random;
+    const T = r.tr, me = r.me, urbano = URBANAS[T.scene] !== undefined ? URBANAS[T.scene] : 0, R = r.nc && all ? G.Noche.azar(r.nc, 11) : () => G.Graba.az(r);
     if (T.tierra) return;
     // coches en los 4 carriles y en tu sentido (v0.68): más deprisa por los de arriba, más despacio por el de abajo
     const base = T.lim ? T.lim / 3.6 : 14, LV = [1.0, 0.86, 0.72, 0.58], /* v0.95: más despacio, para que los alcances y se vean */ dens = r.nc ? G.Noche.trafico(r.nc) : T.jefe ? 0.95 : T.scene === 'autopista' ? 1.4 : T.scene === 'poligono' ? 0.6 : 1;
@@ -2449,7 +2450,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   function bump(r, me, k) {
     me.sqv = Math.max(me.sqv || 0, (3 + me.vx * 0.35 * k) / Math.sqrt(me.sp.cl.tr)); shake(2 + me.vx * 0.15 * k); sfx('bache', Math.min(0.85, 0.3 + me.vx * 0.03), 'golpe'); G.vib && G.vib(25);
     if (me.vx > 8) me.vx *= 1 - 0.05 * k;
-    if (k >= 1 && me.vx > 18 && me.sp.susp * me.sp.cl.bump < 0.65 && Math.random() < 0.4) { crash(me, 'bache'); return; } // v1.04: enduro y trail aguantan más
+    if (k >= 1 && me.vx > 18 && me.sp.susp * me.sp.cl.bump < 0.65 && G.Graba.az(r) < 0.4) { crash(me, 'bache'); return; } // v1.04: enduro y trail aguantan más
     if (r.job) pizzaHit(k >= 1 ? 8 : 4);
     if (k >= 1 && (r.ouchT || 0) < r.t) { r.ouchT = r.t + 6; pop('¡BACHE!', OUCH[(Math.random() * OUCH.length) | 0], '#ffb347'); }
   }
@@ -2615,7 +2616,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     c.fillStyle = '#ffd23a'; c.font = '900 ' + Math.round(0.2 * u) + 'px sans-serif'; c.textAlign = 'center'; c.fillText('🍕', -0.05 * u, -1.04 * u);
     c.restore();
   }
-  function newCar(ln, x, v, T, R) { R = R || Math.random;
+  function newCar(ln, x, v, T, R) { R = R || (() => G.Graba.az(R0));
     return { ln, lnF: ln, x, v, vw: v, car: TCARS[(R() * TCARS.length) | 0], col: TCOL[(R() * TCOL.length) | 0], poli: R() < 0.07 && T.lim > 0, sig: 0, sigT: 0, chT: 2 + R() * 3, br: 0 }; }
   function carsFree(r, ln, x0, x1, skip) { return !r.traffic.some(c => c !== skip && (Math.abs(c.lnF - ln) < 0.7 || c.ln === ln) && c.x + carLen(c) > x0 && c.x < x1); }
   function laneFree(r, ln, x0, x1, skip) { // ni coches, ni tú, ni la policía en el carril ln entre x0 y x1
@@ -2634,9 +2635,9 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       let want = c.vw; if (gap < 18) want = Math.min(want, lv + Math.max(-5, (gap - 4) * 0.55));
       const dv = want - c.v; c.v = Math.max(0, c.v + Math.max(-9 * dt, Math.min(2.2 * dt, dv))); c.br = dv < -0.4 || c.v < 0.5 ? 1 : 0;
       c.chT -= dt;
-      if (c.sig) { c.sigT -= dt; if (c.sigT <= 0) { const n = c.ln + c.sig; if (n >= 0 && n <= 3 && laneFree(r, n, c.x - 5, c.x + cl + 4, c)) c.ln = n; c.sig = 0; c.chT = 3 + Math.random() * 3; } }
+      if (c.sig) { c.sigT -= dt; if (c.sigT <= 0) { const n = c.ln + c.sig; if (n >= 0 && n <= 3 && laneFree(r, n, c.x - 5, c.x + cl + 4, c)) c.ln = n; c.sig = 0; c.chT = 3 + G.Graba.az(r) * 3; } }
       else if (c.chT <= 0 && gap < 24 && lv < c.vw - 1.5 && !c.poli) {
-        const d = Math.random() < 0.5 ? -1 : 1; for (const dd of [d, -d]) { const n = c.ln + dd; if (n >= 0 && n <= 3 && laneFree(r, n, c.x - 7, c.x + cl + 8, c)) { c.sig = dd; c.sigT = 0.9; break; } }
+        const d = G.Graba.az(r) < 0.5 ? -1 : 1; for (const dd of [d, -d]) { const n = c.ln + dd; if (n >= 0 && n <= 3 && laneFree(r, n, c.x - 7, c.x + cl + 8, c)) { c.sig = dd; c.sigT = 0.9; break; } }
         if (!c.sig) c.chT = 1;
       }
       c.lnF += Math.max(-1.4 * dt, Math.min(1.4 * dt, c.ln - c.lnF));
@@ -2684,7 +2685,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     r.nbank = 0; r.ncombo = 0; r.nT = 0;
   }
   function laneTo(d) { // ▲ (d = -1) al carril de arriba, ▼ (d = 1) al de abajo
-    const r = R0; if (r && r.pack) { inp.laneFlash = G.clock + 0.15; inp.laneK = d; if (!r.res && G.Manos.carril(r, d)) { G.vib && G.vib(8); sfx('intermitente', 0.3); } return; }
+    const r = R0; if (r && r.gr) G.Graba.toque(r, d < 0 ? 1 : 2); if (r && r.pack) { inp.laneFlash = G.clock + 0.15; inp.laneK = d; if (!r.res && G.Manos.carril(r, d)) { G.vib && G.vib(8); sfx('intermitente', 0.3); } return; }
     if (!lanesOn(r) || r.me.crash || r.res || r.map) return; const n = Math.max(0, Math.min(3, r.me.lane + d));
     inp.laneFlash = G.clock + 0.15; inp.laneK = d; if (n === r.me.lane) return; r.me.lane = n; G.vib && G.vib(8); sfx('intermitente', 0.35); // v0.78
   }
@@ -2706,7 +2707,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     Save.write(); r.cop = null; r.copCool = 8; sirenOff();
   }
   function honk() {
-    const d = data(), own = d.own[d.cur] || {}, R = R0; if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; if (R.nc) G.Noche.pita(R); if (!(own.st && own.st.z && own.st.z.cla && G.RArte && G.RArte.pita(own.st.z.cla, 0.7))) hornPlay((own.st && own.st.claxon) || 'claxon_a', 0.7); if (G.Ropero) G.Ropero.ev('pita', 1); R.me.waveT = R.t + 1.3;
+    const d = data(), own = d.own[d.cur] || {}, R = R0; if (R && R.gr) G.Graba.toque(R, 10); if (!R || (R.honkT || 0) > R.t) return; R.honkT = R.t + 0.5; if (R.nc) G.Noche.pita(R); if (!(own.st && own.st.z && own.st.z.cla && G.RArte && G.RArte.pita(own.st.z.cla, 0.7))) hornPlay((own.st && own.st.claxon) || 'claxon_a', 0.7); if (G.Ropero) G.Ropero.ev('pita', 1); R.me.waveT = R.t + 1.3;
     if (R.peds) for (const p of R.peds) if (Math.abs(p.x - R.me.x) < 28) { p.react = 1.2; p.v = Math.sign(p.x - R.me.x || 1) * (2.2 + Math.random()); }
   }
   function cityLogic(dt) {
@@ -2968,11 +2969,11 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     if (isDrag(R0) && (k === 'shift' || k === 'lup' || k === 'ldn') && (inp.gas || R0.t < (inp.hop || 0) + 0.1)) inp.hop = R0.t + 0.4;
     if (k === 'shift') { if (isDrag(R0)) doShift(); return; }
     if (k === 'lup' || k === 'ldn') { laneTo(k === 'lup' ? -1 : 1); return; }
-    if (k === 'up') inp.upAt = R0.t;
+    if (k === 'up') { inp.upAt = R0.t; if (R0.gr) G.Graba.toque(R0, 11); }
     inp.ids[id] = k; inp[k] = 1;
   }
   function release(id) { const k = inp.ids[id]; if (!k) return; if (k === 'gas' && R0 && isDrag(R0)) inp.hop = Math.max(inp.hop || 0, R0.t + 0.12); delete inp.ids[id]; if (!Object.values(inp.ids).includes(k)) inp[k] = 0; }
-  function doShift() {
+  function doShift() { if (R0 && R0.gr && !isDrag(R0)) return; // LA SEMANA y LA NOCHE: el cambio es automático (con teclado se colaba y no quedaba grabado)
     if (R0 && isDrag(R0) && R0.me.sp.tipo === 'scooter') { const k = G.Manos.toque(R0); if (!k) return; inp.shiftFlash = G.clock + 0.15; sfx('cambio', k === 'azul' ? 0.7 : 0.4, 'cambio'); if (k !== 'azul') G.vib && G.vib(14); if (k === 'mal') G.Zona.fallo(R0);
       if (k === 'azul') { pop('¡ACOPLE PERFECTO!', '', '#4fd2ff'); acierto('acople'); } else if (k === 'casi') pop('ACOPLE BUENO', '', '#ffffff'); else pop('SE AHOGA', '', '#ffb347'); return; }
     const me = R0 && R0.me; if (!me || !me.sp.gears || me.gear >= 6 || me.crash || (isDrag(R0) && arrSet().cambio)) return;
@@ -2991,7 +2992,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     if (down && R0.mode === 'ciudad' && !R0.nc && 'zxcZXC'.includes(k)) { const list = salidas(R0.tr), g = { z: -1, x: 0, c: 1 }[k.toLowerCase()], s = list.find(o => o.giro === g); if (s) R0.want = s; return; }
     const m = map[k]; if (!m) return;
     if (R0.res && down) return;
-    const id = 'k' + m; if (down) { if (m === 'up' && !inp.up) inp.upAt = R0.t; inp.ids[id] = m; inp[m] = 1; } else release(id);
+    const id = 'k' + m; if (down) { if (m === 'up' && !inp.up) { inp.upAt = R0.t; if (R0.gr) G.Graba.toque(R0, 11); } inp.ids[id] = m; inp[m] = 1; } else release(id);
   }
   addEventListener('blur', () => { inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; });
 
@@ -3721,6 +3722,6 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   const LISTAS = { COLORES, VINILOS, FINS, PEGS, PLACAS, CDIS, VISE, ACCS, LETRAS, MASCS, CLAX, PAISES, SPONS, get RUEDAS() { const N = (PZ() || {}).ruedasN || Object.keys(RUEDAN); return N.map((k, i) => [11 + i, RUEDAN[k] || k, 300 + ((11 + i) % 5) * 120]); }, get ESCAPES() { const N = (PZ() || {}).escapesN || Object.keys(ESCN); return N.map((k, i) => [i + 1, ESCN[k] || k, 500 + (i + 1) * 120]); } };
   const arte = { LISTAS, vinyl, helmetDesign, helmetAcc, img, PZ, PLACOL, sticker, hex, lumOf, rimAtlas, sfx, sbuf, showroom, cleanTxt, riderFree: drawRiderFree, pita: hornPlay }; // v2.0: lo que usa el ropero
   const duo = (k, f) => (...a) => R0 && R0.duo ? G.Duo[k](...a) : f(...a); // v2.0: dos en un móvil
-  G.Moto = { arte, sube: subeCallada, topFuera: () => { for (const k in TOP) TOP[k] = null; }, olvida: () => { for (const k in SUB) delete SUB[k]; }, update: duo('update', update), draw: duo('draw', draw), cam: () => CAM, press: duo('press', press), release: duo('release', release), key: duo('key', key), silence, get state() { return R0; }, fuera: () => { silence(); R0 = null; }, K: { CRONO, sanStyle, arrSet, pon: (r, i) => { R0 = r; inp = i || inp0; }, escena: draw, efectos, pad, engine, windStep, burnStep, drive, heatStep, part, route, tramo, goTramo, populate, startChase, laneTo, newBike, build, step, crash, pop, acierto, sfx, xp, zx, silence, carsFree, carLen, trafficStep, ghostLoad, ghostDraw, crew, cronoL, shake, weather, bike, laneDY, laneS, respawn, sirenOn, sirenOff, layout: () => layout(), PF, ZN, get PPM() { return PPM; }, KM: (id, col) => keyOf(id, col || 0) }, // v2.0: para js/jefes.js y js/noche.js
+  G.Moto = { arte, sube: subeCallada, topFuera: () => { for (const k in TOP) TOP[k] = null; }, olvida: () => { for (const k in SUB) delete SUB[k]; }, update: duo('update', update), draw: duo('draw', draw), cam: () => CAM, press: duo('press', press), release: duo('release', release), key: duo('key', key), silence, get state() { return R0; }, fuera: () => { silence(); R0 = null; }, K: { honk, CRONO, sanStyle, arrSet, pon: (r, i) => { R0 = r; inp = i || inp0; }, escena: draw, efectos, pad, engine, windStep, burnStep, drive, heatStep, part, route, tramo, goTramo, populate, startChase, laneTo, newBike, build, step, crash, pop, acierto, sfx, xp, zx, silence, carsFree, carLen, trafficStep, ghostLoad, ghostDraw, crew, cronoL, shake, weather, bike, laneDY, laneS, respawn, sirenOn, sirenOff, layout: () => layout(), PF, ZN, get PPM() { return PPM; }, KM: (id, col) => keyOf(id, col || 0) }, // v2.0: para js/jefes.js y js/noche.js
     input: inp0, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
 })(window);
