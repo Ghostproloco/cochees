@@ -14,7 +14,7 @@
   const GEMAS = [
     { id: 'gemas1', n: 'Puñado', g: 12, p: 0.99 },
     { id: 'gemas2', n: 'Bolsa', g: 65, p: 4.99, extra: '+8 %' },
-    { id: 'gemas3', n: 'Cofre', g: 140, p: 9.99, extra: '+17 %', tag: 'MÁS VENDIDO' },
+    { id: 'gemas3', n: 'Cofre', g: 140, p: 9.99, extra: '+17 %', tag: root.G.SOLO_MOTOS ? '' : 'MÁS VENDIDO' },
     { id: 'gemas4', n: 'Maletín', g: 300, p: 19.99, extra: '+25 %' },
     { id: 'gemas5', n: 'Caja fuerte', g: 800, p: 49.99, extra: '+33 %' },
     { id: 'gemas6', n: 'Cámara acorazada', g: 1700, p: 99.99, extra: '+42 %', tag: 'MEJOR PRECIO', noDoble: 1 },
@@ -79,7 +79,7 @@
 
   // ---------- Abrir la tienda ----------
   const ui = { tab: 'gemas', conf: null, cele: null, back: 'home' };
-  G.abrirTienda = (tab, back) => { ui.tab = tab || ui.tab; ui.back = back || (G.mode !== 'tienda' ? G.mode : ui.back); ui.conf = null; go('tienda'); };
+  G.abrirTienda = (tab, back) => { ui.tab = G.SOLO_MOTOS ? 'gemas' : tab || ui.tab; /* v2.0: en motos los diamantes son para lucirse: ni se cambian por dinero ni hay VIP */ ui.back = back || (G.mode !== 'tienda' ? G.mode : ui.back); ui.conf = null; go('tienda'); };
 
   function comprar(P) { ui.conf = P; Snd.click(); }
   function confirmar() {
@@ -233,7 +233,8 @@
     const bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0d1320'); bg.addColorStop(1, '#1a0f1f'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
     G.header('TIENDA', () => { go(S[ui.back] ? ui.back : 'home'); });
     if (G.vip()) G.text('👑', 160, 30, 18, '#ffc53d', 'left', 900);
-    const tabs = [['gemas', '💎 DIAMANTES'], ['dinero', '💶 DINERO'], ['vip', '👑 VIP Y PACKS']], tw = (W - 28) / 3;
+    const tabs = G.SOLO_MOTOS ? [] : [['gemas', '💎 DIAMANTES'], ['dinero', '💶 DINERO'], ['vip', '👑 VIP Y PACKS']], tw = (W - 28) / 3;
+    if (G.SOLO_MOTOS) { ui.tab = 'gemas'; G.text('Con diamantes: ropa, pinturas y luces. Nunca motos ni ventaja.', W / 2, 68, 12, G.COL.MUTED, 'center', 700); }
     tabs.forEach(([k, t], i) => {
       const x = 14 + i * tw, on = ui.tab === k;
       G.rr(x + 2, 48, tw - 4, 26, 8); c.fillStyle = on ? '#2a3a4c' : '#121a23'; c.fill();

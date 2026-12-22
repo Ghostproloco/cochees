@@ -42,8 +42,9 @@
     { g: 5 }, { horn: 'claxon_tren' }, { m: 20000 }, { g: 6 }, { plate: 'neon' }, { g: 6 }, { gauge: 'retro' }, { horn: 'claxon_barco' }, { g: 7 }, { gauge: 'pro' },
     { m: 50000 }, { g: 8 }, { plate: 'carbono' }, { g: 8 }, { horn: 'claxon_fanfarria' }, { g: 10 }, { m: 100000 }, { g: 10 }, { gauge: 'digital' }, { gauge: 'oro', g: 20 }];
   // v0.96: en el juego de motos no hay bocinas, relojes ni matrículas de coche que usar: ese premio se paga en dinero o diamantes
-  G.motoRew = r => !r || !G.SOLO_MOTOS || !(r.horn || r.gauge || r.plate || r.wheel || r.car) ? r
-    : { m: (r.m || 0) + (r.horn ? 8000 : r.gauge ? 12000 : 0), g: (r.g || 0) + (r.plate ? 5 : r.wheel ? 10 : r.car ? 60 : 0) };
+  const EU = v => G.Eco && G.Eco.on ? Math.round(v * 0.04) : v; // v2.0: el pase ya no regala motos: el dinero sale de correr
+  G.motoRew = r => !r || !G.SOLO_MOTOS ? r
+    : { m: EU((r.m || 0) + (r.horn ? 8000 : r.gauge ? 12000 : 0)), g: (r.g || 0) + (r.plate ? 5 : r.wheel ? 10 : r.car ? 60 : 0) };
   for (let i = 1; i < REW.length; i++) { REW[i] = G.motoRew(REW[i]); if (!REW[i].m) delete REW[i].m; if (!REW[i].g) delete REW[i].g; }
   const PLATES = { normal: 'Normal', negra: 'Clásica negra', oro: 'Dorada', neon: 'Neón', carbono: 'Carbono' };
   const today = () => Save.dayOf(Date.now()); // v0.74: día local
@@ -80,7 +81,7 @@
     const R = G.save.racha = G.save.racha && typeof G.save.racha === 'object' ? G.save.racha : { day: '', n: 0, best: 0 }, td = today(), yd = Save.dayOf(Date.now() - 864e5);
     if (R.day !== td) { R.n = R.day === yd ? (R.n | 0) + 1 : 1; R.day = td; R.best = Math.max(R.best | 0, R.n); }
     const bonus = Math.min(6, R.n - 1);
-    const g = 6 + (Math.random() * 7 | 0) + bonus, m = (5 + (Math.random() * 16 | 0)) * 1000; Save.gemsEarn(g); Save.earn(m); xp(XP.cofre); Snd.fx('cofre', 0.7); Save.write();
+    const g = 6 + (Math.random() * 7 | 0) + bonus, m = G.SOLO_MOTOS && G.Eco && G.Eco.on ? G.Eco.min(3) : (5 + (Math.random() * 16 | 0)) * 1000; Save.gemsEarn(g); Save.earn(m); xp(XP.cofre); Snd.fx('cofre', 0.7); Save.write();
     return { g, m, racha: R.n };
   }
   function rewardText(r) {

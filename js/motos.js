@@ -344,6 +344,7 @@
     { id: 'motard', n: 'COPA MOTARD', b: [2, 3, 4], need: 5, premio: 5000, col: '#b07bff' },
     { id: 'humo', n: 'COPA DEL HUMO', b: [3, 4, 5], need: 6, premio: 8000, col: '#ff4fd8' },
   ];
+  if (G.Eco.on) { G.Eco.PRE.arr.forEach((v, i) => { if (RIVALES[i]) RIVALES[i].premio = v; }); G.Eco.PRE.banda.forEach((v, i) => { if (BANDAS[i]) BANDAS[i].premio = v; }); G.Eco.PRE.copa.forEach((v, i) => { COPAS[i].premio = v; }); } // v2.0: js/economia.js
   const copaOf = id => COPAS.find(C => C.id === id);
 
   // Motores reales CC0 por familia. Los efectos de calle mantienen su cargador propio.
@@ -1413,7 +1414,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       if (!me.plHint && me.plate > 0.25) { me.plHint = 1; pop('¡A MATRÍCULA!', r.mode === 'cab' ? 'Los metros cuentan doble' : 'Chispas por todo el asfalto', '#ffb347'); Snd.fx && Snd.fx('publico', 0.3); } }
     else if (me.plD && (me.plate <= 0 || me.crash)) {
       const m = me.plD; me.plD = 0; me.plHint = 0;
-      if (m > 3 && !me.crash) { if (G.MotoGarage) G.MotoGarage.event('scrape', m); const money = r.mode === 'ciudad' ? Math.min(90, Math.round(m * 5)) : 0; if (money) Save.earn(money); const d = data(); if (d && m > (d.best.placa || 0)) d.best.placa = Math.round(m * 10) / 10;
+      if (m > 3 && !me.crash) { if (G.MotoGarage) G.MotoGarage.event('scrape', m); const money = r.mode === 'ciudad' ? G.Eco.calle(r, Math.min(90, Math.round(m * 5))) : 0; if (money) Save.earn(money); const d = data(); if (d && m > (d.best.placa || 0)) d.best.placa = Math.round(m * 10) / 10;
         pop('¡MATRÍCULA ' + G.fmt(m, 1) + ' m!', money ? '+' + G.money(money) : r.mode === 'salto' ? '+' + Math.round(m * 80) : 'Récord: ' + G.fmt((data().best.placa || 0), 1) + ' m', '#ffb347'); }
     }
   }
@@ -1422,7 +1423,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       if (!me.stopHint) { me.stopHint = 1; if (!(G.save.tut || {}).moto_stoppie) { (G.save.tut = G.save.tut || {}).moto_stoppie = 1; pop('¡STOPPIE!', 'Rueda de atrás arriba: suelta ⬇ para bajarla', '#9fe8ff'); } } }
     else if (me.stop <= 0 && me.stopD) {
       const m = me.stopD; me.stopD = 0; me.stopHint = 0;
-      if (m > 2 && !me.crash) { G.Metas && G.Metas.ev('m_stoppie'); if (r.job) pizzaHit(15, '¡LA PIZZA SE HA IDO AL FONDO!'); const money = r.mode === 'ciudad' ? Math.min(60, Math.round(m * 4)) : 0; if (money) Save.earn(money);
+      if (m > 2 && !me.crash) { G.Metas && G.Metas.ev('m_stoppie'); if (r.job) pizzaHit(15, '¡LA PIZZA SE HA IDO AL FONDO!'); const money = r.mode === 'ciudad' ? G.Eco.calle(r, Math.min(60, Math.round(m * 4))) : 0; if (money) Save.earn(money);
         pop('¡STOPPIE!', G.fmt(m, 1) + ' m' + (money ? ' · +' + G.money(money) : r.mode === 'salto' ? ' · +' + Math.round(m * 60) : ''), '#9fe8ff'); Snd.fx && Snd.fx('publico', 0.25); }
     }
   }
@@ -1440,12 +1441,13 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(!!rv.foul || rv.fin === undefined || me.fin < rv.fin, 'fin'); // v1.01: el que se adelanta pierde
   }
   // v2.0: ZONA AZUL: cruzar la meta dentro dobla el premio; si no, vale doble la parte que hiciste dentro
-  const zx = (r, m) => (r.zx = Math.round(m * (r.me.finZ ? 1 : G.Zona.parte(r))));
+  const zx = (r, m) => (r.zx = G.Eco.extra(r, m, Math.round(m * (r.me.finZ ? 1 : G.Zona.parte(r))))), ECO = () => G.Eco.on;
   function finishArr(win, why) {
     if (!R0 || R0.res) return; // v0.94: nunca se acaba dos veces
     const r = R0, d = data(), rv = r.rival, i = r.opt.rival, ri = RIVALES[i];
     let money = 0, first = false;
-    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; money = Math.round(money * PF('mMoney')) ; money += zx(r, money); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
+    if (win) { first = i >= d.liga; money = first ? ri.premio : ECO() ? G.Eco.paga(r, 'arr' + i, r.t - r.goAt, 0.6 + 0.4 * Math.min(1, (i + 1) / Math.max(1, d.liga))) : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; money = Math.round(money * PF('mMoney')) ; money += zx(r, money); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
+    else if (ECO() && why === 'fin') { money = G.Eco.paga(r, 'arr' + i, r.t - r.goAt, 0.5); Save.earn(money); } // v2.0: correr hasta el final siempre deja algo
     // v1.01: récords (cuentan aunque pierdas: es tu tiempo): el mejor ⅛, el de esta moto y la mejor reacción
     const me = r.me, fin = why === 'fin' && me.fin; let rec = false, recM = false;
     if (fin) { rec = !d.best.arr || fin < d.best.arr; if (rec) d.best.arr = fin; const M = d.best.arrM = d.best.arrM || {}; recM = !M[d.cur] || fin < M[d.cur]; if (recM) M[d.cur] = fin;
@@ -1492,11 +1494,12 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     let money = 0, first = false;
     const place = rows.findIndex(o => o.me) + 1;
     const CP = r.opt.copa && copaOf(r.opt.copa), cs = CP && d.copa && d.copa.id === CP.id ? d.copa : null; let copa = null; // v1.06: carrera de copa
-    if (win && !cs) { first = gi >= (d.banda | 0); money = first ? B.premio : Math.round(B.premio * 0.3 / 10) * 10; if (first) d.banda = gi + 1; Snd.fx && Snd.fx('fanfarria', 0.6); setTimeout(() => sfx('bocinas', 0.5, 'claxon_a'), 700); }
+    if (win && !cs) { first = gi >= (d.banda | 0); money = first ? B.premio : ECO() ? G.Eco.paga(r, 'banda' + gi, r.t - r.goAt, 0.7) : Math.round(B.premio * 0.3 / 10) * 10; if (first) d.banda = gi + 1; Snd.fx && Snd.fx('fanfarria', 0.6); setTimeout(() => sfx('bocinas', 0.5, 'claxon_a'), 700); }
     if (cs) { cs.pts[0] += pts[0]; cs.pts[1] += pts[1]; cs.i++; copa = { n: CP.n, i: cs.i, pts: cs.pts.slice(), done: cs.i >= 3 };
       if (copa.done) { copa.win = cs.pts[0] > cs.pts[1]; d.copa = null; const C = d.copas = d.copas || {};
-        if (copa.win) { copa.first = !C[CP.id]; C[CP.id] = (C[CP.id] | 0) + 1; money = copa.first ? CP.premio : Math.round(CP.premio * 0.3 / 10) * 10; Snd.fx && Snd.fx('fanfarria', 0.7); G.vib && G.vib([40, 60, 40, 60, 90]); } } }
+        if (copa.win) { copa.first = !C[CP.id]; C[CP.id] = (C[CP.id] | 0) + 1; money = copa.first ? CP.premio : ECO() ? G.Eco.min(1.6) : Math.round(CP.premio * 0.3 / 10) * 10; Snd.fx && Snd.fx('fanfarria', 0.7); G.vib && G.vib([40, 60, 40, 60, 90]); } } }
     if (!dnf && place === 1) money += 100; // ganar tú la carrera también paga
+    if (!money && !dnf && ECO() && !copa) money = G.Eco.paga(r, 'banda' + gi, r.t - r.goAt, 0.4);
     money = Math.round(money * PF('mMoney')) ; if (!dnf) money += zx(r, money); if (money) Save.earn(money);
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
@@ -1515,6 +1518,8 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     superv: { n: 'SUPERVIVENCIA', ico: '❤', t: 'Un solo caballito: aguanta todo lo que puedas. Cada vez hay más baches. Si la rueda baja, se acaba.', col: '#ffb347', mini: 1 }, // v1.06
     libre: { n: 'ESTILO LIBRE', ico: '∞', t: 'Sin tiempo ni premio: practica trucos y posturas. Sal con ‹ cuando quieras.', col: '#c9a0ff', mini: 1 }, // v1.06
   };
+  // lo bien que ha salido el caballito, 0..1,3 (1 = una partida normal)
+  const calCab = (r, v, S) => Math.min(v === 'superv' ? 0.95 : 1, v === 'dist' ? 0.35 + (r.cabTot + r.cabBest * 0.5) / 900 : v === 'superv' ? (r.cabBest > 5 ? 0.45 + r.cabBest / 700 : 0.1) : v === 'prec' ? 0.3 + 0.8 * ((S.up || 0) + (S.dn || 0)) / Math.max(4, (S.gi || 0) * 2) : v === 'lento' ? 0.35 + (S.slow || 0) / 40 : 0);
   const CABK = v => ({ dist: 'cabP', lento: 'cabL', prec: 'cabPz', superv: 'cabSvP' })[v] || 'cabP'; // récord de puntos de cada modo
   const SLOW = 5.6, OPT = [0.35, 0.93], ZN = 6; // 20 km/h; zona ★ (20°-53°); largo de las zonas de precisión (m)
   const TRK = { 'ALTO': 200, 'LENTO': 200, 'UNA MANO': 250, 'DE PIE': 300, 'CAMBIO DE POSTURA': 200, 'MATRÍCULA': 150 };
@@ -1544,7 +1549,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       me.landW = 0; endRun(r, me); // el que estaba en marcha cuenta (se acaba el tiempo, no te caes)
       const d = data(), b = d.best, rec = v === 'superv' ? r.cabBest > (b.cabSv || 0) && r.cabBest > 2 : v === 'dist' && !r.opt.elim && r.cabBest > (b.cab || 0), K = CABK(v), recP = S.pts > (b[K] || 0) && S.pts > 0;
       if (v === 'superv' && rec) b.cabSv = Math.round(r.cabBest * 10) / 10;
-      let money = Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot + r.cabBest)) : v === 'superv' ? Math.min(1500, Math.round(r.cabBest * 2)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
+      let money = ECO() ? (r.opt.elim ? 0 : Math.round(G.Eco.paga(r, 'cab' + v, r.t, calCab(r, v, S)) * PF('mMoney'))) : Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot + r.cabBest)) : v === 'superv' ? Math.min(1500, Math.round(r.cabBest * 2)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
       if (rec && v !== 'superv') b.cab = Math.round(r.cabBest * 10) / 10; b.tot = (b.tot || 0) + r.cabTot;
       if (recP) b[K] = S.pts; if (S.bestS > (b.cabS || 0)) b.cabS = Math.round(S.bestS * 10) / 10; if (S.bestC > (b.cabC || 0)) b.cabC = S.bestC;
       const M = b.cabM = b.cabM || {}, recM = v === 'dist' && r.cabBest > (M[d.cur] || 0); if (recM && r.cabBest > 0) M[d.cur] = Math.round(r.cabBest * 10) / 10;
@@ -1655,8 +1660,8 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       cr.sp.push(t); const b = cr.best && cr.best.sp[cr.si], dlt = b ? t - b : null;
       pop(TR('PARCIAL') + ' ' + (cr.si + 1) + ' · ' + G.fmt(t, 2) + ' s', dlt === null ? '' : (dlt <= 0 ? '−' : '+') + G.fmt(Math.abs(dlt), 2) + ' s', dlt === null ? '#ffffff' : dlt <= 0 ? G.COL.GREEN : G.COL.RED); cr.si++; }
     if (me.x >= C.fin && !me.crash) {
-      const prev = cr.best, rec = !prev || t < prev.t, ok = cr.g.filter(g => g.ok).length, mm = RG.medalla(t, ok, cr.g.length, cr.L), med = Math.min(3, mm), pl = mm === 4 ? 1 : 0, pm = prev ? prev.med | 0 : 0, ppl = prev && prev.pl ? 1 : 0, MEDP = [0, 300, 700, 1500];
-      let money = Math.min(400, 120 + med * 60); for (let m = pm + 1; m <= med; m++) money += MEDP[m]; if (pl && !ppl) money += 3000;
+      const prev = cr.best, rec = !prev || t < prev.t, ok = cr.g.filter(g => g.ok).length, mm = RG.medalla(t, ok, cr.g.length, cr.L), med = Math.min(3, mm), pl = mm === 4 ? 1 : 0, pm = prev ? prev.med | 0 : 0, ppl = prev && prev.pl ? 1 : 0, MEDP = ECO() ? G.Eco.PRE.med : [0, 300, 700, 1500];
+      let money = ECO() ? G.Eco.paga(r, 'crono' + T.id, Math.min(t, cr.L[0] * 1.3), [0.6, 0.8, 0.95, 1.05][med]) : Math.min(400, 120 + med * 60); for (let m = pm + 1; m <= med; m++) money += MEDP[m]; if (pl && !ppl) money += ECO() ? 1500 : 3000;
       money = Math.round(money * PF('mMoney'));
       const B = d.best.crono = d.best.crono || {}; B[T.id] = { t: rec ? Math.round(t * 1000) / 1000 : prev.t, sp: rec ? cr.sp.map(v => Math.round(v * 1000) / 1000) : prev.sp, med: Math.max(pm, med) }; if (pl || ppl) B[T.id].pl = 1; /* v2.0: el platino va aparte: la app antigua no lo conoce y no lo borra */
       if (rec) { while (cr.gh.length / 4 <= Math.floor(t * 15) + 1) cr.gh.push(Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.a * 100), 0); ghostSave(T.id, cr.gh); }
@@ -1760,7 +1765,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     const win = !meOut && alive.length === 1, place = meOut ? alive.length + 1 : win ? 1 : 0, round = EL.round;
     let money = 0;
     if (meOut || win) { EL.done = true; E.r = Math.max(E.r | 0, meOut ? round - 1 : round);
-      if (win) { money = E.w ? 1000 : 3000; if (!E.w) Save.gemsEarn && Save.gemsEarn(10); E.w = (E.w | 0) + 1; Snd.fx && Snd.fx('fanfarria', 0.7); } else money = (round - 1) * 120;
+      if (win) { money = E.w ? ECO() ? G.Eco.min(3.6) : 1000 : 3000; if (!E.w) Save.gemsEarn && Save.gemsEarn(10); E.w = (E.w | 0) + 1; Snd.fx && Snd.fx('fanfarria', 0.7); } else money = ECO() ? G.Eco.min(0.25 + (round - 1) * 0.5) : (round - 1) * 120;
       money = Math.round(money * PF('mMoney')); Save.earn(money); Save.write(); }
     else EL.round++;
     return { round, rows, meOut, win, place, money, firstWin: win && E.w === 1 };
@@ -1794,8 +1799,8 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       bank();
       const ok = me.x >= r.course.fin, bonus = ok ? Math.round(Math.max(0, r.timeLeft) * 40) : 0, total = r.score + bonus;
       const med = ok ? C.med.filter(v => total >= v).length : 0, d = data(), rec = d.best.salt[C.id] || { p: 0, med: 0 };
-      let money = Math.min(900, Math.round(total / 25 * C.premio));
-      const MED = [0, 300, 700, 1500];
+      let money = ECO() ? G.Eco.paga(r, 'salto' + C.id, r.t, (0.65 + 0.45 * Math.min(1.4, total / C.med[1])) * (ok ? 1 : 0.6)) : Math.min(900, Math.round(total / 25 * C.premio));
+      const MED = ECO() ? G.Eco.PRE.med : [0, 300, 700, 1500];
       if (med > rec.med) for (let m = rec.med + 1; m <= med; m++) money += Math.round(MED[m] * C.premio);
       const isRec = total > rec.p;
       d.best.salt[C.id] = { p: Math.max(rec.p, total), med: Math.max(rec.med, med), fin: rec.fin || ok ? 1 : 0 }; // v0.94: fin = has llegado alguna vez
@@ -2250,6 +2255,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     else if (R2.k === 'cab') { const b = d.best, K = R2.v === 'prec' ? 'cabPz' : R2.v === 'superv' ? 'cabSv' : R2.v === 'lento' ? 'cabSl' : 'cab', v = R2.v === 'prec' || R2.v === 'lento' ? R2.pts || 0 : R2.best, t = b[K] || v, u = R2.v === 'prec' || R2.v === 'lento' ? ' pts' : ' m';
       if (R2.v !== 'lento') falta = [R2.rec || R2.recP || v >= t ? TR('Récord nuevo: a por el siguiente') : TR('Tu récord') + ': ' + Math.round(t).toLocaleString(LOC()) + u + ' · ' + TR('te faltan') + ' ' + Math.max(1, Math.round(t - v)).toLocaleString(LOC()) + u, v / Math.max(1, t)]; }
     if (!o.datos && lines.length > 1) o.datos = cc => lines.forEach((t, i) => G.textFit(t, 46, 96 + i * 32, 19, 548, '#ffffff', 'left', 800));
+    if (r.rep < 0.95 && R2.money && !R2.first) o.tag = (o.tag ? TR(o.tag) + ' · ' : '') + TR('Repetida: paga menos'); // v2.0
     if (R2.xp) o.tag = (o.tag ? TR(o.tag) + ' · ' : '') + '+' + R2.xp + ' XP';
     const cd = recCard(R2); if (G.Share && R2.k === 'arr' && fin) o.iconos.push(['📤', () => G.Share.shareText(TR('Mi ⅛ de milla: ' + G.fmt(R2.me, 3) + ' s con mi ' + fullName(R2.bike)) + ' · ' + TR('¿Me ganas en Zona Azul?'), G.Share.SITE)]);
     if (cd && G.Card) o.iconos.push(['🃏', () => G.Card.open(cd, 'moto')]); if (G.Clip && G.Clip.replayReady && G.Clip.replayReady()) o.iconos.push(['⏪', () => G.Clip.replay('moto')]);
@@ -2411,7 +2417,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       const len = h.w * (h.k === 'aceite' ? 2 : 1) * ls;
       if (h.k === 'bache') {
         if (!h.f && xf > h.x && xf < h.x + len + 0.6) { h.f = 1; if (me.wheelie > 0.1) { h.skip = 1; } else bump(r, me, 1); }
-        if (!h.r && me.x > h.x && me.x < h.x + len + 0.6) { h.r = 1; if (h.skip) { Save.earn(15); pop('¡BACHE SALTADO!', 'Con la rueda arriba · +' + G.money(15), '#9fe8ff'); bump(r, me, 0.5); } else bump(r, me, 0.8); if (me.crash) return; }
+        if (!h.r && me.x > h.x && me.x < h.x + len + 0.6) { h.r = 1; if (h.skip) { const pz = G.Eco.calle(r, 15); if (pz) Save.earn(pz); pop('¡BACHE SALTADO!', 'Con la rueda arriba · +' + G.money(pz), '#9fe8ff'); bump(r, me, 0.5); } else bump(r, me, 0.8); if (me.crash) return; }
       } else if (!h.r && me.x > h.x && me.x < h.x + len) { h.r = 1; me.oilT = 1; me.oilW = 0; pop('¡ACEITE!', '¡Suelta el gas!', '#ffd84a'); G.vib && G.vib([20, 20, 20]); }
     }
   }
@@ -2452,7 +2458,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   function losePts(n, why) {
     const d = data(); d.pts = Math.max(0, pts() - n); pop('−' + n + ' PUNTOS DEL CARNET', why + ' · te quedan ' + d.pts, '#ff8a5a');
-    if (d.pts === 0) { const fine = Math.min(G.save.money, 300); if (fine) Save.spend(fine); d.pts = 6; setTimeout(() => { pop('¡CARNET A CERO!', 'Depósito y curso de reciclaje: −' + G.money(fine) + ' · vuelves con 6', G.COL.RED); sfx('trombon', 0.35); }, 900); }
+    if (d.pts === 0) { const fine = Math.min(G.save.money, G.Eco.on ? G.Eco.min(1.5) : 300); if (fine) Save.spend(fine); d.pts = 6; setTimeout(() => { pop('¡CARNET A CERO!', 'Depósito y curso de reciclaje: −' + G.money(fine) + ' · vuelves con 6', G.COL.RED); sfx('trombon', 0.35); }, 900); }
     Save.write();
   }
   function hurt(n) { // daños de la moto: menos potencia hasta que Paco la arregla
@@ -2497,7 +2503,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
           f.dx = Math.min(me.x - 0.4, f.dx + 8.4 * dt); const gap = me.x - f.dx;
           if (r.t > f.bk) { f.bk = r.t + 0.9 + Math.random() * 0.9; sfx('perro', Math.max(0.15, 0.6 - gap * 0.02)); } // ladra mientras te persigue (más flojo cuanto más lejos)
           if (gap < 1.1) { f.bite += dt; if (f.bite > 1.2 && !f.bitten) { f.bitten = 1; pop('¡ÑAM!', 'Te ha mordido el pantalón', '#ff8a5a'); sfx('boing', 0.5); if (r.job) pizzaHit(10); G.vib && G.vib(30); } }
-          if (gap > 28) { f.st = 2; Save.earn(10); pop('¡TE LIBRAS DEL CHUCHO!', '+' + G.money(10), G.COL.GREEN); }
+          if (gap > 28) { f.st = 2; const pz = G.Eco.calle(r, 10); if (pz) Save.earn(pz); pop('¡TE LIBRAS DEL CHUCHO!', '+' + G.money(pz), G.COL.GREEN); }
           else if (f.t > 40 || me.crash || f.dx < me.x - 60) f.st = 2;
         }
       } else if (f.k === 'riego') {
@@ -2546,7 +2552,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   function newJob(r) {
     const me = r.me, list = CALLES.filter(E => !E.tierra && E.id !== r.tr.e), E = list[(Math.random() * list.length) | 0];
     const job = { e: E.id, at: 30 + Math.random() * (E.len - 60), key: 'job', name: CLIENTES[(Math.random() * CLIENTES.length) | 0], pizza: PIZZAS[(Math.random() * PIZZAS.length) | 0], pz: 100, t0: r.t };
-    const rt = route(r.tr, me.x, job), d = rt ? rt.d : 500; job.d = d; job.lim = Math.round(d / 8.5 + 25); job.pay = Math.round((30 + d * 0.12) / 5) * 5;
+    const rt = route(r.tr, me.x, job), d = rt ? rt.d : 500; job.d = d; job.lim = Math.round(d / 8.5 + 25); job.pay = ECO() ? G.Eco.pedido(d) : Math.round((30 + d * 0.12) / 5) * 5;
     r.job = job; r.dest = job; Snd.click && Snd.click();
     pop('🍕 PEDIDO: ' + job.name.toUpperCase(), 'Pizza ' + job.pizza + ' · ' + Math.round(d) + ' m · ' + job.lim + ' s', '#ffb347');
   }
@@ -2622,7 +2628,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       if (ahead && !c.side) { c.side = 1; if (dl > 0.45 && dl < 1.5 && me.vx - c.v > 2 && me.vx > 8) nearMiss(r, c); }
       else if (!ahead && c.side && x1 < c.x) c.side = 0;
       if (dl < 0.5 && x1 > c.x && x0 < c.x + cl) {
-        if (hb > 1.25) { if (!c.jumped) { c.jumped = 1; Save.earn(100); pop('¡POR ENCIMA DEL COCHE!', '+' + G.money(100), G.COL.GOLD); } continue; }
+        if (hb > 1.25) { if (!c.jumped) { c.jumped = 1; const pz = G.Eco.calle(r, 100); if (pz) Save.earn(pz); pop('¡POR ENCIMA DEL COCHE!', '+' + G.money(pz), G.COL.GOLD); } continue; }
         if (me.vx - c.v > 4.5 || x0 > c.x + 0.6) { crashCar(r, c); return; }
         me.vx = Math.min(me.vx, Math.max(0, c.v - 0.5)); me.x = c.x - (me.sp.wb + 0.36) * ls; shake(2.5); Snd.fx && Snd.fx('golpe', 0.35); G.vib && G.vib(15);
         if ((r.bumpT || 0) < r.t) { r.bumpT = r.t + 2.5; pop('¡CUIDADO!', 'Cambia de carril con ▲ ▼', '#ffb347'); }
@@ -2638,7 +2644,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     if (r.nbank) pop('RACHA PERDIDA', '−' + G.money(r.nbank), G.COL.RED); r.nbank = 0; r.ncombo = 0; r.nT = 0;
   }
   function nearMiss(r, c) {
-    r.near++; r.ncombo++; G.Metas && G.Metas.ev('m_near'); const mult = Math.min(5, 1 + Math.floor((r.ncombo - 1) / 2)), wh = r.me.wheelie > 0.25, p = 12 * mult * (wh ? 2 : 1);
+    r.near++; r.ncombo++; G.Metas && G.Metas.ev('m_near'); const mult = Math.min(5, 1 + Math.floor((r.ncombo - 1) / 2)), wh = r.me.wheelie > 0.25, p = G.Eco.calle(r, 12 * mult * (wh ? 2 : 1));
     r.nbank += p; r.nT = 3.5;
     acierto('pelos'); if (G.Zona.activa(R0)) Save.earn(p); // en la ZONA AZUL, el doble
     pop(wh ? '¡CABALLITO ENTRE COCHES!' : '¡POR LOS PELOS!', '+' + G.money(G.Zona.activa(R0) ? p * 2 : p) + (mult > 1 ? ' · x' + mult : ''), wh ? '#ff4fa3' : G.COL.GOLD);
@@ -2666,8 +2672,8 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   function endChase(caught) {
     const r = R0; if (!r.cop) return;
-    if (caught) { const fine = Math.min(G.save.money, 150 + Math.round(r.me.sp.cv * 10)); if (fine > 0) Save.spend(fine); pop('¡TE HAN PILLADO!', 'Multa de ' + G.money(fine), G.COL.RED); r.me.vx = Math.min(r.me.vx, 2); losePts(4, 'Te ha pillado la policía'); }
-    else { Save.earn(150); G.Metas && G.Metas.ev('m_escape'); pop('¡LA HAS DESPISTADO!', '+' + G.money(150), G.COL.GREEN); Snd.fx && Snd.fx('monedas', 0.4); }
+    if (caught) { const fine = Math.min(G.save.money, ECO() ? G.Eco.min(0.6) : 150 + Math.round(r.me.sp.cv * 10)); if (fine > 0) Save.spend(fine); pop('¡TE HAN PILLADO!', 'Multa de ' + G.money(fine), G.COL.RED); r.me.vx = Math.min(r.me.vx, 2); losePts(4, 'Te ha pillado la policía'); }
+    else { const pz = ECO() ? G.Eco.min(0.6) : 150; Save.earn(pz); G.Metas && G.Metas.ev('m_escape'); pop('¡LA HAS DESPISTADO!', '+' + G.money(pz), G.COL.GREEN); Snd.fx && Snd.fx('monedas', 0.4); }
     Save.write(); r.cop = null; r.copCool = 8; sirenOff();
   }
   function honk() {
