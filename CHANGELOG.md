@@ -36,6 +36,10 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Los diamantes son solo para lucirse: ya no se cambian por dinero.
 - Temporadas de verdad: cambian solas cada 7 semanas, con 60 cosas nuevas para lucirte. Pruébate cada premio antes de ganarlo.
 - Lo que no recojas te llega solo, y las temporadas pasadas vuelven.
+- Garaje nuevo: tus motos aparcadas, tus trofeos en la pared y tu peña. Tocas una moto y es la que llevas.
+- Moto nueva o carnet: sube la persiana, se encienden las luces, arranca y foto.
+- Las mejoras se ven en la moto: azul, rojo y oro según el nivel.
+- Un solo aviso por carrera; lo demás, en el resultado.
 - Si ya habías cobrado premios del pase, también te llegan los nuevos.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)

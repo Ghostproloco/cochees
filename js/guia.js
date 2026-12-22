@@ -35,8 +35,8 @@
     const s = st(); if (s.got[p.id] || !p.ok()) return;
     s.got[p.id] = 1; Save.gemsEarn(p.g); if (p.m) Save.earn(p.m); Save.write();
     Snd.gem(); Snd.fx('cofre', 0.5); G.vib && G.vib([30, 40, 60]);
-    G.toast('✔ ' + p.t + ': +' + p.g + ' ♦' + (p.m ? ' y +' + G.money(p.m) : ''), '#bff1ff');
-    if (!paso()) setTimeout(() => G.toast('🏆 ¡Guía completada! Ya eres de Puerto Rojo', G.COL.GOLD), 1600);
+    (G.logro || G.toast)('✔ ' + p.t + ': +' + p.g + ' ♦' + (p.m ? ' y +' + G.money(p.m) : ''), '#bff1ff');
+    if (!paso()) setTimeout(() => (G.logro || G.toast)('🏆 ¡Guía completada! Ya eres de Puerto Rojo', G.COL.GOLD), 1600);
   }
   // sugerencia cuando ya no queda guía
   function sugerencia() {
@@ -110,7 +110,7 @@
     if (!G.save || !G.save.cars || ['race', 'libre', 'moto', 'title'].includes(G.mode) || (root.document && document.querySelector('dialog[open]'))) return;
     const p = paso(); if (!p || p.id === 'carrera' || !p.ok()) return;
     recoger(p); const n = paso();
-    if (n) setTimeout(() => { if (paso() === n && !n.ok()) G.toast('Siguiente objetivo: ' + n.t + ' · ' + n.d, '#ffd36b'); }, 2200);
+    if (n) setTimeout(() => { if (paso() === n && !n.ok() && G.mode !== 'moto') G.toast('Siguiente objetivo: ' + n.t + ' · ' + n.d, '#ffd36b'); }, 2200);
   }, 700);
   const home = S.home;
   S.home = function () {

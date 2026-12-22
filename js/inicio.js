@@ -111,11 +111,11 @@
     const cx = 214, gy = 296; plaza(c, cx, 262, 306, 330, 402, t);
     if (!mt) return; const s = 0.45, wb = (mt.f[0] - mt.r[0]) * s, rx = cx - wb / 2, vib = Math.sin(t * 52) * (0.35 + gas.k * 0.9);
     // reflejo de la moto en el agua
-    c.save(); c.beginPath(); c.rect(G.X0, gy, G.X1 - G.X0, G.Y1 - gy); c.clip(); c.globalAlpha = 0.2; c.translate(0, gy * 2 + 1); c.scale(1, -1); { const cv = hoja('refl', key + JSON.stringify(own.st || 0) + (own.up.escape | 0), 1, rx - 70, gy - 160, wb + 150, 170, g => G.Moto.drawBike(g, key, rx, gy, 0, s, { st: own.st, esc: own.up.escape | 0 })); c.drawImage(cv, rx - 70, gy - 160, wb + 150, 170); } c.restore();
+    c.save(); c.beginPath(); c.rect(G.X0, gy, G.X1 - G.X0, G.Y1 - gy); c.clip(); c.globalAlpha = 0.2; c.translate(0, gy * 2 + 1); c.scale(1, -1); { const cv = hoja('refl', key + JSON.stringify(own.st || 0) + (own.up.escape | 0) + (G.Mejoras ? G.Mejoras.clave(own.up) : ''), 1, rx - 70, gy - 160, wb + 150, 170, g => G.Moto.drawBike(g, key, rx, gy, 0, s, { st: own.st, esc: own.up.escape | 0, up: own.up })); c.drawImage(cv, rx - 70, gy - 160, wb + 150, 170); } c.restore();
     c.fillStyle = 'rgba(4,6,16,.5)'; c.beginPath(); c.ellipse(cx, gy + 2, wb * 0.86, 6, 0, 0, 7); c.fill();
     const nH = 7 + Math.round(gas.k * 9); for (let i = 0; i < nH; i++) { const a = ((t * (0.5 + gas.k * 0.7) + i / nH) % 1), r = 6 + a * (26 + gas.k * 26); c.globalAlpha = (1 - a) * (0.55 + 0.45 * gas.k); c.drawImage(HUMO(), rx - 26 - a * (62 + gas.k * 60) - r, gy - 20 - a * 34 - r + Math.sin(i * 3 + t) * 3, r * 2, r * 2); } c.globalAlpha = 1;
-    const pinta = g => G.Moto.drawBike(g, key, rx, gy + (gas.k ? vib * 0.4 : 0), gas.k * 0.045, s, { esc: own.up.escape | 0, st: own.st, spin: gas.k * t * 3, lean: Math.sin(t * 1.7) * 0.025 + gas.k * 0.06, bob: Math.sin(t * 2.2) * 0.5 + (gas.k ? vib * 0.5 : 0), brake: t % 6 < 0.4 });
-    if (gas.k > 0.02) pinta(c); else c.drawImage(hoja('moto', key + JSON.stringify(own.st || 0) + (own.up.escape | 0), 12, rx - 90, gy - 190, wb + 190, 200, pinta), rx - 90, gy - 190 + Math.round(vib) * 0.5, wb + 190, 200);
+    const pinta = g => G.Moto.drawBike(g, key, rx, gy + (gas.k ? vib * 0.4 : 0), gas.k * 0.045, s, { esc: own.up.escape | 0, up: own.up, st: own.st, spin: gas.k * t * 3, lean: Math.sin(t * 1.7) * 0.025 + gas.k * 0.06, bob: Math.sin(t * 2.2) * 0.5 + (gas.k ? vib * 0.5 : 0), brake: t % 6 < 0.4 });
+    if (gas.k > 0.02) pinta(c); else c.drawImage(hoja('moto', key + JSON.stringify(own.st || 0) + (own.up.escape | 0) + (G.Mejoras ? G.Mejoras.clave(own.up) : ''), 12, rx - 90, gy - 190, wb + 190, 200, pinta), rx - 90, gy - 190 + Math.round(vib) * 0.5, wb + 190, 200);
     haz(c, key, mt, rx, gy, s, t);
     if (wet) lluvia(c, t, G.calidad && G.calidad() < 2 ? 40 : 80); gasPaso(id);
     G.ui.push({ x: rx - 40, y: 118, w: wb + 84, h: 182, go: () => {}, hold: v => { gas.on = v; if (v) { G.vib && G.vib(12); G.save.tut && (G.save.tut.gas = 1); } } });

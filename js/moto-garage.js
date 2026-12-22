@@ -47,7 +47,7 @@
     const s = state(), old = s.progress[id];
     if (s.got[id]) return;
     s.progress[id] = Math.min(q.n, id === 'wins' ? old + n : Math.max(old, n));
-    if (old < q.n && s.progress[id] >= q.n) G.toast(tx('done') + ' · ' + tx(q.reward), '#77e5ff');
+    if (old < q.n && s.progress[id] >= q.n) (G.logro || G.toast)(tx('done') + ' · ' + tx(q.reward), '#77e5ff');
     if (old !== s.progress[id]) Save.write();
   }
   function claim(id) {

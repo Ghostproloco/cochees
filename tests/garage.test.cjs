@@ -32,7 +32,7 @@ test('retos de garaje, física de matrícula y decoraciones persistentes', {time
 
   const shot=async name=>{if(process.env.QA_SCREENSHOTS){fs.mkdirSync(process.env.QA_SCREENSHOTS,{recursive:true});await page.waitForFunction(()=>DEVICE.portrait()||G.clock-G.modeAt>.8);const png=await page.evaluate(()=>document.getElementById('game').toDataURL('image/png').split(',')[1]);fs.writeFileSync(path.join(process.env.QA_SCREENSHOTS,name+'.png'),Buffer.from(png,'base64'));}};
   await page.waitForFunction(()=>G.save.daily.pend!=null);await tap(320,294);await page.waitForTimeout(1000);await shot('inicio-nuevo');
-  await tap(398,333);await page.waitForTimeout(450);await tap(160,270);assert.equal(await page.evaluate(()=>G.mode),'motoGarage');
+  await tap(398,333);await page.waitForTimeout(450);await tap(380,110);assert.equal(await page.evaluate(()=>G.mode),'motoGarage');
   await shot('retos-bloqueados');
   assert.equal(await page.evaluate(()=>G.MotoGarage.claim('scrape')),false);
   assert.equal(await page.evaluate(()=>G.MotoGarage.select('plaza')),false);

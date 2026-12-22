@@ -88,7 +88,7 @@
     G.Metas.ev = function (k, n) {
       const r = ev.apply(this, arguments);
       if (G.save) { const c = st().c, before = LL.filter(a => a.k === k).map(tier); c[k] = (c[k] || 0) + (n === undefined ? 1 : n);
-        LL.filter(a => a.k === k).forEach((a, i) => { const t = tier(a); if (t > before[i]) G.toast('🏅 ¡Logro! ' + a.t + ' · ' + MED[t - 1].n + ' (recógelo en METAS)', MED[t - 1].c); }); }
+        LL.filter(a => a.k === k).forEach((a, i) => { const t = tier(a); if (t > before[i]) (G.logro || G.toast)('🏅 ¡Logro! ' + a.t + ' · ' + MED[t - 1].n + ' (recógelo en METAS)', MED[t - 1].c); }); }
       return r;
     };
     const pend = G.Metas.pending; G.Metas.pending = () => pend() + pending();
