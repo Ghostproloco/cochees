@@ -57,7 +57,7 @@
   const cuenta = (c, d) => { d = d || M().data(); return DER[c] ? DER[c](d) : +((d.rop || {}).n || {})[c] || 0; };
   const cola = []; // lo recién ganado, para enseñarlo en el resultado
   function gana(d, callado) { const r = d.rop; for (const i of ZITEMS) if (!r.t[i.id] && cuenta(i.c, d) >= i.m) { r.t[i.id] = 1; (r.nu = r.nu || {})[i.id] = 1; if (!callado) cola.push(i); } }
-  function ev(c, n) { if (!on || !G.save) return; const d = M().data(), r = st(); if (!r) return; r.n[c] = MAXC[c] ? Math.max(+r.n[c] || 0, n) : (+r.n[c] || 0) + (n === undefined ? 1 : n); gana(d); }
+  function ev(c, n) { if (!on || !G.save || G.Pique && G.Pique.corriendo()) return; const d = M().data(), r = st(); if (!r) return; r.n[c] = MAXC[c] ? Math.max(+r.n[c] || 0, n) : (+r.n[c] || 0) + (n === undefined ? 1 : n); gana(d); }
   const MET = { m_stoppie: 'stoppie', m_paloma: 'paloma', m_near: 'near', m_escape: 'escape' };
   const meta = k => { if (MET[k]) ev(MET[k], 1); else if (on && G.save && k === 'm_reparto') gana(M().data(), !st()); };
   const ACI = { verde: 'verde', acople: 'cambio', cambio: 'cambio', limpio: 'limpio', aterriza: 'aterriza' };

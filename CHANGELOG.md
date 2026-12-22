@@ -57,6 +57,7 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - 21 sellos de la noche. Y aunque pierdas, siempre dejas una farola azul.
 - Arreglado: en la calle no se pintaba el cielo cuando la cámara se acercaba o alejaba.
 - Dos en un móvil: arrancón cara a cara, el móvil en la mesa y cada uno con sus dedos. Sin internet.
+- PICAR A UN COLEGA: manda un enlace con tu carrera dentro; quien la abre corre contra ti con tu misma moto, sin cuenta, y te la devuelve.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

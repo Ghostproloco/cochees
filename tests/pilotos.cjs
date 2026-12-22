@@ -48,3 +48,4 @@ salto(r, me, I) { I.gas = 1; if (me.air) return window.PILOTO.manos.aire(r, me, 
 // corre muchas partidas: lista de opciones → resultados
 exports.taller = async (o = {}) => { const g = await abrir({ partida: o.partida || 'nueva', w: o.w || 640, h: o.h || 360, dsf: o.dsf, lang: o.lang, q: o.q || 0, congela: true, raiz: o.raiz, query: o.query }); await limpia(g.p); await g.p.evaluate(() => { window.__stop = true; Snd.fx = () => {}; }); await g.p.evaluate(dentro);
   return { corre: L => g.p.evaluate(L => { const s = JSON.stringify(G.save); return L.map(x => { G.save = JSON.parse(s); return PILOTO.corre(x); }); }, L), p: g.p, errores: g.errores, cerrar: g.cerrar }; };
+exports.dentro = dentro;
