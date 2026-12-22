@@ -139,7 +139,7 @@
     G.plate(x + down, y + down, w, h, s, { sk, sh: st === 'off' ? 0 : 3 - down });
     const fs = size || Math.min(22, Math.max(12, h * 0.4)), lab = String(label);
     if (lab === '‹' || lab === '›') G.icon(lab === '‹' ? 'back' : 'next', x + down + w / 2, y + down + h / 2, Math.min(h * 0.62, 20), s.ink, s.f);
-    else G.iconText(lab, x + down + w / 2, y + down + h / 2 + fs * 0.36, fs, w - sk * 2 - 8, s.ink, s.f);
+    else G.iconText(lab, x + down + w / 2, y + down + h / 2 + fs * (fs > 30 ? 0.31 : 0.36), fs, w - sk * 2 - 8, s.ink, s.f);
     if (anim) c.restore();
     if (go && st !== 'off') G.ui.push({ x, y, w, h, go });
   };

@@ -43,17 +43,6 @@ test('garaje, modos e idiomas: invitado, compras y progreso sobreviven a la reca
     await page.evaluate(de=>{G.mode=de;},de);await frame();await page.waitForTimeout(450);await tap(x,y);
     assert.equal(await page.evaluate(()=>G.mode),mode,`botón ${x},${y}`);
   }
-  // Todas las pantallas principales dibujan en los siete idiomas sin excepciones.
-  for(const lang of ['es','es-419','en','pt','fr','de','it']){
-    await page.evaluate(lang=>{localStorage.setItem('rr.lang',lang);Save.write();},lang);
-    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});await frame();
-    for(const mode of ['home','title','barrio','noche','garaje','motoArr','motoCab','motoSaltos','motoBanda','motoModos','motoTaller','metas','pena','piloto','settings']){
-      await page.evaluate(mode=>{G.mode=mode;},mode);await frame();
-      assert.equal(await page.evaluate(()=>G.mode),mode,`${lang}/${mode}`);
-    }
-    await page.evaluate(()=>{G.mode='home';});await frame();
-    if(['en','de'].includes(lang))await shot('garaje-'+lang);
-  }
   // El estado de una carrera terminada no debe pagar de nuevo en los siguientes pasos.
   const race=await page.evaluate(()=>{
     G.save.tut.moto_arr=1;

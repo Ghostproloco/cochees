@@ -21,10 +21,22 @@
   const L0 = { W, top: 0, horizon: 170, roadTop: 214, laneY: 9999, curbY: 9999, bottom: H };
   function lluvia(c, t, n) { c.save(); c.strokeStyle = 'rgba(190,215,255,.4)'; c.lineWidth = 1.2; c.beginPath(); const WW = G.X1 - G.X0 + 40; for (let i = 0; i < n; i++) { const x = ((i * 97.3 + t * 90) % WW + WW) % WW - 20 + G.X0, y = ((i * 53.7 + t * 600) % (G.Y1 - G.Y0 + 40)) - 20 + G.Y0; c.moveTo(x, y); c.lineTo(x - 4, y + 13); } c.stroke();
     c.strokeStyle = 'rgba(200,225,255,.35)'; c.beginPath(); for (let i = 0; i < n / 4; i++) { const a = (t * 1.7 + i * 0.37) % 1, x = ((i * 181.7 + Math.floor(t * 1.7 + i * 0.37) * 71) % WW) + G.X0, y = 236 + (i * 47) % (G.Y1 - 240); c.moveTo(x + 3 + a * 9, y); c.ellipse(x, y, 3 + a * 9, (3 + a * 9) * 0.3, 0, 0, 7); } c.stroke(); c.restore(); }
+  // Dibujos caros (motos) pintados aparte unas pocas veces por segundo y pegados en cada fotograma: mismo aspecto, mucha menos CPU.
+  const HOJA = {};
+  function hoja(id, clave, fps, x, y, w, h, fn) { // caja (x, y, w, h) en unidades del juego
+    const k = G.k0, n = clave + '|' + Math.floor(G.clock * fps) + '|' + k, o = HOJA[id] = HOJA[id] || { cv: document.createElement('canvas') }, W1 = Math.ceil(w * k), H1 = Math.ceil(h * k);
+    if (o.n !== n) { o.n = n; if (o.cv.width !== W1 || o.cv.height !== H1) { o.cv.width = W1; o.cv.height = H1; } const g = o.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W1, H1); g.setTransform(k, 0, 0, k, -x * k, -y * k); fn(g); } return o.cv;
+  }
   const FAR = [92, 372, 660]; // farolas
   function farolas(c, sw, t) {
     for (const x0 of FAR) { const x = x0 - sw; c.fillStyle = INK; c.fillRect(x - 3, 74, 6, 146); c.fillRect(x - 32, 72, 34, 6); c.fillStyle = '#33406a'; c.fillRect(x - 1.5, 76, 3, 142); c.fillRect(x - 30, 73.6, 31, 2.8); c.fillStyle = INK; c.fillRect(x - 37, 74, 18, 7); c.fillStyle = '#fff0b8'; c.fillRect(x - 35, 77, 14, 3.4); }
     c.save(); c.globalCompositeOperation = 'lighter'; const h = C().halo('#ffc878'); for (const x0 of FAR) { const x = x0 - sw - 28, a = 0.62 + 0.05 * Math.sin(t * 9 + x0) * (Math.sin(t * 1.3 + x0) > 0.8 ? 4 : 1); c.globalAlpha = Math.max(0, a); c.drawImage(h, x - 62, 80 - 62, 124, 124); c.globalAlpha = 0.3; c.drawImage(h, x - 84, 262 - 26, 168, 52); c.globalAlpha = 0.34; c.drawImage(h, x - 14, 226, 28, 110); } c.restore();
+  }
+  // faro: haz ya pintado (una vez) que sale de la moto
+  let HAZ = null;
+  function haz(c, key, mt, rx, gy, s, t) {
+    if (!HAZ) { HAZ = document.createElement('canvas'); HAZ.width = 320; HAZ.height = 160; const g = HAZ.getContext('2d'), q = g.createLinearGradient(0, 0, 320, 0); q.addColorStop(0, 'rgba(255,244,205,.5)'); q.addColorStop(0.45, 'rgba(255,240,195,.16)'); q.addColorStop(1, 'rgba(255,240,195,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(0, 66); g.lineTo(320, 36); g.lineTo(320, 160); g.lineTo(0, 74); g.fill(); }
+    const L = M().faro && M().faro(key), F = L && L.f, x = F ? rx + (F.x - mt.r[0]) * s : rx + (mt.f[0] - mt.r[0]) * s * 0.98, y = F ? gy + (F.y - mt.r[1] - mt.r[2]) * s : gy - 76; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85 + 0.15 * Math.sin(t * 31) * gas.k; c.drawImage(HAZ, x, y - 35, 300, 80); c.drawImage(C().halo('#fff0c0'), x - 26, y - 26, 52, 52); c.restore();
   }
   // plaza de zona azul: raya gorda azul con filo blanco (se distingue por la forma y por la P)
   function plaza(c, cx, y0, y1, w0, w1, t) {
@@ -99,10 +111,12 @@
     const cx = 214, gy = 296; plaza(c, cx, 262, 306, 330, 402, t);
     if (!mt) return; const s = 0.45, wb = (mt.f[0] - mt.r[0]) * s, rx = cx - wb / 2, vib = Math.sin(t * 52) * (0.35 + gas.k * 0.9);
     // reflejo de la moto en el agua
-    c.save(); c.beginPath(); c.rect(G.X0, gy, G.X1 - G.X0, G.Y1 - gy); c.clip(); c.globalAlpha = 0.2; c.translate(0, gy * 2 + 1); c.scale(1, -1); G.Moto.drawBike(c, key, rx, gy, 0, s, { st: own.st, esc: own.up.escape | 0 }); c.restore();
+    c.save(); c.beginPath(); c.rect(G.X0, gy, G.X1 - G.X0, G.Y1 - gy); c.clip(); c.globalAlpha = 0.2; c.translate(0, gy * 2 + 1); c.scale(1, -1); { const cv = hoja('refl', key + JSON.stringify(own.st || 0) + (own.up.escape | 0), 1, rx - 70, gy - 160, wb + 150, 170, g => G.Moto.drawBike(g, key, rx, gy, 0, s, { st: own.st, esc: own.up.escape | 0 })); c.drawImage(cv, rx - 70, gy - 160, wb + 150, 170); } c.restore();
     c.fillStyle = 'rgba(4,6,16,.5)'; c.beginPath(); c.ellipse(cx, gy + 2, wb * 0.86, 6, 0, 0, 7); c.fill();
     const nH = 7 + Math.round(gas.k * 9); for (let i = 0; i < nH; i++) { const a = ((t * (0.5 + gas.k * 0.7) + i / nH) % 1), r = 6 + a * (26 + gas.k * 26); c.globalAlpha = (1 - a) * (0.55 + 0.45 * gas.k); c.drawImage(HUMO(), rx - 26 - a * (62 + gas.k * 60) - r, gy - 20 - a * 34 - r + Math.sin(i * 3 + t) * 3, r * 2, r * 2); } c.globalAlpha = 1;
-    G.Moto.drawBike(c, key, rx, gy + vib * 0.4, gas.k * 0.045, s, { esc: own.up.escape | 0, st: own.st, beam: true, spin: gas.k * t * 3, lean: Math.sin(t * 1.7) * 0.025 + gas.k * 0.06, bob: Math.sin(t * 2.2) * 0.5 + vib * 0.5, brake: t % 6 < 0.4 });
+    const pinta = g => G.Moto.drawBike(g, key, rx, gy + (gas.k ? vib * 0.4 : 0), gas.k * 0.045, s, { esc: own.up.escape | 0, st: own.st, spin: gas.k * t * 3, lean: Math.sin(t * 1.7) * 0.025 + gas.k * 0.06, bob: Math.sin(t * 2.2) * 0.5 + (gas.k ? vib * 0.5 : 0), brake: t % 6 < 0.4 });
+    if (gas.k > 0.02) pinta(c); else c.drawImage(hoja('moto', key + JSON.stringify(own.st || 0) + (own.up.escape | 0), 12, rx - 90, gy - 190, wb + 190, 200, pinta), rx - 90, gy - 190 + Math.round(vib) * 0.5, wb + 190, 200);
+    haz(c, key, mt, rx, gy, s, t);
     if (wet) lluvia(c, t, G.calidad && G.calidad() < 2 ? 40 : 80); gasPaso(id);
     G.ui.push({ x: rx - 40, y: 118, w: wb + 84, h: 182, go: () => {}, hold: v => { gas.on = v; if (v) { G.vib && G.vib(12); G.save.tut && (G.save.tut.gas = 1); } } });
     // arriba: tú, tu dinero, retos y ajustes
@@ -114,7 +128,7 @@
     const p = G.Guia && G.Guia.paso(); if (p && p.id !== 'm_arr') { const ok = p.ok(), tx = G.L(p.t); c.font = 'italic 900 15px ' + G.FONT; const w = Math.min(230, c.measureText(tx).width + 46); G.plate(14 + G.PL, 46, w, 26, ok ? G.STY.green : { f: '#f4f0e6', d: '#e4dcc6', o: INK }, { sk: 6, sh: 3, lw: 2.8 }); icono(c, 'cup', 31 + G.PL, 58, 15, ok ? '#ffd21f' : '#2b78ff'); G.textFit(tx, 44 + G.PL, 64, 15, w - 40, INK, 'left', 900, true); G.hit(8 + G.PL, 38, w + 12, 44, () => { Snd.click(); if (ok) G.Guia.recoger(p); else p.go(); }); }
     ficha(c, d, t);
     PU.forEach(([n, col, ic, fn], i) => puerta(c, 10 + i * 157, 311, 149, 44, n, col, ic, fn, false));
-    if (!(G.save.tut || {}).gas && (d.liga | 0) > 0) { const a = 0.6 + 0.4 * Math.sin(t * 5); c.save(); c.globalAlpha = a; G.outlined('MANTÉN EL DEDO', cx, 112, 15, '#ffd21f', 'center', 5); c.restore(); }
+    if (!(G.save.tut || {}).gas && (d.liga | 0) > 0) { const a = 0.6 + 0.4 * Math.sin(t * 5); c.save(); c.globalAlpha = a; G.tag('MANTÉN EL DEDO', cx, 108, 14, '#ffd21f'); c.restore(); }
     if (!G.ScreenUI.dailyDone) { G.ScreenUI.dailyDone = true; const n = Save.daily(); if (n) { Snd.gem(); } }
     guardar(c, d);
   }
@@ -135,7 +149,7 @@
     for (let i = 0; i < 16; i++) { const q = ((t * 0.9 + i / 16) % 1), r = 12 + q * 54; c.globalAlpha = (1 - q) * 0.95; c.drawImage(HUMO(), cx - 90 - q * 330 - r, gy - 12 - q * 62 - Math.sin(i * 7.3) * 12 - r, r * 2, r * 2); } c.globalAlpha = 1;
     c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 2; for (let i = 0; i < 12; i++) { c.strokeStyle = i % 3 ? 'rgba(140,190,255,.30)' : 'rgba(255,120,230,.34)'; const y = 242 + i * 10.5, an = G.X1 - G.X0 + 260, x = ((-t * (700 + i * 36) + i * 173) % an + an) % an - 130 + G.X0; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 70 + i * 9, y); c.stroke(); } c.restore();
     c.fillStyle = 'rgba(4,6,16,.55)'; c.beginPath(); c.ellipse(cx - 40, gy + 3, 110, 7, 0, 0, 7); c.fill();
-    const st = { c1: '#2b78ff', c2: '#f4f4f6', casco: '#ffd21f', cascoR: '#16161a', chq: '#16161a', pan: '#24304f', cd: 'rayo', vis: 'azul', vinilo: 'rayo', llanta: '#ffd21a' }; G.Moto.drawBike(c, im, cx - 90, gy, a, s, { spin: t * 34, spinF: t * 12, pose: 4, st, esc: 3, beam: true, lean: Math.sin(t * 1.9) * 0.03 });
+    const st = { c1: '#2b78ff', c2: '#f4f4f6', casco: '#ffd21f', cascoR: '#16161a', chq: '#16161a', pan: '#24304f', cd: 'rayo', vis: 'azul', vinilo: 'rayo', llanta: '#ffd21a' }; const caja = [cx - 260, gy - 330, 470, 350]; c.drawImage(hoja('port', im, 24, ...caja, g => G.Moto.drawBike(g, im, cx - 90, gy, a, s, { spin: t * 34, spinF: t * 12, pose: 4, st, esc: 3, lean: Math.sin(t * 1.9) * 0.03 })), ...caja); { const e = Math.cos(a), i = Math.sin(a), L = M().faro && M().faro(im), F = L && L.f; if (F) { const u = (F.x - mt.r[0]) * s, v = (F.y - mt.r[1] - mt.r[2]) * s, hx = cx - 90 + u * e + v * i, hy = gy - u * i + v * e; c.save(); c.translate(hx, hy); c.rotate(-a); c.globalCompositeOperation = 'lighter'; if (!HAZ) haz(c, im, mt, -900, 0, s, t); c.drawImage(HAZ, 0, -52, 420, 120); c.drawImage(C().halo('#fff0c0'), -40, -40, 80, 80); c.restore(); } }
     for (let i = 0; i < 10; i++) { const q = ((t * 2.3 + i * 0.137) % 1), x = cx - 96 - q * 90 * (0.5 + (i * 37 % 10) / 10), y = gy - 2 - Math.sin(q * 3.1) * (10 + i * 2); c.fillStyle = i % 2 ? '#ffd21f' : '#ff8a3a'; c.globalAlpha = 1 - q; c.fillRect(x, y, 5 - q * 3, 2); } c.globalAlpha = 1; // chispas
     lluvia(c, t, G.calidad && G.calidad() < 2 ? 50 : 100);
     const vg = c.createLinearGradient(G.X0, 0, 330, 0); vg.addColorStop(0, 'rgba(6,5,24,.72)'); vg.addColorStop(1, 'rgba(6,5,24,0)'); c.fillStyle = vg; c.fillRect(0, G.Y0, W, G.Y1 - G.Y0);
