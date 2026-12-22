@@ -20,7 +20,7 @@
   const PASOS_M = [
     { id: 'm_arr', t: 'Tu primer arrancón', d: 'ARRANCÓN: gana a Lolo', ok: () => MD().liga >= 1, go: () => { root.Motos.giveStarter(); root.Motos.start('arr', { rival: 0, vs: 1 }); }, g: 5 },
     // v0.99: primeros 5 minutos del plan maestro: arrancón → tu estilo (Paco regala el primero) → caballito → ciudad; después lo de siempre
-    { id: 'm_estilo', t: 'Hazla tuya', d: 'TALLER › ESTILO: Paco te regala el primero', ok: () => Object.values(MD().own).some(o => o.st && Object.keys(o.st).some(k => k !== 'vins' && o.st[k])), go: () => { const T = S.motoTaller; T.ui = Object.assign(T.ui || {}, { tab: 'estilo', sub: 'pintura' }); G.mode = 'motoTaller'; }, g: 5 },
+    { id: 'm_estilo', t: 'Hazla tuya', d: 'ROPERO: Paco te regala el primero', ok: () => Object.values(MD().own).some(o => o.st && Object.keys(o.st).some(k => k !== 'vins' && o.st[k])), go: () => { const T = S.motoTaller; T.ui = Object.assign(T.ui || {}, { tab: 'estilo', sub: 'pintura' }); G.mode = 'motoTaller'; }, g: 5 },
     { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 10 m', ok: () => (MD().best.cab || 0) >= 10, go: () => root.Motos.start('cab'), g: 10 },
     { id: 'm_ciudad', t: 'Sal a la ciudad', d: 'CIUDAD ABIERTA: date una vuelta', ok: () => (MD().best.city | 0) >= 1, go: () => root.Motos.startCity(), g: 5, m: 500 },
     { id: 'm_mejora', t: 'Mejora tu moto', d: 'TALLER: compra una mejora', ok: () => Object.values(MD().own).some(o => Object.values(o.up || {}).some(v => +v > 0)), go: MG('motoTaller'), g: 10, m: 1000 },

@@ -8,7 +8,7 @@
   const est = r => r.za || (r.za = { b: 0, t: 0, n: 0, d: 0, veces: 0, ent: 0, sal: 9 });
   const primera = () => on && !((G.save && G.save.tut) || {}).zona;
   function entra(r) {
-    const z = est(r); z.b = 1; z.t = DURA; z.ent = 0; z.veces++; z.tot = 0; if (G.save) { (G.save.tut = G.save.tut || {}).zona = 1; }
+    const z = est(r); z.b = 1; z.t = DURA; z.ent = 0; z.veces++; z.tot = 0; z.d = z.d || 0; z.d0 = z.d; if (G.Ropero) G.Ropero.zona(r, 'entra'); if (G.save) { (G.save.tut = G.save.tut || {}).zona = 1; }
     if (G.Impacto) G.Impacto.da(r, 'zona'); suena(1); G.Clip && G.Clip.mark && G.Clip.mark('ZONA AZUL'); G.Clip && G.Clip.caption && G.Clip.caption('¡ZONA AZUL!'); if (G.Musica && G.Musica.zona) G.Musica.zona(1);
   }
   function acierto(r, k, n) {
@@ -17,7 +17,7 @@
     z.b += (VALE[k] || 0) * n * (primera() ? 1.6 : 1); if (z.b >= 0.999 && !r.me.crash) entra(r);
   }
   function fallo(r, q) { const z = r.za; if (on && z && z.t <= 0) z.b = Math.max(0, z.b - (q || 0.15)); }
-  function sale(r) { const z = r.za; if (!z || z.t <= 0) return; z.t = 0; z.b = 0; z.sal = 0; suena(0); if (G.Musica && G.Musica.zona) G.Musica.zona(0); }
+  function sale(r) { const z = r.za; if (!z || z.t <= 0) return; if (G.Ropero) G.Ropero.zona(r, 'sale', { d: z.d - (z.d0 || 0), s: z.ent }); z.t = 0; z.b = 0; z.sal = 0; suena(0); if (G.Musica && G.Musica.zona) G.Musica.zona(0); }
   function cuenta(r, dt) { if (r.mode !== 'cab') return; const me = r.me; if (me.crash || (me.wheelie || 0) < 0.25) { r.zm = 0; return; } r.zm = (r.zm || 0) + (r.cv === 'lento' ? dt * 6 : me.vx * dt); if (r.zm > 14) { r.zm = 0; acierto(r, 'caballo', 1); } } // caballitos: un acierto cada 14 m con la rueda arriba
   function paso(r, dt0) {
     if (!on) return; const z = est(r), me = r.me; z.sal += dt0; if (r.res) { if (z.t > 0) sale(r); return; } if (z.t > 0) { z.ent += dt0; z.t -= dt0; cuenta(r, dt0); if (me.crash || z.t <= 0) { z.t = Math.max(z.t, 0.0001); sale(r); } return; }
@@ -50,7 +50,8 @@
   }
   function estela(c, r, X, Y, gy) { // cinta de luz detrás de la moto (en el mundo), debajo de ella
     const a = k(r); if (!a || r.me.crash) return; const me = r.me, x = X(me.x) + 6, y = Y(me.y) + (gy || 0), L = Math.min(520, 60 + me.vx * 16) * Math.min(1, 0.3 + r.za.ent * 1.5), K = root.Calles;
-    c.save(); c.globalCompositeOperation = 'lighter'; for (const [dy, al, col, an] of [[-20, 0.95, '#1f8bff', 11], [-20, 1, '#bfe6ff', 3.4], [-37, 0.8, '#1f8bff', 6], [-5, 0.8, '#4fd2ff', 4]]) { const q = c.createLinearGradient(x - L, 0, x, 0); q.addColorStop(0, 'rgba(31,139,255,0)'); q.addColorStop(1, col); c.fillStyle = q; c.globalAlpha = a * al; c.beginPath(); c.moveTo(x, y + dy - an / 2); const s = Math.sin(G.clock * 14 + dy) * 3; c.quadraticCurveTo(x - L * 0.4, y + dy - an / 2 + s, x - L, y + dy + s); c.quadraticCurveTo(x - L * 0.4, y + dy + an / 2 + s, x, y + dy + an / 2); c.fill(); }
+    const es = G.Ropero && G.Ropero.puesto('estela'), hecha = es && G.RArte.estela(c, es, a, x, y, L, G.clock); // v2.0: la tuya, si llevas una
+    c.save(); c.globalCompositeOperation = 'lighter'; if (!hecha) for (const [dy, al, col, an] of [[-20, 0.95, '#1f8bff', 11], [-20, 1, '#bfe6ff', 3.4], [-37, 0.8, '#1f8bff', 6], [-5, 0.8, '#4fd2ff', 4]]) { const q = c.createLinearGradient(x - L, 0, x, 0); q.addColorStop(0, 'rgba(31,139,255,0)'); q.addColorStop(1, col); c.fillStyle = q; c.globalAlpha = a * al; c.beginPath(); c.moveTo(x, y + dy - an / 2); const s = Math.sin(G.clock * 14 + dy) * 3; c.quadraticCurveTo(x - L * 0.4, y + dy - an / 2 + s, x - L, y + dy + s); c.quadraticCurveTo(x - L * 0.4, y + dy + an / 2 + s, x, y + dy + an / 2); c.fill(); }
     if (K && K.halo) { c.globalAlpha = a * (0.75 + 0.12 * Math.sin(G.clock * 9)); c.drawImage(K.halo('#1f8bff'), x - 85, y - 105, 230, 170); c.globalAlpha = a * 0.8; c.drawImage(K.halo('#1f8bff'), x - 50, y - 16, 170, 34); } c.restore();
   }
   function hud(c, r) {

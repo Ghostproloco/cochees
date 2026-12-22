@@ -205,6 +205,7 @@
   S.garaje = () => { const d = M().data(); postales('GARAJE', [
     ['MOTOS', 'poligono', '#2b9bff', () => { G.mode = 'motos'; }, Object.keys(d.own).length + '/' + M().IDS.length, mono('Tano', 'aerox')],
     ['TALLER', 'oxido', '#ffd21f', () => { G.mode = 'motoTaller'; }, '', mono('Tuercas', 'zip')],
+    ...(G.Ropero && G.Ropero.on ? [['ROPERO', 'neon', '#1f8bff', () => G.Ropero.abre('moto'), G.Ropero.tuyas() + '/' + G.Ropero.total(), mono('Sole', 'jogrr')]] : []),
     ['MI GARAJE', 'casco', '#33dd86', () => G.MotoGarage.open(), '', mono('Chispa', 'neos')],
     ['AUTOESCUELA', 'vega', '#b07bff', () => { G.mode = 'motoCarnet'; }, ['AM', 'A1', 'A2'][d.lic | 0], mono('Nacho', 'ark')]]); };
   if (on) { S.title = title; }
