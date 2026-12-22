@@ -397,8 +397,9 @@
 
   // ---------- Imágenes ----------
   const IMG = {};
+  const WEBP = { ruedas: 1, escapes: 1, piloto: 1 }; // v2.0: los tres atlas grandes, en WebP (2 MB → 0,4 MB). Las máscaras siguen en PNG
   function img(k) {
-    let i = IMG[k]; if (!i) { i = IMG[k] = new Image(); i.src = (root.SCENEIMG || {})['motos/' + k + '.png'] || 'assets/motos/' + k + '.png'; }
+    let i = IMG[k]; if (!i) { i = IMG[k] = new Image(); i.src = (root.SCENEIMG || {})['motos/' + k + '.png'] || 'assets/motos/' + k + (WEBP[k] ? '.webp' : '.png'); }
     return i.complete && i.naturalWidth ? i : null;
   }
   // Motos por piezas (v0.60, tools/montar.py): cuerpo sin ruedas ni escape + ruedas que giran (ruedas.png, con la
@@ -449,13 +450,13 @@
   function riderAtlas(st) { // piloto.png con casco, rayas, chaqueta y pantalón pintados (máscara piloto_m.png: R casco, G chaqueta, B vaqueros)
     const im = img('piloto'); if (!im || !riderStyled(st)) return im;
     const mk = img('piloto_m'); if (!mk || !root.document) return im;
-    const ck = [st.casco, st.cascoR, st.chq, st.pan, st.cd, st.vis, st.acc].join(','); if (RIDC[ck] !== undefined) return RIDC[ck] || im;
+    const ck = [st.casco, st.cascoR, st.chq, st.pan, st.cd, st.vis, st.acc, st.mini ? 'm' : ''].join(','), Z = st.mini ? 0.5 : 1; if (RIDC[ck] !== undefined) return RIDC[ck] || im; // v2.0: mini = rivales a media resolución (4 veces más rápido y ligero)
     let cv = null;
     try {
-      const w = im.naturalWidth, h = im.naturalHeight, P = PL(), uy = (P && P.uy) || 0; cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
-      x.drawImage(mk, 0, 0, w, h); const M = x.getImageData(0, 0, w, h).data; x.clearRect(0, 0, w, h); x.drawImage(im, 0, 0); const D = x.getImageData(0, 0, w, h), d = D.data;
+      const w = Math.round(im.naturalWidth * Z), h = Math.round(im.naturalHeight * Z), P = PL(), uy = (P && P.uy) || 0; cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+      x.drawImage(mk, 0, 0, w, h); const M = x.getImageData(0, 0, w, h).data; x.clearRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); const D = x.getImageData(0, 0, w, h), d = D.data; cv._k = Z;
       const des = CDIS.some(v => v[0] === st.cd) && st.cd, vis = VISE.find(v => v[0] === st.vis), circ = [];
-      if (P) for (const q of P.poses) if (q[15]) circ.push([q[0] + q[13], q[1] + q[14] + uy, q[15]]); // el casco va en la fila del tronco
+      if (P) for (const q of P.poses) if (q[15]) circ.push([(q[0] + q[13]) * Z, (q[1] + q[14] + uy) * Z, q[15] * Z]); // el casco va en la fila del tronco
       const CH = isHex(st.casco) ? hex(st.casco) : des ? [22, 22, 26] : null, CR = isHex(st.cascoR) ? hex(st.cascoR) : null, CJ = isHex(st.chq) && hex(st.chq), CP = isHex(st.pan) && hex(st.pan), o = [0, 0, 0];
       let pd = null; // diseño del casco pintado aparte: donde hay dibujo manda su color
       if (des && des !== 'liso') { const pc = document.createElement('canvas'); pc.width = w; pc.height = h; const px = pc.getContext('2d');
@@ -482,7 +483,7 @@
       const A = ACCS.find(v => v[0] === st.acc);
       if (A) { const sh = 'rgb(' + (CH || [22, 22, 26]).join(',') + ')', ac = isHex(st.cascoR) ? st.cascoR : '#ff2d6f'; for (const [cx, cy, r] of circ) helmetAcc(x, A[0], cx, cy, r, sh, ac); }
     } catch (e) { cv = null; }
-    RIDC[ck] = cv; RIDO.push(ck); if (RIDO.length > 12) delete RIDC[RIDO.shift()];
+    RIDC[ck] = cv; RIDO.push(ck); if (RIDO.length > 24) delete RIDC[RIDO.shift()];
     return cv || im;
   }
   // postura de serie de la moto o la elegida en el Taller (st.post: 0 sentado, 1 agachado, 2 de pie)
@@ -508,18 +509,18 @@
     const at = riderAtlas(o.rst || o.st); if (!at) return;
     const pi = o.pose !== undefined ? o.pose : basePose(key, o.st), q = P.poses[pi] || P.poses[0];
     const ck = key + '|' + pi; let f = (m._fit || (m._fit = {}))[ck]; if (!f) f = m._fit[ck] = riderFit(P, m, q);
-    const [qx, qy, qw, qh, , , , , , pvx, pvy] = q, uy = P.uy || 0;
+    const [qx, qy, qw, qh, , , , , , pvx, pvy] = q, uy = P.uy || 0, K = at._k || 1;
     c.save(); c.translate((f.ox - rc[0]) * s, (f.oy - rc[1]) * s + (o.bob || 0));
     if (o.lean && pi >= 4) c.rotate(o.lean);
-    c.drawImage(at, qx, qy, qw, qh, 0, 0, qw * s, qh * s);                       // piernas
+    c.drawImage(at, qx * K, qy * K, qw * K, qh * K, 0, 0, qw * s, qh * s);                       // piernas
     if (uy) { c.translate(pvx * s, pvy * s); c.rotate(f.th + (o.lean && pi < 4 ? o.lean * 0.5 : 0)); c.scale(f.k, f.k);
-      c.drawImage(at, qx, qy + uy, qw, qh, -pvx * s, -pvy * s, qw * s, qh * s); } // tronco
+      c.drawImage(at, qx * K, (qy + uy) * K, qw * K, qh * K, -pvx * s, -pvy * s, qw * s, qh * s); } // tronco
     c.restore();
   }
   function drawRiderFree(c, x, y, ang, s, pose, st) { // el piloto suelto (caídas): centrado en (x, y)
-    const P = PL(), at = riderAtlas(st); if (!P || !at) return; const [qx, qy, qw, qh] = P.poses[pose] || P.poses[0];
-    c.save(); c.translate(x, y); c.rotate(-ang); c.drawImage(at, qx, qy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s);
-    if (P.uy) c.drawImage(at, qx, qy + P.uy, qw, qh, -qw * s / 2, -qh * s / 2, qw * s, qh * s); c.restore();
+    const P = PL(), at = riderAtlas(st); if (!P || !at) return; const [qx, qy, qw, qh] = P.poses[pose] || P.poses[0], K = at._k || 1;
+    c.save(); c.translate(x, y); c.rotate(-ang); c.drawImage(at, qx * K, qy * K, qw * K, qh * K, -qw * s / 2, -qh * s / 2, qw * s, qh * s);
+    if (P.uy) c.drawImage(at, qx * K, (qy + P.uy) * K, qw * K, qh * K, -qw * s / 2, -qh * s / 2, qw * s, qh * s); c.restore();
   }
   function drawWheel(c, at, mt, w, wk, rc, s, ang, dAng, st) {
     const P = PZ(), T = P.T, k = w[2] / P.R0 * s, cx = (w[0] - rc[0]) * s, cy = (w[1] - rc[1]) * s, sx = (wk - 1) * T;
@@ -1655,7 +1656,7 @@
     const cr = r.cr, g = cr && cr.ghost; if (!g) return;
     const f = g.f, n = f.length / 4, q = Math.max(0, Math.min(n - 1, cronoT(r) * 15)), i = Math.floor(q), j = Math.min(n - 1, i + 1), k = q - i;
     const L = o => (f[i * 4 + o] + (f[j * 4 + o] - f[i * 4 + o]) * k) / 100, x = L(0), y = L(1), a = L(2), down = f[i * 4 + 3];
-    const sx = BX + (x - r.camX) * PPM, sy = Y(y); if (sx < -90 || sx > W + 90) return;
+    const sx = BX + (x - r.camX) * PPM, sy = Y(y); if (sx < G.X0 - 90 || sx > G.X1 + 90) return;
     drawBike(c, g.key, sx, sy, a, PPM / PXM, { alpha: 0.36, st: g.st, noRider: !!down, center: !!down, spin: x / 0.3, pose: 0 });
     G.text('👻' + (r.opt.rival ? ' ' + r.opt.rival.name : ''), sx + 20, sy - 64, r.opt.rival ? 10 : 12, '#ffffff', 'center', 800);
   }
@@ -1749,7 +1750,7 @@
     c.restore();
     if (r.wxk === 'lluvia') { // v0.71: lluvia
       c.save(); c.strokeStyle = 'rgba(190,215,255,.35)'; c.lineWidth = 1.2; c.beginPath();
-      for (let i = 0; i < 90; i++) { const x = ((i * 97.3 + G.clock * 140 - r.camX * PPM * 0.15) % (W + 40) + W + 40) % (W + 40) - 20, y = ((i * 53.7 + G.clock * 620) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
+      const WW = G.X1 - G.X0 + 40; for (let i = 0; i < 110; i++) { const x = ((i * 97.3 + G.clock * 140 - r.camX * PPM * 0.15) % WW + WW) % WW - 20 + G.X0, y = ((i * 53.7 + G.clock * 620) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
       c.stroke(); c.fillStyle = 'rgba(40,60,90,.12)'; c.fillRect(0, 0, W, H); c.restore();
       const fl = r.flash ? r.t - r.flash : 9; // relámpago: dos destellos
       if (fl < 0.45) { c.fillStyle = `rgba(225,235,255,${(fl < 0.08 ? 0.55 : fl > 0.16 && fl < 0.24 ? 0.4 : 0.12) * (1 - fl / 0.45)})`; c.fillRect(0, 0, W, H); }
@@ -1765,7 +1766,7 @@
     c.beginPath(); c.moveTo(X(pts[0][0]), Y(0)); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.lineTo(X(pts[pts.length - 1][0]), Y(0)); c.closePath();
   }
   function drawWorld(c, r) {
-    const C = r.course, x0 = r.camX - BX / PPM - 6, x1 = r.camX + (W - BX) / PPM / 0.7 + 6;
+    const C = r.course, x0 = r.camX - (BX - G.X0) / PPM / 0.7 - 6, x1 = r.camX + (G.X1 - BX) / PPM / 0.7 + 6;
     // decorados según el modo
     if (isDrag(r)) dragStrip(c, r);
     const city = lanesOn(r), ody = city ? laneDY(r.me.laneF) : 0;
@@ -1832,22 +1833,22 @@
     else { if (r.cop) copBike(c, r, r.cop.x, r.cop.y, true); if (r.mode === 'crono') ghostDraw(c, r); bike(c, r, r.me, false); }
     drawParts(c, r, false);
     // líneas de velocidad
-    const v = r.me.vx; if (v > 16 && !r.me.crash) { c.save(); c.globalAlpha = Math.min(0.5, (v - 16) / 10); c.strokeStyle = '#ffffff'; c.lineWidth = 1; for (let i = 0; i < 8; i++) { const yy = 40 + ((i * 97 + Math.floor(G.clock * 30) * 31) % 260), xx = (i * 211 + G.clock * 900) % (W + 200) - 100; c.beginPath(); c.moveTo(W - xx, yy); c.lineTo(W - xx + 40 + v * 2, yy); c.stroke(); } c.restore(); }
+    const v = r.me.vx; if (v > 16 && !r.me.crash) { c.save(); c.globalAlpha = Math.min(0.5, (v - 16) / 10); c.strokeStyle = '#ffffff'; c.lineWidth = 1; for (let i = 0; i < 8; i++) { const yy = 40 + ((i * 97 + Math.floor(G.clock * 30) * 31) % 260), xx = (i * 211 + G.clock * 900) % (G.X1 - G.X0 + 200) - 100; c.beginPath(); c.moveTo(G.X1 - xx, yy); c.lineTo(G.X1 - xx + 40 + v * 2, yy); c.stroke(); } c.restore(); }
   }
   function tag4(c, r, b) { // nombre y color de equipo encima de cada moto del 4 contra 4
     const x = b.crash ? b.crash.x : b.x, sx = BX + (x - r.camX) * PPM - b.gy * 0.5 + b.sp.wb * PPM * (b.sl % 2 ? -0.1 : 0.9), sy = Y(b.crash ? b.crash.y : b.y) + b.gy - 92 * b.gs;
-    if (sx < -40 || sx > W + 40) return; const col = b.team ? (BANDAS[r.opt.banda | 0] || BANDAS[0]).col : MYCOL, w = b.nm.length * 5.6 + 12;
+    if (sx < G.X0 - 40 || sx > G.X1 + 40) return; const col = b.team ? (BANDAS[r.opt.banda | 0] || BANDAS[0]).col : MYCOL, w = b.nm.length * 5.6 + 12;
     c.save(); c.globalAlpha = 0.85; c.fillStyle = 'rgba(5,9,14,.75)'; G.rr(sx - w / 2, sy - 9, w, 13, 6); c.fill(); c.fillStyle = col; c.fillRect(sx - w / 2 + 3, sy - 5, 3, 5); c.restore();
     G.text(b.nm, sx + 2, sy + 1, 9, col, 'center', 900);
   }
   function dragStrip(c, r) {
     const marks = r.mode === 'banda' ? [[0, 'SALIDA'], [100.584, "330'"], [201.168, '⅛ MILLA'], [D4, '¼ MILLA']] : [[0, 'SALIDA'], [18.288, "60'"], [100.584, "330'"], [201.168, '⅛ MILLA']];
-    for (const [d, t] of marks) { const a = X(d); if (a < -60 || a > W + 60) continue; c.fillStyle = d ? 'rgba(255,255,255,.75)' : '#ffffff'; c.beginPath(); c.moveTo(a, Y(0) + 6); c.lineTo(a + 3, Y(0) + 6); c.lineTo(a + 3 + 24, Y(0) - 42); c.lineTo(a + 24, Y(0) - 42); c.fill();
+    for (const [d, t] of marks) { const a = X(d); if (a < G.X0 - 60 || a > G.X1 + 60) continue; c.fillStyle = d ? 'rgba(255,255,255,.75)' : '#ffffff'; c.beginPath(); c.moveTo(a, Y(0) + 6); c.lineTo(a + 3, Y(0) + 6); c.lineTo(a + 3 + 24, Y(0) - 42); c.lineTo(a + 24, Y(0) - 42); c.fill();
       if (d === (r.mode === 'banda' ? D4 : 201.168)) { for (let j = 0; j < 8; j++) { c.fillStyle = j % 2 ? '#111' : '#fff'; c.fillRect(a + 3 + j * 3, Y(0) + 4 - j * 6, 3, 6); } }
       c.fillStyle = '#0d1520'; c.fillRect(a - 26, Y(0) - 108, 52, 18); G.text(t, a, Y(0) - 95, 11, '#ffd36b', 'center', 900); c.fillStyle = '#555'; c.fillRect(a - 1, Y(0) - 90, 2, 48); }
     // semáforo de salida
     const a = X(-1.2);
-    if (a > -40 && a < W + 40) {
+    if (a > G.X0 - 40 && a < G.X1 + 40) {
       const k = r.lightT, on = r.phase === 'luces' ? [1, k > 0.55, k > 1.1, k > 1.65, 0, 0] : r.res && r.res.why === 'nula' ? [1, 1, 1, 1, 0, 1] : [1, 1, 1, 1, 1, 0];
       if (!Scenes.tree(c, a, Y(0) - 44, 96, on)) { c.fillStyle = '#222'; c.fillRect(a - 7, Y(0) - 140, 14, 96); }
     }
@@ -1921,8 +1922,8 @@
   const SZ = [0.85, 1, 1.15];
   let BTN = BTN0, BTNk = -1;
   function layout() { // los de la izquierda crecen desde la esquina de abajo a la izquierda; los de la derecha, desde la de abajo a la derecha
-    if (BTNk === HO.sz) return BTN; BTNk = HO.sz; const k = SZ[HO.sz]; BTN = {};
-    for (const n in BTN0) { const [x, y, w, h] = BTN0[n], ax = x < W / 2 ? 10 : 632, ay = 350; BTN[n] = [ax + (x - ax) * k, ay + (y - ay) * k, w * k, h * k]; }
+    const cl = HO.sz + '|' + G.PL + '|' + G.PR; if (BTNk === cl) return BTN; BTNk = cl; const k = SZ[HO.sz]; BTN = {};
+    for (const n in BTN0) { const [x, y, w, h] = BTN0[n], ax = x < W / 2 ? 10 : 632, ay = 350; BTN[n] = [ax + (x - ax) * k + (x < W / 2 ? G.PL : G.PR), ay + (y - ay) * k, w * k, h * k]; }
     return BTN;
   }
   function pad(c, k, label, sub, on, col) { // v0.93/0.94: mandos al estilo nuevo: caja con esquina cortada, color del mando y flecha dibujada
@@ -1963,8 +1964,8 @@
   function hud(c, r) {
     const me = r.me;
     if (!r.res) {
-      G.button(8, 6, 38, 30, '‹', 'ghost', () => { if (r.cop) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = HUB(); }, 24);
-      if (G.Clip) G.Clip.button(W - 22, 22, 14); // v0.70: guardar los últimos segundos como clip
+      G.button(8 + G.PL, 6, 38, 30, '‹', 'ghost', () => { if (r.cop) endChase(true); silence(); sirenOff(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = HUB(); }, 24);
+      if (G.Clip) G.Clip.button(W - 22 + G.PR, 22, 14); // v0.70: guardar los últimos segundos como clip
       const manual = isDrag(r) && me.sp.gears && !arrSet().cambio; // v1.06: con la ayuda no sale el botón de marcha
       pad(c, 'up', '⤴', me.air ? 'GIRAR ATRÁS' : 'LEVANTAR', inp.up, 'rgba(61,139,255,.85)');
       pad(c, 'down', '⬇', me.air ? 'GIRAR ADELANTE' : me.wheelie > 0.02 ? 'BAJAR' : 'FRENAR', inp.down, 'rgba(255,90,110,.85)');
@@ -2297,7 +2298,7 @@
     if (k >= 1 && (r.ouchT || 0) < r.t) { r.ouchT = r.t + 6; pop('¡BACHE!', OUCH[(Math.random() * OUCH.length) | 0], '#ffb347'); }
   }
   function drawHazard(c, r, h) {
-    const sx = X(h.x); if (sx < -80 || sx > W + 80) return;
+    const sx = X(h.x); if (sx < G.X0 - 80 || sx > G.X1 + 80) return;
     const ls = laneS(h.ln), gy = lerpL(LG, h.ln) - 4 * ls, len = h.w * (h.k === 'aceite' ? 2 : 1) * PPM * ls, cx = sx + len / 2, ry = 6.5 * ls;
     c.save();
     if (h.k === 'bache') { // bache: parche de asfalto claro con el agujero oscuro y grietas
@@ -2380,7 +2381,7 @@
     }
   }
   function drawFun(c, r, f) {
-    const sx = X(f.k === 'perro' && f.st === 1 ? f.dx : f.x); if (sx < -120 || sx > W + 120) return;
+    const sx = X(f.k === 'perro' && f.st === 1 ? f.dx : f.x); if (sx < G.X0 - 120 || sx > G.X1 + 120) return;
     c.save();
     if (f.k === 'abuela') {
       const y = laneYX(f.lnF), k = laneSX(f.lnF);
@@ -2440,7 +2441,7 @@
     }
   }
   function drawJob(c, r) { // el cliente en su puerta, con el cartel
-    const j = r.job; if (!j) return; const at = jobAt(r); if (at === null) return; const sx = X(at); if (sx < -60 || sx > W + 60) return;
+    const j = r.job; if (!j) return; const at = jobAt(r); if (at === null) return; const sx = X(at); if (sx < G.X0 - 60 || sx > G.X1 + 60) return;
     const b = Math.abs(Math.sin(G.clock * 4)) * 4;
     c.fillStyle = '#5a3a24'; G.rr(sx - 14, 186, 28, 44, 3); c.fill(); c.fillStyle = '#ffd27a'; c.fillRect(sx - 10, 190, 20, 4); // la puerta
     person(c, sx + 18, 229, { skin: SKIN[j.name.length % SKIN.length], hair: HAIR[j.name.length % HAIR.length], top: ROPA[j.name.length % ROPA.length], legs: '#2a3a5c', ph: 0, v: -1, react: 1 }, r.t);
@@ -2626,7 +2627,7 @@
     c.fillStyle = 'rgba(240,240,240,.75)'; for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(X0 + i * 18 - 6, 236); c.lineTo(X0 + i * 18 + 6, 236); c.lineTo(X0 + i * 26 + 9, 354); c.lineTo(X0 + i * 26 - 9, 354); c.fill(); }
   }
   function cityWorld(c, r) {
-    const T = r.tr, x0 = r.camX - BX / PPM - 8, x1 = r.camX + (W - BX) / PPM / 0.7 + 8, me = r.me;
+    const T = r.tr, x0 = r.camX - (BX - G.X0) / PPM - 8, x1 = r.camX + (G.X1 - BX) / PPM / 0.7 + 8, me = r.me;
     // cruces (al principio y al final de la calle) con semáforo
     if (!T.tierra) for (const [cx, n] of [[0, T.from], [T.len, T.to]]) { if (cx < x0 - 4 || cx > x1 + 4) continue; crossStreet(c, X(cx)); }
     if (!T.tierra && T.len > x0 && T.len - 3 < x1) { const a = X(T.len - 3), luz = semaforo(T.to);
@@ -2634,7 +2635,7 @@
       [['rojo', '#ff3048', 102], ['ambar', '#ffb020', 115], ['verde', '#2bdc6d', 128]].forEach(([k, col, y]) => { c.fillStyle = luz === k ? col : 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(a, y, 5, 0, 7); c.fill(); if (luz === k) { c.save(); c.globalAlpha = 0.35; c.beginPath(); c.arc(a, y, 10, 0, 7); c.fill(); c.restore(); } });
       const sl = X(T.len - 6); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.moveTo(sl + 14, 244); c.lineTo(sl + 18, 244); c.lineTo(sl - 2, 348); c.lineTo(sl - 6, 348); c.fill(); }
     // gente por la acera (detrás de todo lo de la calzada)
-    for (const p of r.peds) { const sx = X(p.x); if (sx > -20 && sx < W + 20) person(c, sx, 229, p, r.t); }
+    for (const p of r.peds) { const sx = X(p.x); if (sx > G.X0 - 20 && sx < G.X1 + 20) person(c, sx, 229, p, r.t); }
     // carteles de límite, arcos de carrera, patrullas aparcadas
     T.car.forEach(cr => {
       if (cr.at < x0 - 10 || cr.at > x1 + 10) return;
@@ -2648,7 +2649,7 @@
     drawJob(c, r);
   }
   function drawCar(c, r, cr) { // coche del tráfico en su carril, con luces de freno e intermitentes
-    const sx = X(cr.x); if (sx < -260 || sx > W + 80) return;
+    const sx = X(cr.x); if (sx < G.X0 - 260 || sx > G.X1 + 80) return;
     const ls = laneS(cr.lnF), gy = lerpL(LG, cr.lnF), fade = Math.max(0, Math.min(1, (r.tr.len + 3 - cr.x) / 6));
     if (fade <= 0) return; c.save(); c.globalAlpha = fade;
     if (cr.poli) { copBike(c, r, cr.x, 0, true, sx, gy, ls); c.restore(); return; }
@@ -2677,7 +2678,7 @@
   }
   function laneLines(c, r) { // las rayas entre carriles
     const off = ((r.camX * PPM) % 60 + 60) % 60; c.fillStyle = 'rgba(235,232,215,.6)';
-    for (let i = 0; i < 3; i++) { const y = (LG[i] + LG[i + 1]) / 2 - 3, th = 1.6 + i * 0.5, sk = 6 - i * 2; for (let x = -off - 60; x < W + 60; x += 60) { c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + 30 + sk, y); c.lineTo(x + 30, y + th); c.lineTo(x, y + th); c.fill(); } }
+    for (let i = 0; i < 3; i++) { const y = (LG[i] + LG[i + 1]) / 2 - 3, th = 1.6 + i * 0.5, sk = 6 - i * 2; for (let x = -off - 60 - Math.ceil(G.ox / 60) * 60; x < G.X1 + 60; x += 60) { c.beginPath(); c.moveTo(x + sk, y); c.lineTo(x + 30 + sk, y); c.lineTo(x + 30, y + th); c.lineTo(x, y + th); c.fill(); } }
   }
   function copBike(c, r, x, y, on, sx0, sy0, k0) { // la moto de la patrulla (v0.66): dibujo propio con sus luces y el agente
     const mt = META().policia; if (!mt) return;
@@ -2830,6 +2831,7 @@
   const ui = { i: 0, col: 0 };
   const HUB = () => G.SOLO_MOTOS ? 'home' : 'motos'; // v0.90: con solo motos, «volver» lleva al inicio
   function showroom(c, x0, y0, x1, y1) {
+    if (c === G.ctx) { if (x0 <= 0) x0 = G.X0; if (x1 >= W) x1 = G.X1; if (y0 <= 0) y0 = G.Y0; if (y1 >= H) y1 = G.Y1; } // v2.0: hasta los bordes de la pantalla
     const im = Scenes.img('taller3d') || Scenes.img('taller');
     if (im) { const k = Math.max((x1 - x0) / im.width, (y1 - y0) / im.height), w = im.width * k, h = im.height * k; c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.drawImage(im, (x0 + x1 - w) / 2, y1 - h, w, h); c.fillStyle = 'rgba(5,9,14,.45)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.restore(); }
     else { c.fillStyle = '#121a23'; c.fillRect(x0, y0, x1 - x0, y1 - y0); }
@@ -3237,10 +3239,8 @@
       const N = 2, w = Math.floor((W - 32 - (N - 1) * 8) / N), x = 16 + j * (w + 8), y = 76, h = 230, rec = d.best.salt[C.id] || { p: 0, med: 0 }, prev = i ? (d.best.salt[CIRCUITOS[i - 1].id] || {}).med || 0 : 1, lock = !prev && !C.practice;
       const anim = G.enter(c, x, y, w, h);
       c.save(); G.rr(x, y, w, h, 14); c.clip();
-      const sky = Scenes.img(C.scene + '_sky'), mid = Scenes.img(C.scene + '_mid');
-      if (sky) c.drawImage(sky, x - 40, y, w + 80, h * 0.75); else { c.fillStyle = '#1c2a3a'; c.fillRect(x, y, w, h); }
-      if (mid) c.drawImage(mid, x - 20, y + h * 0.75 - mid.height * 0.3, mid.width * 0.3, mid.height * 0.3);
-      c.fillStyle = 'rgba(5,9,14,.55)'; c.fillRect(x, y, w, h);
+      if (!(root.Calles && root.Calles.postal(c, C.scene, x, y, w, h, { suelo: 0.8 }))) { const sky = Scenes.img(C.scene + '_sky'); if (sky) c.drawImage(sky, x - 40, y, w + 80, h * 0.75); else { c.fillStyle = '#1c2a3a'; c.fillRect(x, y, w, h); } } // v2.0: la postal del sitio
+      c.fillStyle = lock ? 'rgba(5,9,14,.72)' : 'rgba(5,9,14,.38)'; c.fillRect(x, y, w, h);
       // perfil del circuito
       const Cc = build(C.piezas), k = (w - 20) / (Cc.fin + 10); c.strokeStyle = G.COL.ORANGE; c.lineWidth = 2; c.beginPath();
       for (let xx = 0; xx <= Cc.fin; xx += 1) { const hh = Cc.h(xx), px = x + 10 + xx * k, py = y + 150 - Math.max(-1.2, hh) * 9; xx ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();

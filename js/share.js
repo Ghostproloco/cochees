@@ -73,7 +73,7 @@
   function grab() {
     const now = performance.now(), D = root.DEVICE, fps = D && D.q === 0 ? 8 : D && D.low ? 12 : FPS; if (now - C.last < 1000 / fps - 4 || C.pend > 2) return; C.last = now; // v0.84: menos fotos por segundo con calidad baja
     if (!small) { small = document.createElement('canvas'); small.width = FW; small.height = FH; }
-    const g = small.getContext('2d'); g.drawImage(G.ctx.canvas, 0, 0, FW, FH); C.pend++;
+    const g = small.getContext('2d'); const v = G.view || { x: 0, y: 0, w: G.ctx.canvas.width, h: G.ctx.canvas.height }; g.drawImage(G.ctx.canvas, v.x, v.y, v.w, v.h, 0, 0, FW, FH); C.pend++;
     small.toBlob(b => { C.pend--; if (!b || C.hold) return; C.frames.push({ t: now, b }); while (C.frames.length && now - C.frames[0].t > KEEP * 1000) C.frames.shift();
       while (C.marks.length && C.frames.length && C.marks[0].t < C.frames[0].t) C.marks.shift(); }, 'image/jpeg', 0.72);
   }

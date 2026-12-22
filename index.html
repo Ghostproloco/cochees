@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1620">
 <title>Zona Azul: Drag Racing</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,14 +12,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Zona Azul">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&display=swap">
+<link rel="preload" href="assets/fonts/saira-900.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* v2.0: Saira Condensed (licencia OFL) dentro del juego: sin red ya no sale otra letra */
+  @font-face{font-family:"Saira Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(assets/fonts/saira-600.woff2) format("woff2")}
+  @font-face{font-family:"Saira Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(assets/fonts/saira-700.woff2) format("woff2")}
+  @font-face{font-family:"Saira Condensed";font-weight:800;font-style:normal;font-display:swap;src:url(assets/fonts/saira-800.woff2) format("woff2")}
+  @font-face{font-family:"Saira Condensed";font-weight:900;font-style:normal;font-display:swap;src:url(assets/fonts/saira-900.woff2) format("woff2")}
   html,body{margin:0;height:100%;background:#05090e;overflow:hidden;overscroll-behavior:none}
   body{display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   canvas{display:block;flex:none;touch-action:none;-webkit-tap-highlight-color:transparent}
-  /* v0.74: en móviles alargados, las bandas de los lados muestran los colores de la pantalla en difuminado (y se pueden tocar en carrera) */
-  #amb{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;opacity:.55}
   #game{position:relative;z-index:1}
   /* v0.22: pantalla de cuenta con el estilo del juego */
   dialog#account{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#05090e;color:#edf3fa;font:15px system-ui,-apple-system,sans-serif;overflow:hidden;user-select:text}
@@ -126,7 +128,6 @@
 <script src="js/i18n.js"></script>
 <script src="js/device.js"></script>
 <canvas id="game" aria-label="Zona Azul: juego de arrancones"></canvas>
-<canvas id="amb" aria-hidden="true" width="16" height="9"></canvas>
 <div id="cloud-tools"><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>
 <dialog id="account" aria-labelledby="account-title">
   <div class="acc-bg"></div><div class="acc-lines"><i></i><i></i><i></i></div>
@@ -178,6 +179,7 @@
 <script src="js/lampmeta.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/fxmeta.js"></script>
+<script src="js/calles.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/antilag-samples.js"></script>

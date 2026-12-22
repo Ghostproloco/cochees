@@ -59,7 +59,7 @@
       requestAnimationFrame(frame); return;
     }
     if (paused) { timing.reset(); paused = false; if (sndHeld && Snd.ctx) Snd.resume(); sndHeld = false; }
-    G.clock += dt; G.ui = [];
+    G.clock += dt; G.ui = []; base();
     if (G.save && G.save !== saneRef) { saneRef = G.save; Save.sanitize(G.save); } // v0.43: también la partida que llega de la nube
     try {
       if (!account || account.blocked) { timing.reset(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
@@ -77,30 +77,22 @@
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
       if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; Snd.fx && Snd.fx('whoosh', 0.2); /* v0.79 */ const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode !== 'settings'; /* v0.28/v0.74: la barra de la cuenta solo en ajustes (en inicio va el botón CUENTA) */ G.Coleccion && G.save && G.Coleccion.alb(); G.Secretos && G.Secretos.check(); Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); } // v0.22: no tapa los pedales
-      G.transition(); G.drawTap(); G.drawToast(); G.Diag && G.Diag.frame(ms); /* v0.96: panel de desarrollo (?diag=1) */ G.Clip && G.Clip.tick(); ambient(); // v0.70: últimos segundos para el clip
+      G.transition(); G.drawTap(); G.drawToast(); G.Diag && G.Diag.frame(ms); /* v0.96: panel de desarrollo (?diag=1) */ G.Clip && G.Clip.tick(); // v0.70: últimos segundos para el clip
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
   }
   // v0.35: solo horizontal (antes, en vertical, el juego se giraba 90°). En vertical sale «Gira el móvil» (js/device.js).
   const toLogical = e => {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    return [Math.max(1, Math.min(G.W - 1, x / scale)), Math.max(1, Math.min(G.H - 1, y / scale))]; // v0.74: un toque en la banda lateral cuenta como el borde
+    return [Math.max(G.X0 + 1, Math.min(G.X1 - 1, x / scale - G.ox)), Math.max(1, Math.min(G.H - 1, y / scale - G.oy))]; // v0.74: un toque en la banda lateral cuenta como el borde
   };
   const PLAY = () => G.mode === 'race' || G.mode === 'libre' || G.mode === 'moto';
-  const amb = document.getElementById('amb'), actx = amb && amb.getContext('2d');
-  let ambN = 0;
-  function ambient() { // v0.74: cada 10 fotogramas, la imagen del juego en 16×9 píxeles estirada por detrás (bandas de color en vez de negro)
-    if (!actx || ++ambN % 10) return;
-    const D = window.DEVICE, bars = Math.abs(innerWidth / innerHeight - G.W / G.H) > 0.04;
-    amb.hidden = !bars || !!(D && D.low); if (amb.hidden) return;
-    try { actx.drawImage(cv, 0, 0, 16, 9); actx.fillStyle = 'rgba(5,9,14,.25)'; actx.fillRect(0, 0, 16, 9); } catch (e) { }
-  }
-  const down = (e, bar) => {
+  const down = e => {
     if (!account || account.blocked) return;
     e.preventDefault(); Snd.init();
     if (!locked && window.DEVICE) { locked = true; window.DEVICE.lock(); } // Android: pantalla completa y bloqueo en horizontal
     if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); }
-    let [x, y] = toLogical(e); if (bar) x = Math.max(14, Math.min(G.W - 14, x)); // desde la banda: al pedal o botón del borde
+    const [x, y] = toLogical(e);
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       G.tap = { x, y, at: G.clock, hit: 1 };
       if (b.drag) { drag = b.drag; drag(x); } else { G.press = { x: b.x, y: b.y, w: b.w, at: G.clock }; if (G.mode !== 'race' && G.mode !== 'libre' && G.mode !== 'moto') Snd.click(); G.snapshot(); b.go(); G.dropSnap(); } return; } }
@@ -110,11 +102,6 @@
     else if (G.mode === 'moto') G.Moto.press(x, y, e.pointerId);
   };
   cv.addEventListener('pointerdown', down);
-  if (amb) { // v0.74: en carrera, el pulgar puede caer en la banda lateral: se toma como el borde de la pantalla
-    amb.addEventListener('pointerdown', e => { if (PLAY()) down(e, true); });
-    amb.addEventListener('pointermove', e => { if (PLAY() && G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
-    amb.addEventListener('pointerup', e => up(e)); amb.addEventListener('pointercancel', e => up(e));
-  }
   let drag = null; // deslizador que se está arrastrando
   cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } else if (G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
   const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); else if (G.Moto) G.Moto.release(e.pointerId); };
@@ -124,12 +111,33 @@
   addEventListener('keyup', e => { if (G.mode === 'race') G.Race.key(e.key, false); else if (G.mode === 'libre') G.Libre.key(e.key, false); else if (G.Moto) G.Moto.key(e.key, false); });
   function resize() {
     const dpr = Math.min([1, 1.5, 2][qual], window.devicePixelRatio || 1); // v0.74: 2 de tope (con 3 el móvil se calentaba sin verse mejor) // modo ahorro: menos resolución
+    // v2.0: PANTALLA COMPLETA. El lienzo ocupa toda la ventana; lo de siempre (640×360) va en el centro y el mundo sigue hasta los bordes.
+    // G.X0/G.X1 (y Y0/Y1) = de dónde a dónde se ve. G.PL/G.PR = cuánto se apartan los mandos hacia las esquinas (respetando la muesca).
     scale = Math.min(innerWidth / G.W, innerHeight / G.H);
-    cv.style.width = G.W * scale + 'px'; cv.style.height = G.H * scale + 'px';
-    cv.style.transform = 'none';
-    cv.width = Math.round(G.W * scale * dpr); cv.height = Math.round(G.H * scale * dpr);
-    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+    G.ox = Math.min(140, Math.max(0, (innerWidth / scale - G.W) / 2)); G.oy = Math.min(160, Math.max(0, (innerHeight / scale - G.H) / 2));
+    G.X0 = -G.ox; G.X1 = G.W + G.ox; G.Y0 = -G.oy; G.Y1 = G.H + G.oy;
+    const ins = safe(); G.PL = -Math.max(0, G.ox - Math.max(2, ins[0] / scale)); G.PR = Math.max(0, G.ox - Math.max(2, ins[1] / scale));
+    const w = (G.W + 2 * G.ox) * scale, h = (G.H + 2 * G.oy) * scale;
+    cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.style.transform = 'none';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); G.k0 = scale * dpr;
+    base();
+    G.view = { x: G.ox * G.k0, y: G.oy * G.k0, w: G.W * G.k0, h: G.H * G.k0 }; // la parte central, para clips y tarjetas
   }
+  const base = () => ctx.setTransform(G.k0, 0, 0, G.k0, Math.round(G.ox * G.k0), Math.round(G.oy * G.k0));
+  const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(probe);
+  const safe = () => { const s = getComputedStyle(probe); return [parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0, parseFloat(s.paddingBottom) || 0]; };
+  // Fondos, velos y barras de lado a lado: todo lo que se pinta de 0 a 640 en el lienzo principal sigue hasta el borde de la pantalla
+  const FR = ctx.fillRect, DI = ctx.drawImage;
+  ctx.fillRect = function (x, y, w, h) {
+    if (x <= 0 && x + w >= G.W && w <= G.W + 20) { x -= G.ox + 1; w += 2 * G.ox + 2; }
+    if (G.oy && w >= G.W) { if (y <= 0 && h > 0) { y -= G.oy + 1; h += G.oy + 1; } if (y + h >= G.H) h += G.oy + 1; }
+    FR.call(ctx, x, y, w, h);
+  };
+  ctx.drawImage = function (im, a, b, w, h, x, y, dw, dh) {
+    if (arguments.length === 5 && a <= 0 && a + w >= G.W && w <= G.W + 90 && h >= G.H * 0.7) { const s = Math.max((G.W + 2 * G.ox) / G.W, (G.H + 2 * G.oy) / G.H); DI.call(ctx, im, a - w * (s - 1) / 2, b - h * (s - 1) / 2, w * s, h * s); }
+    else if (arguments.length === 9 && x <= 0 && x + dw >= G.W && dw <= G.W + 90 && dh >= G.H * 0.7) { const s = Math.max((G.W + 2 * G.ox) / G.W, (G.H + 2 * G.oy) / G.H); DI.call(ctx, im, a, b, w, h, x - dw * (s - 1) / 2, y - dh * (s - 1) / 2, dw * s, dh * s); }
+    else DI.apply(ctx, arguments);
+  };
   addEventListener('resize', resize); applyQ();
   window.RR = G; // para pruebas automáticas
   requestAnimationFrame(frame);

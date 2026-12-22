@@ -248,14 +248,15 @@
     base = base || 'assets/'; const pre = root.SCENEIMG || {};
     const first = Object.keys(SCENES)[0], later = [];
     const solo = !!(root.G && root.G.SOLO_MOTOS);
-    const ESS = solo ? /^(ui\/(menu3d|taller3d|cara_nils)\.|fx\/|charco)/ : /^(ui\/(inicio|inicio2|menu3d|taller3d|cara_nils|trofeo_\w+)\.|fx\/|charco)/; // v0.84: lo primero que se ve
+    const tinta = solo && root.Calles && root.Calles.on; // v2.0: con las calles pintadas por código no hace falta bajar los escenarios
+    const ESS = tinta ? /^(ui\/taller3d\.|fx\/arbol)/ : solo ? /^(ui\/(menu3d|taller3d|cara_nils)\.|fx\/|charco)/ : /^(ui\/(inicio|inicio2|menu3d|taller3d|cara_nils|trofeo_\w+)\.|fx\/|charco)/; // v0.84: lo primero que se ve
     // v0.96: en el modo motos solo se adelantan los escenarios de las calles y circuitos de moto; lo de coches
     // (piezas, caras de la historia, concesionario, escenarios que no usa la moto) se pide solo si algo lo dibuja (img()).
     const MOTO = /^(costa|puerto|faro|ciudad|neon|autopista|poligono|oxido|fundicion|canal|sierra|vega|barro|canon|pista)_|^(tierra|barro|charco\d)\.|^ui\/(taller|trofeo_\w+)\./;
     for (const f of FILES) {
       const key = (f.startsWith('fx/') ? 'fx_' : '') + f.replace(/^.*\//, '').replace(/\..*$/, ''), path = f.includes('/') ? f : 'scenes/' + f, im = new Image();
       im.__src = pre[path] || base + path; IMG[key] = im;
-      if (ESS.test(f) || (!solo && f.startsWith(first + '_'))) im.src = im.__src; else if (!solo || MOTO.test(f)) later.push(im);
+      if (ESS.test(f) || (!solo && f.startsWith(first + '_'))) im.src = im.__src; else if (!tinta && (!solo || MOTO.test(f))) later.push(im);
     }
     root.G.afterLoad(() => later.forEach(im => { if (!im.src) im.src = im.__src; }));
   }
@@ -302,7 +303,10 @@
   function tile(ctx, img, offset, y, W) { let x = -(((offset % img.width) + img.width) % img.width); for (; x < W; x += img.width) ctx.drawImage(img, Math.round(x), y); }
 
   // Fondo completo. L = { W, top, horizon, roadTop, bottom }. cam en metros, PPM píxeles por metro.
-  function draw(ctx, id, cam, PPM, clock, L) {
+  function draw(ctx, id, cam, PPM, clock, L, o) {
+    if (root.Calles && root.Calles.has(id)) { // v2.0: calles pintadas a tinta (js/calles.js)
+      const G = root.G, grande = ctx === G.ctx && Math.abs(ctx.getTransform().a - G.k0) < 1e-6;
+      return root.Calles.pinta(ctx, id, cam * PPM, clock, grande ? Object.assign({ x0: G.X0 - 8, x1: G.X1 + 8 }, L) : Object.assign({ mini: 1 }, L), o); }
     const S = get(id), W = L.W;
     const sky = ctx.createLinearGradient(0, L.top, 0, L.horizon);
     S.sky.forEach((c, i) => sky.addColorStop([0, 0.55, 0.85, 1][i], c));
