@@ -16,7 +16,7 @@ async function abrir(o = {}) {
   p.on('pageerror', e => errores.push('PAGE ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::/.test(m.text())) errores.push('CON ' + m.text().slice(0, 400)); });
   await p.route(u => !/^127\.0\.0\.1/.test(new URL(u).host), r => r.abort());
   await p.addInitScript(a => { try { if (!sessionStorage.__p) { sessionStorage.__p = 1; localStorage.clear(); localStorage.setItem('rr.lang', a.lang); if (a.invitado !== false) localStorage.setItem('rr.guest', '1'); if (a.q !== undefined) localStorage.setItem('rr.qfix', String(a.q)); if (a.save) localStorage.setItem('rr.save', JSON.stringify(a.save)); sessionStorage.setItem('rr.studio', '1'); } } catch (e) {}
-    if (a.congela) { const R = window.requestAnimationFrame.bind(window); window.__stop = false; window.requestAnimationFrame = f => R(t => { if (!window.__stop) f(t); }); } }, { lang: o.lang || 'es', q: o.q, save: o.partida ? partida(o.partida) : null, invitado: o.invitado, congela: o.congela });
+    if (a.congela) { const R = window.requestAnimationFrame.bind(window); window.__stop = false; window.requestAnimationFrame = f => R(function g(t) { if (!window.__stop) f(t); else R(g); }); } }, { lang: o.lang || 'es', q: o.q, save: o.partida ? partida(o.partida) : null, invitado: o.invitado, congela: o.congela });
   await p.goto(srv.url + (o.query || ''), { waitUntil: 'load' });
   if (o.invitado !== false) await p.waitForFunction(() => window.G && G.save && window.Motos && G.Moto && window.AccountCloud && !AccountCloud.blocked, null, { timeout: 30000 }).catch(() => errores.push('no arranca'));
   return { b, p, srv, errores, cerrar: async () => { await b.close(); srv.cerrar(); } };

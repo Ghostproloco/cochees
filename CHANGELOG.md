@@ -15,6 +15,10 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Rivales, bandas, caballitos, saltos, copas y peña: caras y calles grandes, letra más gorda y menos texto.
 - Lo que te falta se ve en silueta, y pone cuánto te queda.
 - Público con vallas en la salida y en la meta.
+- Contrarreloj: el oro pide buenas manos (rueda arriba en los badenes, caer recto) y encima hay platino. Lo que ya ganaste es tuyo.
+- Distancia y Supervivencia: ya no te tira el primer badén; te empuja el viento, avisa antes y aprieta cada vez más.
+- Precisión solo puntúa si pisas las zonas. Los caballitos que acaban en caída no pagan.
+- Con moto de marchas, ayuda puesta en tus 3 primeras carreras.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
