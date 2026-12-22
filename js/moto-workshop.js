@@ -30,7 +30,7 @@
   st.vins=Array.from(new Set([...(own.st&&own.st.vins||[]),st.vinilo]));
   return {id,own,up,st,price,changed,before:M.spec(id,own.up),after:M.spec(id,up),key};
  }
- function apply(key){const p=plan(key);if(!p||!Save.spend(p.price))return false;p.own.up=p.up;p.own.st=p.st;(p.own.builds||(p.own.builds={}))[key]=1;Save.write();Snd.click();G.toast(tx('installed'),G.COL.GREEN);return true;}
+ function apply(key){const p=plan(key);if(!p||!Save.spend(p.price))return false;p.own.up=p.up;p.own.st=p.st;(p.own.builds||(p.own.builds={}))[key]=1;if(G.Ropero&&G.Ropero.on)G.Ropero.limpia(root.Motos.data());Save.write();Snd.click();G.toast(tx('installed'),G.COL.GREEN);return true;}
  function open(){G.mode='motoBuilds';Snd.click();}function catalog(){G.mode='motoCatalog';Snd.click();}
  G.screens.motoBuilds=()=>{
   const c=G.ctx,M=root.Motos,p=plan(ui.build);if(!p){G.mode='motos';return;}

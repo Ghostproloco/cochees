@@ -66,7 +66,7 @@
   // evento del juego
   function ev(k, n) {
     if (k === 'm_win' && G.MotoGarage) G.MotoGarage.event('wins', n === undefined ? 1 : n);
-    if (!G.save) return; n = n === undefined ? 1 : n; const M = st();
+    if (!G.save) return; if (G.Ropero) G.Ropero.meta(k); n = n === undefined ? 1 : n; const M = st();
     for (const id of M.list) { const m = POOL.find(p => p.id === id); if (m && m.k === k && !M.got[id]) { const was = M.prog[id] || 0; M.prog[id] = Math.min(m.n, was + n); if (was < m.n && M.prog[id] >= m.n) G.toast && G.toast('✓ Misión: ' + m.t, '#6dffa8'); } }
     xp(Math.round((XP[k] || 0) * n));
     clearTimeout(ev._w); ev._w = setTimeout(() => Save.write(), 400);

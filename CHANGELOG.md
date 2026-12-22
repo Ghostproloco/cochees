@@ -29,6 +29,8 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Cada acierto se nota: destello, temblor y público en pie según lo bueno que sea.
 - Resultado que se lee en 2 segundos: por qué, qué te falta y OTRA siempre en el mismo sitio.
 - Música propia al correr, distinta en cada barrio (de momento, solo la base).
+- ROPERO: lo que compras o ganas es tuyo para siempre y vale en todas tus motos. Probar es gratis.
+- 60 cosas nuevas que no se compran, se ganan: pinturas, cascos, chupas, llantas, luces, humos, estelas de ZONA AZUL, cláxones, gestos de victoria y fondos. Cada una dice qué hay que hacer.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
