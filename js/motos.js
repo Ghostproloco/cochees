@@ -152,7 +152,7 @@
     m.jobs = Math.round(num(m.jobs, 0, 1e6));
     // v0.92: permiso de la autoescuela (0 AM, 1 A1, 2 A2). Si ya tienes una moto de un permiso, ese permiso cuenta como sacado.
     m.lic = Math.round(num(m.lic, 0, 2)); for (const id in m.own) m.lic = Math.max(m.lic, licOf(id));
-    if (G.Ropero) G.Ropero.limpia(m); // v2.0: lo comprado vale en todas las motos
+    if (G.Temp) G.Temp.limpia(m); if (G.Ropero) G.Ropero.limpia(m); // v2.0: lo comprado vale en todas las motos
   }
   const owned = id => !!(data() && data().own[id]);
   function giveStarter() { const d = data(); if (!Object.keys(d.own).length) { d.own.zip = { up: {}, col: 0 }; d.cur = 'zip'; Save.write(); return true; } return false; }
@@ -1313,7 +1313,7 @@
     if (r.slowT > 0) { r.slowT -= dt0; if (r.slowT <= 0) r.slow = 1; }
     const dt = dt0 * r.slow; r.t += isDrag(r) && r.me.fin !== undefined && !r.res ? dt : dt0; // v2.0: pasada tu meta, la cámara lenta frena también el reloj: el tiempo del rival sale igual
     G.Impacto.paso(r, dt0); G.Zona.paso(r, dt0); G.Musica.paso(r);
-    if (r.res && !r.rop && G.Ropero) { r.rop = 1; G.Ropero.fin(r); }
+    if (r.res && !r.rop && G.Ropero) { r.rop = 1; G.Ropero.fin(r); if (G.Temp) G.Temp.corre(r); }
     if (r.res || r.map) { silence(); if (r.res && isDrag(r) && r.t - (r.resAt || r.t) < 4) sigue(r, dt); return; }
     const me = r.me, C = r.course;
     if (r.mode === 'ciudad') { // v0.75: ruido de tráfico de fondo y, si llueve, algún trueno con relámpago

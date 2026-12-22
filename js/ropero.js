@@ -25,7 +25,7 @@
   const DER = {
     dliga: d => d.liga | 0, dbanda: d => d.banda | 0, djobs: d => d.jobs | 0, delim: d => (d.elim || {}).w | 0, dcab: d => +(d.best || {}).cab || 0, dtot: d => +(d.best || {}).tot || 0, dplaca: d => +(d.best || {}).placa || 0,
     dcirc: d => Object.values((d.best || {}).salt || {}).filter(v => v.fin).length, dmed: d => Object.values((d.best || {}).salt || {}).reduce((a, v) => a + (v.med | 0), 0), dcrono: d => Object.keys((d.best || {}).crono || {}).length, dplata: d => Object.values((d.best || {}).crono || {}).filter(v => v.med >= 2).length, doro: d => Object.values((d.best || {}).crono || {}).filter(v => v.med >= 3).length,
-    dcopa: d => Object.values(d.copas || {}).filter(v => v > 0).length, calles: d => Object.keys(((d.rop || {}).n || {}).sc || {}).length,
+    dcopa: d => Object.values(d.copas || {}).filter(v => v > 0).length, temporada: () => 0, calles: d => Object.keys(((d.rop || {}).n || {}).sc || {}).length,
   };
   // ---------- LO QUE SE COMPRA (listas de motos.js): hueco → [grupo, lista [valor, nombre, precio]] ----------
   let TI = null; const tienda = () => TI || (TI = (() => { const L = AR().LISTAS, T = [], add = (g, k, l) => l.forEach(([v, n, p]) => { if (p) T.push({ id: k + ':' + v, g, k, v, n, p }); });
@@ -105,8 +105,9 @@
     if (st().nu) delete st().nu[i.id]; suena(i); ui.at = G.clock; if (!mio(i)) { ui.pr = ui.pr && ui.pr.id === i.id && ui.pr.slot === i.slot ? null : i; return; } ui.pr = null;
     if (llevo(own, i) && i.g !== 'kit') return; if (i.no) pon(own, i.k, null, i.z); else if (i.s) pon(own, i.s, i.v, 1); else if (i.g === 'kit') pon(own, i.k, (own.st || {})[i.k] ? null : i.k === 'pet' ? 1 : '#25c2ee'); else pon(own, i.k, i.v); AR().sfx(i.g === 'fin' || i.s === 'fin' ? 'spray' : 'pegatina', 0.5, 'pieza');
   }
-  function compra(own, i) {
-    const F = i.g === 'col' ? falta(i.slot, i.v) : [i.id], regalo = G.Guia && G.Guia.regalo && G.Guia.regalo(), p = regalo ? 0 : pre(F); if (p && !root.Save.spend(p)) { G.toast(`Te faltan ${G.money(p - G.save.money)}`, G.COL.RED); return; } // lo de menos: el primer cambio lo regala Paco
+  const gem = p => Math.max(2, Math.ceil(p / 35)); // lo mismo, en diamantes (solo cosas para lucirse)
+  function compra(own, i, conG) {
+    const F = i.g === 'col' ? falta(i.slot, i.v) : [i.id], regalo = G.Guia && G.Guia.regalo && G.Guia.regalo(), p = regalo ? 0 : pre(F); if (p && conG) { if (!root.Save.gemsSpend(gem(p))) { G.toast(`Te faltan ${gem(p) - G.save.gems} ♦`, G.COL.RED); return; } } else if (p && !root.Save.spend(p)) { G.toast(`Te faltan ${G.money(p - G.save.money)}`, G.COL.RED); return; } // lo de menos: el primer cambio lo regala Paco
     if (regalo) { G.Guia.regalado(); G.toast('Paco: «Esta te la regalo yo»', G.COL.GOLD); } for (const q of F) st().t[q] = 1; ui.pr = null; ui.ok = G.clock;
     if (i.g === 'col') pon(own, i.slot, i.v); else if (i.g === 'kit') pon(own, i.k, i.k === 'pet' ? 1 : (own.st || {})[i.k] || '#25c2ee'); else pon(own, i.k, i.v); AR().sfx('spray', 0.55, 'pieza'); root.Snd.cash && root.Snd.cash();
   }
@@ -142,6 +143,7 @@
     else { c.restore(); return false; } c.restore(); return true;
   }
   const VIVO = i => i.s === 'luz' || i.s === 'humo' || i.s === 'estela' || i.s === 'gesto' || i.k === 'estela' || i.k === 'gesto' || i.g === 'kit';
+  const dibujo = (c, i, x, y, w, h, s) => { if (VIVO(i)) vivo(c, i, x, y, w, h, s); else { const v = mini(i, s, Math.floor(w), Math.floor(h)); if (v) c.drawImage(v, x, y, Math.floor(w), Math.floor(h)); } };
   function fondo(c, x0, y0, w, h, id) { const K = root.Calles; if (!id || !K || !K.has(id)) return false; const key = 'F' + [id, w | 0, h | 0, G.k0].join('|'); let v = TH.get(key); if (!v) { const q = Math.min(2, G.k0 || 1); v = document.createElement('canvas'); v.width = Math.ceil(w * q); v.height = Math.ceil(h * q); const g = v.getContext('2d'); g.scale(q, q); K.postal(g, id, 0, 0, w, h, { suelo: 0.8 }); TH.set(key, v); } c.drawImage(v, x0, y0, w, h); return true; }
   function pantalla() {
     const c = G.ctx, W = 640, H = 360, d = M().data(), own = d.own[d.cur], R = st(); if (!own) { G.mode = 'motos'; return; } own.st = own.st || {}; ['carraca', 'spray', 'pegatina'].forEach(AR().sbuf);
@@ -175,7 +177,7 @@
       L.slice(p * per, p * per + per).forEach((i, j) => { const x = x0 + (j % cols) * (w + 5), y = y0 + Math.floor(j / cols) * (h + 5), my = mio(i), cur = llevo(own, i), pr = ui.pr && ui.pr.id === i.id && !i.no, nu = i.id && (R.nu || {})[i.id]; G.cutBox(x, y, w, h, 8); c.fillStyle = cur ? '#1c4fb8' : my ? '#222c5c' : '#161d42'; c.fill(); c.lineWidth = pr || cur ? 3 : 1.5; c.strokeStyle = cur ? '#ffffff' : pr ? G.COL.GOLD : nu ? '#4dffb4' : '#070a14'; c.stroke();
         const th = h - 27; c.save(); if (!my && i.s && !pr) c.globalAlpha = 0.6; if (VIVO(i)) vivo(c, i, x + 3, y + 3, w - 6, th, own.st); else { const v = mini(i, own.st, Math.floor(w - 8), Math.floor(th)); if (v) c.drawImage(v, x + 4, y + 3, Math.floor(w - 8), Math.floor(th)); } c.restore();
         G.textFit(i.n, x + w / 2, y + h - 14, 11, w - 8, '#ffffff', 'center', 800); const pg = i.s && !my ? Math.min(1, cuenta(i.c, d) / i.m) : 0;
-        if (cur) G.text('✓ PUESTO', x + w / 2, y + h - 3, 10, '#ffffff', 'center', 900); else if (nu) G.text('¡NUEVO!', x + w / 2, y + h - 3, 10, '#4dffb4', 'center', 900); else if (!my && i.s) { c.fillStyle = '#0a0f26'; c.fillRect(x + 8, y + h - 9, w - 16, 5); c.fillStyle = '#1f8bff'; c.fillRect(x + 8, y + h - 9, (w - 16) * pg, 5); } else if (!my) G.text(G.money(i.p), x + w / 2, y + h - 3, 10, G.COL.GOLD, 'center', 900); else G.text('TUYO', x + w / 2, y + h - 3, 10, '#7fb8ff', 'center', 800);
+        if (cur) G.text('✓ PUESTO', x + w / 2, y + h - 3, 10, '#ffffff', 'center', 900); else if (nu) G.text('¡NUEVO!', x + w / 2, y + h - 3, 10, '#4dffb4', 'center', 900); else if (!my && i.t) G.text('TEMPORADA', x + w / 2, y + h - 3, 10, '#ff9ad6', 'center', 900); else if (!my && i.s) { c.fillStyle = '#0a0f26'; c.fillRect(x + 8, y + h - 9, w - 16, 5); c.fillStyle = '#1f8bff'; c.fillRect(x + 8, y + h - 9, (w - 16) * pg, 5); } else if (!my) G.text(G.money(i.p), x + w / 2, y + h - 3, 10, G.COL.GOLD, 'center', 900); else G.text('TUYO', x + w / 2, y + h - 3, 10, '#7fb8ff', 'center', 800);
         G.hit(x, y, w, h, () => pulsa(own, i)); });
       if (pages > 1) { G.button(X1 - 104, yb + 2, 46, 46, '‹', 'ghost', () => { ui.pg = (p + pages - 1) % pages; root.Snd.click(); }, 20); G.button(X1 - 54, yb + 2, 46, 46, '›', 'ghost', () => { ui.pg = (p + 1) % pages; root.Snd.click(); }, 20); }
       ui.der = pages > 1 ? 104 : 0;
@@ -183,8 +185,9 @@
     if (g === 'col' || g === 'cop' || g === 'pos') ui.der = 0;
     // abajo: lo que estás probando
     const aw = tw - ui.der, i = ui.pr;
-    if (i && i.s) { const n = Math.min(i.m, cuenta(i.c, d)); G.textFit(i.q, x0 + 4, yb + 20, 15, aw - 10, '#ffffff', 'left', 900); c.fillStyle = '#0a0f26'; c.fillRect(x0 + 4, yb + 29, aw - 78, 11); c.fillStyle = '#1f8bff'; c.fillRect(x0 + 4, yb + 29, (aw - 78) * n / i.m, 11); G.text(Math.floor(n) + '/' + i.m, x0 + aw - 8, yb + 40, 14, '#9fd8ff', 'right', 900); }
-    else if (i) { const p = G.Guia && G.Guia.regalo && G.Guia.regalo() ? 0 : i.g === 'col' ? pre(falta(i.slot, i.v)) : i.p; G.button(x0, yb + 2, aw - 4, 46, p ? `COMPRAR · ${G.money(p)}` : 'REGALO DE PACO', G.save.money >= p ? 'primary' : 'off', () => compra(own, i), 19); if (G.save.money < p) G.textFit(`Te faltan ${G.money(p - G.save.money)}`, x0 + aw / 2, yb - 0, 11, aw, G.COL.RED, 'center', 800); }
+    if (i && i.t) { G.textFit(i.t.n, x0 + 4, yb + 20, 16, aw - 110, '#ffffff', 'left', 900); G.text(`Nivel ${i.lv} · ${i.fila}`, x0 + 4, yb + 38, 13, '#9fd8ff', 'left', 800); G.button(x0 + aw - 104, yb + 2, 98, 46, 'VER', 'primary', () => G.Temp.abre('ropero'), 16); }
+    else if (i && i.s) { const n = Math.min(i.m, cuenta(i.c, d)); G.textFit(i.q, x0 + 4, yb + 20, 15, aw - 10, '#ffffff', 'left', 900); c.fillStyle = '#0a0f26'; c.fillRect(x0 + 4, yb + 29, aw - 78, 11); c.fillStyle = '#1f8bff'; c.fillRect(x0 + 4, yb + 29, (aw - 78) * n / i.m, 11); G.text(Math.floor(n) + '/' + i.m, x0 + aw - 8, yb + 40, 14, '#9fd8ff', 'right', 900); }
+    else if (i) { const p = G.Guia && G.Guia.regalo && G.Guia.regalo() ? 0 : i.g === 'col' ? pre(falta(i.slot, i.v)) : i.p; const gw = p && G.Temp && G.Temp.on ? 92 : 0; if (gw) G.button(x0 + aw - 4 - gw, yb + 2, gw, 46, gem(p) + ' ♦', G.save.gems >= gem(p) ? 'blue' : 'off', () => compra(own, i, 1), 17); G.button(x0, yb + 2, aw - 4 - (gw ? gw + 5 : 0), 46, p ? `COMPRAR · ${G.money(p)}` : 'REGALO DE PACO', G.save.money >= p ? 'primary' : 'off', () => compra(own, i), 19); if (G.save.money < p) G.textFit(`Te faltan ${G.money(p - G.save.money)}`, x0 + aw / 2, yb - 0, 11, aw, G.COL.RED, 'center', 800); }
     else opcion(c, own, g, x0, yb + 2, aw - 4) || G.textFit(ui.ok && G.clock - ui.ok < 2.5 ? '¡TUYO PARA SIEMPRE!' : 'Toca algo para probarlo: es gratis', x0 + 6, yb + 32, 14, aw - 12, ui.ok && G.clock - ui.ok < 2.5 ? '#4dffb4' : '#9fb2e6', 'left', 800);
   }
   function opcion(c, own, g, x, y, w) { // número, país, texto… del vinilo que llevas; sitio de la pegatina
@@ -195,11 +198,11 @@
   }
   // en el resultado: lo que acabas de ganar (una sola cosa; el resto te espera en el ropero)
   function premio(c, a, x, y, w) {
-    if (!on || !cola.length) return; const i = cola[cola.length - 1], own = M().data().own[M().data().cur]; if (!own) return; c.save(); c.globalAlpha = a; G.cutBox(x, y, w, 40, 8); c.fillStyle = '#1c4fb8'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#ffffff'; c.stroke(); if (VIVO(i)) vivo(c, i, x + 4, y + 2, 58, 36, own.st || {}); else { const v = mini(i, own.st || {}, 58, 36); if (v) c.drawImage(v, x + 4, y + 2, 58, 36); }
+    if (on && !cola.length && G.Temp && G.Temp.on) { G.Temp.enResultado(c, a, x, y, w); return; } if (!on || !cola.length) return; const i = cola[cola.length - 1], own = M().data().own[M().data().cur]; if (!own) return; c.save(); c.globalAlpha = a; G.cutBox(x, y, w, 40, 8); c.fillStyle = '#1c4fb8'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#ffffff'; c.stroke(); if (VIVO(i)) vivo(c, i, x + 4, y + 2, 58, 36, own.st || {}); else { const v = mini(i, own.st || {}, 58, 36); if (v) c.drawImage(v, x + 4, y + 2, 58, 36); }
     G.text(cola.length > 1 ? `¡GANAS ${cola.length} COSAS!` : '¡ES TUYO!', x + 70, y + 15, 12, '#4dffb4', 'left', 900); G.textFit(i.n, x + 70, y + 33, 17, w - 176, '#ffffff', 'left', 900, true); c.restore(); if (a < 0.6) return;
     const cur = llevo(own, i); G.button(x + w - 100, y + 3, 94, 34, cur ? '✓ PUESTO' : 'PÓNTELO', cur ? 'off' : 'green', () => { pulsa(own, i); }, 13);
   }
   const nuevos = () => { const r = on && G.save && st(); return r && r.nu ? Object.keys(r.nu).length : 0; };
-  G.Ropero = { on, ZITEMS, tienda, total, tuyas, limpia, ev, meta, acierto, caida, zona, fin, tengo, precio, apunta, puesto, pon, hereda, abre, pantalla, premio, cola, cuenta, nuevos, ui, fondo, grupo, suelta: () => { cola.length = 0; } };
+  G.Ropero = { on, ZITEMS, tienda, total, tuyas, limpia, ev, meta, acierto, caida, zona, fin, tengo, precio, apunta, puesto, pon, hereda, abre, pantalla, premio, cola, cuenta, nuevos, ui, fondo, dibujo, grupo, suelta: () => { cola.length = 0; if (G.Temp) G.Temp.ui.sube = 0; } };
   if (on) { G.screens = G.screens || {}; G.screens.ropero = pantalla; }
 })(typeof window !== 'undefined' ? window : globalThis);
