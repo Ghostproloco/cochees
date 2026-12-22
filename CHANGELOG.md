@@ -49,6 +49,13 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Si un jefe te gana, la próxima vez te deja algo de ventaja, y te lo dice.
 - Los vecinos: Paco te monta mejoras, Rosa te aconseja, Marta te saca en portada, Don Ramón cuenta la historia del barrio y Las Neón te graban.
 - ¿Dos derrotas con un jefe? Rosa te dice qué le falta a tu moto y te da un encargo de 3 minutos que lo paga.
+- LA NOCHE: sales a las 22:00 y tienes que ver amanecer. El reloj es tu vida: cruzar calles, caballitos en la zona, roces y caídas limpias dan segundos; caerte los quita. 24 calles seguidas, sin menús ni cargas.
+- En cada cruce eliges calle sin soltar el gas y ves lo que trae: lluvia, policía, obras, apagón con solo tu faro o un reto con premio.
+- Cada 3 calles, semáforo en rojo: Paco te ofrece 3 de sus 28 apaños para esa noche; 10 llevan truco.
+- A las 2:00 y a las 5:00 te espera un jefe. Y si ves amanecer, NOCHE SIN FIN.
+- NOCHE DE HOY: mismas calles, mismos apaños, mismos baches y misma moto prestada para todos. NOCHE LIBRE: con la tuya.
+- 21 sellos de la noche. Y aunque pierdas, siempre dejas una farola azul.
+- Arreglado: en la calle no se pintaba el cielo cuando la cámara se acercaba o alejaba.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

@@ -238,6 +238,7 @@
     if (!API.on || !M[id]) return true; const key = clave(id, o); if (CA.has(key)) return true; if (!trab || trab.key !== key) trab = { key, it: hacer(id, o), sd: 1 };
     const t0 = performance.now(), s0 = sd; sd = trab.sd; let r; do r = trab.it.next(); while (!r.done && performance.now() - t0 < (ms || 3)); if (!r.done) { trab.sd = sd; sd = s0; return false; } sd = s0; trab = null; guarda(key, r.value); return true;
   }
+  let ult = null; const adelanta = (id, ms, o) => !ult || prepara(id, medida(id, ult[0], ult[1], o), ms); // v2.0: LA NOCHE va pintando las calles que vienen
   const spr = {}; function halo(col) { if (!spr[col]) { const c = mk(64, 64), g = c.getContext('2d'); glow(g, 32, 32, 32, col, 0.95); spr[col] = c; } return spr[col]; }
   // copia una tira repetida en píxel entero. x0/x1: bordes en px reales
   function repite(c, im, off, y, x0, x1) { const w = im.width; let x = x0 - (((Math.round(off) % w) + w) % w); for (; x < x1; x += w) { const sx = Math.max(0, x0 - x), sw = Math.min(w, x1 - x) - sx; if (sw > 0) c.drawImage(im, sx, 0, sw, im.height, x + sx, y, sw, im.height); } }
@@ -248,7 +249,8 @@
   // v2.0: la misma calle vista por la cámara (z = aumento, vx = columna de la moto, cy = lo que sube la vista). Anclada al borde de abajo
   function conZoom(c, V, S, L, o, cam, clock, k, x0, x1, y0, X0, W, par) {
     const z = L.z, B = 360, Yz = y => Math.round(y0 + (B + (y - B) * z + L.cy) * k), rt = Yz(L.roadTop), an = x1 - x0, u = p => (cam * p + L.bx + (X0 - L.vx) / z) * k, kz = k * z, alto = Yz(L.bottom) - rt, zf = 1 + (z - 1) * 0.35, sk = o && o.sky || S.sky;
-    const Qc = root.G && root.G.calidad ? root.G.calidad() : 2, sua = n => { c.imageSmoothingEnabled = Qc >= n; }; sua(2); const sh = Math.max(V.sky.height, rt + 2); // el suavizado al ampliar cuesta: en calidad media solo en las casas; en baja, nada c.drawImage(V.sky, x0, rt - sh, an, sh);
+    const Qc = root.G && root.G.calidad ? root.G.calidad() : 2, sua = n => { c.imageSmoothingEnabled = Qc >= n; }, sh = Math.max(V.sky.height, rt + 2); // el suavizado al ampliar cuesta: en calidad media solo en las casas; en baja, nada
+    c.imageSmoothingEnabled = false; c.drawImage(V.sky, x0, rt - sh, an, sh); sua(2); // v2.0d1: esta línea se había quedado dentro del comentario y no se veía el cielo
     repiteZ(c, V.far, (cam * 0.05 + L.bx + (X0 - L.vx) / zf) * k, rt - (V.far.height + 8 * k) * zf, x0, x1, zf);
     c.fillStyle = S.campo ? dark(S.lejos[1], 0.05) : S.lejos[1]; c.fillRect(x0, rt - Math.round(9 * k * zf), an, Math.round(9 * k * zf));
     const um = u(par), ur = u(1); sua(1); repiteZ(c, V.mid, um, rt - V.mid.height * z, x0, x1, z); sua(2); repiteZ(c, V.road, ur, rt, x0, x1, z); if (V.refl) repiteZ(c, V.refl, um, rt, x0, x1, z);
@@ -261,7 +263,7 @@
     return true;
   }
   function pinta(c, id, cam, clock, L, o) {
-    const S = M[id], m = c.getTransform(), k = m.a, X0 = L.x0 || 0, W = (L.x1 === undefined ? L.W : L.x1) - X0, V = tiras(id, medida(id, k, L, o)); if (!V) return false;
+    const S = M[id], m = c.getTransform(), k = m.a, X0 = L.x0 || 0, W = (L.x1 === undefined ? L.W : L.x1) - X0, V = tiras(id, medida(id, k, L, o)); if (!V) return false; if (!L.mini) ult = [k, L];
     const x0 = Math.round(m.e + X0 * k), y0 = m.f, x1 = x0 + Math.round(W * k), Y = y => Math.round(y0 + y * k), rt = Y(L.roadTop), par = o && o.par || 0.62; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
     if (L.z) return conZoom(c, V, S, L, o, cam, clock, k, x0, x1, y0, X0, W, par);
     if (Y(L.top) > 0) { c.fillStyle = (o && o.sky || S.sky)[0]; c.fillRect(x0, L.mini ? Y(L.top) : 0, x1 - x0, Y(L.top) + 1); }
@@ -286,5 +288,5 @@
       POST.set(key, cv); if (POST.size > 40) POST.delete(POST.keys().next().value); }
     c.drawImage(cv, x, y, w, h); return true;
   }
-  const API = root.Calles = { postal, on: !/[?&]calles=0\b/.test((root.location && root.location.search) || ''), M, has: id => API.on && !!M[id], tiras, prepara, medida, pinta, repite, halo, gente, quien, glow, seed: n => { sd = n || 1; }, ids: Object.keys(M), limpia: () => CA.clear(), INK, PIEL, PELO, ROPA, PANT, T, dots, pintada, mix, dark, light, mk, ALTO };
+  const API = root.Calles = { postal, adelanta, on: !/[?&]calles=0\b/.test((root.location && root.location.search) || ''), M, has: id => API.on && !!M[id], tiras, prepara, medida, pinta, repite, halo, gente, quien, glow, seed: n => { sd = n || 1; }, ids: Object.keys(M), limpia: () => CA.clear(), INK, PIEL, PELO, ROPA, PANT, T, dots, pintada, mix, dark, light, mk, ALTO };
 })(typeof window !== 'undefined' ? window : globalThis);

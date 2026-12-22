@@ -49,7 +49,7 @@
   const lvl = () => { const t = st(); return t ? nivel(t.x) : 0; };
   function xp(n) { const t = st(); if (!t) return; const a = nivel(t.x); t.x = Math.min(1e6, t.x + n); const b = nivel(t.x); if (b > a) { root.Snd.fx && root.Snd.fx('nivel', 0.6); ui.sube = b; if (G.Moto && G.Moto.state && G.mode === 'moto') return; G.toast && G.toast(`¡Nivel ${b} de temporada!`, '#ffd36b'); } }
   // acabar cualquier prueba da XP por el tiempo que has estado: 25 por minuto, menús incluidos
-  const corre = r => { if (!on || !r || r.mode === 'lec' || r.mode === 'ciudad' || !r.res || r.res.why === 'nula') return; const s = Math.max(5, Math.min(180, (r.t || 0) - (r.goAt || 0))); xp(Math.round((s + 12) / 60 * K.min)); };
+  const corre = r => { if (!on || !r || r.mode === 'lec' || r.mode === 'ciudad' && !(r.nc && r.nc.n) || !r.res || r.res.why === 'nula') return; const s = Math.max(5, Math.min(180, r.nc ? r.nc.t : (r.t || 0) - (r.goAt || 0))); xp(Math.round((s + 12) / 60 * K.min)); };
   const abierta = (t, f, L) => L <= nivel(t.x) && !t[f][L] && (f === 'g' || t.oro);
   const pend = () => { const t = st(); let n = 0; if (t) for (let L = 1; L <= MAX; L++) n += (abierta(t, 'g', L) ? 1 : 0) + (abierta(t, 'o', L) ? 1 : 0); return n; };
   function coge(f, L) { const t = st(); if (!t || !abierta(t, f, L)) return null; t[f][L] = 1; const o = da(de(t.k)[f][L]); root.Save.write(); return o; }

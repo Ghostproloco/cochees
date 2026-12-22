@@ -199,10 +199,10 @@
     ['SALTOS', 'canon', '#33dd86', () => { G.mode = 'motoSaltos'; }, estr(d), mono('Dani', 'mrt', 0.35)],
     ['CONTRARRELOJ', 'sierra', '#b07bff', () => { G.mode = 'motoModos'; }, '', mono('Lore', 'cafe125')]], G.Barrio && G.Barrio.on ? 'barrio' : null); };
   if (!S.barrio) S.barrio = S.modos;
-  S.noche = () => { const d = M().data(); postales('LA NOCHE', [
+  S.nocheRetos = () => { const d = M().data(); postales(G.Noche && G.Noche.on ? 'OTROS RETOS' : 'LA NOCHE', [
     ['ELIMINACIÓN', 'fundicion', '#ff3b52', () => M().elimStart(), String((d.elim || {}).w | 0), mono('Bruno', 'mrt', 0.7)],
     ['SUPERVIVENCIA', 'puerto', '#ffb347', () => M().start('cab', { v: 'superv' }), Math.round(d.best.cabSv || 0) + ' m', mono('Yaiza', 'sendasm', 0.8)],
-    ['COPAS', 'neon', '#ffd21f', () => { G.mode = 'motoCopas'; }, '', mono('El Jefe', 'gpr')]]); };
+    ['COPAS', 'neon', '#ffd21f', () => { G.mode = 'motoCopas'; }, '', mono('El Jefe', 'gpr')]], G.Noche && G.Noche.on ? 'noche' : null); }; if (!S.noche) S.noche = S.nocheRetos; // v2.0: LA NOCHE está en js/noche-vista.js
   S.garaje = () => { const d = M().data(); postales('GARAJE', [
     ['MOTOS', 'poligono', '#2b9bff', () => { G.mode = 'motos'; }, Object.keys(d.own).length + '/' + M().IDS.length, mono('Tano', 'aerox')],
     ['TALLER', 'oxido', '#ffd21f', () => { G.mode = 'motoTaller'; }, '', mono('Tuercas', 'zip')],

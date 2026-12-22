@@ -65,7 +65,7 @@
   const caida = r => { if (!on || r.mode === 'lec') return; r.mseg = 0; r.cay = 1; ev('caida', 1); };
   function zona(r, k, q) { if (k === 'entra') ev('zona', 1); else { ev('zac', q.d); ev('zseg', q.s); } }
   function fin(r) { // al acabar una carrera
-    if (!on || r.mode === 'lec' || !r.res) return; const R = r.res, d = M().data(), s = st(), n = s.n; if (R.why === 'nula') return; const ok = R.k === 'salto' ? R.ok : R.k === 'arr' || R.k === 'banda' ? r.me.fin !== undefined : true;
+    if (!on || r.mode === 'lec' || !r.res) return; const R = r.res, d = M().data(), s = st(), n = s.n; if (R.why === 'nula' || R.k === 'noche' && !R.n) return; const ok = R.k === 'salto' ? R.ok : R.k === 'arr' || R.k === 'banda' ? r.me.fin !== undefined : true;
     if (r.scene) { const sc = n.sc = n.sc || {}; const k = String(r.scene).toLowerCase().replace(/[^a-z_0-9]/g, '').slice(0, 16); if (k.length > 1) sc[k] = 1; ev('e_' + k, 1); }
     ev('carr', 1); n.rs = ok && !r.cay && !r.crashes ? (n.rs | 0) + 1 : 0; ev('sinc', n.rs); if (r.wxk === 'lluvia' && ok) ev('lluvia', 1); ev('vmax', Math.round((R.vmax || r.me.vmax || 0) * 3.6));
     const w = R.win && (R.k === 'arr' || R.k === 'banda' || R.k === 'jefe'); if (w) { ev('gana', 1); if (r.me.finZ) ev('zgana', 1); if (R.k === 'arr' && R.me && R.rv) { if (R.rv - R.me < 0.15) ev('foto', 1); if (R.rv - R.me > 2) ev('paliza', 1); } } if (r.me.finZ) ev('zmeta', 1);
