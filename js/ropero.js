@@ -19,12 +19,16 @@
     ['gesto', 'saludo', 'Saludo al barrio', 'Gana 1 carrera', 'gana', 1], ['gesto', 'brinco', 'Brincos', 'Gana 5 carreras', 'gana', 5], ['gesto', 'reverencia', 'Reverencia', 'Gana una llegada apretada', 'foto', 1], ['gesto', 'baile', 'Bailoteo', 'Gana 20 carreras', 'gana', 20], ['gesto', 'cabra', 'A una rueda', 'Gana cruzando la meta en la ZONA AZUL', 'zgana', 1], ['gesto', 'sentadillas', 'Sentadillas', 'Gana por más de 2 segundos', 'paliza', 1],
     ['luz', 'latido', 'Latido', 'Corre en 5 calles distintas', 'calles', 5], ['luz', 'arcoiris', 'Luz arcoíris', 'Corre en 10 calles distintas', 'calles', 10], ['luz', 'ola', 'Ola de luz', 'Haz 5 salidas perfectas', 'verde', 5], ['luz', 'doble', 'Azul y rosa', 'Haz 25 salidas perfectas', 'verde', 25], ['luz', 'carrera', 'Luces que corren', 'Pasa de 100 km/h', 'vmax', 100],
     ['fondo', 'puerto', 'Puerto', 'Corre 3 veces en el Puerto', 'e_puerto', 3], ['fondo', 'neon', 'Avenida Neón', 'Corre 3 veces en la Avenida Neón', 'e_neon', 3], ['fondo', 'costa', 'Paseo marítimo', 'Corre 3 veces en el Paseo marítimo', 'e_costa', 3], ['fondo', 'faro', 'Faro', 'Corre 3 veces en el Faro', 'e_faro', 3], ['fondo', 'sierra', 'Sierra', 'Corre 3 veces en la Sierra', 'e_sierra', 3],
+    // de los jefes (js/jefes.js)
+    ['humo', 'dani', 'Humo violeta', 'Gana a Dani', 'j_dani', 1], ['cd', 'rubio', 'Casco de flores', 'Gana a El Rubio', 'j_rubio', 1], ['estela', 'chispa', 'Chispazos', 'Gana a Chispa', 'j_chispa', 1], ['cd', 'bulldog', 'Casco de pinchos', 'Gana a Bulldog', 'j_bulldog', 1], ['lla', 'lupe', 'Llantas de espray', 'Gana a Lupe', 'j_lupe', 1], ['chupa', 'rata', 'Chupa de Rata', 'Pilla a Rata', 'j_rata', 1], ['luz', 'voltio', 'Luces de Voltio', 'Gana a DJ Voltio', 'j_voltio', 1], ['luz', 'vidal', 'Sirena', 'Escapa de la Inspectora Vidal', 'j_vidal', 1], ['fin', 'kato', 'Pintura Kato', 'Gana a los Gemelos Kato', 'j_kato', 1], ['estela', 'sombra', 'Estela de Sombra', 'Gana a Sombra', 'j_sombra', 1], ['fin', 'toro', 'Oro del Toro', 'Gana a El Toro', 'j_toro', 1], ['fin', 'reina', 'Manto de la Reina', 'Gana a La Reina', 'j_reina', 1],
   ].map(([s, v, n, q, c, m]) => ({ id: 'z:' + s + ':' + v, s, v, n, q, c, m }));
   const MAXC = { zac: 1, zseg: 1, mseg: 1, sinc: 1, vmax: 1 }, GLOBAL = { estela: 1, gesto: 1, fondo: 1 }, PILOTO = { cd: 1, chupa: 1 };
   // cuentas que ya se saben por la partida (así nadie pierde lo que ya había hecho)
+  const jefe = (d, id) => d.jef && d.jef[id] && d.jef[id].g ? 1 : 0;
   const DER = {
     dliga: d => d.liga | 0, dbanda: d => d.banda | 0, djobs: d => d.jobs | 0, delim: d => (d.elim || {}).w | 0, dcab: d => +(d.best || {}).cab || 0, dtot: d => +(d.best || {}).tot || 0, dplaca: d => +(d.best || {}).placa || 0,
     dcirc: d => Object.values((d.best || {}).salt || {}).filter(v => v.fin).length, dmed: d => Object.values((d.best || {}).salt || {}).reduce((a, v) => a + (v.med | 0), 0), dcrono: d => Object.keys((d.best || {}).crono || {}).length, dplata: d => Object.values((d.best || {}).crono || {}).filter(v => v.med >= 2).length, doro: d => Object.values((d.best || {}).crono || {}).filter(v => v.med >= 3).length,
+    j_dani: d => jefe(d, 'dani'), j_rubio: d => jefe(d, 'rubio'), j_chispa: d => jefe(d, 'chispa'), j_bulldog: d => jefe(d, 'bulldog'), j_lupe: d => jefe(d, 'lupe'), j_rata: d => jefe(d, 'rata'), j_voltio: d => jefe(d, 'voltio'), j_vidal: d => jefe(d, 'vidal'), j_kato: d => jefe(d, 'kato'), j_sombra: d => jefe(d, 'sombra'), j_toro: d => jefe(d, 'toro'), j_reina: d => jefe(d, 'reina'),
     dcopa: d => Object.values(d.copas || {}).filter(v => v > 0).length, temporada: () => 0, calles: d => Object.keys(((d.rop || {}).n || {}).sc || {}).length,
   };
   // ---------- LO QUE SE COMPRA (listas de motos.js): hueco → [grupo, lista [valor, nombre, precio]] ----------
@@ -64,7 +68,7 @@
     if (!on || r.mode === 'lec' || !r.res) return; const R = r.res, d = M().data(), s = st(), n = s.n; if (R.why === 'nula') return; const ok = R.k === 'salto' ? R.ok : R.k === 'arr' || R.k === 'banda' ? r.me.fin !== undefined : true;
     if (r.scene) { const sc = n.sc = n.sc || {}; const k = String(r.scene).toLowerCase().replace(/[^a-z_0-9]/g, '').slice(0, 16); if (k.length > 1) sc[k] = 1; ev('e_' + k, 1); }
     ev('carr', 1); n.rs = ok && !r.cay && !r.crashes ? (n.rs | 0) + 1 : 0; ev('sinc', n.rs); if (r.wxk === 'lluvia' && ok) ev('lluvia', 1); ev('vmax', Math.round((R.vmax || r.me.vmax || 0) * 3.6));
-    const w = R.win && (R.k === 'arr' || R.k === 'banda'); if (w) { ev('gana', 1); if (r.me.finZ) ev('zgana', 1); if (R.k === 'arr' && R.me && R.rv) { if (R.rv - R.me < 0.15) ev('foto', 1); if (R.rv - R.me > 2) ev('paliza', 1); } } if (r.me.finZ) ev('zmeta', 1);
+    const w = R.win && (R.k === 'arr' || R.k === 'banda' || R.k === 'jefe'); if (w) { ev('gana', 1); if (r.me.finZ) ev('zgana', 1); if (R.k === 'arr' && R.me && R.rv) { if (R.rv - R.me < 0.15) ev('foto', 1); if (R.rv - R.me > 2) ev('paliza', 1); } } if (r.me.finZ) ev('zmeta', 1);
     for (const k in n) if (k.startsWith('e_') && !ZITEMS.some(i => i.c === k)) delete n[k]; gana(d); root.Save.write();
   }
   // ---------- tener, probar, poner ----------

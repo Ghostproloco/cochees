@@ -67,7 +67,7 @@
     for (const i of Z.t) { const pv = !i || crono(d, i - 1).med | 0; add('t', i, crono(d, i).med | 0, pv, pv ? '' : TR('Saca bronce en') + ' ' + TR(X.CRONO[i - 1].n)); }
     for (const e of Z.e) add('e', e, (fars(d)[e] | 0) > 0, true); return L;
   }
-  const cuenta = (Z, d) => { const L = luces(Z, d); return { n: L.filter(q => q.ok).length, tot: L.length }; };
+  const cuenta = (Z, d) => { const L = luces(Z, d); const luz = L.filter(q => q.ok).length, j = J(); return { luz, n: luz + (j ? Z.j.filter(i => j.ganado(i, d)).length : 0), tot: L.length + (j ? 2 : 0) }; };
   const azulZ = (Z, d) => !!(J() && J().ganado(Z.j[1], d));
   const zona = id => ZONAS.find(Z => Z.id === id), sede = () => { const L = on && G.save ? ZONAS.filter(Z => azulZ(Z, D())) : []; return L.length ? L[L.length - 1].esc : 'casco'; };
   function sigue(d) { // la zona donde está lo siguiente que hacer
