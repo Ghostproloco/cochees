@@ -19,6 +19,13 @@
   const idDe = {}; function deKey(key) { if (idDe[key]) return idDe[key]; const M = root.Motos && root.Motos.MOTOS; if (!M) return ''; for (const id in M) for (const k of M[id].imgs) idDe[k] = id; return idDe[key] || ''; }
   const algo = up => !!up && ['carbu', 'vari', 'susp', 'cilindro', 'encendido', 'aero', 'gomas'].some(k => up[k] > 0), clave = up => up ? ['carbu', 'vari', 'susp', 'cilindro', 'encendido', 'aero', 'gomas'].map(k => up[k] | 0).join('') : '';
   const CA = new Map();
+  // v2.0: la hoja es casi toda transparente y pegarla entera costaba más que la propia moto. Se recorta una sola vez, al crearla, a lo que tiene pintado
+  function recorta(cv) {
+    const w = cv.width, h = cv.height; let d; try { d = cv.getContext('2d').getImageData(0, 0, w, h).data; } catch (e) { cv.ox = cv.oy = 0; return cv; }
+    let a = w, b = h, p = -1, q = -1; for (let y = 0, i = 3; y < h; y++) for (let x = 0; x < w; x++, i += 4) if (d[i]) { if (x < a) a = x; if (x > p) p = x; if (y < b) b = y; if (y > q) q = y; }
+    if (p < 0) return { width: 0 }; a = Math.max(0, a - 1); b = Math.max(0, b - 1); p = Math.min(w - 1, p + 1); q = Math.min(h - 1, q + 1);
+    const o = document.createElement('canvas'); o.width = p - a + 1; o.height = q - b + 1; o.getContext('2d').drawImage(cv, -a, -b); o.ox = a; o.oy = b; return o;
+  }
   function hoja(key, mt, up, capa) {
     const k = key + clave(up) + capa; let cv = CA.get(k); if (cv) return cv; const id = deKey(key), S = sitio(id, tipo(id)), u = Math.hypot(mt.f[0] - mt.r[0], mt.f[1] - mt.r[1]) / 10, X = x => mt.r[0] + x * u, Y = y => mt.r[1] - y * u;
     cv = document.createElement('canvas'); cv.width = mt.w; cv.height = Math.ceil(mt.h + 20); const g = cv.getContext('2d'); g.lineJoin = g.lineCap = 'round';
@@ -36,11 +43,11 @@
       if (n('cilindro')) { const c = COL[n('cilindro')]; g.save(); g.translate(X(mx), Y(my)); g.rotate(mr); for (let i = 0; i < 4; i++) { const ww = w * (i ? 1 : 0.7); g.beginPath(); g.rect(-ww / 2, -w * 0.5 + i * w * 0.26, ww, w * 0.17); g.lineWidth = 5; g.strokeStyle = INK; g.stroke(); g.fillStyle = c; g.fill(); } g.restore(); } // culata de aletas
       if (n('encendido')) { const c = COL[n('encendido')], x = X(mx) + Math.sin(mr) * w * 0.7, y = Y(my) - Math.cos(mr) * w * 0.72; for (const [l, s] of [[9, INK], [5, c]]) { g.lineWidth = l; g.strokeStyle = s; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - u * 0.2, y - u * 0.7, x - u * 1.1, y - u * 0.5, x - u * 1.25, y + u * 0.35); g.stroke(); } g.beginPath(); g.arc(x, y, u * 0.17, 0, 7); bor('#ffffff', 4); } // cable y bujía
     }
-    CA.set(k, cv); if (CA.size > 48) CA.delete(CA.keys().next().value); return cv;
+    cv = recorta(cv); CA.set(k, cv); if (CA.size > 48) CA.delete(CA.keys().next().value); return cv;
   }
   // capa 0: detrás de la carrocería · capa 1: delante. rc y s, como en drawBike
   function pinta(c, key, mt, rc, s, up, capa) {
-    if (!on || !algo(up) || !deKey(key)) return; const cv = hoja(key, mt, up, capa); c.drawImage(cv, -rc[0] * s, -rc[1] * s, cv.width * s, cv.height * s);
+    if (!on || !algo(up) || !deKey(key)) return; const cv = hoja(key, mt, up, capa); if (cv.width) c.drawImage(cv, (cv.ox - rc[0]) * s, (cv.oy - rc[1]) * s, cv.width * s, cv.height * s);
   }
   // lo que gira: raya de color en la goma y corona de atrás
   function rueda(c, key, mt, w, rc, s, sp, up, tras) {

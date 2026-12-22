@@ -1,5 +1,5 @@
 // v0.70 · COMPARTIR: clips en vertical para TikTok, retos con enlace (fantasma) y enlaces de fuera (Discord).
-// - Clip: mientras juegas (carrera, ciudad, motos) se guardan los últimos 15 s en pequeño (fotos JPEG a 15 por segundo y el
+// - Clip: mientras juegas (carrera, ciudad, motos) se guardan los últimos 15 s en pequeño (fotos JPEG, hasta 30 por segundo, y el
 //   sonido del juego). Al pulsar 🎬 se monta un vídeo 720×1280 con el logo y se comparte (o se descarga en el ordenador).
 // - Reto con enlace: tu ¼ de milla (coche, reacción y recorrido) cabe en un enlace. Quien lo abre corre contra tu fantasma
 //   sin cuenta y puede devolverte el reto. Los datos del enlace se limpian como los de los retos online.
@@ -39,7 +39,7 @@
   }
 
   // ---------- CLIP: búfer de los últimos segundos ----------
-  const KEEP = 15, FPS = 15, FW = 768, FH = 432;
+  const KEEP = 15, PESO = 26e6, FW = 768, FH = 432;
   const C = { frames: [], pend: 0, last: 0, busy: null, sr: 0, aL: null, aR: null, aPos: 0, aFill: 0, node: null, cap: '', capAt: 0, err: '' };
   const enabled = () => G.save && G.save.clips !== false && !!root.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream;
   const playing = () => ['race', 'libre', 'moto'].includes(G.mode);
@@ -69,29 +69,37 @@
     if (G.mode !== 'moto' || !C.ext) grab();
   }
   // v1.08: las motos piden la foto antes de dibujar los mandos y el marcador (repetición y clip limpios)
-  function snap() { C.ext = true; if (G.mode === 'moto' && !C.busy && !C.hold && recOn()) grab(); }
+  function snap(cx) { C.ext = true; C.cx = cx; if (G.mode === 'moto' && !C.busy && !C.hold && recOn()) grab(); }
   function grab() {
-    const now = performance.now(), D = root.DEVICE, fps = D && D.q === 0 ? 8 : D && D.low ? 12 : FPS; if (now - C.last < 1000 / fps - 4 || C.pend > 2) return; C.last = now; // v0.84: menos fotos por segundo con calidad baja
+    const cx = C.cx;
+    const now = performance.now(), fps = ritmo(); if (now - C.last < 1000 / fps - 5) return; if (C.pend > 3) { C.salta++; mira(now); return; } C.last = now;
     if (!small) { small = document.createElement('canvas'); small.width = FW; small.height = FH; }
     const g = small.getContext('2d'); const v = G.view || { x: 0, y: 0, w: G.ctx.canvas.width, h: G.ctx.canvas.height }; g.drawImage(G.ctx.canvas, v.x, v.y, v.w, v.h, 0, 0, FW, FH); C.pend++;
-    small.toBlob(b => { C.pend--; if (!b || C.hold) return; C.frames.push({ t: now, b }); while (C.frames.length && now - C.frames[0].t > KEEP * 1000) C.frames.shift();
+    small.toBlob(b => { C.pend--; if (!b || C.hold) return; C.frames.push({ t: now, b, cx }); C.peso += b.size; while (C.frames.length && (now - C.frames[0].t > KEEP * 1000 || C.peso > PESO)) C.peso -= C.frames.shift().b.size;
       while (C.marks.length && C.frames.length && C.marks[0].t < C.frames[0].t) C.marks.shift(); }, 'image/jpeg', 0.72);
+    C.gasto += performance.now() - now; C.hechas++; mira(now);
   }
-  function reset() { C.frames = []; C.aFill = 0; C.marks = []; C.hold = false; }
+  // v2.0: fotos por segundo según el móvil. ALTO 30, MEDIO 20, BAJO 10; y si al móvil le cuesta (hacer la foto tarda, se acumulan o el juego baja de 50), un escalón menos y se queda así
+  const RITMO = [10, 20, 30], ESC = [10, 15, 20, 30]; C.tope = 30; C.gasto = 0; C.hechas = 0; C.salta = 0; C.peso = 0; C.mira = 0;
+  const ritmo = () => Math.min(C.tope, RITMO[G.calidad ? G.calidad() : 2]);
+  function mira(now) { if (now - C.mira < 2000) return; if (C.mira && now - C.mira < 4000 && C.hechas > 8) { const mal = C.gasto / C.hechas > 5 || C.salta > C.hechas * 0.25 || (G.fps && G.fps < 50); if (mal && ritmo() > ESC[0]) C.tope = ESC[Math.max(0, ESC.indexOf(ritmo()) - 1)]; } C.mira = now; C.gasto = 0; C.hechas = 0; C.salta = 0; }
+  function reset() { C.frames = []; C.peso = 0; C.aFill = 0; C.marks = []; C.hold = false; }
   C.marks = [];
   // v1.08: momentos de la carrera (meta, récord, salto…) para saltar a ellos en la repetición
   function mark(l) { if (recOn() && playing() && !C.hold) { C.marks.push({ t: performance.now(), l: String(l || '').slice(0, 24) }); if (C.marks.length > 12) C.marks.shift(); } }
   function hold(on) { C.hold = !!on; }
   // texto del clip (lo ponen los modos: «¡9,84 s!», «¡Caballito de 52 m!»…)
   function caption(t) { C.cap = String(t || '').slice(0, 40); C.capAt = G.clock; }
-  const ready = () => enabled() && C.frames.length > FPS * 2;
+  const ready = () => enabled() && C.frames.length > 20 && C.frames[C.frames.length - 1].t - C.frames[0].t > 2000;
 
   async function makeClip() {
     if (C.busy) return; if (!ready()) { G.toast(enabled() ? 'Juega unos segundos más para grabar un clip' : 'Este navegador no puede grabar vídeo', G.COL.MUTED); return; }
-    const fr = C.frames.slice(), dur = (fr[fr.length - 1].t - fr[0].t) / 1000 + 1 / FPS;
+    const fr = C.frames.slice(), dur = (fr[fr.length - 1].t - fr[0].t) / 1000 + 1 / 30;
     C.busy = { p: 0, t0: performance.now(), dur };
     try {
-      const imgs = await Promise.all(fr.map(f => createImageBitmap(f.b)));
+      // las fotos se abren de 12 en 12, según hacen falta: todas a la vez eran cientos de MB y tumbaban móviles con poca memoria
+      const imgs = new Map(), abre = i => { if (i < 0 || i >= fr.length || imgs.has(i)) return null; imgs.set(i, null); return createImageBitmap(fr[i].b).then(b => { if (imgs.has(i)) imgs.set(i, b); else b.close && b.close(); }).catch(() => {}); };
+      await Promise.all(Array.from({ length: 12 }, (_, i) => abre(i))); let i = 0, ult = imgs.get(0), mir;
       const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280; const g = cv.getContext('2d');
       const vs = cv.captureStream(30), tracks = [...vs.getVideoTracks()];
       let src = null;
@@ -111,14 +119,16 @@
       await new Promise(res => {
         const step = () => {
           const t = (performance.now() - t0) / 1000; C.busy.p = Math.min(1, t / dur);
-          const i = Math.min(imgs.length - 1, Math.floor(t * imgs.length / dur));
-          frameV(g, imgs[i], cap, t, dur);
+          const T = fr[0].t + t * 1000; while (i < fr.length - 1 && fr[i + 1].t <= T) i++; for (let k = 0; k < 12; k++) abre(i + k); // a su hora de verdad: no se acelera ni se frena
+          for (let k = i; k >= 0 && k > i - 6; k--) if (imgs.get(k)) { ult = imgs.get(k); break; } for (const [k, b] of imgs) if (k < i - 6) { if (b === ult) continue; b && b.close && b.close(); imgs.delete(k); }
+          const X = fr[i].cx; if (X !== undefined) mir = mir === undefined ? X : mir + (X - mir) * 0.12; // el encuadre sigue a la moto, suave
+          if (ult) frameV(g, ult, cap, t, dur, mir);
           if (t >= dur + 0.15) { res(); return; }
           setTimeout(step, 1000 / 30);
         };
         step();
       });
-      rec.stop(); await done; imgs.forEach(b => b.close && b.close());
+      rec.stop(); await done; imgs.forEach(b => b && b.close && b.close()); imgs.clear();
       const blob = new Blob(parts, { type: (type || 'video/webm').split(';')[0] }), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       C.busy = null;
       G.Metas && G.Metas.ev && G.Metas.ev('clip');
@@ -127,23 +137,17 @@
   }
   // un fotograma del vídeo vertical: fondo, logo, frase, la partida en grande y el enlace
   const F = '"Saira Condensed", "Arial Narrow", sans-serif';
-  function frameV(g, img, cap, t, dur) {
-    const gr = g.createLinearGradient(0, 0, 0, 1280); gr.addColorStop(0, '#120a1e'); gr.addColorStop(0.5, '#05090e'); gr.addColorStop(1, '#1a0b10');
-    g.fillStyle = gr; g.fillRect(0, 0, 720, 1280);
-    // la partida ocupa el centro, ampliada (se ve el 76 % del ancho, un poco a la izquierda, donde va tu coche o tu moto)
-    const sw = FW * 0.76, sh = sw * 9 / 16, sx = Math.max(0, Math.min(FW - sw, FW * 0.44 - sw / 2)), sy = (FH - sh) / 2;
-    g.save(); g.shadowColor = 'rgba(255,122,47,.5)'; g.shadowBlur = 40; g.fillStyle = '#000'; g.fillRect(0, 440, 720, 405); g.restore();
-    g.drawImage(img, sx, sy, sw, sh, 0, 440, 720, 405);
-    const bar = g.createLinearGradient(0, 0, 720, 0); bar.addColorStop(0, '#ff7a2f'); bar.addColorStop(1, '#ff3d9a');
-    g.fillStyle = bar; g.fillRect(0, 434, 720, 6); g.fillRect(0, 845, 720, 6);
-    const pop = Math.min(1, t / 0.35), s = 0.6 + 0.4 * pop + 0.06 * Math.sin(Math.min(1, t / 0.35) * Math.PI);
+  function frameV(g, img, cap, t, dur, cx) {
+    g.fillStyle = '#0b1026'; g.fillRect(0, 0, 720, 1280); g.fillStyle = '#1b2f8f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(720, 0); g.lineTo(720, 262); g.lineTo(0, 310); g.fill();
+    // v2.0: la partida, en un cuadrado grande (se ve algo más de la mitad del ancho, donde va tu moto)
+    const sx = Math.max(0, Math.min(FW - FH, cx === undefined ? FW * 0.42 - FH / 2 : cx * FW / W - FH * 0.36)); g.drawImage(img, sx, 0, FH, FH, 0, 300, 720, 720); g.fillStyle = '#ffd21f'; g.beginPath(); g.moveTo(0, 304); g.lineTo(720, 256); g.lineTo(720, 270); g.lineTo(0, 318); g.fill(); g.fillStyle = '#1b2f8f'; g.beginPath(); g.moveTo(0, 304); g.lineTo(720, 256); g.lineTo(720, 240); g.lineTo(0, 240); g.fill();
+    g.fillStyle = '#0b1026'; g.fillRect(0, 1020, 720, 260); g.fillStyle = '#ffd21f'; g.fillRect(0, 1014, 720, 8);
+    const pop = Math.min(1, t / 0.35), s = 0.6 + 0.4 * pop + 0.06 * Math.sin(pop * Math.PI);
     g.textAlign = 'center'; g.lineJoin = 'round';
-    const txt = (str, x, y, size, fill, stroke) => { g.font = `italic 900 ${size}px ${F}`; g.lineWidth = Math.max(6, size / 7); g.strokeStyle = stroke || '#05070c'; g.strokeText(str, x, y); g.fillStyle = fill; g.fillText(str, x, y); };
-    g.save(); g.translate(360, 150); g.scale(s, s); txt('ZONA', -6, 0, 120, '#ffffff'); txt('AZUL', 10, 110, 130, '#2fd6ff'); g.restore();
-    txt(G.L(cap).toUpperCase(), 360, 365, cap.length > 18 ? 52 : 66, '#ffd36b');
-    txt(G.L('JUEGA GRATIS 🏁'), 360, 970, 64, '#6dffa8');
-    g.font = `800 34px ${F}`; g.fillStyle = '#cfe3ff'; g.fillText(G.L('Zona Azul · juego de arrancones'), 360, 1030);
-    g.font = `700 26px ${F}`; g.fillStyle = '#7f90a3'; g.fillText('legendcourt.com/zona-azul', 360, 1072);
+    const txt = (str, x, y, size, fill, w) => { g.font = `italic 900 ${size}px ${F}`; const m = w ? g.measureText(str).width : 0; if (m > w) { size = Math.floor(size * w / m); g.font = `italic 900 ${size}px ${F}`; } g.lineWidth = Math.max(6, size / 6); g.strokeStyle = '#0b1026'; g.strokeText(str, x, y); g.fillStyle = fill; g.fillText(str, x, y); };
+    g.save(); g.translate(360, 118); g.scale(s, s); txt('ZONA AZUL', 0, 0, 128, '#ffffff', 660); g.restore();
+    txt(G.L(cap).toUpperCase(), 360, 212, 70, '#ffd21f', 660);
+    txt(G.L('JUEGA GRATIS'), 360, 1118, 76, '#ffffff', 660); g.font = `800 34px ${F}`; g.fillStyle = '#9fd8ff'; g.fillText('legendcourt.com/zona-azul', 360, 1172);
     if (t > dur - 0.6) { g.fillStyle = `rgba(255,255,255,${Math.max(0, (t - dur + 0.6) / 0.6) * 0.25})`; g.fillRect(0, 0, 720, 1280); }
   }
   function drawBusy() {
@@ -170,7 +174,7 @@
   function replay(back) {
     if (!replayReady()) { G.toast('No hay repetición de esta carrera', G.COL.MUTED); return; }
     const fr = C.frames.slice();
-    Object.assign(RP, { on: true, fr, marks: C.marks.filter(m => m.t >= fr[0].t), back: back || G.mode, pos: 0, sp: 1, play: true, last: performance.now(), cache: new Map(), pend: new Set(), ui: 1 });
+    Object.assign(RP, { on: true, fr, marks: C.marks.filter(m => m.t >= fr[0].t), back: back || G.mode, pos: 0, sp: 1, play: true, last: performance.now(), cache: new Map(), pend: new Set(), ui: 1, toca: G.clock, k: 0 });
     G.mode = 'replay'; G.Metas && G.Metas.ev && G.Metas.ev('replay');
   }
   function rpClose() { for (const b of RP.cache.values()) b.close && b.close(); RP.cache.clear(); RP.on = false; G.mode = RP.back; }
@@ -189,19 +193,23 @@
     const i = rpIdx(RP.pos), f = RP.fr;
     for (let k = -1; k <= 4; k++) rpWant(i + k);
     for (const k of [...RP.cache.keys()]) if (k < i - 3 || k > i + 8) { const b = RP.cache.get(k); b.close && b.close(); RP.cache.delete(k); }
-    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    // v2.0: con los mandos a la vista la imagen se encoge para que no tapen tu moto; al rato se esconden y se ve entera. Un toque los trae.
+    const reloj = G.clock, ver = !RP.play || reloj - RP.toca < 2.6; RP.k = Math.max(0, Math.min(1, RP.k + (ver ? -1 : 1) * dt / 220));
+    const e = RP.k * RP.k * (3 - 2 * RP.k), rh = 266 + 94 * e, rw = W * rh / H, rx = (W - rw) / 2, ry = 30 * (1 - e), toca = f => () => { RP.toca = G.clock; f(); };
+    c.fillStyle = '#000'; c.fillRect(G.X0 === undefined ? 0 : G.X0, 0, (G.X1 === undefined ? W : G.X1) - (G.X0 || 0), H);
     const a = rpGet(i);
     if (a) {
-      c.drawImage(a, 0, 0, W, H);
+      c.drawImage(a, rx, ry, rw, rh);
       const b = RP.sp < 1 && i + 1 < f.length && RP.cache.get(i + 1);
-      if (b) { const k = (f[0].t + RP.pos - f[i].t) / Math.max(1, f[i + 1].t - f[i].t); c.save(); c.globalAlpha = Math.max(0, Math.min(1, k)); c.drawImage(b, 0, 0, W, H); c.restore(); }
+      if (b) { const k = (f[0].t + RP.pos - f[i].t) / Math.max(1, f[i + 1].t - f[i].t); c.save(); c.globalAlpha = Math.max(0, Math.min(1, k)); c.drawImage(b, rx, ry, rw, rh); c.restore(); }
     } else G.text('…', W / 2, H / 2, 20, '#ffffff', 'center', 900);
-    // franjas de cine y marca de repetición
+    G.hit(G.X0 === undefined ? 0 : G.X0, 0, (G.X1 === undefined ? W : G.X1) - (G.X0 || 0), H, toca(() => {})); if (e >= 1) return;
+    c.save(); c.globalAlpha = 1 - e; // franjas de cine y marca de repetición
     c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, W, 30);
     if ((G.clock * 2 | 0) % 2 || !RP.play) { c.beginPath(); c.arc(18, 15, 5, 0, 7); c.fillStyle = RP.play ? '#ff3d3d' : '#888'; c.fill(); }
     G.text('REPETICIÓN', 30, 20, 13, '#ffffff', 'left', 900);
     if (RP.sp < 1) G.outlined(RP.sp === 0.5 ? '½ ' + G.L('CÁMARA LENTA') : '¼ ' + G.L('CÁMARA LENTA'), W / 2, 21, 14, G.COL.GOLD, 'center', 4);
-    G.button(W - 92, 4, 84, 22, '✕ ' + G.L('SALIR'), 'ghost', rpClose, 11);
+    G.button(W - 92, 4, 84, 22, '✕ ' + G.L('SALIR'), 'ghost', rpClose, 11); if (RP.k > 0.5) { c.restore(); return; }
     // barra de abajo: tiempo, momentos y mandos
     const y = H - 64; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(0, y, W, 64);
     const bx = 16, bw = W - 32, D = Math.max(1, rpDur());
@@ -209,15 +217,15 @@
     c.fillStyle = G.COL.ORANGE; G.rr(bx, y + 10, bw * RP.pos / D, 6, 3); c.fill();
     for (const m of RP.marks) { const mx = bx + bw * (m.t - f[0].t) / D; c.fillStyle = G.COL.GOLD; c.beginPath(); c.moveTo(mx, y + 8); c.lineTo(mx - 4, y + 1); c.lineTo(mx + 4, y + 1); c.fill(); }
     c.beginPath(); c.arc(bx + bw * RP.pos / D, y + 13, 7, 0, 7); c.fillStyle = '#fff'; c.fill();
-    G.ui.push({ x: bx - 6, y: y, w: bw + 12, h: 24, drag: x => { RP.pos = Math.max(0, Math.min(1, (x - bx) / bw)) * D; RP.play = false; } });
+    G.ui.push({ x: bx - 6, y: y, w: bw + 12, h: 24, drag: x => { RP.pos = Math.max(0, Math.min(1, (x - bx) / bw)) * D; RP.play = false; RP.toca = G.clock; } });
     const by = y + 26;
-    G.button(16, by, 44, 30, RP.play ? '❚❚' : '▶', 'primary', () => { if (!RP.play && RP.pos >= rpDur()) RP.pos = 0; RP.play = !RP.play; }, 14);
-    [[1, '1×'], [0.5, '½×'], [0.25, '¼×']].forEach(([v, l], k) => G.button(68 + k * 50, by, 46, 30, l, RP.sp === v ? 'primary' : 'ghost', () => { RP.sp = v; }, 13));
-    G.button(222, by, 44, 30, '↺', 'ghost', () => rpSeek(0), 15);
+    G.button(16, by, 44, 30, RP.play ? '❚❚' : '▶', 'primary', toca(() => { if (!RP.play && RP.pos >= rpDur()) RP.pos = 0; RP.play = !RP.play; }), 14);
+    [[1, '1×'], [0.5, '½×'], [0.25, '¼×']].forEach(([v, l], k) => G.button(68 + k * 50, by, 46, 30, l, RP.sp === v ? 'primary' : 'ghost', toca(() => { RP.sp = v; }), 13));
+    G.button(222, by, 44, 30, '↺', 'ghost', toca(() => rpSeek(0)), 15);
     const last = RP.marks[RP.marks.length - 1];
-    if (last) G.button(274, by, 170, 30, '⭐ ' + G.L(last.l || 'EL MOMENTO'), 'ghost', () => rpSeek(last.t - f[0].t - 1500, 0.25), 12);
+    if (last) G.button(274, by, 170, 30, '⭐ ' + G.L(last.l || 'EL MOMENTO'), 'ghost', toca(() => rpSeek(last.t - f[0].t - 1500, 0.25)), 12);
     if (enabled() && ready()) G.button(W - 168, by, 152, 30, '🎬 ' + G.L('GUARDAR CLIP'), 'ghost', () => makeClip(), 12);
-    G.text(G.fmt(RP.pos / 1000, 1) + ' / ' + G.fmt(D / 1000, 1) + ' s', W - 16, y - 6, 10, '#ffffff', 'right', 800);
+    G.text(G.fmt(RP.pos / 1000, 1) + ' / ' + G.fmt(D / 1000, 1) + ' s', W - 16, y - 6, 10, '#ffffff', 'right', 800); c.restore();
   };
 
   // ---------- v1.08 · TARJETA DE RÉCORD (imagen 1080×1350 para compartir) ----------

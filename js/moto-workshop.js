@@ -43,7 +43,7 @@
   G.textFit(tx('notice'),160,326,10,290,'#c7d1df','center',700);
   G.panel(330,50,298,298,.96);
   Object.keys(builds).forEach((k,i)=>G.button(340+i*92,62,86,35,tx(k),ui.build===k?'green':'ghost',()=>{ui.build=k;Snd.click();},10));
-  const rows=[['CV',G.fmt(p.before.cv,1),G.fmt(p.after.cv,1)],['km/h',Math.round(p.before.vtop*3.6),Math.round(p.after.vtop*3.6)],['SUSP',Math.round(p.before.susp*100)+'%',Math.round(p.after.susp*100)+'%']];
+  const rows=[['CV',G.fmt(p.before.cv,1),G.fmt(p.after.cv,1)],[G.unit(),G.speed(p.before.vtop),G.speed(p.after.vtop)],['SUSP',Math.round(p.before.susp*100)+'%',Math.round(p.after.susp*100)+'%']];
   rows.forEach(([label,a,b],i)=>{const y=126+i*37;G.text(label,346,y,12,'#b1c1d4','left',800);G.text(String(a)+' → '+b,610,y,19,'#fff','right',900);});
   G.textFit(tx('cost'),346,245,12,270,'#b1c1d4','left',800);G.text(G.money(p.price),610,245,20,'#ffd36b','right',900);
   G.button(342,266,274,42,tx('apply')+' · '+G.money(p.price),G.save.money>=p.price?'primary':'off',()=>apply(ui.build),13);

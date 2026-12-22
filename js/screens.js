@@ -115,7 +115,7 @@
     G.cutBox(17, fy + 3, 386, 40, 12); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(14, fy, 386, 40, 12); c.fillStyle = 'rgba(8,11,16,.9)'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3849'; c.stroke(); // v0.93
     c.fillStyle = G.K.yellow; c.fillRect(14, fy, 4, 40);
     G.textFit(M.fullName(id), 24, fy + 18, 14, 260, '#ffffff', 'left', 800, true);
-    G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + (M.cilName ? M.cilName(id, sp.cil) : M.CIL[sp.cil]).replace(' de serie', '') + ' · punta ' + M.topKmh(id) + ' km/h', 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
+    G.textFit((B.tipo === 'scooter' ? 'Automática' : '6 marchas') + ' · ' + (M.cilName ? M.cilName(id, sp.cil) : M.CIL[sp.cil]).replace(' de serie', '') + ' · punta ' + G.speed(M.topKmh(id)) + ' ' + G.unit(), 24, fy + 32, 9.5, 280, G.COL.MUTED, 'left', 700);
     G.outlined(G.fmt(sp.cv, 1), 368, fy + 28, 22, G.COL.ORANGE, 'right'); G.text('CV', 372, fy + 28, 10, G.K.mute, 'left', 800);
     G.hit(14, fy, 386, 40, () => go('motos'));
     if (!ui.dailyDone) { ui.dailyDone = true; const n = Save.daily(); if (n) Snd.gem(); if (n) G.toast('Premio diario: +' + n + ' diamantes (racha de ' + G.save.daily.streak + (G.save.daily.streak === 1 ? ' día)' : ' días)'), '#bff1ff'); }
@@ -707,15 +707,24 @@
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
     if (G.SOLO_MOTOS && root.Motos) { const M = root.Motos, d = M.data(); rows.splice(3, 2, ['Motos', Object.keys(d.own).length + ' de ' + M.IDS.length], ['Rivales del arrancón', d.liga + ' de ' + M.RIVALES.length]); } // v0.90
     rows.forEach((r, i) => { G.text(r[0], 344, 104 + i * 22, 12.5, G.COL.MUTED, 'left', 600); G.text(String(r[1]), 612, 104 + i * 22, 12.5, '#ffffff', 'right', 800); });
-    if (root.ZA) G.button(330, 280, 296, 34, '🌐 ' + G.L('IDIOMA') + ': ' + ZA.name, 'ghost', () => go('idioma'), 13); // v0.87
+    const CU = G.SOLO_MOTOS && root.AccountCloud && AccountCloud.open; if (CU) G.button(482, 280, 144, 34, 'CUENTA', AccountCloud.guest ? 'primary' : 'blue', () => { Snd.click(); AccountCloud.open(); }, 15); // v2.0: guardar la partida, salir o borrar la cuenta
+    if (root.ZA) G.button(330, 280, CU ? 144 : 296, 34, CU ? '🌐 ' + ZA.name : '🌐 ' + G.L('IDIOMA') + ': ' + ZA.name, 'ghost', () => go('idioma'), 13); // v0.87
     if (G.SOLO_MOTOS && S.mandos) G.button(330, 238, 296, 36, '⚙ MANDOS Y MARCADOR', 'ghost', () => go('mandos'), 14); // v0.98 (el burnout de antes de salir es de coches)
     else G.button(330, 282, 296, 28, '🔥 BURNOUT ANTES DE SALIR: ' + (s.burnOff ? 'NO' : 'SÍ'), s.burnOff ? 'ghost' : 'on', () => { s.burnOff = !s.burnOff; Save.write(); Snd.click(); }, 11); // v0.40
-    G.button(G.SOLO_MOTOS ? 400 : 330, G.SOLO_MOTOS ? 324 : 236, G.SOLO_MOTOS ? 226 : 296, G.SOLO_MOTOS ? 26 : 40, ui.confirm ? '¿SEGURO? TOCA OTRA VEZ PARA BORRAR' : 'BORRAR PROGRESO', ui.confirm ? 'primary' : 'ghost', () => {
-      if (ui.confirm) { Save.reset(); ui.confirm = 0; go('home'); } else ui.confirm = 1;
-    }, 13);
+    G.button(G.SOLO_MOTOS ? 400 : 330, G.SOLO_MOTOS ? 324 : 236, G.SOLO_MOTOS ? 226 : 296, G.SOLO_MOTOS ? 26 : 40, 'BORRAR PROGRESO', 'ghost', () => { ui.confirm = G.clock || 0.001; }, 13);
+    if (ui.confirm && G.clock - ui.confirm > 20) ui.confirm = 0;
+    if (ui.confirm) borrar(c);
   };
+  // v2.0: borrar pide confirmar en un cuadro aparte, con BORRAR lejos del dedo y apagado el primer segundo (antes, un doble toque se llevaba la partida entera)
+  function borrar(c) {
+    const listo = G.clock - ui.confirm > 1; G.ui.length = 0; G.hit(G.X0, G.Y0, G.X1 - G.X0, G.Y1 - G.Y0, () => {}); c.fillStyle = 'rgba(5,7,20,.78)'; c.fillRect(G.X0, G.Y0, G.X1 - G.X0, G.Y1 - G.Y0);
+    G.panel(110, 84, 420, 196, 1); G.outlined('¿BORRAR TU PARTIDA?', 320, 130, 30, '#ffffff', 'center', 7);
+    G.wrap('Pierdes tus motos, tu dinero, tus récords y tus medallas. No se puede deshacer.', 320, 160, 370, 15, '#ffffff', 19, 'center', 700);
+    G.button(130, 212, 130, 46, 'BORRAR', listo ? 'ghost' : 'off', () => { if (!listo) return; Save.reset(); ui.confirm = 0; go('home'); }, 16);
+    G.button(280, 208, 230, 54, 'NO, VOLVER', 'primary', () => { ui.confirm = 0; Snd.click(); }, 22);
+  }
   // v0.87: elegir idioma (los nombres van en su propio idioma; al elegir se guarda y se recarga)
-  S.idioma = () => {
+  S.idioma = () => { ui.confirm = 0;
     const c = G.ctx; G.bg('poligono');
     G.header('IDIOMA', () => go('settings'));
     if (!root.ZA) return;

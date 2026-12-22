@@ -12,3 +12,9 @@ self.addEventListener('fetch', e => {
     return res;
   }).catch(() => caches.match(r).then(m => m || caches.match(r, { ignoreSearch: true }))));
 });
+// v2.0: en la primera visita la página manda la lista de lo que ha cargado, para poder abrir sin conexión desde el primer día.
+self.addEventListener('message', e => {
+  const L = e.data && Array.isArray(e.data.guarda) ? [...new Set(e.data.guarda)].filter(u => { try { return new URL(u).origin === location.origin; } catch (x) { return false; } }).slice(0, 400) : [];
+  if (!L.length) return;
+  e.waitUntil(caches.open(CACHE).then(async c => { for (const u of L) { try { if (await c.match(u)) continue; const r = await fetch(u); if (r.ok && r.status === 200) await c.put(u, r); } catch (x) { /* otra vez será */ } } }));
+});

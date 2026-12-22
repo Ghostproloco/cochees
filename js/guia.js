@@ -35,7 +35,7 @@
     const s = st(); if (s.got[p.id] || !p.ok()) return;
     s.got[p.id] = 1; Save.gemsEarn(p.g); if (p.m) Save.earn(p.m); Save.write();
     Snd.gem(); Snd.fx('cofre', 0.5); G.vib && G.vib([30, 40, 60]);
-    (G.logro || G.toast)('✔ ' + p.t + ': +' + p.g + ' ♦' + (p.m ? ' y +' + G.money(p.m) : ''), '#bff1ff');
+    (G.logro || G.toast)('✔ ' + p.t + ': +' + p.g + ' ♦' + (p.m ? ' · +' + G.money(p.m) : ''), '#bff1ff');
     if (!paso()) setTimeout(() => (G.logro || G.toast)('🏆 ¡Guía completada! Ya eres de Puerto Rojo', G.COL.GOLD), 1600);
   }
   // sugerencia cuando ya no queda guía

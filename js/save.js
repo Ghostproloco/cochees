@@ -1,7 +1,7 @@
 // Partida guardada (localStorage), economía y modo carrera.
 (function (root) {
   'use strict';
-  const G = root.G, KEY = 'rr.save';
+  const G = root.G, KEY = 'rr.save', MARCA = 'rr.save.n', PEST = Date.now().toString(36) + (root.performance ? Math.round(root.performance.now() * 1000).toString(36) : ''); let mio, nMar = 0, avis = 0;
   // Rechazar importes inválidos antes de tocar el saldo o escribir la partida.
   const amount = v => Number.isSafeInteger(v) && v >= 0;
   const SKILL = {
@@ -57,7 +57,7 @@
         free: { best: 0, km: 0 }, daily: { day: '', streak: 0 } };
     },
     load() {
-      let d = null;
+      let d = null; try { mio = localStorage.getItem(MARCA); } catch (e) { mio = undefined; }
       let raw = null; try { raw = localStorage.getItem(KEY); d = JSON.parse(raw); } catch (e) { d = null; }
       // v0.85: si la partida guardada está dañada, se aparta una copia antes de empezar otra (no se pisa sin más)
       if (raw && (!d || !d.cars)) try { if (!localStorage.getItem(KEY + '.danada')) localStorage.setItem(KEY + '.danada', raw); } catch (e) { /* sin sitio */ }
@@ -143,7 +143,17 @@
       if (!(d.clk > 0) || now >= d.clk) { d.clk = now; return true; }
       return now > d.clk - 10 * 60e3;
     },
-    write() { try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { /* sin almacenamiento */ } },
+    // v2.0: dos pestañas abiertas. Cada escritura deja su marca; si la marca no es la nuestra, otra pestaña ha jugado después:
+    // no se pisa su partida, se vuelve a leer del disco.
+    write() {
+      if (this.vieja()) { this.relee(); return; }
+      const pon = () => { localStorage.setItem(KEY, JSON.stringify(G.save)); if (mio !== undefined) { const m = PEST + '.' + (++nMar); localStorage.setItem(MARCA, m); mio = m; } };
+      try { pon(); } catch (e) { // sin sitio: fuera lo prescindible (los fantasmas del contrarreloj) y otra vez; si no, se avisa
+        try { for (const k of Object.keys(localStorage)) if (k.startsWith('rr.gh.')) localStorage.removeItem(k); pon(); } catch (e2) { if (Date.now() - avis > 60e3) { avis = Date.now(); G.toast && G.toast('⚠ No queda sitio en el móvil: tu partida NO se está guardando', '#ff8a8a'); } }
+      }
+    },
+    vieja() { if (mio === undefined) return false; try { return localStorage.getItem(MARCA) !== mio; } catch (e) { return false; } },
+    relee() { leeDisco(); G.toast && G.toast('Has jugado en otra pestaña: partida al día', '#bff1ff'); },
     reset() { G.save = this.fresh(); this.write(); },
     car(id) { return G.save.cars[id || G.save.cur]; },
     // Diamantes
@@ -216,5 +226,10 @@
       return { name: r.name, cfg: Object.assign(Cars.defaultCfg(r.body), r.look), spec: Cars.spec(r.body, r.up), up: r.up, rivalUp: r.up, skill: SKILL[r.skill], reward: r.reward, map: r.map, boss: r.boss, face: FACES[i] };
     },
   };
+  // al volver a esta pestaña (o si la otra guarda ahora mismo) se relee la partida. Con cuenta ya lo vigila la nube.
+  const leeDisco = Save.load.bind(Save); // la de este fichero: con cuenta, la nube cambia Save.load por otra
+  const mira = () => { const A = root.AccountCloud; if (!G.save || A && !A.guest) return; if (Save.vieja()) Save.relee(); };
+  if (root.addEventListener) { root.addEventListener('storage', e => { if (e.key === MARCA) mira(); }); for (const ev of ['focus', 'pageshow']) root.addEventListener(ev, mira); }
+  if (root.document && root.document.addEventListener) root.document.addEventListener('visibilitychange', () => { if (!root.document.hidden) mira(); });
   root.Save = Save; root.CAREER = CAREER; root.TIERS = TIERS; root.SKILL = SKILL;
 })(window);
