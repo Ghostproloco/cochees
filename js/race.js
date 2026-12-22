@@ -673,7 +673,7 @@
   function snap() { // copia de la pantalla sin el HUD, con marco y datos
     try {
       const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
-      g.drawImage(G.ctx.canvas, 0, 0, W, H);
+      g.drawImage(G.ctx.canvas, G.view.x, G.view.y, G.view.w, G.view.h, 0, 0, W, H);
       const vg = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
       g.fillStyle = 'rgba(6,10,16,.78)'; g.fillRect(0, H - 40, W, 40);
       g.fillStyle = '#ff7a2f'; g.fillRect(0, H - 40, 5, 40);

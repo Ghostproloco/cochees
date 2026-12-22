@@ -1,0 +1,161 @@
+{
+ "v": 1,
+ "money": 18450,
+ "cars": {
+  "p205": {
+   "look": {
+    "body": "p205",
+    "paint": "#ca101e",
+    "finish": "brillo",
+    "wheel": "r5",
+    "rim": "#c9ced6",
+    "size": 17,
+    "sticker": "none",
+    "stickerColor": "#f4f4f4",
+    "num": 7,
+    "height": 0,
+    "caliper": "#d6312f",
+    "tire": "normal",
+    "lights": "blanco",
+    "neon": "no",
+    "spoiler": "no",
+    "spoilerColor": "carroceria",
+    "tip": "no",
+    "decal": "no",
+    "neonMode": "fijo",
+    "kit": "serie",
+    "diesel": false,
+    "dmg": 0
+   },
+   "up": {}
+  }
+ },
+ "cur": "p205",
+ "career": 0,
+ "best": {},
+ "sound": true,
+ "units": "kmh",
+ "map": "ciudad",
+ "level": "normal",
+ "stats": {
+  "races": 0,
+  "wins": 0,
+  "earned": 0
+ },
+ "gems": 135,
+ "unlocks": {},
+ "story": null,
+ "tut": {
+  "race": 0,
+  "garage": 0,
+  "moto_arr": 1,
+  "moto_cab": 1,
+  "moto_ciudad2": 1,
+  "moto_banda": 1
+ },
+ "gar": {
+  "deco": {},
+  "owned": {},
+  "slots": [],
+  "wall": "ladrillo",
+  "floor": "hormigon",
+  "light": "blanca"
+ },
+ "free": {
+  "best": 0,
+  "km": 0
+ },
+ "daily": {
+  "day": "",
+  "streak": 0
+ },
+ "guia": {
+  "intro": 1,
+  "got": {
+   "m_arr": 1,
+   "m_estilo": 1,
+   "m_cab": 1,
+   "m_ciudad": 1
+  }
+ },
+ "moto": {
+  "own": {
+   "zip": {
+    "up": {
+     "escape": 1,
+     "carbu": 1
+    },
+    "col": 0,
+    "st": {
+     "c1": "#e63946",
+     "casco": "#ffd21f",
+     "vinilo": "llamas",
+     "vins": [
+      "llamas"
+     ],
+     "rueda": 0,
+     "esc": 0
+    }
+   },
+   "rodada": {
+    "up": {
+     "escape": 2,
+     "cilindro": 1
+    },
+    "col": 0,
+    "st": {
+     "rueda": 0,
+     "esc": 0
+    }
+   },
+   "smrodada": {
+    "up": {},
+    "col": 0,
+    "st": {
+     "llanta": "#2f7dff",
+     "humo": "#ff4fa3",
+     "rueda": 0,
+     "esc": 0
+    }
+   }
+  },
+  "cur": "rodada",
+  "liga": 5,
+  "banda": 2,
+  "jobs": 14,
+  "lic": 0,
+  "best": {
+   "cab": 143,
+   "cabP": 3120,
+   "cabS": 11.2,
+   "cabC": 2.2,
+   "arr": 9.412,
+   "city": 22,
+   "rt": 0.21,
+   "salt": {
+    "poligono": {
+     "p": 4200,
+     "med": 2,
+     "fin": 1
+    }
+   },
+   "crono": {
+    "cr_barrio": {
+     "t": 27.9,
+     "med": 2,
+     "sp": [
+      9,
+      18
+     ]
+    }
+   },
+   "cabM": {
+    "rodada": 143
+   },
+   "arrM": {
+    "rodada": 9.412
+   },
+   "tot": 0
+  }
+ }
+}

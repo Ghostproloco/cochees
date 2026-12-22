@@ -1,5 +1,13 @@
 # Notas del proyecto
 
+## v2.0 · «LA CALLE ES TUYA» · POR DÓNDE VOY · 22/12/2026
+Encargo completo en `ENCARGO_2.0.md` (7 fases, se publica por fases). Punto de vuelta atrás: v1.18 (`bb1e016`).
+- **F1, bloque 1 (hecho): calles pintadas y pantalla completa.** `js/calles.js` pinta por código los 15 sitios a tinta (tiras en caché, copiadas a píxel entero); interruptor `?calles=0`. El lienzo llena toda la ventana (`G.X0…G.Y1`, `G.PL/PR`; `G.W` sigue en 640) y los mandos se van a los lados respetando la muesca. Saira Condensed dentro del repo (OFL). Atlas grandes en WebP.
+- **Medido** (Chromium, 844×390@2, misma máquina): al abrir baja 3.468 KB (antes 8.837). CPU por fotograma, antes → ahora: arrancón 13,6 → 10,8 ms · saltos 11,6 → 8 · crono 12,4 → 8,8 · ciudad 16 → 14,8; en calidad baja caballitos 10,8 → 3,6. 4 contra 4 sube de 17,2 a 18 y el inicio de 29,6 a 35,6 (el inicio se rehace en esta misma fase).
+- **Herramientas:** `tools/vara.cjs` (CPU por pantalla), `tools/peso.cjs` (KB al abrir), `tools/capturas.cjs` (capturas), `tests/partidas/` (nueva, media, llena).
+- **Pendiente de F1:** portada, inicio vivo, gente y VS, pegatina 2.0, textos en 7 idiomas.
+- **No probado:** móvil real.
+
 ## v1.18 · Motos, taller táctil y saltos · 18/12/2026
 - **Encargo:** revisión móvil y ampliación de contenido; el usuario añadió animaciones/posturas del piloto y giros/rampas durante el trabajo. Rama `claude/mobile-content-refresh`.
 - **Tres motos originales (32 entradas en el catálogo):** Ponzio Brisa 50 (scooter clásica 2T), Escorpa Pulga 125 (pit bike 4T, A1) y Darro Fénix 200 (calle 2T, A2). Dibujos nuevos sin logos, ruedas/piloto por separado, anclajes medidos, máscaras de dos colores y vinilos. Se conservan las motos/partidas anteriores. Las nuevas no se regalan ni saltan el permiso correspondiente. 134.694 bytes entre seis PNG. Procedencia, hashes, medidas y prompts en `assets/motos/originales-v118.json`, receta `tools/prepare-new-bikes.cjs` y prompts `tools/new-bike-prompts.json`. Generación con image_gen; no se atribuyen a fotografías de marcas ni a CC0.

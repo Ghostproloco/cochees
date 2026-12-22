@@ -2,6 +2,11 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v2.0 · La calle es tuya (en marcha, por fases)
+- Todas las calles, pintadas de nuevo con el mismo trazo: ciudad, casco viejo, neón, puerto, costa, sierra…
+- La pantalla se llena entera, también en móviles alargados.
+- Abre bastante más rápido: descarga menos de la mitad que antes.
+
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
 - Moto encuadrada con su piloto y ficha que abre la colección; saldo y piloto con más espacio.
