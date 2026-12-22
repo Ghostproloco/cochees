@@ -1,0 +1,90 @@
+{
+ "v": 1,
+ "money": 25000,
+ "cars": {
+  "p205": {
+   "look": {
+    "body": "p205",
+    "paint": "#ca101e",
+    "finish": "brillo",
+    "wheel": "r5",
+    "rim": "#c9ced6",
+    "size": 17,
+    "sticker": "none",
+    "stickerColor": "#f4f4f4",
+    "num": 7,
+    "height": 0,
+    "caliper": "#d6312f",
+    "tire": "normal",
+    "lights": "blanco",
+    "neon": "no",
+    "spoiler": "no",
+    "spoilerColor": "carroceria",
+    "tip": "no",
+    "decal": "no",
+    "neonMode": "fijo",
+    "kit": "serie",
+    "diesel": false,
+    "dmg": 0
+   },
+   "up": {}
+  }
+ },
+ "cur": "p205",
+ "career": 0,
+ "best": {},
+ "sound": true,
+ "units": "kmh",
+ "map": "ciudad",
+ "level": "normal",
+ "stats": {
+  "races": 0,
+  "wins": 0,
+  "earned": 0
+ },
+ "gems": 40,
+ "unlocks": {},
+ "story": null,
+ "tut": {
+  "race": 0,
+  "garage": 0
+ },
+ "gar": {
+  "deco": {},
+  "owned": {},
+  "slots": [],
+  "wall": "ladrillo",
+  "floor": "hormigon",
+  "light": "blanca"
+ },
+ "free": {
+  "best": 0,
+  "km": 0
+ },
+ "daily": {
+  "day": "",
+  "streak": 0
+ },
+ "moto": {
+  "own": {
+   "zip": {
+    "up": {},
+    "col": 0,
+    "st": {
+     "rueda": 0,
+     "esc": 0
+    }
+   }
+  },
+  "cur": "zip",
+  "best": {
+   "cab": 0,
+   "arr": 0,
+   "salt": {},
+   "tot": 0
+  },
+  "liga": 0,
+  "jobs": 0,
+  "lic": 0
+ }
+}

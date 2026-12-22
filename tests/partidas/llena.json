@@ -1,0 +1,953 @@
+{
+ "v": 1,
+ "money": 987654,
+ "cars": {
+  "p205": {
+   "look": {
+    "body": "p205",
+    "paint": "#ca101e",
+    "finish": "brillo",
+    "wheel": "r5",
+    "rim": "#c9ced6",
+    "size": 17,
+    "sticker": "none",
+    "stickerColor": "#f4f4f4",
+    "num": 7,
+    "height": 0,
+    "caliper": "#d6312f",
+    "tire": "normal",
+    "lights": "blanco",
+    "neon": "no",
+    "spoiler": "no",
+    "spoilerColor": "carroceria",
+    "tip": "no",
+    "decal": "no",
+    "neonMode": "fijo",
+    "kit": "serie",
+    "diesel": false,
+    "dmg": 0
+   },
+   "up": {}
+  }
+ },
+ "cur": "p205",
+ "career": 0,
+ "best": {},
+ "sound": true,
+ "units": "kmh",
+ "map": "ciudad",
+ "level": "normal",
+ "stats": {
+  "races": 0,
+  "wins": 0,
+  "earned": 0
+ },
+ "gems": 2210,
+ "unlocks": {},
+ "story": null,
+ "tut": {
+  "race": 0,
+  "garage": 0
+ },
+ "gar": {
+  "deco": {},
+  "owned": {},
+  "slots": [],
+  "wall": "ladrillo",
+  "floor": "hormigon",
+  "light": "blanca"
+ },
+ "free": {
+  "best": 0,
+  "km": 0
+ },
+ "daily": {
+  "day": "",
+  "streak": 0
+ },
+ "guia": {
+  "intro": 1,
+  "got": {
+   "m_arr": 1,
+   "m_estilo": 1,
+   "m_cab": 1,
+   "m_ciudad": 1,
+   "m_mejora": 1,
+   "m_salto": 1,
+   "m_banda": 1,
+   "m_moto2": 1
+  }
+ },
+ "moto": {
+  "own": {
+   "brisa": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#e63946",
+     "casco": "#ffd21f",
+     "llanta": "#ff4fa3",
+     "vinilo": "llamas",
+     "num": 0,
+     "neon": "#2fd6ff",
+     "humo": "#ff4fa3",
+     "rueda": 0,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 0
+   },
+   "pulga": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#2f7dff",
+     "casco": "#8f4dff",
+     "llanta": "#ff7a2f",
+     "vinilo": "rayo",
+     "num": 1,
+     "rueda": 1,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 4
+   },
+   "fenix": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#33dd86",
+     "casco": "#ff4fa3",
+     "llanta": "#f4f0e6",
+     "vinilo": "tribal",
+     "num": 2,
+     "rueda": 2,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 8
+   },
+   "zip": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ffd21f",
+     "casco": "#ff7a2f",
+     "llanta": "#e63946",
+     "vinilo": "llamas",
+     "num": 3,
+     "humo": "#ff4fa3",
+     "rueda": 3,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 12
+   },
+   "rodada": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#8f4dff",
+     "casco": "#f4f0e6",
+     "llanta": "#2f7dff",
+     "vinilo": "rayo",
+     "num": 4,
+     "neon": "#2fd6ff",
+     "rueda": 4,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 16
+   },
+   "smrodada": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff4fa3",
+     "casco": "#e63946",
+     "llanta": "#33dd86",
+     "vinilo": "tribal",
+     "num": 5,
+     "rueda": 0,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 20
+   },
+   "neos": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff7a2f",
+     "casco": "#2f7dff",
+     "llanta": "#ffd21f",
+     "vinilo": "llamas",
+     "num": 6,
+     "humo": "#ff4fa3",
+     "rueda": 1,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 24
+   },
+   "booster": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#f4f0e6",
+     "casco": "#33dd86",
+     "llanta": "#8f4dff",
+     "vinilo": "rayo",
+     "num": 7,
+     "rueda": 2,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 0
+   },
+   "ark": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#e63946",
+     "casco": "#ffd21f",
+     "llanta": "#ff4fa3",
+     "vinilo": "tribal",
+     "num": 8,
+     "neon": "#2fd6ff",
+     "rueda": 3,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 4
+   },
+   "jogrr": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 1,
+    "st": {
+     "c1": "#2f7dff",
+     "casco": "#8f4dff",
+     "llanta": "#ff7a2f",
+     "vinilo": "llamas",
+     "num": 9,
+     "humo": "#ff4fa3",
+     "rueda": 4,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 8
+   },
+   "speedfight": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#33dd86",
+     "casco": "#ff4fa3",
+     "llanta": "#f4f0e6",
+     "vinilo": "rayo",
+     "num": 10,
+     "rueda": 0,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 12
+   },
+   "sr50": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ffd21f",
+     "casco": "#ff7a2f",
+     "llanta": "#e63946",
+     "vinilo": "tribal",
+     "num": 11,
+     "rueda": 1,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 16
+   },
+   "runner": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#8f4dff",
+     "casco": "#f4f0e6",
+     "llanta": "#2f7dff",
+     "vinilo": "llamas",
+     "num": 12,
+     "neon": "#2fd6ff",
+     "humo": "#ff4fa3",
+     "rueda": 2,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 20
+   },
+   "aerox": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 1,
+    "st": {
+     "c1": "#ff4fa3",
+     "casco": "#e63946",
+     "llanta": "#33dd86",
+     "vinilo": "rayo",
+     "num": 13,
+     "rueda": 3,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 24
+   },
+   "sendasm": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff7a2f",
+     "casco": "#2f7dff",
+     "llanta": "#ffd21f",
+     "vinilo": "tribal",
+     "num": 14,
+     "rueda": 4,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 0
+   },
+   "mrt": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#f4f0e6",
+     "casco": "#33dd86",
+     "llanta": "#8f4dff",
+     "vinilo": "llamas",
+     "num": 15,
+     "humo": "#ff4fa3",
+     "rueda": 0,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 4
+   },
+   "shercosm": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#e63946",
+     "casco": "#ffd21f",
+     "llanta": "#ff4fa3",
+     "vinilo": "rayo",
+     "num": 16,
+     "neon": "#2fd6ff",
+     "rueda": 1,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 8
+   },
+   "sendar": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#2f7dff",
+     "casco": "#8f4dff",
+     "llanta": "#ff7a2f",
+     "vinilo": "tribal",
+     "num": 17,
+     "rueda": 2,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 12
+   },
+   "rr": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#33dd86",
+     "casco": "#ff4fa3",
+     "llanta": "#f4f0e6",
+     "vinilo": "llamas",
+     "num": 18,
+     "humo": "#ff4fa3",
+     "rueda": 3,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 16
+   },
+   "shercose": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ffd21f",
+     "casco": "#ff7a2f",
+     "llanta": "#e63946",
+     "vinilo": "rayo",
+     "num": 19,
+     "rueda": 4,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 20
+   },
+   "rs50": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#8f4dff",
+     "casco": "#f4f0e6",
+     "llanta": "#2f7dff",
+     "vinilo": "tribal",
+     "num": 20,
+     "neon": "#2fd6ff",
+     "rueda": 0,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 24
+   },
+   "gpr": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff4fa3",
+     "casco": "#e63946",
+     "llanta": "#33dd86",
+     "vinilo": "llamas",
+     "num": 21,
+     "humo": "#ff4fa3",
+     "rueda": 1,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 0
+   },
+   "semiauto": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff7a2f",
+     "casco": "#2f7dff",
+     "llanta": "#ffd21f",
+     "vinilo": "rayo",
+     "num": 22,
+     "rueda": 2,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 4
+   },
+   "pistera": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#f4f0e6",
+     "casco": "#33dd86",
+     "llanta": "#8f4dff",
+     "vinilo": "tribal",
+     "num": 23,
+     "rueda": 3,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 8
+   },
+   "cafe125": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#e63946",
+     "casco": "#ffd21f",
+     "llanta": "#ff4fa3",
+     "vinilo": "llamas",
+     "num": 24,
+     "neon": "#2fd6ff",
+     "humo": "#ff4fa3",
+     "rueda": 4,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 12
+   },
+   "smoto125": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#2f7dff",
+     "casco": "#8f4dff",
+     "llanta": "#ff7a2f",
+     "vinilo": "rayo",
+     "num": 25,
+     "rueda": 0,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 16
+   },
+   "motoneta": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#33dd86",
+     "casco": "#ff4fa3",
+     "llanta": "#f4f0e6",
+     "vinilo": "tribal",
+     "num": 26,
+     "rueda": 1,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 20
+   },
+   "grau": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ffd21f",
+     "casco": "#ff7a2f",
+     "llanta": "#e63946",
+     "vinilo": "llamas",
+     "num": 27,
+     "humo": "#ff4fa3",
+     "rueda": 2,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 24
+   },
+   "chopera": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#8f4dff",
+     "casco": "#f4f0e6",
+     "llanta": "#2f7dff",
+     "vinilo": "rayo",
+     "num": 28,
+     "neon": "#2fd6ff",
+     "rueda": 3,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 0
+   },
+   "doble": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff4fa3",
+     "casco": "#e63946",
+     "llanta": "#33dd86",
+     "vinilo": "tribal",
+     "num": 29,
+     "rueda": 4,
+     "vins": [
+      "tribal"
+     ],
+     "esc": 0
+    },
+    "dmg": 4
+   },
+   "sport300": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#ff7a2f",
+     "casco": "#2f7dff",
+     "llanta": "#ffd21f",
+     "vinilo": "llamas",
+     "num": 30,
+     "humo": "#ff4fa3",
+     "rueda": 0,
+     "vins": [
+      "llamas"
+     ],
+     "esc": 0
+    },
+    "dmg": 8
+   },
+   "naked400": {
+    "up": {
+     "escape": 2,
+     "carbu": 2,
+     "encendido": 1,
+     "cilindro": 3,
+     "susp": 2,
+     "gomas": 2
+    },
+    "col": 0,
+    "st": {
+     "c1": "#f4f0e6",
+     "casco": "#33dd86",
+     "llanta": "#8f4dff",
+     "vinilo": "rayo",
+     "num": 31,
+     "rueda": 1,
+     "vins": [
+      "rayo"
+     ],
+     "esc": 0
+    },
+    "dmg": 12
+   }
+  },
+  "cur": "zip",
+  "liga": 16,
+  "banda": 6,
+  "lic": 2,
+  "jobs": 210,
+  "best": {
+   "cab": 812,
+   "cabP": 24100,
+   "cabS": 52,
+   "cabC": 3,
+   "cabL": 9100,
+   "cabPr": 7200,
+   "cabSv": 180,
+   "arr": 6.02,
+   "city": 330,
+   "rt": 0.05,
+   "salt": {
+    "poligono": {
+     "p": 9000,
+     "med": 3,
+     "fin": 1
+    },
+    "cantera": {
+     "p": 9900,
+     "med": 3,
+     "fin": 1
+    },
+    "puerto": {
+     "p": 10800,
+     "med": 3,
+     "fin": 1
+    },
+    "canon": {
+     "p": 11700,
+     "med": 3,
+     "fin": 1
+    },
+    "patio": {
+     "p": 12600,
+     "med": 3,
+     "fin": 1
+    }
+   },
+   "crono": {
+    "cr_barrio": {
+     "t": 24,
+     "med": 3,
+     "sp": [
+      8,
+      16
+     ]
+    },
+    "cr_canal": {
+     "t": 38,
+     "med": 3,
+     "sp": [
+      8,
+      16
+     ]
+    },
+    "cr_sierra": {
+     "t": 52,
+     "med": 3,
+     "sp": [
+      8,
+      16
+     ]
+    }
+   },
+   "cabM": {
+    "zip": 300
+   },
+   "arrM": {
+    "zip": 8.7
+   },
+   "tot": 0
+  },
+  "elim": {
+   "w": 4,
+   "r": 5
+  }
+ }
+}
