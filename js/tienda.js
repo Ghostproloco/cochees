@@ -234,7 +234,7 @@
     G.header('TIENDA', () => { go(S[ui.back] ? ui.back : 'home'); });
     if (G.vip()) G.text('👑', 160, 30, 18, '#ffc53d', 'left', 900);
     const tabs = G.SOLO_MOTOS ? [] : [['gemas', '💎 DIAMANTES'], ['dinero', '💶 DINERO'], ['vip', '👑 VIP Y PACKS']], tw = (W - 28) / 3;
-    if (G.SOLO_MOTOS) { ui.tab = 'gemas'; G.text('Con diamantes: ropa, pinturas y luces. Nunca motos ni ventaja.', W / 2, 68, 12, G.COL.MUTED, 'center', 700); }
+    if (G.SOLO_MOTOS) { ui.tab = 'gemas'; G.text('Con diamantes: ropa, pinturas y luces. Nunca motos ni ventaja.', 20, 70, 12, G.COL.MUTED, 'left', 700); if (G.Temp && G.Temp.on) { G.button(W - 236, 50, 108, 30, 'ROPERO', 'blue', () => G.Ropero.abre('moto'), 13); G.button(W - 122, 50, 108, 30, 'FILA ORO', 'primary', () => G.Temp.abre('tienda'), 13); } }
     tabs.forEach(([k, t], i) => {
       const x = 14 + i * tw, on = ui.tab === k;
       G.rr(x + 2, 48, tw - 4, 26, 8); c.fillStyle = on ? '#2a3a4c' : '#121a23'; c.fill();

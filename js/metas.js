@@ -35,7 +35,7 @@
   const pool = () => G.SOLO_MOTOS ? POOL.filter(m => m.k.startsWith('m_')) : POOL;
   function pick(d) { const P = pool(); let h = hash(d); const ids = []; while (ids.length < 3) { const m = P[h % P.length]; if (!ids.includes(m.id)) ids.push(m.id); h = hash(d + h); } return ids; }
   const XP = { win: 40, race: 15, pstart: 10, pshift: 3, km: 8, near: 3, radar: 10, escape: 40, drift: 0.01, colec: 15, horn: 0, nos: 2, burn: 10, torneo: 60, trafico: 40, amigo: 30, mision: 60, cofre: 100, reparar: 20, usado: 25, trabajo: 50, aparcar: 10, contrato: 40, m_stoppie: 10, m_cab: 0.2, m_reparto: 40, m_near: 3, m_escape: 40, m_paloma: 10, m_win: 40, m_salto: 40 };
-  const PER_LVL = 250, MAX = 30;
+  const PER_LVL = 250, MAX = 30, TE = () => G.Temp && G.Temp.on; // v2.0: temporadas de verdad en js/temporadas.js
   // Premios de la temporada, nivel 1..30
   const REW = [null,
     { g: 3 }, { m: 5000 }, { horn: 'claxon_bici' }, { g: 4 }, { gauge: 'carbono' }, { m: 10000 }, { horn: 'claxon_pato' }, { g: 5 }, { plate: 'oro' }, { gauge: 'neon' },
@@ -61,7 +61,7 @@
   }
   const lvl = () => Math.min(MAX, Math.floor((G.save.pase || { xp: 0 }).xp / PER_LVL));
   function xp(n) {
-    if (!n) return; st(); const before = lvl(); G.save.pase.xp += n;
+    if (!n) return; st(); const before = lvl(); G.save.pase.xp += n; if (TE()) { G.Temp.xp(n); return; }
     if (lvl() > before) { Snd.fx('nivel', 0.6); G.toast && G.toast('¡Nivel ' + lvl() + ' de temporada! Recoge tu premio en METAS', '#ffd36b'); }
   }
   // evento del juego
@@ -69,7 +69,7 @@
     if (k === 'm_win' && G.MotoGarage) G.MotoGarage.event('wins', n === undefined ? 1 : n);
     if (!G.save) return; if (G.Ropero) G.Ropero.meta(k); n = n === undefined ? 1 : n; const M = st();
     for (const id of M.list) { const m = POOL.find(p => p.id === id); if (m && m.k === k && !M.got[id]) { const was = M.prog[id] || 0; M.prog[id] = Math.min(m.n, was + n); if (was < m.n && M.prog[id] >= m.n) G.toast && G.toast('✓ Misión: ' + m.t, '#6dffa8'); } }
-    xp(Math.round((XP[k] || 0) * n));
+    xp(Math.round((XP[k] || 0) * n * (TE() ? 0.45 : 1))); // v2.0: además, cada prueba acabada da XP por su tiempo (G.Temp.corre)
     clearTimeout(ev._w); ev._w = setTimeout(() => Save.write(), 400);
   }
   function missions() { const M = st(); return M.list.map(id => { const m = POOL.find(p => p.id === id); return { ...m, p: M.prog[id] || 0, done: (M.prog[id] || 0) >= m.n, got: !!M.got[id] }; }); }
@@ -99,7 +99,7 @@
   }
   const hornOk = k => !Snd.HORN_LOCK[k] || !!(G.save.unlocks || {})['horn_' + k];
   const plateOk = k => k === 'normal' || k === 'negra' || !!(G.save.unlocks || {})['plate_' + k];
-  const pending = () => { st(); let n = missions().filter(m => m.done && !m.got).length + (chestReady() ? 1 : 0) + (G.Fama ? G.Fama.pending() : 0); for (let L = 1; L <= lvl(); L++) if (!G.save.pase.got[L]) n++; return n; };
+  const pending = () => { st(); let n = missions().filter(m => m.done && !m.got).length + (chestReady() ? 1 : 0) + (G.Fama ? G.Fama.pending() : 0); if (TE()) return n + G.Temp.pend(); for (let L = 1; L <= lvl(); L++) if (!G.save.pase.got[L]) n++; return n; };
 
   // ---------- Pantalla METAS ----------
   const ui = { page: 0 };
@@ -126,6 +126,10 @@
     if (!big) { const fp = G.Fama.pending(), rn = ((G.save.racha || {}).n | 0);
       G.button(20, 316, 280, 28, G.L('SEMANA') + (fp ? ' · ' + fp + ' ' + G.L('premios') : '') + ' · 🔥 ' + rn + ' · ' + G.L('FAMA') + ' ›', fp ? 'green' : 'ghost', () => G.Fama.open('metas'), 11); }
     // temporada
+    if (TE()) G.Temp.resumen(c, 318, 48, 312, 302); else temporadaVieja(c, W);
+    cofreAbierto(c, W, H);
+  };
+  function temporadaVieja(c, W) {
     G.panel(318, 48, 312, 302, 0.92);
     const L = lvl(), P = G.save.pase, into = L >= MAX ? PER_LVL : P.xp % PER_LVL;
     G.text('TEMPORADA 1 · VERANO DE NEÓN', 332, 70, 13, G.COL.GOLD, 'left', 900, true);
@@ -147,6 +151,8 @@
     if (G.screens.pase) G.button(396, 310, 158, 30, (G.Pase && G.Pase.hasOro() ? '★ ' : '') + 'VER EL PASE', 'primary', () => { G.mode = 'pase'; Snd.click(); }, 12); // v0.28
     else G.text((ui.page + 1) + ' / ' + pages, 475, 330, 11, G.COL.INK, 'center', 800);
     G.button(560, 310, 60, 30, '›', ui.page < pages - 1 ? 'ghost' : 'off', () => { ui.page++; }, 18);
+  }
+  function cofreAbierto(c, W, H) {
     if (ui.chest && G.clock - ui.chest.at < 3) { // animación del cofre
       const k = Math.min(1, (G.clock - ui.chest.at) * 2), a = Math.min(1, (3 - (G.clock - ui.chest.at)) * 2);
       c.globalAlpha = a; c.fillStyle = 'rgba(3,6,10,.7)'; c.fillRect(0, 0, W, H);
@@ -155,6 +161,6 @@
       G.text('+' + ui.chest.r.g + ' diamantes · +' + G.money(ui.chest.r.m), 0, 10, 15, '#ffffff', 'center', 900, true); G.text(ui.chest.r.racha > 1 ? '🔥 Racha de ' + ui.chest.r.racha + ' días · +100 XP' : '+100 XP de temporada', 0, 36, 11, ui.chest.r.racha > 1 ? '#ffa24a' : G.COL.MUTED, 'center', 700);
       c.restore(); c.globalAlpha = 1;
     }
-  };
+  }
   G.Metas = { rewardText, ev, missions, claim, chestReady, openChest, lvl, claimLevel, pending, hornOk, plateOk, PLATES, REW, POOL, xp };
 })(window);

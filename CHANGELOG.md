@@ -34,6 +34,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Economía nueva: empiezas con 0 € y todos los modos pagan parecido. Repetir lo mismo paga cada vez menos. Lo que ya tenías es tuyo.
 - Si faltas un día, el premio diario sigue donde estaba.
 - Los diamantes son solo para lucirse: ya no se cambian por dinero.
+- Temporadas de verdad: cambian solas cada 7 semanas, con 60 cosas nuevas para lucirte. Pruébate cada premio antes de ganarlo.
+- Lo que no recojas te llega solo, y las temporadas pasadas vuelven.
+- Si ya habías cobrado premios del pase, también te llegan los nuevos.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
