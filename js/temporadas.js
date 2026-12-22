@@ -73,7 +73,7 @@
     c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(cx, gy + 1, wb * 0.85, 6, 0, 0, 7); c.fill();
     if (hu) for (let n = 0; n < 9; n++) { const k = (n / 9 + t * 0.4) % 1, hz = G.RArte.HUMO[s0.z.humo](n), x = cx - wb / 2 - 10 - k * 80, y = gy - 20 - k * 26; if (hz.fo) G.RArte.motita(c, { col: hz.col, fo: hz.fo, size: 5 + k * 12, x: n }, x, y, 1 - k); else { c.globalAlpha = 0.6 * (1 - k); c.fillStyle = hz.col; c.beginPath(); c.arc(x, y, 5 + k * 12, 0, 7); c.fill(); c.globalAlpha = 1; } }
     if (es) G.RArte.estela(c, es, 0.95, cx - wb / 2, gy, 95, t);
-    G.Moto.drawBike(c, key, cx - wb / 2, gy - (q && q.y || 0) * 0.7, q && q.a || 0, s, { esc: own.up.escape | 0, st: s0, pose: q ? q.pose : undefined, lean: q ? q.lean : Math.sin(t * 1.7) * 0.02, bob: Math.sin(t * 2.2) * 0.5, spin: es ? t * 22 : 0 });
+    G.Moto.drawBike(c, key, cx - wb / 2, gy - (q && q.y || 0) * 0.7, q && q.a || 0, s, { esc: own.up.escape | 0, up: own.up, st: s0, pose: q ? q.pose : undefined, lean: q ? q.lean : Math.sin(t * 1.7) * 0.02, bob: Math.sin(t * 2.2) * 0.5, spin: es ? t * 22 : 0 });
   }
   const barra = (c, x, y, w, h, k, col) => { c.fillStyle = '#070a14'; c.fillRect(x, y, w, h); c.fillStyle = col; c.fillRect(x + 2, y + 2, Math.max(0, (w - 4) * k), h - 4); };
   const avance = t => { const L = nivel(t.x); return L >= MAX ? [1, 0, 0] : [(t.x - need(L)) / (need(L + 1) - need(L)), t.x - need(L), need(L + 1) - need(L)]; };

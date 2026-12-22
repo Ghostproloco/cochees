@@ -49,7 +49,7 @@
     const before = domLv(id).L; f.dom[id] = (f.dom[id] | 0) + Math.round(n); const after = domLv(id).L;
     for (let L = before + 1; L <= after; L++) { const k = id + ':' + L; if (f.domGot[k]) continue; f.domGot[k] = 1; const r = DOMREW[L];
       if (r.m) Save.earn(r.m); if (r.g) Save.gemsEarn(r.g);
-      G.toast && G.toast('★ ' + TR('DOMINIO') + ' ' + L + ' · ' + M().fullName(id) + ' · +' + (r.m ? G.money(r.m) : r.g + ' ♦'), '#ffd36b'); Snd.fx && Snd.fx('nivel', 0.6); }
+      G.toast && (G.logro || G.toast)('★ ' + TR('DOMINIO') + ' ' + L + ' · ' + M().fullName(id) + ' · +' + (r.m ? G.money(r.m) : r.g + ' ♦'), '#ffd36b'); Snd.fx && Snd.fx('nivel', 0.6); }
   }
 
   // ---------- Títulos ----------
@@ -87,7 +87,7 @@
   function wkEv(k, n) {
     const K = wk(); if (!K) return;
     for (const id of K.ids) { const m = WPOOL.find(x => x.id === id); if (!m || m.k !== k || K.got[id]) continue; const was = K.prog[id] || 0; K.prog[id] = Math.min(m.n, was + (n === undefined ? 1 : n));
-      if (was < m.n && K.prog[id] >= m.n) G.toast && G.toast('✓ ' + TR('Reto de la semana') + ': ' + TR(m.t), '#6dffa8'); }
+      if (was < m.n && K.prog[id] >= m.n) G.toast && (G.logro || G.toast)('✓ ' + TR('Reto de la semana') + ': ' + TR(m.t), '#6dffa8'); }
   }
   function wkClaim(id) { const K = wk(), m = weekly().find(x => x.id === id); if (!m || !m.done || m.got) return; K.got[id] = 1; st().wkDone++; Save.earn(WREW.m); Save.gemsEarn(WREW.g); Snd.gem && Snd.gem(); Save.write(); }
   const wkBonusReady = () => { const K = wk(); return K && !K.bonus && K.ids.every(id => K.got[id]); };

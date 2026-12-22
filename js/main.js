@@ -109,7 +109,7 @@
   cv.addEventListener('pointerdown', down);
   let drag = null; // deslizador que se está arrastrando
   cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } else if (G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
-  const up = e => { drag = null; soltar(); if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); else if (G.Moto) G.Moto.release(e.pointerId); };
+  const up = e => { if (drag && drag.fin) drag.fin(); drag = null; soltar(); if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); else if (G.Moto) G.Moto.release(e.pointerId); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   document.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.repeat || !account || account.blocked) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } else if (G.mode === 'moto') { if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); G.Moto.key(e.key, true); } });

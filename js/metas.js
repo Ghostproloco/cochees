@@ -62,13 +62,13 @@
   const lvl = () => Math.min(MAX, Math.floor((G.save.pase || { xp: 0 }).xp / PER_LVL));
   function xp(n) {
     if (!n) return; st(); const before = lvl(); G.save.pase.xp += n; if (TE()) { G.Temp.xp(n); return; }
-    if (lvl() > before) { Snd.fx('nivel', 0.6); G.toast && G.toast('¡Nivel ' + lvl() + ' de temporada! Recoge tu premio en METAS', '#ffd36b'); }
+    if (lvl() > before) { Snd.fx('nivel', 0.6); G.toast && (G.logro || G.toast)('¡Nivel ' + lvl() + ' de temporada! Recoge tu premio en METAS', '#ffd36b'); }
   }
   // evento del juego
   function ev(k, n) {
     if (k === 'm_win' && G.MotoGarage) G.MotoGarage.event('wins', n === undefined ? 1 : n);
     if (!G.save) return; if (G.Ropero) G.Ropero.meta(k); n = n === undefined ? 1 : n; const M = st();
-    for (const id of M.list) { const m = POOL.find(p => p.id === id); if (m && m.k === k && !M.got[id]) { const was = M.prog[id] || 0; M.prog[id] = Math.min(m.n, was + n); if (was < m.n && M.prog[id] >= m.n) G.toast && G.toast('✓ Misión: ' + m.t, '#6dffa8'); } }
+    for (const id of M.list) { const m = POOL.find(p => p.id === id); if (m && m.k === k && !M.got[id]) { const was = M.prog[id] || 0; M.prog[id] = Math.min(m.n, was + n); if (was < m.n && M.prog[id] >= m.n) G.toast && (G.logro || G.toast)('✓ Misión: ' + m.t, '#6dffa8'); } }
     xp(Math.round((XP[k] || 0) * n * (TE() ? 0.45 : 1))); // v2.0: además, cada prueba acabada da XP por su tiempo (G.Temp.corre)
     clearTimeout(ev._w); ev._w = setTimeout(() => Save.write(), 400);
   }

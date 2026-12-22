@@ -51,7 +51,7 @@
   function gain(o) {
     const n = Math.round(15 + (o.win ? 25 : 0) + (o.pos && o.pos <= 3 && !o.win ? 8 : 0) + (o.pstart ? 8 : 0) + 4 * Math.min(8, o.pshift || 0));
     const before = level(); st().xp += n; const after = level();
-    if (after > before) { G.toast('⭐ ¡NIVEL ' + after + ' DE PILOTO! Tienes ' + points() + (points() === 1 ? ' punto' : ' puntos') + ' en PILOTO', '#ffd36b'); Snd.fx && Snd.fx('nivel', 0.7); }
+    if (after > before) { (G.logro || G.toast)('⭐ ¡NIVEL ' + after + ' DE PILOTO! Tienes ' + points() + (points() === 1 ? ' punto' : ' puntos') + ' en PILOTO', '#ffd36b'); Snd.fx && Snd.fx('nivel', 0.7); }
     return { xp: n, up: after > before, L: after };
   }
   function buy(k) {
