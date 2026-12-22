@@ -2156,7 +2156,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       if (me.air && me.airT > 0.3 && !me.crash && HO.lv < 2) G.text('AIRE ' + G.fmt(me.airT, 1) + ' s' + (Math.abs(me.rot) > 1 ? ' · ' + Math.round(Math.abs(me.rot) * 180 / Math.PI) + '°' : ''), W / 2, 112, 12, '#ffffff', 'center', 900);
     }
     // avisos (trucos). v0.95: más pequeños y que duran menos: solo el último va grande; el anterior, pequeño y sin subtítulo
-    const LIFE = 1.4, vis = r.pops.filter(p => r.t - p.at <= LIFE).slice(-2);
+    const LIFE = 1.4, vis = r.nc && r.nc.pide ? [] : r.pops.filter(p => r.t - p.at <= LIFE).slice(-2);
     let py = (r.mode === 'ciudad' ? 196 : r.mode === 'cab' ? 140 : 128) - Math.min(6, (r.t - (vis.length ? vis[vis.length - 1].at : r.t)) * 8);
     vis.slice().reverse().forEach((p, j) => {
       const age = r.t - p.at, old = j > 0, big = old ? 0.62 : 0.8, base = py + 20 * big;
@@ -2282,7 +2282,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       if (R2.med && (r.opt.tr | 0) + 1 < CRONO.length) sig = ['SIGUIENTE ›', go('crono', { tr: (r.opt.tr | 0) + 1 })]; }
     else if (R2.k === 'salto') { const M = CIRCUITOS[r.opt.circ | 0].med, i = M.findIndex(v => R2.total < v); falta = i < 0 ? [TR('Oro asegurado'), 1] : [TR(['Bronce', 'Plata', 'Oro'][i]) + ': ' + M[i].toLocaleString(LOC()) + ' · ' + TR('llevas') + ' ' + R2.total.toLocaleString(LOC()), R2.total / M[i]]; o.tag = R2.rec ? '¡NUEVO RÉCORD!' : ''; }
     else if (R2.k === 'cab') { const b = d.best, K = R2.v === 'prec' ? 'cabPz' : R2.v === 'superv' ? 'cabSv' : R2.v === 'lento' ? 'cabSl' : 'cab', v = R2.v === 'prec' || R2.v === 'lento' ? R2.pts || 0 : R2.best, t = b[K] || v, u = R2.v === 'prec' || R2.v === 'lento' ? ' pts' : ' m';
-      if (R2.v !== 'lento') falta = [R2.rec || R2.recP || v >= t ? TR('Récord nuevo: a por el siguiente') : TR('Tu récord') + ': ' + Math.round(t).toLocaleString(LOC()) + u + ' · ' + TR('te faltan') + ' ' + Math.max(1, Math.round(t - v)).toLocaleString(LOC()) + u, v / Math.max(1, t)]; }
+      if (R2.v !== 'lento') falta = [R2.rec || R2.recP || b[K] > 0 && v >= t ? TR('Récord nuevo: a por el siguiente') : TR('Tu récord') + ': ' + Math.round(t).toLocaleString(LOC()) + u + ' · ' + TR('te faltan') + ' ' + Math.max(1, Math.round(t - v)).toLocaleString(LOC()) + u, v / Math.max(1, t)]; }
     if (!o.datos && lines.length > 1) o.datos = cc => lines.forEach((t, i) => G.textFit(t, 46, 96 + i * 32, 19, 548, '#ffffff', 'left', 800));
     if (r.rep < 0.95 && R2.money && !R2.first) o.tag = (o.tag ? TR(o.tag) + ' · ' : '') + TR('Repetida: paga menos'); // v2.0
     if (R2.xp) o.tag = (o.tag ? TR(o.tag) + ' · ' : '') + '+' + R2.xp + ' XP';

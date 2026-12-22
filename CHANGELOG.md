@@ -2,6 +2,12 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
+## v2.0.1
+- El botón CUENTA de Ajustes ya funciona con el dedo, y GUARDAR ya no intenta entrar solo.
+- En móviles menos alargados, la moto ya no queda detrás de los botones en la ciudad y en La Noche.
+- Los avisos ya no tapan las cartas de La Noche.
+- Un caballito de 0 m ya no dice «Récord nuevo».
+
 ## v2.0 · La calle es tuya
 - Todas las calles, pintadas de nuevo con el mismo trazo: ciudad, casco viejo, neón, puerto, costa, sierra…
 - La pantalla se llena entera, también en móviles alargados.

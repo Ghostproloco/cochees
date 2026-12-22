@@ -107,6 +107,10 @@
     else if (G.mode === 'libre') G.Libre.press(x, y, e.pointerId);
     else if (G.mode === 'moto') G.Moto.press(x, y, e.pointerId);
   };
+  // v2.0: los botones del juego actúan al bajar el dedo; si abren una ventana, al levantarlo el navegador mandaba el «click» a lo que
+  // hubiera debajo (cerraba CUENTA, pulsaba ENTRAR). Un toque que empieza en el juego no pulsa nada fuera de él. detail 0 = teclado.
+  let abajo = null; addEventListener('pointerdown', e => { abajo = e.target; }, true);
+  addEventListener('click', e => { if (e.detail && abajo === cv && e.target !== cv) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   cv.addEventListener('pointerdown', down);
   let drag = null; // deslizador que se está arrastrando
   cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } else if (G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
