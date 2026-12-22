@@ -4,7 +4,7 @@
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {}, ox: 0, oy: 0, X0: 0, X1: 640, Y0: 0, Y1: 360, PL: 0, PR: 0, k0: 1 };
   const ORANGE = '#ffc61a', /* v0.93: el acento pasa del naranja al amarillo de la marca */ INK = '#c5d2df', MUTED = '#7f90a3';
   // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
-  G.VERSION = '2.0a5'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
+  G.VERSION = '2.0a6'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
   G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
@@ -75,7 +75,7 @@
   G.bg = (id, a) => { const c = G.ctx, w = G.X1 - G.X0, h = G.Y1 - G.Y0; if (!(root.Calles && root.Calles.postal(c, id || 'ciudad', G.X0, G.Y0, w, h, { suelo: 0.7, x: 40 }))) { c.fillStyle = G.COL.BG; c.fillRect(0, 0, 640, 360); return; } c.fillStyle = `rgba(8,11,30,${a === undefined ? 0.66 : a})`; c.fillRect(0, 0, 640, 360); };
   // v2.0: rótulo corto sobre la calle: siempre con su placa de tinta detrás, para que se lea
   G.tag = (s, x, y, size, color, align) => { const c = G.ctx; c.font = `italic 900 ${size}px ${FONT}`; const w = Math.min(420, c.measureText(L(s)).width) + 18, h = size + 8, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2; G.slant(x0, y - size - 1, w, h, 5); c.fillStyle = 'rgba(7,10,20,.82)'; c.fill(); G.textFit(s, x0 + w / 2, y, size, w - 12, color, 'center', 900, true); };
-  G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
+  G.fmt = (v, n) => { const s = v.toFixed(n === undefined ? 3 : n); return root.ZA && ZA.lang !== 'en' && ZA.lang !== 'es-419' ? s.replace('.', ',') : s; }; // v2.0: coma decimal donde toca (en inglés y en Latinoamérica, punto)
   G.money = v => Math.round(v).toLocaleString(root.ZA ? root.ZA.locale : 'es-ES') + ' €';
   G.panel = (x, y, w, h, a) => { // v0.93: panel plano con la esquina cortada y sombra dura
     const c = G.ctx, k = Math.min(14, h * 0.2); G.cutBox(x + 4, y + 4, w, h, k); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill();
