@@ -56,6 +56,7 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - NOCHE DE HOY: mismas calles, mismos apaños, mismos baches y misma moto prestada para todos. NOCHE LIBRE: con la tuya.
 - 21 sellos de la noche. Y aunque pierdas, siempre dejas una farola azul.
 - Arreglado: en la calle no se pintaba el cielo cuando la cámara se acercaba o alejaba.
+- Dos en un móvil: arrancón cara a cara, el móvil en la mesa y cada uno con sus dedos. Sin internet.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

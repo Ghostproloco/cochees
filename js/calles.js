@@ -263,8 +263,8 @@
     return true;
   }
   function pinta(c, id, cam, clock, L, o) {
-    const S = M[id], m = c.getTransform(), k = m.a, X0 = L.x0 || 0, W = (L.x1 === undefined ? L.W : L.x1) - X0, V = tiras(id, medida(id, k, L, o)); if (!V) return false; if (!L.mini) ult = [k, L];
-    const x0 = Math.round(m.e + X0 * k), y0 = m.f, x1 = x0 + Math.round(W * k), Y = y => Math.round(y0 + y * k), rt = Y(L.roadTop), par = o && o.par || 0.62; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
+    const S = M[id], m = c.getTransform(), g = m.a < 0 /* v2.0: girado del todo (el de enfrente, en DOS EN UN MÓVIL) */, k = Math.abs(m.a), me = g ? c.canvas.width - m.e : m.e, mf = g ? c.canvas.height - m.f : m.f, X0 = L.x0 || 0, W = (L.x1 === undefined ? L.W : L.x1) - X0, V = tiras(id, medida(id, k, L, o)); if (!V) return false; if (!L.mini) ult = [k, L];
+    const x0 = Math.round(me + X0 * k), y0 = mf, x1 = x0 + Math.round(W * k), Y = y => Math.round(y0 + y * k), rt = Y(L.roadTop), par = o && o.par || 0.62; c.save(); if (g) c.setTransform(-1, 0, 0, -1, c.canvas.width, c.canvas.height); else c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
     if (L.z) return conZoom(c, V, S, L, o, cam, clock, k, x0, x1, y0, X0, W, par);
     if (Y(L.top) > 0) { c.fillStyle = (o && o.sky || S.sky)[0]; c.fillRect(x0, L.mini ? Y(L.top) : 0, x1 - x0, Y(L.top) + 1); }
     c.drawImage(V.sky, x0, rt - V.sky.height); repite(c, V.far, (cam * 0.05 + X0) * k, rt - V.far.height - Math.round(8 * k), x0, x1);
