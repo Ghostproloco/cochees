@@ -946,7 +946,7 @@
   const laneDY = f => lerpL(LG, f) - GY, laneS = f => lerpL(LSC, f), carLen = c => CARL * laneS(c.lnF);
   const lanesOn = r => !!r && r.mode === 'ciudad';
   let R0 = null; // estado de la carrera/sesión
-  const inp = { gas: 0, up: 0, down: 0, trick: 0, ids: {} };
+  const inp0 = { gas: 0, up: 0, down: 0, trick: 0, ids: {} }; let inp = inp0; // v2.0: en DOS EN UN MÓVIL cada jugador pone el suyo un momento (js/duo.js)
   function newBike(id, up, col, x, st, ch) {
     const sp = spec(id, up, ch);
     return { up: up || null, temp: 0.3, tyre: 0, stop: 0, sw: 0, seizeT: 0, eng: true, kicks: 0, id, key: keyOf(id, col), sp, st: st || null, x: x || 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, air: false, rpm: 1600, gear: 1, shiftT: 0, thr: 0, esc: (up && up.escape) | 0, spin: 0, spinF: 0, wR: 0, dr: 0, df: 0, sq: 0, airT: 0, rot: 0, maxY: 0, slip: 0, crash: null, wheelie: 0 };
@@ -1052,7 +1052,7 @@
     }
     if (b.eng !== false && b.temp >= 1 && b.thr && b.rpm > 8000 && !b.crash) {
       b.seizeT = 0.5; pop('¡SE GRIPA!', '¡Pulsa ⬇ (embrague) YA!', G.COL.RED); bang(0.8); sfx('gripa', 0.7); shake(5); G.vib && G.vib([60, 40, 60]);
-      if (!(G.save.tut || {}).moto_gripa) { (G.save.tut = G.save.tut || {}).moto_gripa = 1; }
+      if (!(G.save.tut || {}).moto_gripa && !R0.duo) { (G.save.tut = G.save.tut || {}).moto_gripa = 1; }
       return 0;
     }
     return F;
@@ -1209,7 +1209,7 @@
   }
   function crash(b, why) {
     const sp = b.sp; if (b === (R0 && R0.me) && G.Clip && G.Clip.mark) G.Clip.mark('LA CAÍDA'); // v1.08
-    if (R0 && b === R0.me && G.Ropero) G.Ropero.caida(R0);
+    if (R0 && b === R0.me && G.Ropero && !R0.duo) G.Ropero.caida(R0);
     b.crash = { t: 0, why, x: b.x + sp.wb * 0.5 * Math.cos(b.a), y: Math.max(b.y, 0) + 0.55, vx: b.vx * 0.7, vy: Math.max(2, b.vy * 0.4 + 3), a: b.a, w: (why === 'loop' || why === 'atras' ? 1 : -1) * (5 + Math.random() * 4) };
     b.thr = 0; b.air = false; b.slip = 0; b.stop = 0; b.sw = 0; b.seizeT = 0; b.oilT = 0;
     // el piloto sale despedido por su cuenta (v0.66): hacia delante si cae de morro, hacia arriba y atrás si es de espaldas
@@ -1311,6 +1311,38 @@
     for (const b of [r.me, r.rival].concat(r.pack || [])) if (b && !b.crash) { b.x += b.vx * dt; b.vx *= Math.exp(-0.35 * dt); b.spin = (b.spin || 0) + b.vx * dt / 0.24; b.spinF = (b.spinF || 0) + b.vx * dt / 0.24; }
     if (!r.me.crash) { r.camX += r.me.vx * dt; G.Camara.paso(r, dt / Math.max(0.01, r.slow)); }
   }
+  function efectos(r, dt0, dt) { const me = r.me; // v2.0: aparte, para que DOS EN UN MÓVIL lo use con cada jugador
+    // efectos: humo del 2 tiempos, rueda patinando, chispas del corte
+    for (const b of [me, r.rival].concat(r.pack || [])) {
+      r.pdy = b && b.gy !== undefined ? b.gy : undefined;
+      if (!b || b.crash) continue;
+      const ex = b.x - 0.25 * Math.cos(b.a), ey = b.y + 0.32 + 0.25 * Math.sin(b.a);
+      const hz = b.st && b.st.z && b.st.z.humo && G.RArte ? G.RArte.humo(b.st.z.humo) : null, hc = hz ? hz.col : b.st && isHex(b.st.humo) ? b.st.humo : undefined; // v0.68: humo de colores
+      if (b.eng === false) continue;
+      if (Math.random() < (b.thr ? 0.55 : 0.12) * b.sp.jet.smoke * Math.min(1, dt0 * 60)) part('humo2t', ex, ey, -0.8 - Math.random() + b.vx * 0.15, 0.2 + Math.random() * 0.3, 0.9 + Math.random() * 0.6, 2 + Math.random() * 2.5, hc, hz && hz.fo);
+      if (r.wxk === 'lluvia' && !b.air && b.vx > 4 && Math.random() < 0.5) part('agua', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.6 + Math.random(), 0.4, 1 + Math.random());
+      if (r.wxk === 'lluvia' && !b.air && b.vx > 9 && Math.random() < Math.min(0.6, b.vx / 40)) part('agua', b.x + b.sp.wb * Math.cos(b.a) - 0.1, b.y + 0.05, -0.5 - Math.random() * 1.5 + b.vx * 0.1, 0.8 + Math.random() * 1.2, 0.35, 1 + Math.random()); // v1.04: la delantera también levanta agua
+      if (b.plate > 0 && !b.air) { const P = PLACA[b.key], mt = META()[b.key]; if (P && mt) { // v0.79: chispas de la matrícula contra el asfalto
+        const rc = [mt.r[0], mt.r[1] + mt.r[2]], d = (rc[0] - P[2]) / PXM, hh = (rc[1] - P[3]) / PXM, ca = Math.cos(b.a), sa = Math.sin(b.a);
+        const px = b.x - d * ca - hh * sa, py = Math.max(b.y, b.y - d * sa + hh * ca), n = 2 + Math.min(6, b.vx * 0.5) * Math.min(1, dt0 * 60);
+        for (let i = 0; i < n; i++) part('chispa', px, py + 0.02, b.vx * (0.15 + Math.random() * 0.5) - 1 - Math.random() * 3, 0.6 + Math.random() * 2.6, 0.25 + Math.random() * 0.35, 1.5);
+        if (Math.random() < 0.3) part('chispa', px, py + 0.02, b.vx * 0.9 + Math.random() * 2, 1.5 + Math.random() * 2, 0.3, 1.5); } }
+      const dirt = r.scene === 'barro' || r.scene === 'canon' || (r.tr && r.tr.tierra); // v1.04: en tierra el derrape levanta polvo (o barro), no humo de goma
+      if (b.slip > 0.2 && !b.air && Math.random() < 0.7) part(dirt ? (r.scene === 'barro' && Math.random() < 0.5 ? 'barro' : 'polvo') : 'goma', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.4 + Math.random(), 0.8 + Math.random() * 0.5, 5 + Math.random() * 6, dirt ? undefined : hc);
+      // v0.68: petardeo: llamarada y estallido al soltar el gas con el motor arriba
+      if (b === me && b.st && b.st.pet) {
+        const fire = (n, v) => { for (let i = 0; i < n; i++) part('llama', ex - 0.05, ey, -2.5 - Math.random() * 2 + b.vx * 0.6, (Math.random() - 0.4) * 0.8, 0.12 + Math.random() * 0.12, 3 + Math.random() * 3); bang(v); };
+        if (b.thrWas && !b.thr && b.rpm > 8000) fire(6, 0.55);
+        else if (!b.thr && b.rpm > 6500 && Math.random() < dt0 * 4) fire(2, 0.3);
+        b.thrWas = b.thr;
+      }
+    }
+    r.pdy = undefined;
+    for (let i = r.parts.length - 1; i >= 0; i--) { const p = r.parts[i]; p.life -= dt; if (p.life <= 0) { r.parts.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.k === 'chispa' || p.k === 'agua' || p.k === 'barro') { p.vy -= GRAV * dt; if (p.y < 0 && p.k !== 'agua') { p.y = 0; p.vy *= -0.3; } }
+      else { p.vx *= Math.exp(-1.2 * dt); p.size += dt * (p.k === 'humo2t' ? 4 : 6); } }
+  }
   function update(dt0) {
     const r = R0; if (!r) { G.mode = HUB(); return; }
     if (r.vs) { const q = r.vs, a = q.t; q.t += dt0; if (a < 0.13 && q.t >= 0.13) { Snd.fx && Snd.fx('golpe', 0.5); G.vib && G.vib(25); } if (q.t >= G.Gente.DUR) { r.vs = null; inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; } return; } // v2.0
@@ -1367,37 +1399,8 @@
       if (me.crash && me.crash.t > (r.nc ? r.nc.m.lev : 1.7) && !r.res) { if ((r.mode === 'arr' || r.mode === 'banda') && me.fin !== undefined) { /* v0.94: ya habías llegado */ } else if (r.jf && G.Jefes.caida(r)) { /* este jefe acaba si te caes */ } else if (r.mode === 'arr') finishArr(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else if (r.mode === 'banda') finishBanda(false, me.crash.why === 'gripada' ? 'gripada' : 'caida'); else respawn(me); }
     }
     r.gasWas = inp.gas;
-    // efectos: humo del 2 tiempos, rueda patinando, chispas del corte
-    for (const b of [me, r.rival].concat(r.pack || [])) {
-      r.pdy = b && b.gy !== undefined ? b.gy : undefined;
-      if (!b || b.crash) continue;
-      const ex = b.x - 0.25 * Math.cos(b.a), ey = b.y + 0.32 + 0.25 * Math.sin(b.a);
-      const hz = b.st && b.st.z && b.st.z.humo && G.RArte ? G.RArte.humo(b.st.z.humo) : null, hc = hz ? hz.col : b.st && isHex(b.st.humo) ? b.st.humo : undefined; // v0.68: humo de colores
-      if (b.eng === false) continue;
-      if (Math.random() < (b.thr ? 0.55 : 0.12) * b.sp.jet.smoke * Math.min(1, dt0 * 60)) part('humo2t', ex, ey, -0.8 - Math.random() + b.vx * 0.15, 0.2 + Math.random() * 0.3, 0.9 + Math.random() * 0.6, 2 + Math.random() * 2.5, hc, hz && hz.fo);
-      if (r.wxk === 'lluvia' && !b.air && b.vx > 4 && Math.random() < 0.5) part('agua', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.6 + Math.random(), 0.4, 1 + Math.random());
-      if (r.wxk === 'lluvia' && !b.air && b.vx > 9 && Math.random() < Math.min(0.6, b.vx / 40)) part('agua', b.x + b.sp.wb * Math.cos(b.a) - 0.1, b.y + 0.05, -0.5 - Math.random() * 1.5 + b.vx * 0.1, 0.8 + Math.random() * 1.2, 0.35, 1 + Math.random()); // v1.04: la delantera también levanta agua
-      if (b.plate > 0 && !b.air) { const P = PLACA[b.key], mt = META()[b.key]; if (P && mt) { // v0.79: chispas de la matrícula contra el asfalto
-        const rc = [mt.r[0], mt.r[1] + mt.r[2]], d = (rc[0] - P[2]) / PXM, hh = (rc[1] - P[3]) / PXM, ca = Math.cos(b.a), sa = Math.sin(b.a);
-        const px = b.x - d * ca - hh * sa, py = Math.max(b.y, b.y - d * sa + hh * ca), n = 2 + Math.min(6, b.vx * 0.5) * Math.min(1, dt0 * 60);
-        for (let i = 0; i < n; i++) part('chispa', px, py + 0.02, b.vx * (0.15 + Math.random() * 0.5) - 1 - Math.random() * 3, 0.6 + Math.random() * 2.6, 0.25 + Math.random() * 0.35, 1.5);
-        if (Math.random() < 0.3) part('chispa', px, py + 0.02, b.vx * 0.9 + Math.random() * 2, 1.5 + Math.random() * 2, 0.3, 1.5); } }
-      const dirt = r.scene === 'barro' || r.scene === 'canon' || (r.tr && r.tr.tierra); // v1.04: en tierra el derrape levanta polvo (o barro), no humo de goma
-      if (b.slip > 0.2 && !b.air && Math.random() < 0.7) part(dirt ? (r.scene === 'barro' && Math.random() < 0.5 ? 'barro' : 'polvo') : 'goma', b.x - 0.1, b.y + 0.05, -1 - Math.random() * 2, 0.4 + Math.random(), 0.8 + Math.random() * 0.5, 5 + Math.random() * 6, dirt ? undefined : hc);
-      // v0.68: petardeo: llamarada y estallido al soltar el gas con el motor arriba
-      if (b === me && b.st && b.st.pet) {
-        const fire = (n, v) => { for (let i = 0; i < n; i++) part('llama', ex - 0.05, ey, -2.5 - Math.random() * 2 + b.vx * 0.6, (Math.random() - 0.4) * 0.8, 0.12 + Math.random() * 0.12, 3 + Math.random() * 3); bang(v); };
-        if (b.thrWas && !b.thr && b.rpm > 8000) fire(6, 0.55);
-        else if (!b.thr && b.rpm > 6500 && Math.random() < dt0 * 4) fire(2, 0.3);
-        b.thrWas = b.thr;
-      }
-    }
-    r.pdy = undefined;
+    efectos(r, dt0, dt);
     Snd.screech && Snd.screech(me.slip > 0.2 && !me.air && !me.crash ? me.slip * 0.6 : 0);
-    for (let i = r.parts.length - 1; i >= 0; i--) { const p = r.parts[i]; p.life -= dt; if (p.life <= 0) { r.parts.splice(i, 1); continue; }
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.k === 'chispa' || p.k === 'agua' || p.k === 'barro') { p.vy -= GRAV * dt; if (p.y < 0 && p.k !== 'agua') { p.y = 0; p.vy *= -0.3; } }
-      else { p.vx *= Math.exp(-1.2 * dt); p.size += dt * (p.k === 'humo2t' ? 4 : 6); } }
     // cámara
     // la moto va a la izquierda y se ve lo que viene (más cuanto más rápido); sin retraso: la cámara se mueve con la moto
     const vx = me.crash ? me.crash.vx : me.vx, lead = r.mode === 'ciudad' ? Math.min(2.4, vx * 0.13) : Math.min(1.6, vx * 0.09) /* en la ciudad se ve más por delante para esquivar */, tx = (me.crash ? me.crash.x - 0.6 : me.x) + 0.2 + lead - (r.jf && r.cop && r.cop.x > me.x - 9 ? 2.2 * Math.min(1, (r.cop.x - me.x + 9) / 4) : 0), by = me.crash ? me.crash.y : me.y;
@@ -1833,7 +1836,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     mundo(() => drawWorld(c, r));
     const zk = G.Zona.k(r); if (zk) { G.Zona.velo(c, r); mundo(() => { const gy = r.me.gy || (lanesOn(r) ? laneDY(r.me.laneF) : 0); G.Zona.estela(c, r, X, Y, gy); bike(c, r, r.me, false); drawParts(c, r, false); G.Impacto.pinta(c, r, X, Y); }); }
     if (r.nc && !r.res) mundo(() => G.Noche.encima(c, r, X, Y));
-    G.Camara.rayas(c, r); G.Camara.delante(c, r);
+    G.Camara.rayas(c, r); if (r.duo) return; G.Camara.delante(c, r);
     if (r.wxk === 'lluvia') { // v0.71: lluvia
       c.save(); c.strokeStyle = 'rgba(190,215,255,.35)'; c.lineWidth = 1.2; c.beginPath();
       const WW = G.X1 - G.X0 + 40; for (let i = 0; i < 110; i++) { const x = ((i * 97.3 + G.clock * 140 - r.camX * PPM * 0.15) % WW + WW) % WW - 20 + G.X0, y = ((i * 53.7 + G.clock * 620) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
@@ -2037,7 +2040,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   // v2.0: pegatina: placa inclinada, tinta gorda y relleno casi transparente para que se vea la calle. Al pulsarla se llena de su color
   function pad(c, k, label, sub, on, col) {
-    const [x, y0, w, h] = layout()[k], y = y0 + (on ? 2 : 0), s = 7, acc = col.replace(/rgba?\(([^)]+?),\s*[\d.]+\)/, 'rgb($1)'), cx = x + w / 2, big = k === 'gas';
+    const [x, y0, w, h] = Array.isArray(k) ? k : layout()[k], y = y0 + (on ? 2 : 0), s = 7, acc = col.replace(/rgba?\(([^)]+?),\s*[\d.]+\)/, 'rgb($1)'), cx = x + w / 2, big = label === 'GAS' || k === 'gas';
     const forma = () => { c.beginPath(); c.moveTo(x + s, y); c.lineTo(x + w, y); c.lineTo(x + w - s, y + h); c.lineTo(x, y + h); c.closePath(); };
     c.save(); c.lineJoin = 'round'; const ga = c.globalAlpha * (!on && HO.al === 2 ? 0.55 : 1); c.globalAlpha = ga;
     forma(); c.globalAlpha = ga * (on ? 0.92 : HO.al === 0 ? 0.72 : 0.3); c.fillStyle = on ? acc : '#0b1026'; c.fill(); c.globalAlpha = ga;
@@ -2475,7 +2478,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     if (d.pts === 0) { const fine = Math.min(G.save.money, G.Eco.on ? G.Eco.min(1.5) : 300); if (fine) Save.spend(fine); d.pts = 6; setTimeout(() => { pop('¡CARNET A CERO!', 'Depósito y curso de reciclaje: −' + G.money(fine) + ' · vuelves con 6', G.COL.RED); sfx('trombon', 0.35); }, 900); }
     Save.write();
   }
-  function hurt(n) { if (R0 && R0.nc) return; // daños de la moto: menos potencia hasta que Paco la arregla
+  function hurt(n) { if (R0 && (R0.nc || R0.duo)) return; // daños de la moto: menos potencia hasta que Paco la arregla
     const d = data(), o = d && d.own[d.cur]; if (!o) return; const was = o.dmg || 0; o.dmg = Math.min(100, was + n * PF('mHurt'));
     if (was < 50 && o.dmg >= 50) setTimeout(() => pop('PACO: «TRÁEMELA AL TALLER»', 'La moto tiene muchos golpes: corre menos', '#ffb347'), 1200);
   }
@@ -3710,6 +3713,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   const LISTAS = { COLORES, VINILOS, FINS, PEGS, PLACAS, CDIS, VISE, ACCS, LETRAS, MASCS, CLAX, PAISES, SPONS, get RUEDAS() { const N = (PZ() || {}).ruedasN || Object.keys(RUEDAN); return N.map((k, i) => [11 + i, RUEDAN[k] || k, 300 + ((11 + i) % 5) * 120]); }, get ESCAPES() { const N = (PZ() || {}).escapesN || Object.keys(ESCN); return N.map((k, i) => [i + 1, ESCN[k] || k, 500 + (i + 1) * 120]); } };
   const arte = { LISTAS, vinyl, helmetDesign, helmetAcc, img, PZ, PLACOL, sticker, hex, lumOf, rimAtlas, sfx, sbuf, showroom, cleanTxt, riderFree: drawRiderFree, pita: hornPlay }; // v2.0: lo que usa el ropero
-  G.Moto = { arte, update, draw, cam: () => CAM, press, release, key, silence, get state() { return R0; }, fuera: () => { silence(); R0 = null; }, K: { route, tramo, goTramo, populate, startChase, laneTo, newBike, build, step, crash, pop, acierto, sfx, xp, zx, silence, carsFree, carLen, trafficStep, ghostLoad, ghostDraw, crew, cronoL, shake, weather, bike, laneDY, laneS, respawn, sirenOn, sirenOff, layout: () => layout(), PF, ZN, get PPM() { return PPM; }, KM: (id, col) => keyOf(id, col || 0) }, // v2.0: para js/jefes.js y js/noche.js
-    input: inp, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
+  const duo = (k, f) => (...a) => R0 && R0.duo ? G.Duo[k](...a) : f(...a); // v2.0: dos en un móvil
+  G.Moto = { arte, update: duo('update', update), draw: duo('draw', draw), cam: () => CAM, press: duo('press', press), release: duo('release', release), key: duo('key', key), silence, get state() { return R0; }, fuera: () => { silence(); R0 = null; }, K: { pon: (r, i) => { R0 = r; inp = i || inp0; }, escena: draw, efectos, pad, engine, windStep, burnStep, drive, heatStep, part, route, tramo, goTramo, populate, startChase, laneTo, newBike, build, step, crash, pop, acierto, sfx, xp, zx, silence, carsFree, carLen, trafficStep, ghostLoad, ghostDraw, crew, cronoL, shake, weather, bike, laneDY, laneS, respawn, sirenOn, sirenOff, layout: () => layout(), PF, ZN, get PPM() { return PPM; }, KM: (id, col) => keyOf(id, col || 0) }, // v2.0: para js/jefes.js y js/noche.js
+    input: inp0, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
 })(window);

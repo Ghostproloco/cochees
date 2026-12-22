@@ -40,6 +40,7 @@
     const c = G.ctx, d = M().data(), ui = I().ui, R = M().RIVALES, X = I(), lic = d.lic | 0, liga = d.liga | 0; if (ui.arrCat === undefined) ui.arrCat = Math.min(M().rivCat(Math.min(liga, R.length - 1)), lic);
     const cat = ui.arrCat, L = R.map((r, i) => i).filter(i => M().rivCat(i) === cat); cab('ARRANCÓN', ['autopista', 'puerto', 'neon'][cat]);
     ['49', '125', 'A2'].forEach((t, k) => G.button(16 + k * 88, 52, 82, 30, (k > lic ? '🔒 ' : '') + t, cat === k ? 'on' : 'ghost', () => { ui.arrCat = k; Snd.click(); }, 18));
+    if (G.Duo && G.Duo.on) G.button(286, 52, 176, 30, 'DOS EN UN MÓVIL', 'blue', () => G.Duo.abre(), 17);
     if (d.best.arr) { G.outlined(G.fmt(d.best.arr, 3) + ' s', W - 16, 75, 22, K.am, 'right', 5); }
     const B = rejilla(8, 4, 94, 350);
     L.forEach((i, j) => { const r = R[i], b = L.length > 4 ? B(j) : [B(j)[0], 100, B(0)[2], cat > lic || !Object.keys(d.own).some(id => M().licOf(id) === cat) ? 190 : 236], beat = i < liga, ok = M().rivOk(i, d), noLic = M().rivCat(i) > lic, next = i === liga && ok, H1 = G.Gente.hist()[r.n];
