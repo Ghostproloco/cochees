@@ -24,6 +24,10 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Rivales y bandas, recalibrados: ganan las buenas manos, no solo el GAS.
 - Mandos nuevos, más pequeños y a los lados: se ve la calle.
 - Primera lección de 15 segundos: aprende a bajar la rueda jugando.
+- ZONA AZUL: encadena aciertos y el barrio entero se vuelve azul. Lo que ganas dentro vale el doble.
+- Cámara nueva: cerca en la salida, se abre con la velocidad y se cierra en las llegadas apretadas.
+- Cada acierto se nota: destello, temblor y público en pie según lo bueno que sea.
+- Resultado que se lee en 2 segundos: por qué, qué te falta y OTRA siempre en el mismo sitio.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

@@ -10,7 +10,7 @@
   const VENT = { 201: [0.09, 0.27, 0.47, 0.70], 402: [0.045, 0.14, 0.27, 0.42, 0.58, 0.75] };
   const EMP = { azul: [1.45, 1], casi: [1.14, 0.9], mal: [0.74, 0.55] }; // [fuerza ×, segundos]
   // calibrado con tests/pilotos.cjs, con la misma moto y mejoras, unas buenas manos ganan 2 de cada 3 y el que solo da GAS pierde (menos con Lolo)
-  const AJUSTE = { 0: 0.97, 1: 1.01, 2: 1.03, 3: 1.02, 5: 1.02, 6: 0.97, 7: 0.95, 9: 0.96, 11: 0.965, 13: 0.955, 15: 1.2, b0: 0.98, p0: 0.95, b1: 0.98, p1: 0.98, b2: 0.94, p2: 0.94, b3: 0.92, p3: 0.96, b4: 0.9, p4: 0.965, b5: 0.925, p5: 0.975 }, // b = banda, p = tu peña contra esa banda
+  const AJUSTE = { 0: 0.97, 1: 1.01, 2: 1.03, 3: 1.02, 5: 1.02, 6: 0.97, 7: 0.95, 9: 0.96, 11: 0.965, 13: 0.955, 15: 1.2, b0: 0.96, p0: 0.92, b1: 0.965, p1: 0.965, b2: 0.9, p2: 0.88, b3: 0.91, p3: 0.95, b4: 0.88, p4: 0.965, b5: 0.92, p5: 0.965 }, // b = banda, p = tu peña contra esa banda
      FORMA = 0.03; // potencia × de cada rival, y lo que varía de un día a otro
   const LARGO = r => r.mode === 'banda' ? 402 : 201;
   const esScooter = b => b.sp.tipo === 'scooter';

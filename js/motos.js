@@ -1011,7 +1011,7 @@
     L.forEach((b, i) => { b.sl = i; b.gy = (i - 7) * 9; b.gs = 1 - (7 - i) * 0.025; });
     return L;
   }
-  const acierto = (k, n) => { if (R0 && G.Zona) G.Zona.acierto(R0, k, n || 1); };
+  const acierto = (k, n) => { if (R0) G.Zona.acierto(R0, k, n || 1); };
   function pop(t, sub, col) { if (!R0) return; if (G.Clip && /^¡/.test(t)) G.Clip.caption(t); // v0.70: la última hazaña es el texto del clip
     if (R0.hint && R0.t > 1.2) R0.hint = false; const last = R0.pops[R0.pops.length - 1]; // v0.75b: el mismo aviso seguido no se apila: se renueva con ×2, ×3…
     if (last && last.t0 === t && R0.t - last.at < 1.8) { last.n = (last.n || 1) + 1; last.t = t + ' ×' + last.n; last.sub = sub; last.at = R0.t; return; }
@@ -1265,7 +1265,7 @@
     if (n > (b.flips || 0)) {
       const added = n - (b.flips || 0); b.flips = n; const back = turns > 0, pts = (back ? 1500 : 1800) * added * (b.noHands ? 2 : 1);
       R0.combo += pts; const name = G.MotoWorkshop ? G.MotoWorkshop.tx(back ? 'backflip' : 'frontflip') : back ? 'MORTAL ATRÁS' : 'MORTAL ADELANTE'; pop((n > 1 ? n + ' × ' : '') + name + (b.noHands ? ' · ' + TR('SIN MANOS') : ''), '+' + pts, G.COL.GOLD);
-      R0.slow = 0.45; R0.slowT = 0.35; Snd.fx && Snd.fx('publico', 0.35); G.vib && G.vib(25); G.Clip && G.Clip.mark && G.Clip.mark('EL MORTAL'); // v1.08
+      R0.slow = 0.45; R0.slowT = 0.35; Snd.fx && Snd.fx('publico', 0.35); acierto(n > 1 ? 'doble' : 'mortal'); G.Clip && G.Clip.mark && G.Clip.mark('EL MORTAL'); // v1.08
     }
   }
   function landed(b, rel, vn) {
@@ -1280,6 +1280,7 @@
     R0.combo += ap;
     const down = R0.course.slope(b.x + b.sp.wb * 0.5) < -0.12; // v0.68: caer en la bajada de la mesa es lo suave y lo que más puntúa
     if (Math.abs(rel) <= 0.12 && down) { R0.combo += 400; pop('¡EN LA BAJADA!', 'Aterrizaje de seda · +400', '#9fe8ff'); }
+    if (Math.abs(rel) <= 0.12) acierto('aterriza'); else if (rel < -0.12) G.Zona.fallo(R0);
     if (Math.abs(rel) <= 0.12) { R0.mult = Math.min(6, R0.mult + 1); R0.combo += 250; pop('¡ATERRIZAJE PERFECTO!', 'Aire ' + G.fmt(air, 1) + ' s' + (big ? ' · ¡altura!' : '') + ' · x' + R0.mult, G.COL.GREEN); if (flips) Snd.fx && Snd.fx('publico', 0.5); }
     else if (rel < -0.12) { R0.mult = 1; pop('De morro', 'Aire ' + G.fmt(air, 1) + ' s · +' + ap, '#ffb347'); }
     else pop(flips ? 'Aterrizaje' : 'Salto', 'Aire ' + G.fmt(air, 1) + ' s · +' + ap, '#ffffff');
@@ -1295,12 +1296,17 @@
   function bank() { if (R0.combo > 0) { const p = Math.round(R0.combo * R0.mult * PF('mTricks')); R0.score += p; if (p >= 500) pop('COMBO ' + p.toLocaleString('es-ES'), R0.mult > 1 ? 'x' + R0.mult : '', G.COL.ORANGE); } R0.combo = 0; R0.mult = 1; }
 
   // ---------- Actualizar ----------
+  function sigue(r, dt) { // v2.0: tras la meta las motos siguen rodando mientras sale el resultado
+    for (const b of [r.me, r.rival].concat(r.pack || [])) if (b && !b.crash) { b.x += b.vx * dt; b.vx *= Math.exp(-0.35 * dt); b.spin = (b.spin || 0) + b.vx * dt / 0.24; b.spinF = (b.spinF || 0) + b.vx * dt / 0.24; }
+    if (!r.me.crash) { r.camX += r.me.vx * dt; G.Camara.paso(r, dt / Math.max(0.01, r.slow)); }
+  }
   function update(dt0) {
     const r = R0; if (!r) { G.mode = HUB(); return; }
     if (r.vs) { const q = r.vs, a = q.t; q.t += dt0; if (a < 0.13 && q.t >= 0.13) { Snd.fx && Snd.fx('golpe', 0.5); G.vib && G.vib(25); } if (q.t >= G.Gente.DUR) { r.vs = null; inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; } return; } // v2.0
     if (r.slowT > 0) { r.slowT -= dt0; if (r.slowT <= 0) r.slow = 1; }
-    const dt = dt0 * r.slow; r.t += dt0;
-    if (r.res || r.map) { silence(); return; }
+    const dt = dt0 * r.slow; r.t += isDrag(r) && r.me.fin !== undefined && !r.res ? dt : dt0; // v2.0: pasada tu meta, la cámara lenta frena también el reloj: el tiempo del rival sale igual
+    G.Impacto.paso(r, dt0); G.Zona.paso(r, dt0);
+    if (r.res || r.map) { silence(); if (r.res && isDrag(r) && r.t - (r.resAt || r.t) < 4) sigue(r, dt); return; }
     const me = r.me, C = r.course;
     if (r.mode === 'ciudad') { // v0.75: ruido de tráfico de fondo y, si llueve, algún trueno con relámpago
       ambOn('ciudad', r.wxk === 'lluvia' ? 0.16 : 0.22);
@@ -1318,12 +1324,12 @@
       else if (rv) drive(rv.sp, rv, dt0);
       if (r.pack) { for (const b of r.pack) { b.thr = r.lightT > 0.6 && Math.random() < 0.3 ? 1 : 0; drive(b.sp, b, dt0); } // la banda da gas en la línea
         if (!r.honked && r.lightT > 0.15) { r.honked = 1; sfx('bocinas', 0.55, 'claxon_a'); } }
-      if (r.lightT >= (r.greenAt || 2.2)) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); G.vib && G.vib(35); if (rv && rv.foul) rv.rt = rv.foul - r.t; }
+      if (r.lightT >= (r.greenAt || 2.2)) { r.phase = 'go'; r.goAt = r.t; Snd.beep && Snd.beep(1200, 0.25); G.vib && G.vib(35); G.Camara.empuja(r, 0.1); if (rv && rv.foul) rv.rt = rv.foul - r.t; }
       else if (Math.floor(r.lightT / 0.55) !== Math.floor((r.lightT - dt0) / 0.55) && r.lightT > 0.5) Snd.beep && Snd.beep(700, 0.12);
     }
     if (r.phase === 'go') {
       if (isDrag(r) && arrSet().salida && !me.crash && me.fin === undefined && r.t - r.goAt >= 0.4) inp.gas = 1; // v1.06: salida automática (reacción fija de 0,4 s y gas a fondo)
-      if (isDrag(r) && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; if (me.react < 0.2) pop('¡SALIDA PERFECTA!', G.fmt(me.react, 3) + ' s', G.COL.GREEN); me.w += ((me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift) * PF('mLaunch'); } // al soltar el embrague se levanta un poco la rueda
+      if (isDrag(r) && me.react === undefined && inp.gas && !inp.down) { if (me.tyre > 0.5) pop('¡SALIDA CON LA RUEDA CALIENTE!', 'Más agarre', '#ffb347'); me.react = r.t - r.goAt; if (me.react < 0.2) { pop('¡SALIDA PERFECTA!', G.fmt(me.react, 3) + ' s', G.COL.GREEN); acierto('verde'); } me.w += ((me.sp.gears ? 0.9 : 0.4) + 1.3 * me.sp.lift) * PF('mLaunch'); } // al soltar el embrague se levanta un poco la rueda
       if (r.mode === 'salto') trickInput(me, dt);
       if (me.eng === false && !me.crash && inp.gas && !r.gasWas) kick(me); // v0.71: motor parado: GAS = patada
       const gasOn = (inp.gas || (isDrag(r) && r.t < (inp.hop || 0))) && me.eng !== false; // v2.0: al saltar el pulgar de GAS a ACOPLE no se corta el gas
@@ -1331,6 +1337,7 @@
       const ay = isDrag(r) && arrSet().cambio, dr = isDrag(r); r.ayudaCambio = ay;
       for (let i = 0; i < sub; i++) {
         if (dr) { G.Manos.paso(r, me, h, { gas: gasOn, down: inp.down }); if (r.rival) G.Manos.paso(r, r.rival, h, { gas: 1 }); if (r.pack) for (const b of r.pack) G.Manos.paso(r, b, h, { gas: 1 }); }
+        if (dr) { if (me.vx > me.sp.vtop * 0.6) { me.raT = (me.raT || 0) + h; me.tuT = (me.tuT || 0) + (me.tuck ? h : 0); } }
         step(me, C, { gas: gasOn, up: inp.up, down: inp.down || (nov && !me.air && me.wheelie + me.w * 0.25 > 0.6), auto: !isDrag(r) ? 1 : arrSet().cambio ? 2 : 0 }, h, true);
         if (r.rival) { const rv = r.rival, tt = r.t - r.goAt; step(rv, C, { gas: tt > rv.rt && !(rv.cut && tt > rv.cut[0] && tt < rv.cut[1]) }, h, false); } // v1.01: cut = corta gas un momento (su error)
         if (r.pack) for (const b of r.pack) step(b, C, { gas: r.t - r.goAt > b.rt && !b.stall && !(b.gripT && r.t - r.goAt > b.gripT) && !(b.fin !== undefined && b.x > D4 + 25) }, h, false);
@@ -1381,7 +1388,7 @@
     // la moto va a la izquierda y se ve lo que viene (más cuanto más rápido); sin retraso: la cámara se mueve con la moto
     const vx = me.crash ? me.crash.vx : me.vx, lead = r.mode === 'ciudad' ? Math.min(2.4, vx * 0.13) : Math.min(1.6, vx * 0.09) /* en la ciudad se ve más por delante para esquivar */, tx = (me.crash ? me.crash.x - 0.6 : me.x) + 0.2 + lead, by = me.crash ? me.crash.y : me.y;
     r.camX += vx * dt; r.camX += (tx - r.camX) * Math.min(1, dt0 * 3);
-    const zt = Math.max(0.74, Math.min(1, 1 - (by - 1.4) * 0.07)); r.zoom += (zt - r.zoom) * Math.min(1, dt0 * [2.5, 1.4, 0.8][CAM]);
+if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.min(1, 1 - (by - 1.4) * 0.07)); r.zoom += (zt - r.zoom) * Math.min(1, dt0 * [2.5, 1.4, 0.8][CAM]); }
     const ct = Math.max(0, by - 5); r.camY += (ct - r.camY) * Math.min(1, dt0 * 4);
     r.shake *= Math.exp(-dt0 * 7);
     // sonido
@@ -1420,15 +1427,18 @@
     if (me.sp.gears && me.fin === undefined && me.rpm >= LIMIT - 80 && !me.crash) me.limT = (me.limT || 0) + (dt || 0); // tiempo pegado al limitador
     if (me.eng === false && !me.crash && me.fin === undefined) { finishArr(false, 'gripada'); return; }
     if (rv.fin !== undefined && me.fin === undefined && r.t - r.goAt - rv.fin > (me.x < 5 ? 3 : 20)) { finishArr(false, 'lento'); return; } // no salió nunca (v1.01: si sí salió, se le deja llegar; 20 s si se para)
-    for (const b of [me, rv]) if (b.fin === undefined && b.x >= D) { b.fin = r.t - r.goAt; b.vfin = b.vx; if (b === me) { Snd.fx && Snd.fx('flash', 0.4); G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA'); } }
+    for (const b of [me, rv]) if (b.fin === undefined && b.x >= D) { b.fin = r.t - r.goAt; b.vfin = b.vx; if (b === me) { me.finZ = G.Zona.activa(r); Snd.fx && Snd.fx('flash', 0.4); G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA'); if (!rv.crash && Math.abs(rv.x - me.x) < 3.2) { r.slow = 0.3; r.slowT = 1; r.pie = G.clock + 3; } }
+      if (me.fin !== undefined && rv.fin !== undefined && Math.abs(me.fin - rv.fin) < 0.09) acierto('foto'); }
     me.vmax = Math.max(me.vmax || 0, me.vx);
     if (me.fin !== undefined && (rv.fin !== undefined || r.t - r.goAt - me.fin > 3)) finishArr(!!rv.foul || rv.fin === undefined || me.fin < rv.fin, 'fin'); // v1.01: el que se adelanta pierde
   }
+  // v2.0: ZONA AZUL: cruzar la meta dentro dobla el premio; si no, vale doble la parte que hiciste dentro
+  const zx = (r, m) => (r.zx = Math.round(m * (r.me.finZ ? 1 : G.Zona.parte(r))));
   function finishArr(win, why) {
     if (!R0 || R0.res) return; // v0.94: nunca se acaba dos veces
     const r = R0, d = data(), rv = r.rival, i = r.opt.rival, ri = RIVALES[i];
     let money = 0, first = false;
-    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; money = Math.round(money * PF('mMoney')); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
+    if (win) { first = i >= d.liga; money = first ? ri.premio : Math.round(ri.premio * 0.3 / 10) * 10; if (first) d.liga = i + 1; money = Math.round(money * PF('mMoney')) ; money += zx(r, money); Save.earn(money); Snd.fx && Snd.fx('fanfarria', 0.6); }
     // v1.01: récords (cuentan aunque pierdas: es tu tiempo): el mejor ⅛, el de esta moto y la mejor reacción
     const me = r.me, fin = why === 'fin' && me.fin; let rec = false, recM = false;
     if (fin) { rec = !d.best.arr || fin < d.best.arr; if (rec) d.best.arr = fin; const M = d.best.arrM = d.best.arrM || {}; recM = !M[d.cur] || fin < M[d.cur]; if (recM) M[d.cur] = fin;
@@ -1455,7 +1465,7 @@
       else if (b.gripT && t > b.gripT) { b.told = 1; pop('¡SE LE GRIPA A ' + b.nm.toUpperCase() + '!', 'Iba al límite', '#ffb347'); } }
     if (me.eng === false && !me.crash && me.fin === undefined) { finishBanda(false, 'gripada'); return; }
     for (const b of [me].concat(r.pack)) if (b.fin === undefined && b.x >= D4 && !b.crash) { b.fin = t; b.vfin = b.vx;
-      if (b === me) Snd.fx && Snd.fx('flash', 0.4); else if (me.fin === undefined && b.team === 0 && !r.mateIn) { r.mateIn = 1; pop('¡' + b.nm.toUpperCase() + ' EN META!', 'Tu peña suma', MYCOL); } }
+      if (b === me) { me.finZ = G.Zona.activa(r); Snd.fx && Snd.fx('flash', 0.4); if (r.pack.some(o => !o.crash && Math.abs(o.x - me.x) < 2.2)) { r.slow = 0.35; r.slowT = 0.8; r.pie = G.clock + 3; } } else if (me.fin === undefined && b.team === 0 && !r.mateIn) { r.mateIn = 1; pop('¡' + b.nm.toUpperCase() + ' EN META!', 'Tu peña suma', MYCOL); } }
     me.vmax = Math.max(me.vmax || 0, me.vx);
     // adelantamientos: aviso al pasar a uno de la banda
     const pos = bandaOrder(r).indexOf(me); if (r.lastPos !== undefined && pos < r.lastPos && t > 1.5 && me.fin === undefined) { pop((pos + 1) + 'º', pos === 0 ? '¡Vas primero!' : 'Adelantas', pos === 0 ? G.COL.GOLD : '#ffffff'); Snd.fx && Snd.fx('whoosh', 0.25); }
@@ -1480,7 +1490,7 @@
       if (copa.done) { copa.win = cs.pts[0] > cs.pts[1]; d.copa = null; const C = d.copas = d.copas || {};
         if (copa.win) { copa.first = !C[CP.id]; C[CP.id] = (C[CP.id] | 0) + 1; money = copa.first ? CP.premio : Math.round(CP.premio * 0.3 / 10) * 10; Snd.fx && Snd.fx('fanfarria', 0.7); G.vib && G.vib([40, 60, 40, 60, 90]); } } }
     if (!dnf && place === 1) money += 100; // ganar tú la carrera también paga
-    money = Math.round(money * PF('mMoney')); if (money) Save.earn(money);
+    money = Math.round(money * PF('mMoney')) ; if (!dnf) money += zx(r, money); if (money) Save.earn(money);
     G.save.stats.races++; if (win) G.save.stats.wins++;
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
@@ -1527,11 +1537,11 @@
       me.landW = 0; endRun(r, me); // el que estaba en marcha cuenta (se acaba el tiempo, no te caes)
       const d = data(), b = d.best, rec = v === 'superv' ? r.cabBest > (b.cabSv || 0) && r.cabBest > 2 : v === 'dist' && !r.opt.elim && r.cabBest > (b.cab || 0), K = CABK(v), recP = S.pts > (b[K] || 0) && S.pts > 0;
       if (v === 'superv' && rec) b.cabSv = Math.round(r.cabBest * 10) / 10;
-      const money = Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot + r.cabBest)) : v === 'superv' ? Math.min(1500, Math.round(r.cabBest * 2)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
+      let money = Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot + r.cabBest)) : v === 'superv' ? Math.min(1500, Math.round(r.cabBest * 2)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
       if (rec && v !== 'superv') b.cab = Math.round(r.cabBest * 10) / 10; b.tot = (b.tot || 0) + r.cabTot;
       if (recP) b[K] = S.pts; if (S.bestS > (b.cabS || 0)) b.cabS = Math.round(S.bestS * 10) / 10; if (S.bestC > (b.cabC || 0)) b.cabC = S.bestC;
       const M = b.cabM = b.cabM || {}, recM = v === 'dist' && r.cabBest > (M[d.cur] || 0); if (recM && r.cabBest > 0) M[d.cur] = Math.round(r.cabBest * 10) / 10;
-      if (!r.opt.elim) Save.earn(money); Save.write(); if (rec || recP) Snd.fx && Snd.fx('fanfarria', 0.5);
+      if (!r.opt.elim) { money += zx(r, money); Save.earn(money); } Save.write(); if (rec || recP) Snd.fx && Snd.fx('fanfarria', 0.5);
       r.res = { k: 'cab', v, best: r.cabBest, tot: r.cabTot, money, rec, recP, pts: S.pts, bestS: S.bestS, bestC: S.bestC, clean: S.clean, runs: S.runs, slow: S.slow, up: S.up, dn: S.dn, gates: S.gi, recM: recM && !rec && r.cabBest > 2 };
       if (r.opt.elim) { r.res.money = 0; r.res.elim = elimRound(r.cabBest); } // v1.09: ronda de la eliminación
       if (r.cabTot > 5) xp({ win: rec || recP || !!(r.res.elim && r.res.elim.win) });
@@ -1643,7 +1653,7 @@
       money = Math.round(money * PF('mMoney'));
       const B = d.best.crono = d.best.crono || {}; B[T.id] = { t: rec ? Math.round(t * 1000) / 1000 : prev.t, sp: rec ? cr.sp.map(v => Math.round(v * 1000) / 1000) : prev.sp, med: Math.max(pm, med) }; if (pl || ppl) B[T.id].pl = 1; /* v2.0: el platino va aparte: la app antigua no lo conoce y no lo borra */
       if (rec) { while (cr.gh.length / 4 <= Math.floor(t * 15) + 1) cr.gh.push(Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.a * 100), 0); ghostSave(T.id, cr.gh); }
-      Save.earn(money); Save.write(); if (med > pm || rec || pl > ppl) Snd.fx && Snd.fx('fanfarria', 0.6);
+      money += zx(r, money); Save.earn(money); Save.write(); if (med > pm || rec || pl > ppl) Snd.fx && Snd.fx('fanfarria', 0.6);
       G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA');
       const rv = r.opt.rival ? { name: r.opt.rival.name, t: r.opt.rival.ms / 1000 } : null; // v1.10: contra el fantasma de otro jugador
       r.res = { k: 'crono', tr: r.opt.tr | 0, t, prev: prev && prev.t, rec, med, pl, ok, n: cr.g.length, L: cr.L, newMed: med > pm || pl > ppl, money, first: !prev, ghost: !!cr.ghost, rv, win: rv ? t < rv.t : undefined };
@@ -1652,6 +1662,7 @@
     }
   }
   function limpia(g, ok) { g.ok = ok; const cr = R0.cr, n = cr.g.filter(q => q.ok).length; // v2.0: obstáculo pasado limpio (o no)
+    if (!ok) G.Zona.fallo(R0); else acierto('limpio');
     if (ok) { pop('¡LIMPIO!', n + ' / ' + cr.g.length, '#4fd2ff'); Snd.fx && Snd.fx('publico', 0.18); } else if (HO.lv < 2) pop(g.k === 'rueda' ? 'RUEDA ABAJO' : 'CAÍSTE TORCIDO', g.k === 'rueda' ? '⤴ justo antes del badén' : 'Endereza en el aire con ⤴ ⬇', '#ffb347'); }
   // ---------- v1.10 · P3: clasificación del contrarreloj y fantasmas de otros jugadores (servidor propio, api.legendcourt.com) ----------
   const idOfKey = k => IDS.find(id => MOTOS[id].imgs.includes(k)) || null;
@@ -1781,7 +1792,7 @@
       if (med > rec.med) for (let m = rec.med + 1; m <= med; m++) money += Math.round(MED[m] * C.premio);
       const isRec = total > rec.p;
       d.best.salt[C.id] = { p: Math.max(rec.p, total), med: Math.max(rec.med, med), fin: rec.fin || ok ? 1 : 0 }; // v0.94: fin = has llegado alguna vez
-      money = Math.round(money * PF('mMoney')); Save.earn(money); Save.write(); if (med) Snd.fx && Snd.fx('fanfarria', 0.6);
+      money = Math.round(money * PF('mMoney')); money += zx(r, money); Save.earn(money); Save.write(); if (med) Snd.fx && Snd.fx('fanfarria', 0.6);
       if (ok && G.Metas) G.Metas.ev('m_salto'); // v0.90
       r.res = { k: 'salto', ok, score: r.score, bonus, total, med, money, rec: isRec, crashes: r.crashes };
       if (ok) xp({ win: med > rec.med || isRec });
@@ -1793,15 +1804,17 @@
   function draw() {
     const r = R0, c = G.ctx; if (!r) return;
     if (r.vs && r.vs.t > 0.22 && r.vs.t < G.Gente.DUR - 0.18) { G.Gente.vs(c, r.vs); return; } // tapa toda la pantalla: no hace falta pintar la calle
-    const z = r.zoom, cy = r.camY * PPM * z, sh = r.shake, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh;
-    const SC = Scenes.get(r.scene);
+    if (G.hielo && performance.now() < G.hielo && !r.vs) return; // v2.0: imagen quieta un instante (el reloj sigue)
+    const V = G.Camara.on ? G.Camara.vista(r) : { z: r.zoom, vx: BX, ay: H }, z = V.z, cy = r.camY * PPM * z, sh = r.shake, sx = (Math.random() - 0.5) * sh, sy = (Math.random() - 0.5) * sh; r.V = V;
+    const SC = Scenes.get(r.scene); r.tierra = !!(root.Calles && root.Calles.M && root.Calles.M[r.scene] && root.Calles.M[r.scene].tierra);
+    const mundo = f => { const a0 = G.X0, a1 = G.X1; c.save(); c.translate(sx + V.vx, sy + V.ay + cy); c.scale(z, z); c.translate(-BX, -V.ay); G.X0 = BX + (a0 - V.vx) / z; G.X1 = BX + (a1 - V.vx) / z; try { f(); } finally { G.X0 = a0; G.X1 = a1; c.restore(); } };
     c.fillStyle = SC.sky[0]; c.fillRect(0, 0, W, H);
-    c.save(); c.translate(sx, sy + cy + (1 - z) * 40);
-    Scenes.draw(c, r.scene, r.camX, PPM, G.clock, lanesOn(r) && !r.tr.tierra ? LC : L);
+    c.save(); c.translate(sx, sy);
+    Scenes.draw(c, r.scene, r.camX, PPM, G.clock, Object.assign({ z, vx: V.vx, cy, bx: BX }, lanesOn(r) && !r.tr.tierra ? LC : L));
     c.restore();
-    c.save(); c.translate(sx, sy); c.translate(BX, GY); c.scale(z, z); c.translate(-BX, -GY + r.camY * PPM + (1 - z) * 40 / z);
-    drawWorld(c, r);
-    c.restore();
+    mundo(() => drawWorld(c, r));
+    const zk = G.Zona.k(r); if (zk) { G.Zona.velo(c, r); mundo(() => { const gy = r.me.gy || (lanesOn(r) ? laneDY(r.me.laneF) : 0); G.Zona.estela(c, r, X, Y, gy); bike(c, r, r.me, false); drawParts(c, r, false); G.Impacto.pinta(c, r, X, Y); }); }
+    G.Camara.rayas(c, r); G.Camara.delante(c, r);
     if (r.wxk === 'lluvia') { // v0.71: lluvia
       c.save(); c.strokeStyle = 'rgba(190,215,255,.35)'; c.lineWidth = 1.2; c.beginPath();
       const WW = G.X1 - G.X0 + 40; for (let i = 0; i < 110; i++) { const x = ((i * 97.3 + G.clock * 140 - r.camX * PPM * 0.15) % WW + WW) % WW - 20 + G.X0, y = ((i * 53.7 + G.clock * 620) % (H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 5, y + 14); }
@@ -1810,7 +1823,7 @@
       if (fl < 0.45) { c.fillStyle = `rgba(225,235,255,${(fl < 0.08 ? 0.55 : fl > 0.16 && fl < 0.24 ? 0.4 : 0.12) * (1 - fl / 0.45)})`; c.fillRect(0, 0, W, H); }
     }
     if (G.Clip && G.Clip.snap) G.Clip.snap(); // v1.08: foto para la repetición, sin los mandos
-    hud(c, r);
+    hud(c, r); G.Zona.hud(c, r); if (r.rival) G.Camara.borde(c, r, V.vx + (r.rival.x + 0.7 - r.camX) * PPM * z);
     if (!r.res && !r.hint && r.mode === 'salto' && G.MotoWorkshop) G.MotoWorkshop.airHUD(c, r.me, r.course);
     if (!r.res && !r.hint && G.MotoGarage) G.MotoGarage.risk(c, r.me);
     if (r.map) cityMap(c, r);
@@ -1821,7 +1834,7 @@
     c.beginPath(); c.moveTo(X(pts[0][0]), Y(0)); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.lineTo(X(pts[pts.length - 1][0]), Y(0)); c.closePath();
   }
   function drawWorld(c, r) {
-    const C = r.course, x0 = r.camX - (BX - G.X0) / PPM / 0.7 - 6, x1 = r.camX + (G.X1 - BX) / PPM / 0.7 + 6;
+    const C = r.course, x0 = r.camX - (BX - G.X0) / PPM - 6, x1 = r.camX + (G.X1 - BX) / PPM + 6;
     // decorados según el modo
     if (isDrag(r)) dragStrip(c, r);
     const city = lanesOn(r), ody = city ? laneDY(r.me.laneF) : 0;
@@ -1885,15 +1898,16 @@
     if (r.mode === 'cab') cabWorld(c, r, x0, x1);
     if (r.mode === 'cab' && !r.gates) for (let m = Math.ceil(x0 / 25) * 25; m < x1; m += 25) if (m > 0) { const a = X(m); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(a, Y(0) - 30, 2, 30); G.text(m + ' m', a + 4, Y(0) - 22, 9, 'rgba(255,255,255,.55)', 'left', 800); }
     if (r.mode === 'salto') for (const cp of C.cps.slice(1)) { if (cp < x0 || cp > x1) continue; const a = X(cp); c.fillStyle = '#2bb86d'; c.fillRect(a, Y(0) - 40, 2, 40); c.beginPath(); c.moveTo(a + 2, Y(0) - 40); c.lineTo(a + 14, Y(0) - 35); c.lineTo(a + 2, Y(0) - 30); c.fill(); }
+    if (r.mode !== 'ciudad' && r.mode !== 'salto') G.Camara.luces(c, r, X, Y, x0, x1); // v2.0
     // humo detrás de las motos
     drawParts(c, r, true);
     if (r.rival) bike(c, r, r.rival, true);
     if (r.pack) { for (const b of r.pack.concat([r.me]).sort((p, q) => (p.gy || 0) - (q.gy || 0) || (p === r.me ? 1 : -1))) bike(c, r, b, false); for (const b of r.pack) tag4(c, r, b); }
     if (city) cityActors(c, r);
     else { if (r.cop) copBike(c, r, r.cop.x, r.cop.y, true); if (r.mode === 'crono') ghostDraw(c, r); if (!r.pack) bike(c, r, r.me, false); }
-    drawParts(c, r, false);
+    drawParts(c, r, false); if (r.mode !== 'ciudad') G.Camara.barrido(c, r, X, Y); G.Impacto.pinta(c, r, X, Y);
     // líneas de velocidad
-    const v = r.me.vx; if (v > 16 && !r.me.crash) { c.save(); c.globalAlpha = Math.min(0.5, (v - 16) / 10); c.strokeStyle = '#ffffff'; c.lineWidth = 1; for (let i = 0; i < 8; i++) { const yy = 40 + ((i * 97 + Math.floor(G.clock * 30) * 31) % 260), xx = (i * 211 + G.clock * 900) % (G.X1 - G.X0 + 200) - 100; c.beginPath(); c.moveTo(G.X1 - xx, yy); c.lineTo(G.X1 - xx + 40 + v * 2, yy); c.stroke(); } c.restore(); }
+    const v = r.me.vx; if (!G.Camara.on && v > 16 && !r.me.crash) { c.save(); c.globalAlpha = Math.min(0.5, (v - 16) / 10); c.strokeStyle = '#ffffff'; c.lineWidth = 1; for (let i = 0; i < 8; i++) { const yy = 40 + ((i * 97 + Math.floor(G.clock * 30) * 31) % 260), xx = (i * 211 + G.clock * 900) % (G.X1 - G.X0 + 200) - 100; c.beginPath(); c.moveTo(G.X1 - xx, yy); c.lineTo(G.X1 - xx + 40 + v * 2, yy); c.stroke(); } c.restore(); }
   }
   function tag4(c, r, b) { // nombre y color de equipo encima de cada moto del 4 contra 4
     const x = b.crash ? b.crash.x : b.x, sx = BX + (x - r.camX) * PPM - b.gy * 0.5 + b.sp.wb * PPM * (b.sl % 2 ? -0.1 : 0.9), sy = Y(b.crash ? b.crash.y : b.y) + b.gy - 92 * b.gs;
@@ -1908,7 +1922,7 @@
     if (!v) { v = PUB[id] = K.mk(Math.ceil(w * G.k0), Math.ceil(60 * G.k0)); const g = v.getContext('2d'); g.scale(G.k0, G.k0); K.seed(49 + len);
       for (let f = 0; f < 2; f++) for (let x = 9 + f * 6, n = f; x < w - 8; x += 12.5, n++) { const q = K.quien(), up = (n + fr) % 2; q.pose = n % 5 === 3 ? 4 : up ? 3 : 0; q.izq = n % 3 === 0; K.gente(g, x, 46 + f * 6 - (up ? 4 : 0), 1.04, q); }
       const t = K.T(g); for (let x = 2; x < w - 4; x += 34) { t.r(x, 38, 32, 18, '#c9d2ec', 2); g.fillStyle = '#1c2750'; for (let i = 0; i < 6; i++) g.fillRect(x + 4 + i * 5, 41, 1.6, 12); if ((x / 34 | 0) % 3 === 1) { t.r(x + 2, 40, 28, 13, '#2b9bff', 1.6); g.fillStyle = '#fff'; g.font = 'italic 900 10px ' + G.FONT; g.fillText('AZUL', x + 6, 50.4); } } }
-    c.drawImage(v, a, Y(0) - 136, w, 60);
+    const pie = r.pie > G.clock; if (pie) c.drawImage(v, a + 7, Y(0) - 147 - Math.abs(Math.sin(G.clock * 11)) * 7, w, 60); c.drawImage(v, a, Y(0) - 136 - (pie ? Math.abs(Math.sin(G.clock * 9)) * 6 : 0), w, 60);
   }
   function dragStrip(c, r) {
     publico(c, r, -11, 9); publico(c, r, 1.2, 15); publico(c, r, (r.mode === 'banda' ? D4 : 201.168) - 13, 11); publico(c, r, (r.mode === 'banda' ? D4 : 201.168) + 1.2, 13);
@@ -2015,7 +2029,7 @@
       else { const d = label === '▲' ? 1 : -1; c.moveTo(cx - A, cy + d * A * 0.45); c.lineTo(cx, cy - d * A * 0.55); c.lineTo(cx + A, cy + d * A * 0.45); } c.stroke(); };
     if (['⤴', '⬇', '▲', '▼', 'AGA', 'ACO'].includes(label)) { traza(10, '#0b1026'); traza(4.6, '#ffffff'); }
     else G.outlined(label, cx, cy + (big ? 9 : 8), big ? 27 : 24, '#ffffff', 'center', 5);
-    if (HO.lv < 2 || /PATADA|BURNOUT|SIN MANOS/.test(sub)) { c.save(); c.beginPath(); c.rect(x - 2, y, w + 4, h + 4); c.clip(); G.textFit(sub, cx, y + h - 8, 12, w - 13, '#ffffff', 'center', 900, true); c.restore(); }
+    if (HO.lv < 2 || /PATADA|BURNOUT|SIN MANOS/.test(sub)) { c.save(); c.beginPath(); c.rect(x - 2, y, w + 4, h + 4); c.clip(); G.textFit(sub, cx, y + h - 8, 12, w - 15, '#ffffff', 'center', 900, true); c.restore(); }
     c.restore();
   }
   function gauges(c, me, wx, drag) { // velocímetro, régimen y temperatura. v0.98: según el nivel del marcador
@@ -2146,12 +2160,12 @@
   }
   function results(c, r) {
     const R2 = r.res, won = ((R2.k === 'arr' || R2.k === 'banda') && R2.win) || (R2.k === 'salto' && R2.ok) || (R2.k === 'cab' && R2.best > 0) || (R2.k === 'crono' && R2.med > 0);
-    const a = Math.min(1, (r.t - (r.resAt || (r.resAt = r.t)) - (won ? 1.4 : 0)) / 0.3); // si ganas, primero se ve al piloto celebrarlo
+    const a = Math.min(1, (r.t - (r.resAt || (r.resAt = r.t)) - (won ? 1 : isDrag(r) && R2.why === 'fin' ? 0.5 : 0)) / 0.3); // si ganas, primero se ve al piloto celebrarlo
     if (a <= 0) return;
     if (G.Clip && G.Clip.hold) G.Clip.hold(true); // v1.08: lo que se graba para la repetición acaba aquí
-    c.fillStyle = `rgba(3,6,10,${0.7 * a})`; c.fillRect(0, 0, W, H);
+    if (!G.Resultado.on || R2.elim) { c.fillStyle = `rgba(3,6,10,${0.7 * a})`; c.fillRect(0, 0, W, H); }
     if (R2.elim) { elimResults(c, r, R2, a); if (G.Clip && G.Clip.replayReady && G.Clip.replayReady()) G.button(158, 48, 32, 28, '⏪', 'ghost', () => G.Clip.replay('moto'), 13); return; } // v1.09
-    c.save(); c.globalAlpha = a; G.panel(150, 50, 340, 262);
+    const nv = G.Resultado.on; c.save(); c.globalAlpha = a; if (!nv) G.panel(150, 50, 340, 262);
     let title, col, lines = [];
     if (R2.k === 'arr') {
       title = R2.why === 'nula' ? 'SALIDA NULA' : R2.why === 'caida' ? 'TE HAS CAÍDO' : R2.why === 'gripada' ? '¡GRIPADA!' : R2.why === 'lento' ? 'NO SALISTE' : R2.win ? '¡GANAS!' : 'PIERDES'; col = R2.win ? G.COL.GREEN : G.COL.RED;
@@ -2179,6 +2193,7 @@
       title = !R2.ok ? 'SE ACABÓ EL TIEMPO' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
       lines = ['Trucos: ' + R2.score.toLocaleString('es-ES') + ' · Tiempo: +' + R2.bonus.toLocaleString('es-ES'), 'Total: ' + R2.total.toLocaleString('es-ES') + (R2.rec ? ' · ¡récord!' : ''), 'Caídas: ' + R2.crashes, 'Premio: +' + G.money(R2.money)];
     }
+    if (nv) { c.restore(); resNuevo(c, r, R2, a, title, col, lines); return; }
     G.outlined(title, W / 2, 96, 34, col, 'center', 6);
     const arrFin = R2.k === 'arr' && R2.why === 'fin';
     if (arrFin) arrStats(c, R2); // v1.01: resultados completos del arrancón
@@ -2208,6 +2223,27 @@
     const cd = recCard(R2); if (cd && G.Card) G.button(arrFin ? 414 : 450, 58, 32, 28, '🃏', 'primary', () => G.Card.open(cd, 'moto'), 13); // v1.08: tarjeta de récord
     if (arrFin && G.Share) G.button(450, 58, 32, 28, '📤', 'ghost', () => { // v1.01: compartir tu tiempo
       G.Share.shareText(TR('Mi ⅛ de milla: ' + G.fmt(R2.me, 3) + ' s con mi ' + fullName(R2.bike)) + ' · ' + TR('¿Me ganas en Zona Azul?'), G.Share.SITE); }, 13);
+  }
+  function resNuevo(c, r, R2, a, title, col, lines) { // v2.0: el resultado que se lee en 2 segundos (js/resultado.js)
+    const d = data(), otra = () => { G.Resultado.nuevo(); start(r.mode, Object.assign({}, r.opt, { vs: 0 })); }, go = (m, o) => () => { G.Resultado.nuevo(); start(m, o); };
+    let atras = () => { G.Resultado.nuevo(); if (r.opt.city) { startCity(r.opt.city); return; } R0 = null; G.mode = m2back(r.mode, r.opt); }, sig = null, falta = null, extra = null, B = { atras, otra };
+    const fin = R2.why === 'fin', o = { a, title, col, razon: G.Resultado.razon(r, R2), money: R2.money, z2: r.zx > 0 ? '+' + G.money(r.zx) + ' ' + TR('de ZONA AZUL') : '', botones: B, iconos: [], tag: '' };
+    if (R2.k === 'arr') { const i = r.opt.rival, nx = i + 1 < RIVALES.length; falta = [d.liga < RIVALES.length ? `Te espera ${RIVALES[d.liga].n} · rival ${d.liga + 1} de ${RIVALES.length}` : TR('Has vencido a los 16'), d.liga / RIVALES.length];
+      if (R2.win && nx && rivOk(i + 1, d)) sig = ['SIGUIENTE ›', go('arr', Object.assign({}, r.opt, { rival: i + 1, vs: 1 }))]; if (fin) o.datos = cc => arrStats(cc, R2); o.tag = R2.rec ? '¡RÉCORD PERSONAL!' : R2.recM ? '¡Récord con esta moto!' : ''; }
+    else if (R2.k === 'banda') { const i = r.opt.banda | 0, cp = R2.copa; falta = [TR('Tu peña') + ' ' + R2.pts[0] + ' – ' + R2.pts[1] + ' ' + R2.bn + (cp ? ' · ' + TR(cp.n) + ' ' + cp.i + '/3' : ''), undefined];
+      extra = cc => R2.rows.forEach((q, j) => { const x = 46 + (j % 4) * 138, y = 188 + (j >> 2) * 25; cc.fillStyle = q.me ? '#ffffff' : 'rgba(255,255,255,.08)'; cc.beginPath(); cc.moveTo(x + 6, y - 14); cc.lineTo(x + 132, y - 14); cc.lineTo(x + 126, y + 7); cc.lineTo(x, y + 7); cc.fill(); cc.fillStyle = q.team ? R2.bcol : MYCOL; cc.fillRect(x + 6, y - 11, 4, 15); G.textFit((j + 1) + ' ' + TR(q.n), x + 15, y + 2, 14, 82, q.me ? '#0b1026' : '#ffffff', 'left', 900); G.text(String(q.p), x + 122, y + 2, 14, q.me ? '#0b1026' : '#ffe14a', 'right', 900); });
+      if (cp) { const CP = copaOf(r.opt.copa); B.otra = null; if (!cp.done && d.copa && CP) { sig = ['SIGUIENTE ›', go('banda', { banda: CP.b[d.copa.i], copa: CP.id, vs: 1 })]; B.atras = () => { R0 = null; G.mode = 'motoCopas'; }; } else sig = ['COPAS', () => { R0 = null; G.mode = 'motoCopas'; }]; }
+      else if (R2.win && i + 1 < BANDAS.length) sig = ['SIGUIENTE ›', go('banda', { banda: i + 1, vs: 1 })]; }
+    else if (R2.k === 'crono') { const m = R2.pl ? 4 : R2.med, need = m >= 4 ? 0 : m === 3 ? R2.n : m === 2 ? RG.hacen(R2.n) : 0; falta = m >= 4 ? [TR('Todo perfecto'), 1] : [TR(['Bronce', 'Plata', 'Oro', 'Platino'][m]) + ': ' + G.fmt(R2.L[m], 1) + ' s' + (need ? ' + ' + need + ' ' + TR('limpias') : ''), Math.min(1, R2.L[m] / R2.t) * (need ? 0.5 + 0.5 * Math.min(1, R2.ok / need) : 1)];
+      if (R2.med && (r.opt.tr | 0) + 1 < CRONO.length) sig = ['SIGUIENTE ›', go('crono', { tr: (r.opt.tr | 0) + 1 })]; }
+    else if (R2.k === 'salto') { const M = CIRCUITOS[r.opt.circ | 0].med, i = M.findIndex(v => R2.total < v); falta = i < 0 ? [TR('Oro asegurado'), 1] : [TR(['Bronce', 'Plata', 'Oro'][i]) + ': ' + M[i].toLocaleString(LOC()) + ' · ' + TR('llevas') + ' ' + R2.total.toLocaleString(LOC()), R2.total / M[i]]; o.tag = R2.rec ? '¡NUEVO RÉCORD!' : ''; }
+    else if (R2.k === 'cab') { const b = d.best, K = R2.v === 'prec' ? 'cabPz' : R2.v === 'superv' ? 'cabSv' : R2.v === 'lento' ? 'cabSl' : 'cab', v = R2.v === 'prec' || R2.v === 'lento' ? R2.pts || 0 : R2.best, t = b[K] || v, u = R2.v === 'prec' || R2.v === 'lento' ? ' pts' : ' m';
+      if (R2.v !== 'lento') falta = [R2.rec || R2.recP || v >= t ? TR('Récord nuevo: a por el siguiente') : TR('Tu récord') + ': ' + Math.round(t).toLocaleString(LOC()) + u + ' · ' + TR('te faltan') + ' ' + Math.max(1, Math.round(t - v)).toLocaleString(LOC()) + u, v / Math.max(1, t)]; }
+    if (!o.datos && lines.length > 1) o.datos = cc => lines.forEach((t, i) => G.textFit(t, 46, 96 + i * 32, 19, 548, '#ffffff', 'left', 800));
+    if (R2.xp) o.tag = (o.tag ? TR(o.tag) + ' · ' : '') + '+' + R2.xp + ' XP';
+    const cd = recCard(R2); if (G.Share && R2.k === 'arr' && fin) o.iconos.push(['📤', () => G.Share.shareText(TR('Mi ⅛ de milla: ' + G.fmt(R2.me, 3) + ' s con mi ' + fullName(R2.bike)) + ' · ' + TR('¿Me ganas en Zona Azul?'), G.Share.SITE)]);
+    if (cd && G.Card) o.iconos.push(['🃏', () => G.Card.open(cd, 'moto')]); if (G.Clip && G.Clip.replayReady && G.Clip.replayReady()) o.iconos.push(['⏪', () => G.Clip.replay('moto')]);
+    o.falta = falta; o.extra = extra; B.sig = sig; G.Resultado.pinta(c, r, R2, o);
   }
   function recCard(R2) { // v1.08: datos de la tarjeta de récord (solo si hay récord en esta carrera)
     const d = data(), own = d.own[d.cur] || {}, base = { bike: d.cur, st: own.st, sub: fullName(d.cur) };
@@ -2594,7 +2630,8 @@
   function nearMiss(r, c) {
     r.near++; r.ncombo++; G.Metas && G.Metas.ev('m_near'); const mult = Math.min(5, 1 + Math.floor((r.ncombo - 1) / 2)), wh = r.me.wheelie > 0.25, p = 12 * mult * (wh ? 2 : 1);
     r.nbank += p; r.nT = 3.5;
-    pop(wh ? '¡CABALLITO ENTRE COCHES!' : '¡POR LOS PELOS!', '+' + G.money(p) + (mult > 1 ? ' · x' + mult : ''), wh ? '#ff4fa3' : G.COL.GOLD);
+    acierto('pelos'); if (G.Zona.activa(R0)) Save.earn(p); // en la ZONA AZUL, el doble
+    pop(wh ? '¡CABALLITO ENTRE COCHES!' : '¡POR LOS PELOS!', '+' + G.money(G.Zona.activa(R0) ? p * 2 : p) + (mult > 1 ? ' · x' + mult : ''), wh ? '#ff4fa3' : G.COL.GOLD);
     Snd.fx && Snd.fx('roce', 0.4, 1 + Math.min(0.4, r.ncombo * 0.05)); Snd.beep && Snd.beep(900 + Math.min(8, r.ncombo) * 110, 0.05); G.vib && G.vib(12);
   }
   function bankNear(r) {
@@ -2888,7 +2925,7 @@
   }
   function release(id) { const k = inp.ids[id]; if (!k) return; if (k === 'gas' && R0 && isDrag(R0)) inp.hop = Math.max(inp.hop || 0, R0.t + 0.12); delete inp.ids[id]; if (!Object.values(inp.ids).includes(k)) inp[k] = 0; }
   function doShift() {
-    if (R0 && isDrag(R0) && R0.me.sp.tipo === 'scooter') { const k = G.Manos.toque(R0); if (!k) return; inp.shiftFlash = G.clock + 0.15; sfx('cambio', k === 'azul' ? 0.7 : 0.4, 'cambio'); G.vib && G.vib(k === 'azul' ? [10, 25, 10] : 14);
+    if (R0 && isDrag(R0) && R0.me.sp.tipo === 'scooter') { const k = G.Manos.toque(R0); if (!k) return; inp.shiftFlash = G.clock + 0.15; sfx('cambio', k === 'azul' ? 0.7 : 0.4, 'cambio'); if (k !== 'azul') G.vib && G.vib(14); if (k === 'mal') G.Zona.fallo(R0);
       if (k === 'azul') { pop('¡ACOPLE PERFECTO!', '', '#4fd2ff'); acierto('acople'); } else if (k === 'casi') pop('ACOPLE BUENO', '', '#ffffff'); else pop('SE AHOGA', '', '#ffb347'); return; }
     const me = R0 && R0.me; if (!me || !me.sp.gears || me.gear >= 6 || me.crash || (isDrag(R0) && arrSet().cambio)) return;
     const ok = me.rpm > 10800, q = me.shq = me.shq || { n: 0, ok: 0 }; q.n++; if (ok) q.ok++; // v1.01: calidad de los cambios (en el limitador también cuenta como bueno, pero pierdes tiempo pegado a él)
@@ -3198,7 +3235,7 @@
     if (G.MotoWorkshop) ['recorded', 'generated'].forEach((k, i) => G.button(336 + i * 142, 275, 136, 32, G.MotoWorkshop.tx(k), root.MotoSound.source() === k ? 'green' : 'ghost', () => { root.MotoSound.setSource(k); Snd.click(); }, 10));
     G.text('CÁMARA', 336, 74, 12, G.COL.GOLD, 'left', 900);
     ['NORMAL', 'SUAVE', 'QUIETA'].forEach((n, i) => G.button(336 + i * 96, 82, 90, 28, n, CAM === i ? 'on' : 'ghost', () => { camSet(i); Snd.click(); }, 11));
-    G.wrap(['Tiembla en los golpes y en las caídas.', 'Tiembla poco. El zoom se mueve despacio.', 'No tiembla. Para quien se marea.'][CAM], 336, 128, 280, 10, G.COL.MUTED, 13, 'left', 700);
+    G.wrap(['Zooms, temblor y destellos en los golpes.', 'Tiembla poco. El zoom se mueve despacio.', 'Sin temblor, destellos ni empujones. Para quien se marea.'][CAM], 336, 128, 280, 10, G.COL.MUTED, 13, 'left', 700);
     G.text('VIBRACIÓN', 336, 170, 12, G.COL.GOLD, 'left', 900);
     [['SÍ', true], ['NO', false]].forEach(([n, v], i) => G.button(336 + i * 66, 178, 60, 28, n, (sv.vibra !== false) === v ? 'on' : 'ghost', () => { sv.vibra = v; Save.write(); if (v) G.vib && G.vib([30]); }, 11));
     G.wrap('Al cambiar de marcha, al salir en verde, al caer de un salto y al batir un récord.', 336, 224, 280, 10, G.COL.MUTED, 13, 'left', 700);
@@ -3630,5 +3667,5 @@
     const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
     const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });
   }
-  G.Moto = { update, draw, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
+  G.Moto = { update, draw, cam: () => CAM, press, release, key, silence, get state() { return R0; }, input: inp, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
 })(window);

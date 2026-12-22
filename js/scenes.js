@@ -305,8 +305,9 @@
   // Fondo completo. L = { W, top, horizon, roadTop, bottom }. cam en metros, PPM píxeles por metro.
   function draw(ctx, id, cam, PPM, clock, L, o) {
     if (root.Calles && root.Calles.has(id)) { // v2.0: calles pintadas a tinta (js/calles.js)
-      const G = root.G, grande = ctx === G.ctx && Math.abs(ctx.getTransform().a - G.k0) < 1e-6;
+      const G = root.G, grande = ctx === G.ctx && (L.z || Math.abs(ctx.getTransform().a - G.k0) < 1e-6);
       return root.Calles.pinta(ctx, id, cam * PPM, clock, grande ? Object.assign({ x0: G.X0 - 8, x1: G.X1 + 8 }, L) : Object.assign({ mini: 1 }, L), o); }
+    if (L.z && L.z !== 1) { ctx.translate(L.vx, 360 + L.cy); ctx.scale(L.z, L.z); ctx.translate(-L.bx, -360); } // v2.0: zoom de la cámara (calle antigua, ?calles=0)
     const S = get(id), W = L.W;
     const sky = ctx.createLinearGradient(0, L.top, 0, L.horizon);
     S.sky.forEach((c, i) => sky.addColorStop([0, 0.55, 0.85, 1][i], c));

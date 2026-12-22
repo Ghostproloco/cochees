@@ -241,11 +241,29 @@
   const spr = {}; function halo(col) { if (!spr[col]) { const c = mk(64, 64), g = c.getContext('2d'); glow(g, 32, 32, 32, col, 0.95); spr[col] = c; } return spr[col]; }
   // copia una tira repetida en píxel entero. x0/x1: bordes en px reales
   function repite(c, im, off, y, x0, x1) { const w = im.width; let x = x0 - (((Math.round(off) % w) + w) % w); for (; x < x1; x += w) { const sx = Math.max(0, x0 - x), sw = Math.min(w, x1 - x) - sx; if (sw > 0) c.drawImage(im, sx, 0, sw, im.height, x + sx, y, sw, im.height); } }
+  // lo mismo con zoom: off = px de la tira que caen en x0; z = aumento
+  function repiteZ(c, im, off, y, x0, x1, z, h) { const w = im.width; let u = ((off % w) + w) % w, x = x0; while (x < x1) { const sw = Math.min(w - u, (x1 - x) / z + 1); c.drawImage(im, u, 0, sw, im.height, x, y, sw * z + 0.6, h || im.height * z); x += sw * z; u = 0; } }
   // Fondo completo de una carrera. L como en Scenes.draw (x0/x1: de dónde a dónde se ve, por si la pantalla es más ancha que 640); cam = cámara en px lógicos
   const medida = (id, k, L, o) => Object.assign({ k, W: (L.x1 === undefined ? L.W : L.x1) - (L.x0 || 0), roadTop: L.roadTop, top: L.top, bottom: L.bottom }, o);
+  // v2.0: la misma calle vista por la cámara (z = aumento, vx = columna de la moto, cy = lo que sube la vista). Anclada al borde de abajo
+  function conZoom(c, V, S, L, o, cam, clock, k, x0, x1, y0, X0, W, par) {
+    const z = L.z, B = 360, Yz = y => Math.round(y0 + (B + (y - B) * z + L.cy) * k), rt = Yz(L.roadTop), an = x1 - x0, u = p => (cam * p + L.bx + (X0 - L.vx) / z) * k, kz = k * z, alto = Yz(L.bottom) - rt, zf = 1 + (z - 1) * 0.35, sk = o && o.sky || S.sky;
+    const Qc = root.G && root.G.calidad ? root.G.calidad() : 2, sua = n => { c.imageSmoothingEnabled = Qc >= n; }; sua(2); const sh = Math.max(V.sky.height, rt + 2); // el suavizado al ampliar cuesta: en calidad media solo en las casas; en baja, nada c.drawImage(V.sky, x0, rt - sh, an, sh);
+    repiteZ(c, V.far, (cam * 0.05 + L.bx + (X0 - L.vx) / zf) * k, rt - (V.far.height + 8 * k) * zf, x0, x1, zf);
+    c.fillStyle = S.campo ? dark(S.lejos[1], 0.05) : S.lejos[1]; c.fillRect(x0, rt - Math.round(9 * k * zf), an, Math.round(9 * k * zf));
+    const um = u(par), ur = u(1); sua(1); repiteZ(c, V.mid, um, rt - V.mid.height * z, x0, x1, z); sua(2); repiteZ(c, V.road, ur, rt, x0, x1, z); if (V.refl) repiteZ(c, V.refl, um, rt, x0, x1, z);
+    const R1 = (y, h, f) => { c.fillStyle = f; c.fillRect(x0, y, an, Math.max(1, Math.round(h * kz))); }, J = (p, w, y, h, f) => { const a = p * kz; c.fillStyle = f; for (let x = x0 - (((ur * z) % a) + a) % a; x < x1; x += a) c.fillRect(Math.round(x), y, Math.max(1, Math.round(w * kz)), Math.max(1, Math.round(h * kz))); };
+    R1(rt, 5, S.ac); R1(rt - 1, 1.4, INK); R1(rt + Math.round(5 * kz), 1.8, INK); J(38, 1, rt, 5, INK);
+    if (!S.tierra && L.laneY && L.laneY < L.bottom) J(60, 30, Yz(L.laneY), 2.6, 'rgba(244,240,230,.75)');
+    const fondo = c.canvas.height; if (L.curbY && L.curbY < L.bottom) { const cy = Yz(L.curbY); c.fillStyle = S.tierra ? dark(S.ac, 0.25) : dark(S.ac, 0.35); c.fillRect(x0, cy, an, Math.max(0, fondo - cy)); R1(cy, 2.4, light(S.ac, 0.15)); R1(cy - 1, 1.6, INK); if (!S.tierra) J(38, 1, cy, L.bottom - L.curbY + 1, INK); }
+    else if (Yz(L.bottom) < fondo) { c.fillStyle = S.suelo[1]; c.fillRect(x0, Yz(L.bottom) - 1, an, fondo); }
+    c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; const u0 = um / k, an2 = W / z; for (const s of V.signs) { const p = (((s[0] - u0) + 60) % V.per + V.per) % V.per - 60; if (p > an2 + 40 || n > 9) continue; n++; const a = s[2] ? 0.2 + 0.1 * Math.sin(clock * 3 + s[0]) - (Math.sin(clock * 11 + s[0]) * Math.sin(clock * 2.3 + s[0]) > 0.8 ? 0.16 : 0) : (Math.sin(clock * 2.6 + s[0]) > 0 ? 0.8 : 0.1), rr = (s[2] ? 26 + s[2] * 0.5 : 11) * z; c.globalAlpha = Math.max(0, a); c.drawImage(halo(s[3]), X0 + p * z - rr, B + (L.roadTop + s[1] - B) * z + L.cy - rr, rr * 2, rr * 2); } c.restore();
+    return true;
+  }
   function pinta(c, id, cam, clock, L, o) {
     const S = M[id], m = c.getTransform(), k = m.a, X0 = L.x0 || 0, W = (L.x1 === undefined ? L.W : L.x1) - X0, V = tiras(id, medida(id, k, L, o)); if (!V) return false;
     const x0 = Math.round(m.e + X0 * k), y0 = m.f, x1 = x0 + Math.round(W * k), Y = y => Math.round(y0 + y * k), rt = Y(L.roadTop), par = o && o.par || 0.62; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
+    if (L.z) return conZoom(c, V, S, L, o, cam, clock, k, x0, x1, y0, X0, W, par);
     if (Y(L.top) > 0) { c.fillStyle = (o && o.sky || S.sky)[0]; c.fillRect(x0, L.mini ? Y(L.top) : 0, x1 - x0, Y(L.top) + 1); }
     c.drawImage(V.sky, x0, rt - V.sky.height); repite(c, V.far, (cam * 0.05 + X0) * k, rt - V.far.height - Math.round(8 * k), x0, x1);
     c.fillStyle = S.campo ? dark(S.lejos[1], 0.05) : S.lejos[1]; c.fillRect(x0, rt - Math.round(9 * k), x1 - x0, Math.round(9 * k));
