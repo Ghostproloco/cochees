@@ -41,7 +41,8 @@
 
   // ---------- Dominio de cada moto ----------
   const DOM = [0, 100, 300, 600, 1000, 1500]; // XP para cada nivel (1..5)
-  const DOMREW = [null, { m: 300 }, { m: 800 }, { g: 5 }, { m: 2000 }, { g: 15 }];
+  const mi = (n, v) => G.Eco && G.Eco.on && G.save ? G.Eco.min(n) : v; // v2.0: en minutos de juego
+  const DOMREW = [null, { get m() { return mi(0.5, 300); } }, { get m() { return mi(1, 800); } }, { g: 5 }, { get m() { return mi(2, 2000); } }, { g: 15 }];
   function domLv(id) { const x = (st() || { dom: {} }).dom[id] | 0; let L = 0; while (L < 5 && x >= DOM[L + 1]) L++; return { L, x, a: DOM[L], b: DOM[Math.min(5, L + 1)] }; }
   function domGain(id, n) { // lo llama cada carrera de moto (con la XP de piloto que da)
     const f = st(); if (!f || !id || !M().MOTOS[id] || !(n > 0)) return;
@@ -74,7 +75,7 @@
     { id: 'w_stop', k: 'm_stoppie', n: 15, t: 'Haz 15 stoppies' },
     { id: 'w_esc', k: 'm_escape', n: 4, t: 'Despista 4 veces a la policía' },
   ];
-  const WREW = { m: 3000, g: 5 }, WBONUS = 15;
+  const WREW = { get m() { return G.Eco && G.Eco.on ? G.Eco.min(4) : 3000; }, g: 5 }, WBONUS = 15;
   const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const weekOf = t => { const x = new Date(t); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return Save.dayOf(x.getTime()); }; // lunes de esta semana
   function wk() {

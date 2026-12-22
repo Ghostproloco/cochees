@@ -1,4 +1,6 @@
 # Notas del proyecto
+- **F3, bloque 2 (hecho): ECONOMÍA.** `js/economia.js` (`?eco=0`): todo premio sale de un RITMO (€/min) que sube con tu etapa; repetir la misma prueba paga un 10 % menos cada vez (mínimo la mitad) y nunca más de 1.300 €/min, ZONA AZUL incluida. Los premios de una sola vez (rival, banda, copa, medallas) bajan. Partidas nuevas con 0 €. Calendario, cofre, semana y oficio pagan en minutos de juego. Si faltas un día, el calendario sigue donde estaba (y el aviso de Android ya no mete prisa). En motos no se cambian diamantes por dinero ni hay VIP.
+- **Medido** (`tools/economia.cjs`, física de verdad): sin contar ZONA AZUL, los modos pagan entre 0,7 y 1,3 veces el ritmo de su etapa (fuera: control lento con moto grande y perder el 4 contra 4). Primera hora desde 0 €: con buenas manos, 2.ª moto a los 7 min y 5.ª a los 24; fallando y gastando antes en mejoras, 2.ª a los 16-29 y 5.ª a los 49. Las 32 motos en unas 16 h (modelo, no partida entera). Repetir al cerrar F4 y F5.
 
 ## v2.0 · «LA CALLE ES TUYA» · POR DÓNDE VOY · 22/12/2026
 Encargo completo en `ENCARGO_2.0.md` (7 fases, se publica por fases). Punto de vuelta atrás: v1.18 (`bb1e016`).

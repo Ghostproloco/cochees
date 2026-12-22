@@ -1,17 +1,17 @@
 // v0.44: CALENDARIO DE 7 DÍAS. Cada día que entras, una casilla con su premio (el séptimo, el gordo). Si faltas un día,
-// vuelves al día 1. Sustituye al aviso de «Premio diario: +N diamantes». El premio queda pendiente hasta que lo recoges.
+// sigues donde estabas (v2.0; antes volvías al día 1). Sustituye al aviso de «Premio diario: +N diamantes». El premio queda pendiente hasta que lo recoges.
 (function (root) {
   'use strict';
   const G = root.G, S = G.screens, W = 640, H = 360;
-  const DIAS = [{ g: 5 }, { m: 3000 }, { g: 8 }, { m: 6000 }, { g: 12 }, { m: 10000 }, { g: 25, m: 15000, top: 1 }];
+  const mi = (n, v) => G.Eco && G.Eco.on && G.save ? G.Eco.min(n) : v; // v2.0: el dinero va con tu etapa (minutos de juego), no regala motos
+  const DIAS = [{ g: 5 }, { get m() { return mi(2, 3000); } }, { g: 8 }, { get m() { return mi(3, 6000); } }, { g: 12 }, { get m() { return mi(4, 10000); } }, { g: 25, get m() { return mi(6, 15000); }, top: 1 }];
   const txt = r => [r.g ? r.g + ' ♦' : '', r.m ? G.money(r.m) : ''].filter(Boolean).join(' + ');
   G.Cal = { DIAS, txt }; // v0.79: para los avisos de la app
   Save.daily = function () {
     const d = Save.dayOf(Date.now()), D = G.save.daily;
     if (D.day === d) return 0;
     if (!this.clockOK()) { G.toast && G.toast('⏰ La hora del móvil no cuadra: el premio diario espera a la hora real', '#ffb347'); return 0; }
-    const y = Save.dayOf(Date.now() - 864e5);
-    D.streak = D.day === y ? D.streak + 1 : 1; D.day = d; D.pend = (D.streak - 1) % 7; this.write();
+    D.streak = (D.streak | 0) + 1; /* v2.0: si faltas un día, sigues donde estabas */ D.day = d; D.pend = (D.streak - 1) % 7; this.write();
     return 0; // el aviso lo da el calendario
   };
   function recoger() {
@@ -28,7 +28,7 @@
     c.fillStyle = 'rgba(2,5,9,.84)'; c.fillRect(0, 0, W, H);
     G.panel(20, 40, 600, 290, 0.98);
     G.outlined('🎁 PREMIO DIARIO', W / 2, 74, 24, G.COL.GOLD, 'center', 5);
-    G.text('Entra cada día: el séptimo es el gordo. Si faltas un día, vuelves al día 1.', W / 2, 94, 11, G.COL.MUTED, 'center', 700);
+    G.text('El séptimo es el gordo. Si faltas un día, sigues donde estabas.', W / 2, 94, 11, G.COL.MUTED, 'center', 700);
     DIAS.forEach((r, i) => {
       const big = i === 6, w = big ? 112 : 70, x = 34 + i * 76, y = 110, h = 150, done = i < k, now = i === k;
       const p = 0.5 + 0.5 * Math.sin(t * 5);

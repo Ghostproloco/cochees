@@ -22,10 +22,10 @@
     // v0.99: primeros 5 minutos del plan maestro: arrancón → tu estilo (Paco regala el primero) → caballito → ciudad; después lo de siempre
     { id: 'm_estilo', t: 'Hazla tuya', d: 'ROPERO: Paco te regala el primero', ok: () => Object.values(MD().own).some(o => o.st && Object.keys(o.st).some(k => k !== 'vins' && o.st[k])), go: () => { const T = S.motoTaller; T.ui = Object.assign(T.ui || {}, { tab: 'estilo', sub: 'pintura' }); G.mode = 'motoTaller'; }, g: 5 },
     { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 10 m', ok: () => (MD().best.cab || 0) >= 10, go: () => root.Motos.start('cab'), g: 10 },
-    { id: 'm_ciudad', t: 'Sal a la ciudad', d: 'CIUDAD ABIERTA: date una vuelta', ok: () => (MD().best.city | 0) >= 1, go: () => root.Motos.startCity(), g: 5, m: 500 },
-    { id: 'm_mejora', t: 'Mejora tu moto', d: 'TALLER: compra una mejora', ok: () => Object.values(MD().own).some(o => Object.values(o.up || {}).some(v => +v > 0)), go: MG('motoTaller'), g: 10, m: 1000 },
+    { id: 'm_ciudad', t: 'Sal a la ciudad', d: 'CIUDAD ABIERTA: date una vuelta', ok: () => (MD().best.city | 0) >= 1, go: () => root.Motos.startCity(), g: 5, m: 200 },
+    { id: 'm_mejora', t: 'Mejora tu moto', d: 'TALLER: compra una mejora', ok: () => Object.values(MD().own).some(o => Object.values(o.up || {}).some(v => +v > 0)), go: MG('motoTaller'), g: 10, m: 300 },
     { id: 'm_salto', t: 'Tu primer salto', d: 'SALTOS: llega a la meta en Polígono', ok: () => { const q = MD().best.salt.poligono || {}; return !!(q.fin || q.med > 0); }, /* v0.94: llegar de verdad a la meta */ go: MG('motoSaltos'), g: 10 },
-    { id: 'm_banda', t: 'Tú y tu peña', d: '4 CONTRA 4: gana a Los del Parque', ok: () => (MD().banda | 0) >= 1, go: MG('motoBanda'), g: 15, m: 2000 },
+    { id: 'm_banda', t: 'Tú y tu peña', d: '4 CONTRA 4: gana a Los del Parque', ok: () => (MD().banda | 0) >= 1, go: MG('motoBanda'), g: 15, m: 500 },
     { id: 'm_moto2', t: 'Tu segunda moto', d: 'Cómprate otra en MOTOS', ok: () => Object.keys(MD().own).length >= 2, go: MG('motos'), g: 25 },
   ];
   const pasos = () => G.SOLO_MOTOS && root.Motos ? PASOS_M : PASOS;

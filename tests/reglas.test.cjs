@@ -27,7 +27,7 @@ test('los pilotos: torpe, loco y bueno',{timeout:110000},async()=>{
   de('primera').forEach(r=>{assert.equal(r.caidas,0);assert.equal(r.why,'fin');});
   de('loco').forEach(r=>assert.ok((r.money||0)<=200,'caerse sin parar paga '+r.money));
   const sv=de('sv').map(r=>r.arriba).sort((a,b)=>a-b);assert.ok(sv[0]>12&&sv[sv.length>>1]>25,'supervivencia dura lo que aguantas: '+sv);
-  de('dist').forEach(r=>assert.ok(r.money>600&&r.best>300,JSON.stringify(r)));de('prec').forEach(r=>assert.ok(r.up>=6&&r.dn>=1&&r.pts>1200,JSON.stringify(r)));
+  de('dist').forEach(r=>assert.ok(r.money>250&&r.best>300,JSON.stringify(r)));de('prec').forEach(r=>assert.ok(r.up>=6&&r.dn>=1&&r.pts>1200,JSON.stringify(r)));
   const pct=q=>de(q).filter(r=>r.win).length/de(q).length;assert.ok(pct('rvbueno')>=0.6,'buenas manos ganan '+pct('rvbueno'));assert.ok(pct('rvgas')<=0.25,'solo GAS gana '+pct('rvgas'));
   const ritmo=de('rvbueno').map(r=>r.me/r.dec).sort((a,b)=>a-b);assert.ok(ritmo[ritmo.length>>1]<=3,'una decisión cada '+ritmo[ritmo.length>>1]+' s');
   if(process.env.MIDE)console.log(L.map((o,i)=>[o.q,o.moto,JSON.stringify(o.opt),S[i].t,S[i].med,S[i].money,S[i].caidas,S[i].arriba].join(' ')).join('\n'));

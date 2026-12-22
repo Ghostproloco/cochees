@@ -10,7 +10,7 @@ test('navegador: registro, importar, monedas, recarga, otro dispositivo, conflic
  await page.evaluate(()=>localStorage.removeItem('rr.save'));
  assert.equal(await page.locator('#account').evaluate(d=>d.open),true);
  await page.fill('#email',email);await page.fill('#password',password);await page.click('button[value=register]');await page.waitForSelector('#profile-form:visible');await page.fill('#pilot-name','Piloto Gratis');await page.selectOption('#pilot-age','22');await page.click('#profile-form button');await page.waitForFunction(()=>AccountCloud.ready);
- assert.equal(await page.evaluate(()=>G.save.money),25000);
+ assert.equal(await page.evaluate(()=>G.save.money),0);await page.evaluate(()=>{G.save.money=25000;});
  await page.evaluate(async()=>{Save.spend(2500);await AccountCloud.flush();});await page.waitForFunction(()=>document.getElementById('cloud-status').textContent==='☁ Guardado');
  assert.equal(await page.evaluate(()=>G.save.money),22500);
  await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>AccountCloud.ready);assert.equal(await page.evaluate(()=>G.save.money),22500);

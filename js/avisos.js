@@ -15,12 +15,12 @@
       const s = G.save; if (!s) return [];
       const L = [], now = new Date(), today = root.Save ? Save.dayOf(Date.now()) : '', D = s.daily || {};
       // 1) premio diario (calendario de 7 días): si ya entraste hoy, mañana a las 11 con el premio que toca;
-      //    si ayer entraste y hoy no, esta tarde (si no entras hoy, vuelves al día 1)
+      //    si ayer entraste y hoy no, esta tarde (v2.0: si no entras no se pierde nada, el calendario se queda donde estaba)
       const C = G.Cal, day = k => C && C.DIAS[k] ? '🎁 Día ' + (k + 1) + ' del premio diario: +' + C.txt(C.DIAS[k]) : '🎁 Tu premio diario está listo';
       const yest = root.Save ? Save.dayOf(Date.now() - 864e5) : '';
       if (D.day === today) { const k = (D.streak | 0) % 7; L.push({ id: 7901, at: at(1, 11, 7), title: day(k), body: k === 6 ? '¡Hoy toca el gordo! Entra a por él.' : 'Ya lo tienes listo. ¡Entra a por él!' }); }
-      else if (D.day === yest && now.getHours() < 19) { const k = (D.streak | 0) % 7; L.push({ id: 7901, at: at(0, 19, 3), title: '🔥 Hoy toca el día ' + (k + 1) + ' del premio', body: 'Si no entras hoy, el calendario vuelve al día 1.' }); }
-      else L.push({ id: 7901, at: at(1, 11, 7), title: '🎁 Premio diario esperándote', body: 'Diamantes y dinero gratis cada día en Zona Azul.' });
+      else if (D.day === yest && now.getHours() < 19) { const k = (D.streak | 0) % 7; L.push({ id: 7901, at: at(0, 19, 3), title: '🔥 Hoy toca el día ' + (k + 1) + ' del premio', body: 'Ya lo tienes listo. ¡Entra a por él!' }); }
+      else L.push({ id: 7901, at: at(1, 11, 7), title: day((D.streak | 0) % 7), body: 'Diamantes y dinero gratis cada día en Zona Azul.' });
       // 2) si no vuelves en 2 y 5 días: retos
       const M = root.Motos, md = M && M.data && M.data(), bn = M && M.BANDAS, lv = md ? md.banda | 0 : 0;
       const reto = bn && md && md.own && Object.keys(md.own).length && lv < bn.length

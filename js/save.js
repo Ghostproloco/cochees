@@ -48,7 +48,7 @@
   const DIAMANTES_INICIO = 40; // v0.38: antes 100 (con el cambio a dinero se compraba un coche de 250.000 € el primer día) // diamantes al empezar: se ganan en la historia, en retos y cada día
   const Save = {
     fresh() {
-      return { v: 1, money: DINERO_PRUEBA || 25000, /* v0.38: antes 50.000 */ cars: { [Cars.DEF]: { look: Cars.defaultCfg(Cars.DEF), up: {} } }, cur: Cars.DEF, career: 0,
+      return { v: 1, money: DINERO_PRUEBA || 0, /* v2.0: antes 25.000. Solo partidas nuevas: el saldo guardado no se toca */ cars: { [Cars.DEF]: { look: Cars.defaultCfg(Cars.DEF), up: {} } }, cur: Cars.DEF, career: 0,
         best: {}, sound: true, units: 'kmh', map: 'ciudad', level: 'normal', stats: { races: 0, wins: 0, earned: 0 }, ...this.extras() };
     },
     // v0.14: diamantes, historia, garaje decorado, tutorial y conducción libre

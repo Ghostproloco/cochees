@@ -31,6 +31,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Música propia al correr, distinta en cada barrio (de momento, solo la base).
 - ROPERO: lo que compras o ganas es tuyo para siempre y vale en todas tus motos. Probar es gratis.
 - 60 cosas nuevas que no se compran, se ganan: pinturas, cascos, chupas, llantas, luces, humos, estelas de ZONA AZUL, cláxones, gestos de victoria y fondos. Cada una dice qué hay que hacer.
+- Economía nueva: empiezas con 0 € y todos los modos pagan parecido. Repetir lo mismo paga cada vez menos. Lo que ya tenías es tuyo.
+- Si faltas un día, el premio diario sigue donde estaba.
+- Los diamantes son solo para lucirse: ya no se cambian por dinero.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

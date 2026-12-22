@@ -160,8 +160,8 @@
       G.hit(390, y, 165, 50, () => buy('cel:' + k, C.g, () => { T.cel = on ? '' : k; Save.write(); ut.prev = k; ut.at = G.clock; }));
     });
     G.button(390, 284, 228, 26, 'PASE ORO ★', 'primary', () => go('pase'), 11);
-    G.text('Cambia diamantes por dinero:', 392, 330, 10, G.COL.INK, 'left', 700); // v0.38: en la TIENDA
-    G.button(540, 316, 78, 24, '♦ → €', 'green', () => G.abrirTienda ? G.abrirTienda('dinero', G.mode) : null, 10);
+    if (!G.SOLO_MOTOS) G.text('Cambia diamantes por dinero:', 392, 330, 10, G.COL.INK, 'left', 700); // v0.38: en la TIENDA
+    if (!G.SOLO_MOTOS) G.button(540, 316, 78, 24, '♦ → €', 'green', () => G.abrirTienda ? G.abrirTienda('dinero', G.mode) : null, 10);
     if (G.clock - ut.at < 3) celebrate(c, G.clock - ut.at, ut.prev);
   };
   // dibujo de la celebración (t en segundos desde que empieza)
