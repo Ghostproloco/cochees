@@ -105,6 +105,7 @@
     { const x = fx(262), y = fy(498); G.plate(x - 46, y - 11, 92, 24, { f: '#f4f0e6', d: '#d8cfb8', o: INK }, { sk: 5, sh: 3, lw: 3 }); G.textFit('TALLER', x, y + 7, 17, 78, INK, 'center', 900, true); G.hit(fx(156), fy(430), fx(372) - fx(156), fy(562) - fy(430), () => { root.Snd.click(); G.mode = 'motoTaller'; }); }
     G.header('EL BARRIO', () => { G.puerta = null; G.mode = 'home'; root.Snd.click(); }); G.puerta = 'barrio';
     lampara(c, G.X0 + 32, 340, 24, farolas(d) > 0); G.outlined(farolas(d) + '/51', G.X0 + 50, 345, 22, '#ffffff', 'left', 6);
+    if (G.Vecinos && J()) G.Vecinos.pastilla(c, G.X0 + 122, 324, Math.min(230, G.X1 - G.X0 - 444));
     G.button(G.X1 - 178, 326, 164, 30, 'SALIR A LA CIUDAD', 'primary', () => M().startCity(), 17); G.button(G.X1 - 306, 326, 116, 30, 'MODOS', 'blue', () => { G.mode = 'modos'; root.Snd.click(); }, 17);
   }
   // ---------- UNA ZONA ----------
