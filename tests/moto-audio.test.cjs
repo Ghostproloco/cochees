@@ -71,7 +71,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   await page.evaluate(()=>{Snd.setOn(true);Snd.music(false);});await page.waitForTimeout(1600);
   console.log('PCM motores:',JSON.stringify(results));
   // Integración del juego: no depende de la cuenta ni de proveedores externos.
-  await page.goto(origin);await page.locator('#guest-play').click({timeout:15000});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
+  await page.goto(origin);await page.waitForFunction(()=>window.AccountCloud&&AccountCloud.fuera&&window.RR&&RR.Inicio,null,{timeout:15000});await page.evaluate(()=>{AccountCloud.jugar();RR.mode='home';});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
   await page.evaluate(()=>{G.save.guia={intro:1,got:{}};G.save.tut={moto_arr:1};Snd.init();Snd.setMix('motor',1);Motos.start('arr',{rival:0});});
   await page.waitForFunction(()=>MotoSound.state().some(v=>v.id==='me'&&v.sampled));
   assert.ok(await page.evaluate(()=>G.Moto.state.me.eng));

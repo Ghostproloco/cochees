@@ -4,7 +4,7 @@
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {}, ox: 0, oy: 0, X0: 0, X1: 640, Y0: 0, Y1: 360, PL: 0, PR: 0, k0: 1 };
   const ORANGE = '#ffc61a', /* v0.93: el acento pasa del naranja al amarillo de la marca */ INK = '#c5d2df', MUTED = '#7f90a3';
   // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
-  G.VERSION = '2.0a1'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
+  G.VERSION = '2.0a2'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
   G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
@@ -65,6 +65,10 @@
       G.icon(sp[0], x0 + ic / 2 + 2, y - size * 0.33 + 2, ic, '#0a0f16'); G.icon(sp[0], x0 + ic / 2, y - size * 0.33, ic, color); s = sp[1]; x = x0 + ic + gap; c.textAlign = 'left'; }
     c.lineWidth = stroke || 5; c.strokeStyle = '#0a0f16'; c.strokeText(s, x, y); c.fillStyle = color; c.fillText(s, x, y);
   };
+  // v2.0: fondo de las pantallas: una calle pintada (cada sitio, la suya) oscurecida, hasta los bordes
+  G.bg = (id, a) => { const c = G.ctx, w = G.X1 - G.X0, h = G.Y1 - G.Y0; if (!(root.Calles && root.Calles.postal(c, id || 'ciudad', G.X0, G.Y0, w, h, { suelo: 0.7, x: 40 }))) { c.fillStyle = G.COL.BG; c.fillRect(0, 0, 640, 360); return; } c.fillStyle = `rgba(8,11,30,${a === undefined ? 0.66 : a})`; c.fillRect(0, 0, 640, 360); };
+  // v2.0: rótulo corto sobre la calle: siempre con su placa de tinta detrás, para que se lea
+  G.tag = (s, x, y, size, color, align) => { const c = G.ctx; c.font = `italic 900 ${size}px ${FONT}`; const w = Math.min(420, c.measureText(L(s)).width) + 18, h = size + 8, x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2; G.slant(x0, y - size - 1, w, h, 5); c.fillStyle = 'rgba(7,10,20,.82)'; c.fill(); G.textFit(s, x0 + w / 2, y, size, w - 12, color, 'center', 900, true); };
   G.fmt = (v, n) => v.toFixed(n === undefined ? 3 : n);
   G.money = v => Math.round(v).toLocaleString(root.ZA ? root.ZA.locale : 'es-ES') + ' €';
   G.panel = (x, y, w, h, a) => { // v0.93: panel plano con la esquina cortada y sombra dura
@@ -178,13 +182,15 @@
   G.logo = (x, y, sz, sub) => {
     const c = G.ctx; c.font = `italic 900 ${sz}px ${FONT}`; const w1 = c.measureText('ZONA').width, w2 = c.measureText('AZUL').width;
     G.outlined('ZONA', x, y, sz, '#ffffff', 'left', Math.max(4, sz / 7));
-    const px = x + w1 + sz * 0.22, ph = sz * 1.02, py = y - sz * 0.84, pw = w2 + sz * 0.5, sk = sz * 0.18;
+    const px = x + w1 + sz * 0.22, ph = sz * 1.02, py = y - sz * 0.84, pw = w2 + sz * 0.68, sk = sz * 0.18; // v2.0: la L ya no se sale del marco
     G.plate(px, py, pw, ph, { f: '#1d5fe8', d: '#1647b5', o: '#05070b' }, { sk, sh: Math.max(3, sz / 10), lw: Math.max(2, sz / 16) });
     c.save(); G.slant(px + sz * 0.1, py + sz * 0.1, pw - sz * 0.2, ph - sz * 0.2, sk * 0.85); c.lineWidth = Math.max(1, sz / 26); c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke(); c.restore();
     raw('AZUL', px + sk * 0.5 + sz * 0.22, y, sz, '#ffffff', 'left', 900, true);
     if (sub) { const sw = sub.length * sz * 0.2 + 16; G.plate(x + 2, y + sz * 0.22, sw, sz * 0.36, G.STY.primary, { sk: 5, sh: 2, lw: 1.5 }); raw(sub, x + 11, y + sz * 0.22 + sz * 0.27, sz * 0.26, '#0b0b0b', 'left', 900, true); }
     return px + pw - x;
   };
+  // v2.0: el logo en dos alturas (portada): ZONA arriba y la placa AZUL debajo, girado como una pegatina
+  G.logoAlto = (x, y, sz) => { const c = G.ctx; c.save(); c.translate(x, y); c.rotate(-0.045); G.outlined('ZONA', 0, 0, sz, '#ffffff', 'left', sz / 6); c.font = `italic 900 ${sz}px ${FONT}`; const w = c.measureText('AZUL').width + sz * 0.62, h = sz, py = sz * 0.14, sk = sz * 0.16, px = sz * 0.16; G.plate(px, py, w, h, { f: '#2b78ff', d: '#1a55cc', o: '#05070b' }, { sk, sh: sz / 11, lw: sz / 14 }); G.slant(px + sz * 0.085, py + sz * 0.085, w - sz * 0.17, h - sz * 0.17, sk * 0.85); c.lineWidth = sz / 24; c.strokeStyle = '#ffffff'; c.stroke(); raw('AZUL', px + sz * 0.29, py + sz * 0.84, sz, '#ffffff', 'left', 900, true); c.restore(); };
   // Al cambiar de pantalla: la anterior se va con un corte en diagonal y una franja naranja
   let snap = null, snapMode = null;
   G.snapshot = () => {
@@ -256,7 +262,7 @@
   };
   G.gemBadge = (xr, y) => {
     const c = G.ctx, s = String(G.save.gems | 0);
-    c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
+    c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 38;
     G.plate(xr - w, y - 4, w, 26, G.STY.dark, { sk: 6, sh: 2 });
     G.gemIcon(xr - w + 15, y + 9, 7);
     G.text(s, xr - 10, y + 14.5, 15, '#bff1ff', 'right', 800);
@@ -265,7 +271,7 @@
   G.moneyBadge = (xr, y) => {
     const x1 = xr; xr -= G.gemBadge(xr, y) + 6;
     const c = G.ctx, s = G.money(G.save.money);
-    c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 30;
+    c.font = `800 15px ${FONT}`; const w = c.measureText(s).width + 38;
     G.mbLeft = xr - w; // v1.12: borde izquierdo del dinero (para no taparlo)
     G.plate(xr - w, y - 4, w, 26, G.STY.dark, { sk: 6, sh: 2 });
     c.fillStyle = G.K.yellow; c.beginPath(); c.arc(xr - w + 15, y + 9, 6.5, 0, 7); c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#000'; c.stroke();

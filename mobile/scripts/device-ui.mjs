@@ -14,7 +14,7 @@ if (step === 'boot') {
   await until('window.RR_APP === "android" && !!window.G && !!window.Cars', 'el juego cargó en modo app');
   await until('getComputedStyle(document.getElementById("google-login")).display === "none"', 'Google oculto');
   await until('!document.getElementById("auth-controls").disabled || !document.getElementById("account").open', 'la cuenta está lista');
-  await ev('document.getElementById("account").open && document.getElementById("guest-play").click(), 1');
+  await until('!AccountCloud.cargando', 'la portada enseña JUGAR'); await ev('AccountCloud.fuera && AccountCloud.jugar(), G.mode = "home", 1'); // v2.0: portada con JUGAR, sin ventana de cuenta
   for (let i = 0; i < 20 && (await ev('G.mode')) !== 'home'; i++) { await ev(tapCenter); await sleep(800); }
   await until('G.mode === "home"', 'llegar al menú');
   console.log('Arranque: modo app, sin Google, sin cuenta y en el menú.', await ev('JSON.stringify({coches: Object.keys(Cars.BODIES).length, dinero: G.save.money})'));

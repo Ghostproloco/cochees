@@ -18,7 +18,7 @@
   // v0.90: SOLO MOTOS. Otra guía con sus propios objetivos (ids m_…: quien ya hizo la de coches empieza esta de cero)
   const MD = () => root.Motos.data(), MG = m => () => { G.mode = m; };
   const PASOS_M = [
-    { id: 'm_arr', t: 'Tu primer arrancón', d: 'ARRANCÓN: gana a Lolo', ok: () => MD().liga >= 1, go: () => { root.Motos.giveStarter(); root.Motos.start('arr', { rival: 0 }); }, g: 5 },
+    { id: 'm_arr', t: 'Tu primer arrancón', d: 'ARRANCÓN: gana a Lolo', ok: () => MD().liga >= 1, go: () => { root.Motos.giveStarter(); root.Motos.start('arr', { rival: 0, vs: 1 }); }, g: 5 },
     // v0.99: primeros 5 minutos del plan maestro: arrancón → tu estilo (Paco regala el primero) → caballito → ciudad; después lo de siempre
     { id: 'm_estilo', t: 'Hazla tuya', d: 'TALLER › ESTILO: Paco te regala el primero', ok: () => Object.values(MD().own).some(o => o.st && Object.keys(o.st).some(k => k !== 'vins' && o.st[k])), go: () => { const T = S.motoTaller; T.ui = Object.assign(T.ui || {}, { tab: 'estilo', sub: 'pintura' }); G.mode = 'motoTaller'; }, g: 5 },
     { id: 'm_cab', t: 'Haz un caballito', d: 'CABALLITOS: aguanta 10 m', ok: () => (MD().best.cab || 0) >= 10, go: () => root.Motos.start('cab'), g: 10 },
@@ -116,6 +116,7 @@
   S.home = function () {
     const r = home.apply(this, arguments);
     if (G.mode !== 'home') return r;
+    if (G.Inicio && G.Inicio.on) return r; // v2.0: el inicio vivo pinta el objetivo, la bienvenida y el aviso de la cuenta a su manera
     tarjeta(); nube();
     if ((G.SOLO_MOTOS || !G.save.tut.race) && !st().intro && !(root.document && document.querySelector('dialog[open]'))) bienvenida();
     return r;

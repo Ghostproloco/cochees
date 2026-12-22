@@ -150,6 +150,7 @@
     nav.forEach(([ic, t, sub, fn, o], i) => navItem(nx + i * nw, ny, nw, nh, ic, t, sub, fn, o));
   }
   S.home = () => {
+    if (G.Inicio && G.Inicio.on) return G.Inicio.home(); // v2.0: inicio vivo (js/inicio.js)
     if (G.SOLO_MOTOS && root.Motos && root.Motos.stage) return homeMotos();
     const c = G.ctx, bg = Scenes.img('menu3d'), own = Save.car(), b = Cars.BODIES[G.save.cur];
     if (bg) c.drawImage(bg, 0, 0, W, H); else { c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }

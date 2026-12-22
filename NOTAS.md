@@ -5,7 +5,10 @@ Encargo completo en `ENCARGO_2.0.md` (7 fases, se publica por fases). Punto de v
 - **F1, bloque 1 (hecho): calles pintadas y pantalla completa.** `js/calles.js` pinta por código los 15 sitios a tinta (tiras en caché, copiadas a píxel entero); interruptor `?calles=0`. El lienzo llena toda la ventana (`G.X0…G.Y1`, `G.PL/PR`; `G.W` sigue en 640) y los mandos se van a los lados respetando la muesca. Saira Condensed dentro del repo (OFL). Atlas grandes en WebP.
 - **Medido** (Chromium, 844×390@2, misma máquina): al abrir baja 3.468 KB (antes 8.837). CPU por fotograma, antes → ahora: arrancón 13,6 → 10,8 ms · saltos 11,6 → 8 · crono 12,4 → 8,8 · ciudad 16 → 14,8; en calidad baja caballitos 10,8 → 3,6. 4 contra 4 sube de 17,2 a 18 y el inicio de 29,6 a 35,6 (el inicio se rehace en esta misma fase).
 - **Herramientas:** `tools/vara.cjs` (CPU por pantalla), `tools/peso.cjs` (KB al abrir), `tools/capturas.cjs` (capturas), `tests/partidas/` (nueva, media, llena).
-- **Pendiente de F1:** portada, inicio vivo, gente y VS, pegatina 2.0, textos en 7 idiomas.
+- **F1, bloque 2 (hecho): gente, VS, inicio vivo y portada.** `js/gente.js`: 36 personas con casco, ropa, cara (dibujada por código), calle y piques fijos; presentación VS de 1,5 s que se salta tocando; recuerda quién ganó (`save.moto.vs`). `js/inicio.js` (`?inicio=0` vuelve al inicio de v1.18): portada con moto a una rueda, JUGAR y «Ya tengo cuenta»; elegir moto en un toque; inicio con la moto sobre la zona azul, cielo por hora (`?hora=23`), lluvia del día (`?lluvia=1`), ventanas según lo avanzado, dedo en la moto = gas; ficha del siguiente rival y CORRER; puertas BARRIO, LA NOCHE, GARAJE y PEÑA. `G.puerta` = a qué pantalla vuelve el botón atrás.
+- **Cuenta:** sin sesión ya no se abre la ventana: `AccountCloud.fuera` (portada con JUGAR) y `AccountCloud.cargando` (hubo sesión en este móvil: espera hasta 9 s). La cuenta se ofrece tras la primera victoria. No cambian reglas, contraseñas ni el formato del guardado.
+- **Iconos:** `node tools/iconos.cjs` los pinta con el dibujo del juego (web y `mobile/branding`). La app de Android los cogerá en la próxima compilación.
+- **Pendiente de F1:** pegatina 2.0 en el resto de pantallas (fondos, botones de 44 px, letra de 12 px, menos palabras) y transiciones cortas.
 - **No probado:** móvil real.
 
 ## v1.18 · Motos, taller táctil y saltos · 18/12/2026

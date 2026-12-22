@@ -23,7 +23,7 @@ test('contenido móvil: nuevas motos, tuneo, mandos, rampas y mortales', {timeou
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // El bucle captura errores; también comprobamos los registrados en consola.
   page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource/.test(m.text()))errors.push(m.text());});
-  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.locator('#guest-play').click({timeout:15000});
+  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.AccountCloud&&AccountCloud.fuera&&window.RR&&RR.Inicio,null,{timeout:15000});await page.evaluate(()=>{AccountCloud.jugar();RR.mode='home';});
   await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
   await page.evaluate(()=>{G.save.guia={intro:1,got:{}};Save.write();G.mode='home';});
   const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
