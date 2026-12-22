@@ -18,7 +18,8 @@ Encargo completo en `ENCARGO_2.0.md` (7 fases, se publica por fases). Punto de v
 - `acierto(clase)` en `motos.js` es la única puerta: alimenta impacto y zona. La música (bloque 4) debe escuchar `G.Musica.zona(1/0)`.
 - Prueba: `tests/sensaciones.test.cjs` (mismos tiempos con y sin espectáculo, límites, OTRA < 1 s).
 - **Pendiente de F3:** la ZONA AZUL sube los ingresos (hasta el doble por carrera); ajustarlo en la simulación de la primera hora.
-- **Siguiente: F2, bloque 4** (música) y cierre de fase.
+- **F2, bloque 4 (hecho): música original.** `js/musica.js` (`?musica=0` la quita, `?musica=todo` suena entera). 5 temas (Esquina, Neón 49, Nave 6, Paseo y El Jefe) escritos nota a nota en `TEMAS`; se calculan una vez con OfflineAudioContext y se repiten. 4 capas que entran con velocidad, posición y ZONA AZUL. **Solo suena la base hasta que el dueño diga que sí** (`APROBADA`): tiene las muestras de 20 s desde el 22-12-2026. Para activarla entera: `APROBADA = true` por defecto. Volumen: `VOL` y el MÚSICA del mezclador. Prueba: `tests/musica.test.cjs`. Nadie la ha oído todavía: solo está medida (acordes, volumen, graves).
+- **F2 CERRADA. Siguiente: F3, Lo tuyo se ve** (puntos 15-20 y simulación de la primera hora).
 - **No probado:** móvil real.
 
 ## v1.18 · Motos, taller táctil y saltos · 18/12/2026

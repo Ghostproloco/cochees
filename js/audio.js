@@ -188,7 +188,7 @@
     // v0.25: música del menú (assets/music/menu.mp3, «Nocturnal Gear»). Va por un <audio> enganchado al contexto para poder
     // bajar el volumen también en iPhone (allí <audio>.volume no hace nada). Suena en los menús y se apaga en carrera y en libre.
     music(want) {
-      this.musicWanted = !!want;
+      this.musicWanted = !!want; if (want && root.G && root.G.Musica) root.G.Musica.para(); // v2.0: al volver a los menús se calla la de carrera
       const on = want && this.on && (!root.G || !G.save || G.save.musica !== false);
       if (!this.ctx) return;
       if (!this.mus) {
