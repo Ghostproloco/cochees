@@ -6,11 +6,16 @@
   const G = root.G;
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const BASE = (() => { try { const q = new URLSearchParams(location.search).get('api'); if (q && local && /^https?:\/\/[\w.:-]+$/.test(q)) return q; } catch (e) {} return 'https://api.legendcourt.com'; })();
-  const N = { st: 'off', me: null, err: '', admin: false, ban: null, news: null, lastMe: 0, busyGift: false, seenNews: '' };
+  const N = { st: 'off', me: null, err: '', admin: false, ban: null, news: null, lastMe: 0, busyGift: false, seenNews: '', uid: '' };
   const acc = () => root.AccountCloud || null;
   // pruebas automáticas en localhost: token falso (el servidor de pruebas lo acepta; el real no)
   const testTok = () => (local && root.REDLINE_RR_TEST && root.REDLINE_RR_TEST.token) || null;
-  function signed() { if (testTok()) return true; const A = acc(); return !!(A && A.ready && A.uid && !A.guest); }
+  // v2.0: si en este móvil entra otra cuenta, fuera todo lo de la anterior (código, amigos, peña…)
+  const quien = () => testTok() ? root.REDLINE_RR_TEST.uid || 'prueba' : (acc() || {}).uid || '';
+  function signed() {
+    const A = acc(), si = !!testTok() || !!(A && A.ready && A.uid && !A.guest), u = si ? quien() : ''; if (u !== N.uid) { const antes = N.uid; N.uid = u; if (antes) { N.me = null; N.st = 'off'; N.err = ''; N.admin = false; N.ban = null; N.lastMe = 0; if (G.Online) Object.assign(G.Online.O, { st: 'off', me: null, code: '', mine: [], fans: {}, retosIn: [], retosOut: [], lastPub: '', lastLoad: 0, tried: 0 }); if (G.Pena) G.Pena.vacia(); } }
+    return si;
+  }
   async function token(force) { if (testTok()) return testTok()(); const A = acc(); return A && A.token ? A.token(force) : null; }
 
   async function api(path, body, retry) {
@@ -33,9 +38,9 @@
   async function refresh(force) {
     if (!signed()) { N.st = acc() && acc().guest ? 'invitado' : 'off'; return null; }
     if (!force && Date.now() - N.lastMe < 55000 && N.me) return N.me;
-    N.lastMe = Date.now();
+    N.lastMe = Date.now(); const u = N.uid;
     try {
-      const me = await api('/rr/me');
+      const me = await api('/rr/me'); if (!signed() || N.uid !== u) return null; // ha entrado otra cuenta mientras tanto
       N.me = me; N.admin = !!me.admin; N.ban = me.ban || null; N.news = me.news || null; N.err = '';
       N.st = N.ban ? 'ban' : 'ok';
       if (me.gifts && me.gifts.length) claimGifts(me.gifts);
@@ -81,7 +86,8 @@
     else if (N.st === 'error') G.button(W / 2 - 80, 240, 160, 36, 'REINTENTAR', 'primary', () => refresh(true), 13);
     return true;
   }
-  const name = () => { const A = acc(); return String((G.save.online && G.save.online.apodo) || (A && A.name) || 'Piloto').replace(/[^\p{L}\p{N} _.\-!]/gu, '').trim().slice(0, 16) || 'Piloto'; };
+  // v2.0: el nombre de la cuenta puede ser el de verdad: no se publica. Sin apodo, el que ya tenías en el servidor o «Piloto»
+  const name = () => { return String((G.save.online && G.save.online.apodo) || (N.me && N.me.name) || 'Piloto').replace(/[^\p{L}\p{N} _.\-!]/gu, '').trim().slice(0, 16) || 'Piloto'; };
 
   // v0.86: antes de comprar o vender en el mercado, la partida se sube a la nube (el servidor comprueba allí el pago y la venta)
   async function guardar() {

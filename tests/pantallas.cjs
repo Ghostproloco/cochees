@@ -1,7 +1,7 @@
 // Ayudante (no es una prueba): pinta todas las pantallas en los idiomas pedidos. Comprueba que no hay errores, que ninguna letra baja de 12 px
 // y, en español, que las pantallas principales no pasan de 45 palabras. Sin servicios externos.
 const assert = require('node:assert/strict'), { abrir, limpia } = require('./navegador.cjs');
-const MODOS = ['home', 'title', 'barrio', 'modos', 'noche', 'garaje', 'motoArr', 'motoCab', 'motoSaltos', 'motoBanda', 'motoModos', 'motoCopas', 'motos', 'motoTaller', 'motoCarnet', 'metas', 'pena', 'piloto', 'settings', 'mandos', 'mezcla', 'fama', 'tienda', 'pase', 'ropero', 'nocheSellos', 'nocheRetos'];
+const MODOS = ['home', 'title', 'barrio', 'modos', 'noche', 'garaje', 'motoArr', 'motoCab', 'motoSaltos', 'motoBanda', 'motoModos', 'motoCopas', 'motos', 'motoTaller', 'motoCarnet', 'metas', 'pena', 'piloto', 'settings', 'mandos', 'mezcla', 'fama', 'tienda', 'pase', 'ropero', 'nocheSellos', 'nocheRetos', 'penaOn', 'penaAmigos'];
 const CORTAS = ['home', 'title', 'barrio', 'modos', 'noche', 'garaje', 'motoArr', 'motoCab', 'motoSaltos', 'motoBanda', 'motoModos', 'motoCopas', 'pena', 'nocheSellos'];
 exports.repasa = async idiomas => {
   const cuenta = {};

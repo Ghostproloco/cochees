@@ -1,6 +1,7 @@
 // Mensajes del servidor (/rr) que el juego enseña: solo para sacar sus textos. Generado.
 msg('No se pudo comprobar tu partida en la nube. Inténtalo en un rato');
 msg('Apodo no válido');
+msg('Tu cuenta está suspendida del online');
 msg('Primero elige tu apodo');
 msg('Jugador no válido');
 msg('Ese jugador no existe');
@@ -44,3 +45,16 @@ msg('Ese anuncio ya no está (¿lo han comprado?)');
 msg('No eres administrador');
 msg('No puedes suspenderte');
 msg('Pon dinero o diamantes');
+msg('Ese código no vale');
+msg('Has bloqueado a demasiada gente');
+msg('No estás en una peña');
+msg('El chat se ha cerrado: ahora hay gestos');
+msg('Gesto no válido');
+msg('Espera un poco');
+msg('Por hoy ya vale de gestos');
+msg('Ya estás en una peña');
+msg('Ese nombre está muy cogido: prueba otro');
+msg('Esa peña ya no está');
+msg('La peña está llena');
+msg('Pique no válido');
+msg('Muchos piques por hoy');
