@@ -14,7 +14,7 @@
   P.jefe = o => {
     const real = Math.random, I = G.Moto.input, d = Motos.data(); Math.random = rnd(o.semilla || 1);
     try {
-      d.own[o.moto] = { up: Object.assign({}, o.up), col: 0 }; d.cur = o.moto; d.lic = 2; d.arrSet = { cambio: 0, salida: 0, des: 0 }; G.save.tut = Object.assign(G.save.tut || {}, { lec: 1 }); d.jef = d.jef || {}; delete d.jef[o.id]; if (o.p) d.jef[o.id] = { g: 0, p: o.p };
+      d.own[o.moto] = { up: Object.assign({}, o.up), col: 0 }; d.cur = o.moto; d.lic = 2; d.arrSet = { cambio: 0, salida: 0, des: 0 }; G.save.tut = Object.assign(G.save.tut || {}, { lec: 1 }); d.jef = d.jef || {}; delete d.jef[o.id]; if (o.p) d.jef[o.id] = { g: 0, p: o.p, m: o.m };
       G.Jefes.corre(o.id, 0); const r = G.Moto.state, me = r.me; r.vs = null; let t = 0, ca = 0, an = null, cola = [], nf = 0; const rt = 0.13 + Math.random() * 0.1; me.shTgt2 = 11150;
       while (!r.res && t < 140 && G.Moto.state === r) {
         I.gas = I.up = I.down = I.trick = 0; const espera = r.phase === 'luces' || r.goAt !== undefined && r.t - r.goAt < rt;
@@ -23,7 +23,7 @@
           if (me.ac && me.ac.t >= 0 && me.ac.pi !== me.ac.i) { me.ac.pi = me.ac.i; me.ac.pl = G.Manos.DUR * 0.69 + (Math.random() + Math.random() - 1) * 0.17; } if (me.ac && me.ac.t >= 0 && !me.ac.h && me.ac.t >= me.ac.pl) G.Moto.key('e', true); }
         G.Moto.update(1 / 60); t += 1 / 60; if (o.hasta && t >= o.hasta) { I.gas = I.up = I.down = 0; return { t }; } if (me.crash && !an) ca++; an = me.crash;
       }
-      I.gas = I.up = I.down = 0; const R = r.res; return R ? { win: R.win, t: +t.toFixed(1), razon: R.razon, why: R.why, caidas: ca, money: R.money, vt: me.sp.vtop, q: { mi: r.jf.mi, sal: r.jf.sal } } : { err: 'sin final a los ' + t.toFixed(0) + ' s', caidas: ca };
+      I.gas = I.up = I.down = 0; const R = r.res; return R ? { win: R.win, t: +t.toFixed(1), razon: R.razon, why: R.why, caidas: ca, money: R.money, m: (d.jef[o.id] || {}).m, vt: me.sp.vtop, q: { mi: r.jf.mi, sal: r.jf.sal } } : { err: 'sin final a los ' + t.toFixed(0) + ' s', caidas: ca };
     } catch (e) { return { err: e.stack.slice(0, 300) }; } finally { Math.random = real; }
   };
 })();

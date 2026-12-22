@@ -47,6 +47,8 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - LOS 12 JEFES: dos por zona, cada uno con su cara, su calle y su propia regla. Arrancón, caballitos, precisión, ritmo, persecución entre tráfico, policía, montaña, eliminación, 4 contra 4… y La Reina, con tres pruebas seguidas.
 - Gana a los dos jefes de una zona y se vuelve azul, con tu firma. Cada jefe da un premio que se ve.
 - Si un jefe te gana, la próxima vez te deja algo de ventaja, y te lo dice.
+- Los vecinos: Paco te monta mejoras, Rosa te aconseja, Marta te saca en portada, Don Ramón cuenta la historia del barrio y Las Neón te graban.
+- ¿Dos derrotas con un jefe? Rosa te dice qué le falta a tu moto y te da un encargo de 3 minutos que lo paga.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

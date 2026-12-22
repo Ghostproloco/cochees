@@ -26,7 +26,7 @@
   const AJ = { dani: 0.93, rubio: 0.86, reina: 0.96, chispa: 0.34, bulldog: [0.12, 0.19, 0.26, 0.32, 0.38], rmetros: 0.42, salto: 0.86, monte: [0.0317, 1.017, 0.059], kato: [1, 1.035], sombra: 1 };
   // ---------- partida ----------
   const D = d => { d = d || M().data(); if (!d.jef || typeof d.jef !== 'object' || Array.isArray(d.jef)) d.jef = {}; return d.jef; };
-  function limpia(d) { const v = D(d), o = {}; for (const id of IDS) { const q = v[id]; if (q && typeof q === 'object') { const g = Math.floor(cl(+q.g || 0, 0, 9999)), p = Math.floor(cl(+q.p || 0, 0, 99)); if (g || p) o[id] = { g, p }; } } d.jef = o; }
+  function limpia(d) { const v = D(d), o = {}; for (const id of IDS) { const q = v[id]; if (q && typeof q === 'object') { const g = Math.floor(cl(+q.g || 0, 0, 9999)), p = Math.floor(cl(+q.p || 0, 0, 99)); if (g || p) o[id] = { g, p }; if (p && +q.m > 5 && +q.m < 999) o[id].m = +q.m; } } d.jef = o; }
   const ganado = (id, d) => !!((D(d)[id] || {}).g), ganados = d => IDS.filter(i => ganado(i, d)).length, zonaDe = id => G.Barrio.ZONAS.find(Z => Z.j.includes(id));
   // cuántas luces de la zona hacen falta: el primero, casi nada; el segundo, algo más y haber ganado al primero
   function pide(id, d) { d = d || M().data(); const Z = zonaDe(id), i = Z.j.indexOf(id), n = G.Barrio.cuenta(Z, d).luz; if (id === 'dani') return ''; if (id === 'reina') { const q = 9 - ganados(d); return q > 0 ? (q === 1 ? TR('Gana a otro jefe') : TR('Gana a otros jefes') + ': ' + q) : ''; }
@@ -47,19 +47,23 @@
   // ---------- LAS REGLAS ----------
   const ropa = Q => G.Gente.de(Q.n).st;
   function gemela(Q, me, k, tope, st) { // una moto con la mecánica de la tuya (mejoras hasta «tope») y el dibujo de la suya
-    const own = M().data().own[me.id] || {}, up = {}; for (const q in own.up || {}) up[q] = Math.min(own.up[q] | 0, tope); const b = K().newBike(me.id, up, 0, 0, st || ropa(Q)); b.key = Q.moto === 'policia' ? 'policia' : K().KM(Q.moto); b.esc = Q.moto === 'policia' ? 0 : 2; b.up = null; b.sp.W *= k; b.ai = { n: Q.n, sh: 0.92, rt: [0.22, 0.34], moto: me.id, up }; b.rt = 0.22 + R() * 0.12; return b;
+    const own = M().data().own[me.id] || {}, up = {}; for (const q in own.up || {}) up[q] = Math.min(own.up[q] | 0, tope);
+    const b = K().newBike(me.id, up, 0, 0, st || ropa(Q)); b.key = Q.moto === 'policia' ? 'policia' : K().KM(Q.moto); b.esc = Q.moto === 'policia' ? 0 : 2; b.up = null; b.sp.W *= k; b.ai = { n: Q.n, sh: 0.92, rt: [0.22, 0.34], moto: me.id, up }; b.rt = 0.22 + R() * 0.12; return b;
   }
+  // el jefe lleva como mucho un nivel de cada mejora, y además te cede casi la mitad de lo que ganas con ellas: mejorar la moto siempre te acerca
+  const nivel = (id, n) => { const u = (M().data().own[id] || {}).up || {}, o = {}; for (const k in u) o[k] = Math.min(u[k] | 0, n); return o; };
+  const cede = id => { const a = nivel(id, 1), N = Object.values(a).filter(Boolean).length; return N ? 1 - 0.45 * (1 - M().spec(id, {}).vtop / M().spec(id, a).vtop) - 0.006 * N : 1; };
   const ventaja = q => Math.min(5, q.p) * 0.018; // si ya te ganó, la próxima te deja algo
   const curso = (id, me) => id === 'reina' ? { p: [['llano', RE.x1], ['llano', RE.x2 - RE.x1 + 20], ['rampa', 5, 1.5], ['llano', 400]], scene: J[id].calle } : { p: [['llano', id === 'bulldog' ? 3200 : 2400]], scene: J[id].calle };
   const luces = id => id === 'reina', RE = { x1: 201.168, x2: 500 }; // La Reina: meta del arrancón, fin del caballito
   function rival(id, me) { return { n: J[id].n, moto: me.id, up: {}, col: 0, rt: id === 'dani' ? [0.42, 0.6] : [0.2, 0.3], sh: id === 'dani' ? 0.84 : 0.93, jefe: id }; }
   // todos llevan la mecánica de tu 49 (con pocas mejoras) y el dibujo de la suya: decide cómo corres tú
-  function banda(me) { const own = M().data().own[me.id] || {}, up = {}; for (const q in own.up || {}) up[q] = Math.min(own.up[q] | 0, 1); const X = (n, dib, sh) => ({ n, moto: me.id, dib, up: Object.assign({}, up), rt: [0.2, 0.32], sh, col: 0 }), Y = (dib, sh) => ({ moto: me.id, dib, up: {}, rt: [0.22, 0.34], sh, col: 0 });
+  function banda(me) { const up = nivel(me.id, 1), X = (n, dib, sh) => ({ n, moto: me.id, dib, up: Object.assign({}, up), rt: [0.2, 0.32], sh, col: 0 }), Y = (dib, sh) => ({ moto: me.id, dib, up: {}, rt: [0.22, 0.34], sh, col: 0 });
     return { n: 'El Toro', riders: [X('El Toro', 'gpr', 0.97), X('El Niño', 'rs50', 0.95), X('Vane', 'aerox', 0.94), X('Jessi', 'shercosm', 0.94)], pena: [Y('rr', 0.94), Y('sr50', 0.94), Y('sendasm', 0.93)] }; }
   const calle = (id, T) => Object.assign({}, T, { id: 'jefe', len: id === 'vidal' ? 2700 : 2400, C: M().build([['llano', 3000]]), scene: J[id].calle, lim: 0, tierra: 0, poli: [], car: [], sal: [], jefe: 1 });
   // se llama al crear la carrera: r ya tiene moto, rival, calle…
   function nace(r) {
-    const id = r.opt.jefe, Q = J[id], me = r.me, v = D()[id] || { g: 0, p: 0 }, q = r.jf = { id, J: Q, p: v.p | 0, t: 0, mi: 0, el: 0, run: 0, fant: [] }, L = 1 - ventaja({ p: v.p | 0 }); q.L = L; q.vt = me.sp.vtop; img(id); r.hint = false; r.scene = Q.calle;
+    const id = r.opt.jefe, Q = J[id], me = r.me, v = D()[id] || { g: 0, p: 0 }, q = r.jf = { id, J: Q, p: v.p | 0, t: 0, mi: 0, el: 0, run: 0, fant: [] }, L = (1 - ventaja({ p: v.p | 0 })) * cede(me.id); q.L = L; q.vt = K().newBike(me.id, nivel(me.id, 1), 0, 0).sp.vtop; img(id); r.hint = false; r.scene = Q.calle;
     if (Q.k === 'banda') for (const b of r.pack) if (b.ai.dib) b.key = K().KM(b.ai.dib);
     if (Q.k === 'arr') { const o = r.rival, b = gemela(Q, me, AJ[id] * L * (id === 'rubio' ? Math.pow(18.7 / q.vt, 0.17) : 1), 1); b.ai.rt = o.ai.rt; b.ai.sh = o.ai.sh; b.rt = o.rt; r.rival = b; if (id === 'rubio') b.foulAt = r.greenAt - 0.62 * L * Math.pow(18.7 / q.vt, 0.35); }
     else if (id === 'chispa') { q.dura = 40; q.meta = AJ.chispa * q.vt * q.dura * L; muneco(r, 1.5); }
@@ -73,6 +77,7 @@
       const F = (g, t0, t, n, key, st) => ({ f: g, k: t / t0, t, n, key, st });
       if (id === 'kato' && casa) { const st2 = Object.assign({}, ropa(Q), { chq: '#5b6472', casco: '#c9ced6', c1: '#5b6472' }); q.fant = [F(casa.f, casa.t, tm * AJ.kato[0] / L, 'Ren', K().KM(Q.moto), ropa(Q)), F(casa.f, casa.t, tm * AJ.kato[1] / L, 'Kai', K().KM(Q.moto), st2)]; }
       else if (id === 'sombra') { const own = mio && B, t = Math.max(own ? B.t : 0, tm * AJ.sombra) / L; q.fant = [own ? F(mio.f, B.t, t, 'Sombra', mio.key, ropa(Q)) : casa ? F(casa.f, casa.t, t, 'Sombra', K().KM(Q.moto), ropa(Q)) : null].filter(Boolean); q.casa = !own; }
+      const lim = v.p > 2 && v.m ? v.m * (1.004 + 0.05 * Math.min(4, v.p - 3)) : 0, ya = Math.min(...q.fant.map(f => f.t)); if (lim > ya) { const s = lim / ya; for (const f of q.fant) { f.t *= s; f.k /= s; } } // a la tercera derrota corren a tu mejor tiempo contra ellos: repite tu marca y es tuyo (y cada derrota más, un poco menos)
       q.meta = Math.min(...q.fant.map(f => f.t), 999); }
   }
   function muneco(r, dx) { const b = gemela(r.jf.J, r.me, 1, 0); b.x = r.me.x + dx; b.ai = null; r.mu = [b]; r.jf.dx = dx; return b; } // moto de adorno: la mueve la regla, no la física
@@ -162,7 +167,7 @@
   function fin(r, o) {
     if (!r || r.res) return; const q = r.jf, id = q.id, Q = q.J, d = M().data(), v = D(d)[id] = D(d)[id] || { g: 0, p: 0 }, me = r.me; let win = !!o.win; if (Q.k === 'arr' && o.why === 'fin') win = me.fin !== undefined && (r.rival.fin === undefined || me.fin < r.rival.fin); if (Q.k === 'crono') win = o.t < q.meta; if (o.why === 'nula') win = false;
     const first = win && !v.g, Z = zonaDe(id), E = G.Eco, seg = Math.max(8, r.t - (r.goAt || 0)), pf = K().PF('mMoney'); let money = o.why === 'nula' ? 0 : first ? Q.eur : E.on ? E.paga(r, 'jef' + id, seg, win ? 0.85 : 0.5) : win ? 200 : 40; money = Math.round(money * pf); if (win) money += K().zx(r, money);
-    if (win) { v.g = Math.min(9999, v.g + 1); v.p = 0; if (d.rop && d.rop.t) d.rop.t['z:' + Q.pz[0] + ':' + Q.pz[1]] = 1; } else if (o.why !== 'nula') v.p = Math.min(99, v.p + 1); if (money) root.Save.earn(money); if (G.Gente) G.Gente.apunta(Q.n, win); G.save.stats.races++; if (win) G.save.stats.wins++;
+    if (win) { v.g = Math.min(9999, v.g + 1); v.p = 0; delete v.m; if (d.rop && d.rop.t) d.rop.t['z:' + Q.pz[0] + ':' + Q.pz[1]] = 1; } else if (o.why !== 'nula') { v.p = Math.min(99, v.p + 1); if (Q.k === 'crono' && o.t > 5) v.m = Math.min(v.m || 999, +o.t.toFixed(3)); } if (money) root.Save.earn(money); if (G.Gente) G.Gente.apunta(Q.n, win); G.save.stats.races++; if (win) G.save.stats.wins++;
     const L = razon(r, q, o, win), azul = first && Z.j.every(j => ganado(j, d)); if (o.why !== 'nula') K().xp({ win }); K().sirenOff(); r.res = { k: 'jefe', id, win, why: o.why, first, money, razon: L[0], falta: win ? null : [L[1], L[2]], azul, z: Z.id, p: v.p, me: me.fin, vmax: me.vmax || 0, pts: o.pts }; root.Save.write();
     if (win) { root.Snd.fx && root.Snd.fx('fanfarria', 0.6); G.vib && G.vib([30, 40, 30, 40, 70]); if (G.Metas) G.Metas.ev('m_win'); } G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA'); K().silence(); G.Resultado && G.Resultado.nuevo();
   }
@@ -172,9 +177,10 @@
   function resultado(c, r, R2, a) {
     const q = r.jf, Q = q.J, id = q.id, sale = () => { K().silence(); G.Moto.fuera && G.Moto.fuera(); G.Barrio && G.Barrio.on ? G.Barrio.abre(R2.z, id) : G.mode = 'home'; };
     const premio = () => { const i = G.Ropero && G.Ropero.ZITEMS.find(z => z.id === 'z:' + Q.pz[0] + ':' + Q.pz[1]); G.Moto.fuera && G.Moto.fuera(); if (G.Momento) G.Momento.abre({ k: 'premio', item: i, tit: Q.pz[2], sub: TR('Premio de') + ' ' + Q.n, sal: sale }); else sale(); };
+    const vec = !R2.win && G.Vecinos && G.Vecinos.botonJefe(id, () => { K().silence(); G.Moto.fuera(); }); if (vec) R2.falta = [vec.txt, R2.falta[1]];
     const frase = Q.fr[R2.win ? 2 : 1]; G.Resultado.pinta(c, r, R2, { a, title: R2.win ? '¡GANAS!' : R2.why === 'nula' ? 'SALIDA NULA' : 'PIERDES', col: R2.win ? G.COL.GREEN : G.COL.RED, money: R2.money, razon: R2.razon, falta: R2.falta, tag: R2.azul ? '¡LA ZONA ES TUYA!' : '',
-      botones: R2.first ? { atras: sale, sig: ['PREMIO', premio] } : { atras: sale, otra: () => corre(id, 0) }, extraJefe: 1 });
-    if (a > 0.5) { const w = 118, x = 500 + (G.PR || 0) * 0.5, y = 118; c.save(); c.globalAlpha = Math.min(1, (a - 0.5) * 2); c.fillStyle = INK; c.fillRect(x + 4, y + 5, w, w); retrato(c, id, x, y, w, w); c.lineWidth = 4; c.strokeStyle = INK; c.strokeRect(x, y, w, w); globo(c, frase, x - 8, y + 74, 300); c.restore(); }
+      botones: R2.first ? { atras: sale, sig: ['PREMIO', premio] } : { atras: sale, otra: () => corre(id, 0), sig: vec ? vec.b : null }, extraJefe: 1 });
+    if (a > 0.5) { const w = 118, x = 500 + (G.PR || 0) * 0.5, y = 118; c.save(); c.globalAlpha = Math.min(1, (a - 0.5) * 2); c.fillStyle = INK; c.fillRect(x + 4, y + 5, w, w); retrato(c, id, x, y, w, w); c.lineWidth = 4; c.strokeStyle = INK; c.strokeRect(x, y, w, w); globo(c, frase, x - 8, y + 74, 300); c.restore(); if (R2.win && G.Vecinos) G.Vecinos.grabado(c, 46, 158); }
   }
   function globo(c, t, xr, y, max) { // bocadillo a la izquierda de la cara (xr = borde derecho)
     c.font = 'italic 900 16px ' + G.FONT; const s = TR(t), tw = Math.min(max, c.measureText(s).width) + 26, x = xr - tw; c.save(); c.lineJoin = 'round'; const forma = () => { c.beginPath(); c.moveTo(x + 8, y); c.lineTo(x + tw, y); c.lineTo(x + tw, y + 8); c.lineTo(x + tw + 13, y + 13); c.lineTo(x + tw - 4, y + 22); c.lineTo(x + tw - 8, y + 34); c.lineTo(x, y + 34); c.closePath(); }; forma(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.fillStyle = '#ffffff'; c.fill(); G.textFit(t, x + tw / 2 - 2, y + 23, 16, tw - 20, INK, 'center', 900, true); c.restore();

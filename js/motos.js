@@ -152,7 +152,7 @@
     m.jobs = Math.round(num(m.jobs, 0, 1e6));
     // v0.92: permiso de la autoescuela (0 AM, 1 A1, 2 A2). Si ya tienes una moto de un permiso, ese permiso cuenta como sacado.
     m.lic = Math.round(num(m.lic, 0, 2)); for (const id in m.own) m.lic = Math.max(m.lic, licOf(id));
-    if (G.Temp) G.Temp.limpia(m); if (G.Ropero) G.Ropero.limpia(m); if (G.Barrio) G.Barrio.limpia(m); if (G.Jefes) G.Jefes.limpia(m); // v2.0: lo comprado vale en todas las motos
+    if (G.Temp) G.Temp.limpia(m); if (G.Ropero) G.Ropero.limpia(m); if (G.Barrio) G.Barrio.limpia(m); if (G.Jefes) G.Jefes.limpia(m); if (G.Vecinos) G.Vecinos.limpia(m); // v2.0: lo comprado vale en todas las motos
   }
   const owned = id => !!(data() && data().own[id]);
   function giveStarter() { const d = data(); if (!Object.keys(d.own).length) { d.own.zip = { up: {}, col: 0 }; d.cur = 'zip'; Save.write(); return true; } return false; }
@@ -2370,9 +2370,9 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       traffic: [], peds: [], spawnT: 0, near: 0, ncombo: 0, nbank: 0, nT: 0 };
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0;
     Snd.init && Snd.init(); G.mode = 'moto'; Snd.music && Snd.music(false); G.Musica.toca(G.Musica.tema(R0));
-    weather(R0); if (!st.v && !st.jefe) coldStart(me);
+    weather(R0); if (!st.v && !st.jefe && !st.enc) coldStart(me);
     if (st.jefe) { G.Jefes.nace(R0); presenta(R0); R0.haz = []; R0.fun = []; populate(R0, true); return; }
-    populate(R0, true); hazards(R0);
+    populate(R0, true); hazards(R0); if (st.enc) newJob(R0, st.enc);
   }
   function goTramo(T, x) { // cambiar de calle sin parar
     const r = R0, me = r.me, dx = x - me.x;
@@ -2558,27 +2558,32 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   // --- REPARTO: pide una pizza, llévala a la puerta del cliente antes de que se enfríe. Golpes, caídas, saltos y stoppies la estropean.
   const CLIENTES = ['Doña Paqui', 'El Tito', 'Los del 3.º B', 'Manoli', 'Un tal Kevin', 'La abuela Remedios', 'El del gimnasio', 'Toñi, la del bar', 'Un youtuber', 'Don Anselmo', 'La vecina cotilla', 'Un estudiante sin blanca'];
   const PIZZAS = ['barbacoa', 'cuatro quesos', 'con piña (polémica)', 'margarita', 'carbonara', 'de atún', 'kebab-pizza', 'familiar con extra de queso'];
-  function newJob(r) {
-    const me = r.me, list = CALLES.filter(E => !E.tierra && E.id !== r.tr.e), E = list[(Math.random() * list.length) | 0];
+  function newJob(r, enc) { // enc: encargo de Rosa (v2.0): repartos que pagan una mejora
+    const me = r.me; let list = CALLES.filter(E => !E.tierra && E.id !== r.tr.e); if (enc) { const L = list.map(E => { const q = route(r.tr, me.x, { e: E.id, at: E.len / 2 }); return [E, q ? Math.abs(q.d - 900) : 9e9]; }).sort((a, b) => a[1] - b[1]).slice(0, 3); list = L.map(q => q[0]); }
+    const E = list[(Math.random() * list.length) | 0];
     const job = { e: E.id, at: 30 + Math.random() * (E.len - 60), key: 'job', name: CLIENTES[(Math.random() * CLIENTES.length) | 0], pizza: PIZZAS[(Math.random() * PIZZAS.length) | 0], pz: 100, t0: r.t };
     const rt = route(r.tr, me.x, job), d = rt ? rt.d : 500; job.d = d; job.lim = Math.round(d / 8.5 + 25); job.pay = ECO() ? G.Eco.pedido(d) : Math.round((30 + d * 0.12) / 5) * 5;
+    if (enc) { job.enc = enc; job.lim = Math.round(d / 5.5 + 45); job.pay = Math.ceil(enc.pago / enc.de); }
     r.job = job; r.dest = job; Snd.click && Snd.click();
     pop('🍕 PEDIDO: ' + job.name.toUpperCase(), 'Pizza ' + job.pizza + ' · ' + Math.round(d) + ' m · ' + job.lim + ' s', '#ffb347');
   }
   function pizzaHit(n, t) { const j = R0 && R0.job; if (!j) return; j.pz = Math.max(0, j.pz - n); if (t) setTimeout(() => pop(t, 'Pizza al ' + j.pz + ' %', '#ffb347'), 500); }
   function jobAt(r) { const j = r.job; return r.tr.e === j.e ? (r.tr.dir > 0 ? j.at : r.tr.len - j.at) : null; }
   function jobStep(r, dt) {
+    if (r.encFin && r.t > r.encFin[0]) { const e = r.encFin[1]; r.encFin = null; silence(); R0 = null; G.Vecinos.hecho(e); return; }
     const j = r.job, me = r.me; if (!j) return;
     if (me.wheelie > 0.3 && !me.air) j.pz = Math.max(0, j.pz - 4 * dt);
     const left = j.lim - (r.t - j.t0);
+    if (left <= 0 && j.enc) { j.lim += 60; pop('ROSA ESPERA', 'Tranquilo, llega cuando puedas', '#ffb347'); return; }
     if (left <= 0) { pop('PEDIDO CANCELADO', '«' + j.name + ': ya he cenado, gracias»', G.COL.RED); r.job = null; if (r.dest === j) r.dest = null; return; }
     const at = jobAt(r);
     if (at !== null && Math.abs(me.x - at) < 7 && me.vx < 4 && !me.crash) {
-      const k = j.pz / 100, base = Math.round(j.pay * (0.4 + 0.6 * k)), fast = left / j.lim, tip = j.pz >= 85 && fast > 0.3 ? Math.round(j.pay * 0.5 * fast / 5) * 5 : 0;
+      const k = j.pz / 100, base = j.enc ? G.Vecinos.cobro(j.enc, j.pay) : Math.round(j.pay * (0.4 + 0.6 * k)), fast = left / j.lim, tip = !j.enc && j.pz >= 85 && fast > 0.3 ? Math.round(j.pay * 0.5 * fast / 5) * 5 : 0;
       const say = j.pz < 40 ? '«Esto parece una tortilla»' : j.pz < 75 ? '«Bueno… se come igual»' : tip ? '«¡Qué rápido, majo! Toma, para ti»' : '«Gracias, guapo»';
       Save.earn(base + tip); const d = data(); d.jobs = (d.jobs || 0) + 1; Save.write(); G.Metas && G.Metas.ev('m_reparto'); Snd.cash && Snd.cash(); if (tip) setTimeout(() => sfx('propina', 0.8), 250); else if (j.pz < 40) setTimeout(() => sfx('trombon', 0.3), 400);
       pop('¡ENTREGADA! +' + G.money(base + tip), j.name + ': ' + say + (tip ? ' · propina ' + G.money(tip) : ''), tip ? G.COL.GOLD : G.COL.GREEN);
       r.job = null; if (r.dest === j) r.dest = null;
+      if (j.enc) { j.enc.n--; if (j.enc.n > 0) newJob(r, j.enc); else r.encFin = [r.t + 1.8, j.enc]; }
     }
   }
   function drawJob(c, r) { // el cliente en su puerta, con el cartel
@@ -2676,7 +2681,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   function sirenOff() { if (siren && Snd.ctx) { const s = siren; s.g.gain.setTargetAtTime(0, Snd.ctx.currentTime, 0.15); setTimeout(() => { try { s.s.stop(); } catch (e) {} }, 600); siren = null; } }
   function startChase(why) {
-    const r = R0, me = r.me; if (r.cop || r.copCool > 0 || me.crash) return;
+    const r = R0, me = r.me; if (r.cop || r.copCool > 0 || me.crash || (r.job && r.job.enc)) return; // en un encargo de Rosa, la patrulla te deja trabajar
     r.cop = { x: me.x - 26, v: me.vx * 0.5, t: 0, close: 0, lane: me.lane, laneF: me.lane, reT: 0.8 }; pop('¡POLICÍA!', why + ' · ¡despístala!', G.COL.RED); G.vib && G.vib(40);
   }
   function endChase(caught) {
@@ -2728,7 +2733,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     }
     // tráfico y peatones
     me.laneF += Math.max(-dt * 4.5, Math.min(dt * 4.5, me.lane - me.laneF)); // cambiar de carril tarda un cuarto de segundo
-    trafficStep(r, dt); cityTraffic(r, dt); hazardStep(r, dt); funStep(r, dt); jobStep(r, dt);
+    trafficStep(r, dt); cityTraffic(r, dt); hazardStep(r, dt); funStep(r, dt); jobStep(r, dt); if (R0 !== r) return;
     // v0.71: quemar rueda delante de la policía no es buena idea
     if (!J && !r.cop && !r.copCool && me.burnT > 1 && (T.poli.some(px => Math.abs(me.x - px) < 22) || r.traffic.some(c => c.poli && Math.abs(c.x - me.x) < 16))) startChase('Quemando rueda delante de la policía');
     for (const p of r.peds) { p.x += p.v * dt; p.ph += Math.abs(p.v) * dt * 3.2; if (p.react > 0) { p.react -= dt; if (p.react <= 0) p.v = Math.sign(p.v) * (0.7 + Math.random() * 0.5); } }
@@ -2891,9 +2896,9 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     G.button(px, 184 - dy, 80, 40, '📢 PITA', 'ghost', () => honk(), 12);
     // v0.72: reparto de pizzas y carnet por puntos
     { const pp = pts(); c.fillStyle = 'rgba(5,9,14,.62)'; G.rr(MX + 180, 87, 40, 30, 7); c.fill(); G.text('🪪', MX + 200, 99, 10, '#fff', 'center', 700); G.text(pp + ' pts', MX + 200, 112, 9, pp <= 4 ? G.COL.RED : '#ffffff', 'center', 900); }
-    if (r.job) { const j = r.job, left = Math.max(0, Math.ceil(j.lim - (r.t - j.t0))); c.fillStyle = 'rgba(5,9,14,.7)'; G.rr(W - 150, 122 - dy, 142, 44, 8); c.fill(); c.strokeStyle = '#ffb347'; c.lineWidth = 1.2; c.stroke();
-      G.text('🍕 ' + j.name, W - 144, 137 - dy, 10, '#ffb347', 'left', 900); G.text('⏱ ' + left + ' s · pizza ' + Math.round(j.pz) + ' %', W - 144, 153 - dy, 10, left < 10 ? G.COL.RED : '#ffffff', 'left', 800);
-      c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(W - 144, 158 - dy, 130, 3); c.fillStyle = j.pz > 70 ? G.COL.GREEN : j.pz > 40 ? G.COL.ORANGE : G.COL.RED; c.fillRect(W - 144, 158 - dy, 1.3 * j.pz, 3); }
+    if (r.job) { const j = r.job, left = Math.max(0, Math.ceil(j.lim - (r.t - j.t0))); c.fillStyle = 'rgba(5,9,14,.7)'; G.rr(W - 178 + G.PR, 112 - dy, 170, 54, 8); c.fill(); c.strokeStyle = '#ffb347'; c.lineWidth = 2; c.stroke();
+      G.textFit('🍕 ' + j.name + (j.enc ? ' · ' + (j.enc.de - j.enc.n + 1) + '/' + j.enc.de : ''), W - 170 + G.PR, 130 - dy, 14, 154, '#ffb347', 'left', 900); G.textFit(left + ' s · ' + (j.enc ? '+' + G.money(j.pay) : 'pizza ' + Math.round(j.pz) + ' %'), W - 170 + G.PR, 149 - dy, 14, 154, left < 10 ? G.COL.RED : '#ffffff', 'left', 800);
+      c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(W - 170 + G.PR, 156 - dy, 154, 4); c.fillStyle = j.pz > 70 ? G.COL.GREEN : j.pz > 40 ? G.COL.ORANGE : G.COL.RED; c.fillRect(W - 170 + G.PR, 156 - dy, 1.54 * j.pz, 4); }
     else if (!r.cop) G.button(px, 136 - dy, 80, 40, '🍕 REPARTO', 'primary', () => newJob(r), 11);
     if (r.splat > r.t) { const a = Math.min(1, (r.splat - r.t) / 1.2); c.save(); c.globalAlpha = 0.92 * a; c.fillStyle = '#f4f4ee'; const rr = rnd(7);
       for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(470 + rr() * 60, 190 + rr() * 40 + i * 3, 6 + rr() * 14, 0, 7); c.fill(); } c.fillStyle = '#d9d6c4'; c.beginPath(); c.arc(500, 215, 9, 0, 7); c.fill(); c.restore(); }
@@ -3697,6 +3702,6 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   const LISTAS = { COLORES, VINILOS, FINS, PEGS, PLACAS, CDIS, VISE, ACCS, LETRAS, MASCS, CLAX, PAISES, SPONS, get RUEDAS() { const N = (PZ() || {}).ruedasN || Object.keys(RUEDAN); return N.map((k, i) => [11 + i, RUEDAN[k] || k, 300 + ((11 + i) % 5) * 120]); }, get ESCAPES() { const N = (PZ() || {}).escapesN || Object.keys(ESCN); return N.map((k, i) => [i + 1, ESCN[k] || k, 500 + (i + 1) * 120]); } };
   const arte = { LISTAS, vinyl, helmetDesign, helmetAcc, img, PZ, PLACOL, sticker, hex, lumOf, rimAtlas, sfx, sbuf, showroom, cleanTxt, riderFree: drawRiderFree, pita: hornPlay }; // v2.0: lo que usa el ropero
-  G.Moto = { arte, update, draw, cam: () => CAM, press, release, key, silence, get state() { return R0; }, fuera: () => { silence(); R0 = null; }, K: { newBike, build, step, crash, pop, acierto, sfx, xp, zx, silence, carsFree, carLen, trafficStep, ghostLoad, ghostDraw, crew, cronoL, shake, weather, bike, laneDY, laneS, respawn, sirenOn, sirenOff, layout: () => layout(), PF, ZN, get PPM() { return PPM; }, KM: (id, col) => keyOf(id, col || 0) }, // v2.0: para js/jefes.js y js/noche.js
+  G.Moto = { arte, update, draw, cam: () => CAM, press, release, key, silence, get state() { return R0; }, fuera: () => { silence(); R0 = null; }, K: { route, laneTo, newBike, build, step, crash, pop, acierto, sfx, xp, zx, silence, carsFree, carLen, trafficStep, ghostLoad, ghostDraw, crew, cronoL, shake, weather, bike, laneDY, laneS, respawn, sirenOn, sirenOff, layout: () => layout(), PF, ZN, get PPM() { return PPM; }, KM: (id, col) => keyOf(id, col || 0) }, // v2.0: para js/jefes.js y js/noche.js
     input: inp, voces: () => root.MotoSound.state().map(v => v.id), drawBike, cardBike, CRONO, elimStart, get EL() { return EL; } };
 })(window);

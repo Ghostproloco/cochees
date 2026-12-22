@@ -127,7 +127,7 @@
     // tu objetivo, en una línea
     const p = G.Guia && G.Guia.paso(); if (p && p.id !== 'm_arr') { const ok = p.ok(), tx = G.L(p.t); c.font = 'italic 900 15px ' + G.FONT; const w = Math.min(230, c.measureText(tx).width + 46); G.plate(14 + G.PL, 46, w, 26, ok ? G.STY.green : { f: '#f4f0e6', d: '#e4dcc6', o: INK }, { sk: 6, sh: 3, lw: 2.8 }); icono(c, 'cup', 31 + G.PL, 58, 15, ok ? '#ffd21f' : '#2b78ff'); G.textFit(tx, 44 + G.PL, 64, 15, w - 40, INK, 'left', 900, true); G.hit(8 + G.PL, 38, w + 12, 44, () => { Snd.click(); if (ok) G.Guia.recoger(p); else p.go(); }); }
     ficha(c, d, t);
-    PU.forEach(([n, col, ic, fn], i) => puerta(c, 10 + i * 157, 311, 149, 44, n, col, ic, fn, false));
+    PU.forEach(([n, col, ic, fn], i) => puerta(c, 10 + i * 157, 311, 149, 44, n, col, ic, fn, !i && G.Vecinos && !!G.Vecinos.nuevo(d)));
     if (!(G.save.tut || {}).gas && (d.liga | 0) > 0) { const a = 0.6 + 0.4 * Math.sin(t * 5); c.save(); c.globalAlpha = a; G.tag('MANTÉN EL DEDO', cx, 108, 14, '#ffd21f'); c.restore(); }
     if (!G.ScreenUI.dailyDone) { G.ScreenUI.dailyDone = true; const n = Save.daily(); if (n) { Snd.gem(); } }
     guardar(c, d);
