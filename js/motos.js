@@ -138,11 +138,13 @@
     if (b.placa !== undefined) b.placa = num(b.placa, 0, 2000);
     if (b.city !== undefined) b.city = Math.round(num(b.city, 0, 1e6)); // v0.99: veces que has salido a la ciudad
     if (b.rt !== undefined) b.rt = num(b.rt, 0, 3); // v1.01: mejor reacción
-    for (const k of ['cabP', 'cabS', 'cabC', 'cabL', 'cabPr']) if (b[k] !== undefined) b[k] = num(b[k], 0, k === 'cabC' ? 3 : k === 'cabS' ? 600 : 1e6); // v1.02: récords de caballitos
+    if (b.cabPr > 0) { b.cabPrH = Math.max(num(b.cabPrH, 0, 1e6), num(b.cabPr, 0, 1e6)); delete b.cabPr; } // v2.0: el récord antiguo de Precisión se hacía sin pisar las zonas y ya no se puede batir: queda como «histórico»
+    if (m.arrN !== undefined) m.arrN = Math.round(num(m.arrN, 0, 99));
+    for (const k of ['cabP', 'cabS', 'cabC', 'cabL', 'cabPz', 'cabPrH']) if (b[k] !== undefined) b[k] = num(b[k], 0, k === 'cabC' ? 3 : k === 'cabS' ? 600 : 1e6); // v1.02: récords de caballitos
     if (b.cabM !== undefined) { if (!b.cabM || typeof b.cabM !== 'object' || Array.isArray(b.cabM)) b.cabM = {}; for (const k in b.cabM) if (!MOTOS[k]) delete b.cabM[k]; else b.cabM[k] = num(b.cabM[k], 0, 5000); }
     if (b.crono !== undefined) { if (!b.crono || typeof b.crono !== 'object' || Array.isArray(b.crono)) b.crono = {}; // v1.09: contrarreloj
       for (const k in b.crono) { const v = b.crono[k]; if (!CRONO.some(T => T.id === k) || !v || typeof v !== 'object') { delete b.crono[k]; continue; }
-        v.t = num(v.t, 5, 900); v.med = Math.round(num(v.med, 0, 3)); v.sp = Array.isArray(v.sp) ? v.sp.slice(0, 4).map(x => num(x, 0, 900)) : []; } }
+        v.t = num(v.t, 5, 900); v.med = Math.round(num(v.med, 0, 3)); if (v.pl) v.pl = 1; else delete v.pl; v.sp = Array.isArray(v.sp) ? v.sp.slice(0, 4).map(x => num(x, 0, 900)) : []; } }
     if (m.elim !== undefined) { if (!m.elim || typeof m.elim !== 'object' || Array.isArray(m.elim)) m.elim = {}; m.elim.w = Math.round(num(m.elim.w, 0, 1e5)); m.elim.r = Math.round(num(m.elim.r, 0, 9)); } // v1.09: eliminación
     if (b.arrM !== undefined) { if (!b.arrM || typeof b.arrM !== 'object' || Array.isArray(b.arrM)) b.arrM = {}; for (const k in b.arrM) if (!MOTOS[k]) delete b.arrM[k]; else b.arrM[k] = num(b.arrM[k], 0, 60); } // v1.01: récord del ⅛ con cada moto
     if (m.pts !== undefined) m.pts = Math.round(num(m.pts, 0, 12)); // v0.72: carnet por puntos
@@ -236,6 +238,7 @@
       }
       else if (k === 'badenes') { for (let i = 0; i < a; i++) { const x0 = x; add(0.35, 0.09); add(0.35, 0); objs.push({ k: 'baden', x0, x1: x }); add(3 + (i % 2) * 2, 0); } }
       else if (k === 'olas') { const x0 = x; for (let i = 0; i < a; i++) { for (let j = 1; j <= 6; j++) pts.push([x + j * 0.5, 0.45 * Math.sin(j / 6 * Math.PI)]); x += 3; } objs.push({ k: 'olas', x0, x1: x }); }
+      else if (k === 'suave') { for (let j = 1; j <= 16; j++) pts.push([x + a * j / 16, b * (1 - Math.cos(j / 16 * Math.PI * 2)) / 2]); objs.push({ k: 'suave', x0: x, x1: x + a, h: b }); x += a; } // v2.0: lomo largo (a m de largo, b de alto): no te hace saltar
       else if (k === 'meta') { objs.push({ k: 'meta', x0: x }); add(60, 0); }
     }
     const len = x; add(400, 0);
@@ -968,7 +971,7 @@
     const greenAt = 2.2 + Math.random() * 0.6; // v1.01: el verde no sale siempre a la vez: hay que reaccionar, no adivinar
     if (mode === 'banda') { course = build([['llano', 900]]); scene = calleDe((BANDAS[opt.banda | 0] || BANDAS[0]).riders[0].n, 1); pack = makePack(opt.banda | 0, me); }
     else if (mode === 'arr') { course = build([['llano', 600]]); const r = RIVALES[opt.rival]; scene = opt.scene || calleDe(r.n); rival = newBike(r.moto, r.up, r.col, 0, ropa(r.n)); rival.ai = r; rival.rt = r.rt[0] + Math.random() * (r.rt[1] - r.rt[0]); }
-    else if (mode === 'cab') { const p = [['llano', 45]]; if (opt.v === 'lento' || opt.v === 'prec') p.push(['llano', 2400]); else if (opt.v === 'superv') for (let i = 0; i < 120; i++) p.push(['badenes', 1], ['llano', Math.max(7, 42 - i * 1.2)]); else if (opt.v === 'libre') for (let i = 0; i < 400; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); else for (let i = 0; i < 40; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); course = build(p); scene = 'ciudad'; } // v1.02: lento y precisión, en llano
+    else if (mode === 'cab') { const p = [['llano', 45]]; if (opt.v === 'lento' || opt.v === 'prec') p.push(['llano', 2400]); else if (opt.v === 'superv') for (let i = 0; i < 160; i++) p.push(['suave', 22 + (i * 13 % 12), 0.25 + Math.min(0.55, i * 0.02)], ['llano', 10 + (i * 37 % 14)]); else if (opt.v === 'libre') for (let i = 0; i < 400; i++) p.push(['badenes', 1], ['llano', 30 + (i * 37 % 45)]); else for (let i = 0; i < 60; i++) p.push(['suave', 26, 0.2 + (i % 4) * 0.08], ['llano', 24 + (i * 37 % 30)]); course = build(p); scene = 'ciudad'; } // v1.02: lento y precisión, en llano
     else if (mode === 'crono') { const T = CRONO[opt.tr | 0] || CRONO[0]; course = build(T.piezas); scene = T.scene; } // v1.09
     else { const C = CIRCUITOS[opt.circ]; course = build(C.piezas); scene = C.scene; }
     R0 = { mode, opt, me, rival, pack, course, scene, t: 0, phase: mode === 'cab' || mode === 'salto' || mode === 'crono' ? 'go' : 'luces', lightT: 0, camX: -3, camY: 0, zoom: 1, parts: [], pops: [], shake: 0, slow: 1, slowT: 0,
@@ -986,7 +989,9 @@
   }
   const isDrag = r => !!r && (r.mode === 'arr' || r.mode === 'banda');
   // v1.06: ajustes previos del arrancón (y del 4 contra 4): ayudas y desarrollo. Se guardan en la partida.
-  const arrSet = () => { const d = data(); const a = d.arrSet = d.arrSet || {}; a.cambio = a.cambio ? 1 : 0; a.salida = a.salida ? 1 : 0; a.des = [-1, 0, 1].includes(a.des) ? a.des : 0; return a; };
+  // v2.0: con una moto de marchas, la ayuda del cambio va puesta las 3 primeras carreras (salvo que la quites tú)
+  const novato = d => d.arrN !== undefined && d.arrN < 3;
+  const arrSet = () => { const d = data(); if (!d.arrSet) { d.arrSet = {}; if (!d.best.arr && !(d.liga | 0) && d.arrN === undefined) { d.arrN = 0; d.arrSet.cambio = 1; } } const a = d.arrSet; a.cambio = a.cambio ? 1 : 0; a.salida = a.salida ? 1 : 0; a.des = [-1, 0, 1].includes(a.des) ? a.des : 0; return a; };
   const DES_K = { '-1': 1.07, 0: 1, 1: 0.94 }; // corto = más fuerza en cada marcha y antes al corte; largo = menos fuerza y más estirada
   // v0.79: 8 carriles en la recta: tú en el de delante; los demás detrás, más pequeños y desplazados (perspectiva). Equipos mezclados.
   function makePack(gi, me) {
@@ -1265,6 +1270,7 @@
     sfx('aterriza', Math.min(0.9, 0.25 + vn / 10), 'golpe'); shake(Math.min(7, vn * 0.8)); G.vib && G.vib(Math.min(60, 10 + vn * 6));
     if (vn > 1.5 || (b.airT || 0) > 0.3) b.landT = R0.t + Math.min(0.4, 0.15 + vn * 0.04 + (b.airT || 0) * 0.08); // v1.05: el piloto amortigua con las piernas
     if (R0.job && air > 0.4) pizzaHit(12, '¡LA PIZZA HA SALTADO EN LA CAJA!');
+    if (R0.mode === 'crono' && R0.cr && air > 0.25) { let g = null; for (const q of R0.cr.g) if (q.k === 'salto' && q.x0 < b.x) g = q; if (g && g.ok === undefined) limpia(g, Math.abs(rel) <= RG.RECTO); }
     if (R0.mode !== 'salto' || air < 0.35) return;
     const big = b.maxY > 4 ? 300 : 0, ap = Math.round(air * 120) + big;
     R0.combo += ap;
@@ -1317,9 +1323,9 @@
       if (r.mode === 'salto') trickInput(me, dt);
       if (me.eng === false && !me.crash && inp.gas && !r.gasWas) kick(me); // v0.71: motor parado: GAS = patada
       const gasOn = inp.gas && me.eng !== false;
-      const sub = Math.ceil(dt / (1 / 120)), h = dt / sub;
+      const sub = Math.ceil(dt / (1 / 120)), h = dt / sub, nov = isDrag(r) && arrSet().cambio && novato(data()); // v2.0: en tus 3 primeras carreras la ayuda también baja la rueda antes de caer
       for (let i = 0; i < sub; i++) {
-        step(me, C, { gas: gasOn, up: inp.up, down: inp.down, auto: !isDrag(r) ? 1 : arrSet().cambio ? 2 : 0 }, h, true);
+        step(me, C, { gas: gasOn, up: inp.up, down: inp.down || (nov && !me.air && me.wheelie + me.w * 0.25 > 0.6), auto: !isDrag(r) ? 1 : arrSet().cambio ? 2 : 0 }, h, true);
         if (r.rival) { const rv = r.rival, tt = r.t - r.goAt; step(rv, C, { gas: tt > rv.rt && !(rv.cut && tt > rv.cut[0] && tt < rv.cut[1]) }, h, false); } // v1.01: cut = corta gas un momento (su error)
         if (r.pack) for (const b of r.pack) step(b, C, { gas: r.t - r.goAt > b.rt && !b.stall && !(b.gripT && r.t - r.goAt > b.gripT) && !(b.fin !== undefined && b.x > D4 + 25) }, h, false);
       }
@@ -1381,7 +1387,7 @@
   }
   function plateScore(r, me, dt) { // v0.79: «a matrícula»: metros con la placa sacando chispas
     if (me.plate > 0 && !me.crash) { me.plD = (me.plD || 0) + me.vx * dt;
-      if (r.mode === 'cab') { r.cabNow += me.vx * dt; r.cabTot += me.vx * dt; } // cuenta doble
+      if (r.mode === 'cab') { r.cabNow += me.vx * dt; if (r.cs.run) r.cs.run.x2 = (r.cs.run.x2 || 0) + me.vx * dt; } // cuenta doble
       if (r.mode === 'salto') r.combo += me.vx * dt * 80;
       if (!me.plHint && me.plate > 0.25) { me.plHint = 1; pop('¡A MATRÍCULA!', r.mode === 'cab' ? 'Los metros cuentan doble' : 'Chispas por todo el asfalto', '#ffb347'); Snd.fx && Snd.fx('publico', 0.3); } }
     else if (me.plD && (me.plate <= 0 || me.crash)) {
@@ -1426,9 +1432,10 @@
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
     r.res = { k: 'arr', aid: !!(arrSet().cambio || arrSet().salida), far: r.me.x >= 5, rec, recM, t60: me.t60, t100: me.t100, rv60: rv.t60, vfin: me.vfin || 0, sh: me.shq, lim: me.limT || 0, gears: !!me.sp.gears, rvFoul: !!rv.foul, pf: RIVALES[i].pf, bike: d.cur, win, why, money, first, me: r.me.fin, rv: rv.fin, react: r.me.react, vmax: r.me.vmax || 0, rname: ri.n };
-    if (why !== 'nula') xp({ win, pstart: r.me.react !== undefined && r.me.react < 0.2 });
+    if (why !== 'nula') { xp({ win, pstart: r.me.react !== undefined && r.me.react < 0.2 }); cuenta(r.me); Save.write(); }
     silence();
   }
+  function cuenta(me) { const d = data(); if (!novato(d) || !me.sp.gears) return; if (++d.arrN >= 3 && d.arrSet.cambio) { d.arrSet.cambio = 0; G.toast && G.toast(TR('Ya cambias tú: toca ▲ en la zona azul'), G.COL.GOLD); } }
   // v0.79: 4 contra 4
   function bandaOrder(r) { // los que llegaron, por tiempo; luego los demás, por distancia (los caídos al final)
     const all = [r.me].concat(r.pack), key = b => b.fin !== undefined ? b.fin : 1e3 + (b.crash ? 1e4 : 0) - b.x;
@@ -1471,7 +1478,7 @@
     Save.write();
     if (win && G.Metas) G.Metas.ev('m_win'); // v0.90
     r.res = { k: 'banda', copa, est: estOf(), win, why, money, first, me: r.me.fin, react: r.me.react, vmax: r.me.vmax || 0, pts, rows, place, bn: B.n, bcol: B.col };
-    if (why !== 'nula') xp({ win, pos: dnf ? 0 : place, pstart: r.me.react !== undefined && r.me.react < 0.2 });
+    if (why !== 'nula') { xp({ win, pos: dnf ? 0 : place, pstart: r.me.react !== undefined && r.me.react < 0.2 }); cuenta(r.me); Save.write(); }
     silence();
   }
   // ---------- v1.02: CABALLITOS 2.0 ----------
@@ -1484,7 +1491,7 @@
     superv: { n: 'SUPERVIVENCIA', ico: '❤', t: 'Un solo caballito: aguanta todo lo que puedas. Cada vez hay más baches. Si la rueda baja, se acaba.', col: '#ffb347', mini: 1 }, // v1.06
     libre: { n: 'ESTILO LIBRE', ico: '∞', t: 'Sin tiempo ni premio: practica trucos y posturas. Sal con ‹ cuando quieras.', col: '#c9a0ff', mini: 1 }, // v1.06
   };
-  const CABK = v => ({ dist: 'cabP', lento: 'cabL', prec: 'cabPr', superv: 'cabSvP' })[v] || 'cabP'; // récord de puntos de cada modo
+  const CABK = v => ({ dist: 'cabP', lento: 'cabL', prec: 'cabPz', superv: 'cabSvP' })[v] || 'cabP'; // récord de puntos de cada modo
   const SLOW = 5.6, OPT = [0.35, 0.93], ZN = 6; // 20 km/h; zona ★ (20°-53°); largo de las zonas de precisión (m)
   const TRK = { 'ALTO': 200, 'LENTO': 200, 'UNA MANO': 250, 'DE PIE': 300, 'CAMBIO DE POSTURA': 200, 'MATRÍCULA': 150 };
   const cabLim = b => { const PL = PLACA[b.key], l = 1.35 + 0.08 * b.sp.lift; return PL ? Math.min(l, PL[4], 1.29 + 0.08 * b.sp.lift) : l; };
@@ -1495,8 +1502,9 @@
     const on = !me.crash && !me.air && me.wheelie > 0.1;
     if (inp.trick && !r.trWas && on) { me.post = ((me.post || 0) + 1) % 3; if (S.run) S.run.chg++; Snd.click && Snd.click(); G.vib && G.vib(8); } // tocar 🙌: cambia de postura
     r.trWas = inp.trick;
+    if (v === 'dist' || v === 'superv') viento(r, me, on, dt);
     if (me.wheelie <= 0.02 || me.crash) me.post = 0;
-    if (on) { r.cabNow += me.vx * dt; r.cabTot += me.vx * dt; r.offT = 0; if (v === 'superv' && r.cabNow > 3) r.svOn = 1;
+    if (on) { r.cabNow += me.vx * dt; r.offT = 0; if (v === 'superv' && r.cabNow > 3) r.svOn = 1;
       if (v === 'dist' || v === 'superv') for (const m of [25, 50, 100, 200, 300, 500, 1000]) if (r.cabNow >= m && r.cabNow - me.vx * dt < m) { pop(m + ' METROS', '', G.COL.GOLD); Snd.fx && Snd.fx('publico', 0.25 + Math.min(0.4, m / 500)); }
       if (!S.run) { S.run = { d: 0, t: 0, opt: 0, n: 0, s1: 0, s2: 0, slow: 0, high: 0, one: 0, pie: 0, chg: 0, pl: 0, t0: r.t };
         const g = r.gates && r.gates[S.gi]; if (g && me.x >= g.a && me.x <= g.a + ZN) { S.gUp = S.gi; S.up++; S.pts += 150; pop('¡ARRIBA EN LA ZONA!', '+150', '#7dff9a'); Snd.fx && Snd.fx('publico', 0.2); } }
@@ -1510,22 +1518,35 @@
     if (r.timeLeft <= 0) {
       if (r.cabNow > r.cabBest) r.cabBest = r.cabNow; if (r.cabNow > 2) G.Metas && G.Metas.ev('m_cab', Math.round(r.cabNow)); r.cabNow = 0;
       me.landW = 0; endRun(r, me); // el que estaba en marcha cuenta (se acaba el tiempo, no te caes)
-      const d = data(), b = d.best, rec = v === 'superv' ? r.cabBest > (b.cabSv || 0) && r.cabBest > 2 : r.cabBest > (b.cab || 0), K = CABK(v), recP = S.pts > (b[K] || 0) && S.pts > 0;
+      const d = data(), b = d.best, rec = v === 'superv' ? r.cabBest > (b.cabSv || 0) && r.cabBest > 2 : v === 'dist' && !r.opt.elim && r.cabBest > (b.cab || 0), K = CABK(v), recP = S.pts > (b[K] || 0) && S.pts > 0;
       if (v === 'superv' && rec) b.cabSv = Math.round(r.cabBest * 10) / 10;
-      const money = Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot * 2 + r.cabBest * 4)) : v === 'superv' ? Math.min(1500, Math.round(r.cabBest * 6)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
-      if (rec && v !== 'superv') b.cab = Math.round(r.cabBest * 10) / 10; if (v === 'superv' && r.cabBest > (b.cab || 0)) b.cab = Math.round(r.cabBest * 10) / 10; b.tot = (b.tot || 0) + r.cabTot;
+      const money = Math.round((v === 'dist' ? Math.min(1500, Math.round(r.cabTot + r.cabBest)) : v === 'superv' ? Math.min(1500, Math.round(r.cabBest * 2)) : Math.min(1500, Math.round(S.pts / 5))) * PF('mMoney')); // v0.94: antes hasta 2.500 €/min (el arrancón quedaba sin sentido)
+      if (rec && v !== 'superv') b.cab = Math.round(r.cabBest * 10) / 10; b.tot = (b.tot || 0) + r.cabTot;
       if (recP) b[K] = S.pts; if (S.bestS > (b.cabS || 0)) b.cabS = Math.round(S.bestS * 10) / 10; if (S.bestC > (b.cabC || 0)) b.cabC = S.bestC;
-      const M = b.cabM = b.cabM || {}, recM = r.cabBest > (M[d.cur] || 0); if (recM && r.cabBest > 0) M[d.cur] = Math.round(r.cabBest * 10) / 10;
+      const M = b.cabM = b.cabM || {}, recM = v === 'dist' && r.cabBest > (M[d.cur] || 0); if (recM && r.cabBest > 0) M[d.cur] = Math.round(r.cabBest * 10) / 10;
       if (!r.opt.elim) Save.earn(money); Save.write(); if (rec || recP) Snd.fx && Snd.fx('fanfarria', 0.5);
       r.res = { k: 'cab', v, best: r.cabBest, tot: r.cabTot, money, rec, recP, pts: S.pts, bestS: S.bestS, bestC: S.bestC, clean: S.clean, runs: S.runs, slow: S.slow, up: S.up, dn: S.dn, gates: S.gi, recM: recM && !rec && r.cabBest > 2 };
       if (r.opt.elim) { r.res.money = 0; r.res.elim = elimRound(r.cabBest); } // v1.09: ronda de la eliminación
       if (r.cabTot > 5) xp({ win: rec || recP || !!(r.res.elim && r.res.elim.win) });
     }
   }
+  // v2.0: RÁFAGAS. Antes, en Distancia y Supervivencia te tiraba el primer badén hicieras lo que hicieras. Ahora empuja el viento: avisa
+  // 0,9 s antes hacia dónde va a tirar de la rueda y cada vez sopla más. Dura lo que tú aguantes.
+  function viento(r, me, on, dt) {
+    const V = r.vi || (r.vi = { t: 0, n: 0, sig: RG.rafaga(r.cv, 0, Math.random).espera, dir: 0, k: 0 });
+    if (!on) { V.dir = 0; if (!S0run(r)) { V.t = 0; V.n = 0; V.sig = RG.rafaga(r.cv, 0, Math.random).espera; } return; }
+    V.t += dt;
+    if (!V.dir && V.t >= V.sig - RG.AVISO) { const q = RG.rafaga(r.cv, V.n, Math.random); V.dir = q.dir; V.k = q.k; Snd.fx && Snd.fx('whoosh', 0.2); }
+    if (V.dir && V.t >= V.sig) { me.w += V.dir * V.k; shake(1 + V.k); Snd.fx && Snd.fx('whoosh', 0.35 + V.k * 0.2); G.vib && G.vib(14); V.n++; V.dir = 0; V.t = 0; V.sig = RG.rafaga(r.cv, V.n, Math.random).espera;
+      for (let i = 0; i < 10; i++) part('polvo', me.x - 1 + Math.random() * 3, me.y + 0.3 + Math.random() * 1.6, -5 - Math.random() * 4, (Math.random() - 0.5) * 0.6, 0.5, 2 + Math.random() * 3); }
+  }
+  const S0run = r => !!(r.cs && r.cs.run);
   function endRun(r, me) { // se acaba un caballito: se puntúa
     const S = r.cs, R = S.run; S.run = null; if (!R) return;
+    if (!me.crash) r.cabTot += R.d + (R.x2 || 0); // v2.0: solo cuentan (y pagan) los metros del caballito que acaba sin caída
     if (me.crash) { if (R.d > 3) pop('TE CAES', 'Pierdes este caballito y el combo', G.COL.RED); S.mult = 1; S.lastTags = []; S.gUp = -1; return; }
     if (R.d < 3) return;
+    if (r.cv === 'prec' && S.gUp !== S.gi) { me.landW = 0; S.mult = 1; S.lastTags = []; pop('FUERA DE LA ZONA', 'Levanta en la verde y baja en la naranja', '#ffb347'); return; } // v2.0: sin pisar las zonas no hay puntos
     const v = r.cv, m1 = R.s1 / R.n, sd = Math.sqrt(Math.max(0, R.s2 / R.n - m1 * m1)), tags = [];
     if (R.high >= 1) tags.push('ALTO'); if (R.slow >= 1.5 && v !== 'lento') tags.push('LENTO'); if (R.one >= 1) tags.push('UNA MANO'); if (R.pie >= 1) tags.push('DE PIE');
     if (R.chg >= 2) tags.push('CAMBIO DE POSTURA'); if (R.pl >= 3) tags.push('MATRÍCULA');
@@ -1534,12 +1555,13 @@
     const kSlow = v === 'lento' ? Math.min(1, R.slow / Math.max(R.t, 1e-6)) : 1;
     if (v === 'lento' && kSlow < 0.05) { me.landW = 0; S.mult = 1; S.lastTags = []; S.lastEnd = r.t; pop(TR('DEMASIADO RÁPIDO') + ': 0', 'Solo cuenta por debajo de 20 km/h', '#ffb347'); return; }
     const clean = (me.landW || 0) > -1.0; me.landW = 0; if (clean) { S.clean++; if (G.MotoGarage && me.wheelie <= .1 && !me.air) G.MotoGarage.event('wheelie', R.d); }
-    const base = v === 'lento' ? Math.round(R.slow * 60) : v === 'prec' ? Math.round(R.d * 3) : Math.round(R.d * 10);
+    const base = v === 'lento' ? Math.round(R.slow * 60) : v === 'prec' ? 0 : Math.round(R.d * 10);
     const control = Math.round(R.opt * 40), stab = R.t >= 2 ? Math.round(R.t * 25 * Math.max(0, 1 - sd / 0.12)) : 0;
     let trick = 0; for (const t of tags) { const used = S.recent.filter(x => x.includes(t)).length; trick += Math.round((TRK[t] + (t === 'MATRÍCULA' ? R.pl * 15 : 0)) * Math.pow(0.6, used)); } // repetir vale menos
     const fresh = tags.some(t => !S.lastTags.includes(t)), near = R.t0 - S.lastEnd <= 3;
     S.mult = !near ? 1 : fresh ? Math.min(3, S.mult + 0.5) : S.mult; // encadenar con algo distinto sube el combo
-    const pts = Math.round((base + (control + stab + trick + (clean ? 100 : 0)) * kSlow) * S.mult);
+    const enZ = v !== 'prec' || (me.x >= r.gates[S.gi].b && me.x <= r.gates[S.gi].b + ZN) ? 1 : 0; // v2.0: en Precisión el estilo solo cuenta si además bajas en la zona
+    const pts = Math.round((base + enZ * (control + stab + trick + (clean ? 100 : 0)) * kSlow) * S.mult);
     S.pts += pts; S.runs++; S.recent.push(tags); if (S.recent.length > 3) S.recent.shift(); S.lastTags = tags; S.lastEnd = r.t;
     S.bestC = Math.max(S.bestC, S.mult); S.bestS = Math.max(S.bestS, R.t); S.slow = Math.max(S.slow, R.slow);
     pop('+' + pts.toLocaleString('es-ES') + (S.mult > 1 ? ' x' + G.fmt(S.mult, 1) : ''), [TR(clean ? 'Limpio' : 'Aterrizaje duro')].concat(tags.map(t => TR(t))).join(' · '), clean ? G.COL.GOLD : '#ffffff');
@@ -1565,6 +1587,10 @@
       c.moveTo(cx + Math.cos(ta) * tr, cy + Math.sin(ta) * tr); c.lineTo(cx + Math.cos(na) * (tr - 5), cy + Math.sin(na) * (tr - 5)); c.lineTo(cx + Math.cos(na) * (tr + 5), cy + Math.sin(na) * (tr + 5)); c.closePath(); c.fill(); }
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(cx, cy, 3.5, 0, 7); c.fill();
     if (HO.lv < 2) G.text(Math.round(a * 180 / Math.PI) + '°', cx, cy + 15, 11, '#ffffff', 'center', 900);
+    const V = R0.vi; if (V && V.dir) { const f = Math.min(1, Math.max(0, 1 - (V.sig - V.t) / RG.AVISO)), n = V.k > 1.3 ? 3 : V.k > 0.8 ? 2 : 1, sx = cx + V.dir * 62, col = V.dir > 0 ? '#ff8a5a' : '#7fd0ff'; // v2.0: hacia dónde va a tirar la ráfaga y cuánto
+      G.outlined(V.dir > 0 ? 'SUBE' : 'BAJA', sx, cy - 42, 13, col, 'center', 4);
+      c.strokeStyle = col; c.lineWidth = 4; c.lineJoin = 'round'; for (let i = 0; i < n; i++) { const yy = cy - 12 - (V.dir > 0 ? i : -i) * 9 - (V.dir > 0 ? 0 : 14); c.globalAlpha = 0.35 + 0.65 * f; c.beginPath(); c.moveTo(sx - 9, yy + V.dir * 5); c.lineTo(sx, yy - V.dir * 4); c.lineTo(sx + 9, yy + V.dir * 5); c.stroke(); }
+      c.globalAlpha = 1; c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(sx - 18, cy + 4, 36, 4); c.fillStyle = col; c.fillRect(sx - 18, cy + 4, 36 * f, 4); }
     c.restore();
   }
   function cabWorld(c, r, x0, x1) { // v1.02: zonas de precisión pintadas en el suelo (flechas, no solo color) y su cartel
@@ -1587,34 +1613,39 @@
     { id: 'cr_sierra', n: 'Subida a la sierra', scene: 'sierra', med: [54, 47, 41], piezas: [['llano', 45], ['rampa', 4, 1.2], ['llano', 40], ['olas', 5], ['llano', 35], ['mesa', 5, 1.4, 8, 6], ['llano', 45], ['foso', 4, 1.3, 4, 5], ['llano', 50], ['badenes', 5], ['llano', 45], ['escalon', 3, 1, 10], ['llano', 60], ['meta']] },
   ];
   CRONO.forEach((T, i) => { if (i) T.prevN = CRONO[i - 1].n; });
+  const RG = root.Reglas, cronoL = (T, id) => RG.tiempos(T.id, licOf(id || data().cur)); // v2.0: tiempos de medalla según la clase de tu moto
   const GKEY = id => 'rr.gh.' + id;
   function ghostLoad(id) { try { const g = JSON.parse(localStorage.getItem(GKEY(id)) || 'null'); if (g && g.v === 1 && Array.isArray(g.f) && g.f.length >= 8 && META()[g.key]) return g; } catch (e) { /* sin fantasma */ } return null; }
   function ghostSave(id, f) { try { const d = data(), own = d.own[d.cur] || {}; localStorage.setItem(GKEY(id), JSON.stringify({ v: 1, key: R0.me.key, st: own.st || null, f: f.slice(0, 4 * 15 * 300) })); } catch (e) { /* sin sitio */ } }
   const cronoT = (r) => r.cr && r.cr.t0 !== null ? (r.res && r.res.k === 'crono' ? r.res.t : r.t - r.cr.t0) : 0;
   function cronoLogic(dt) {
     const r = R0, me = r.me, T = CRONO[r.opt.tr | 0] || CRONO[0], C = r.course, d = data();
-    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: (d.best.crono || {})[T.id] || null, ghost: r.opt.rival ? r.opt.rival.ghost : ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3] });
+    const cr = r.cr || (r.cr = { t0: null, sp: [], si: 0, gh: [], acc: 0, best: (d.best.crono || {})[T.id] || null, ghost: r.opt.rival ? r.opt.rival.ghost : ghostLoad(T.id), marks: [C.fin / 3, C.fin * 2 / 3], g: RG.grupos(C), L: cronoL(T, me.id) });
     if (cr.t0 === null) { if (me.x < 1) return; cr.t0 = r.t; Snd.beep && Snd.beep(1200, 0.15); }
     const t = r.t - cr.t0;
+    for (const g of cr.g) if (g.ok === undefined && g.k === 'rueda' && me.x + me.sp.wb >= g.x0) { if (!me.crash) limpia(g, me.air || me.wheelie > RG.RUEDA); }
+      else if (g.ok === undefined && me.x > g.x1 + 14 && !me.air && !me.crash) limpia(g, false); // pasó sin saltar
     cr.acc += dt; if (cr.acc >= 1 / 15 || !cr.gh.length) { cr.acc = 0; const k = me.crash, x = k ? k.x : me.x, y = k ? k.y : me.y, a = k ? k.a : me.a;
       const want = Math.floor(t * 15); while (cr.gh.length / 4 <= want) cr.gh.push(Math.round(x * 100), Math.round(y * 100), Math.round(a * 100), k ? 1 : 0); }
     if (cr.si < cr.marks.length && me.x >= cr.marks[cr.si]) { // parcial
       cr.sp.push(t); const b = cr.best && cr.best.sp[cr.si], dlt = b ? t - b : null;
       pop(TR('PARCIAL') + ' ' + (cr.si + 1) + ' · ' + G.fmt(t, 2) + ' s', dlt === null ? '' : (dlt <= 0 ? '−' : '+') + G.fmt(Math.abs(dlt), 2) + ' s', dlt === null ? '#ffffff' : dlt <= 0 ? G.COL.GREEN : G.COL.RED); cr.si++; }
     if (me.x >= C.fin && !me.crash) {
-      const prev = cr.best, rec = !prev || t < prev.t, med = T.med.filter(v => t <= v).length, pm = prev ? prev.med | 0 : 0, MEDP = [0, 300, 700, 1500];
-      let money = Math.min(400, 120 + med * 60); for (let m = pm + 1; m <= med; m++) money += MEDP[m];
+      const prev = cr.best, rec = !prev || t < prev.t, ok = cr.g.filter(g => g.ok).length, mm = RG.medalla(t, ok, cr.g.length, cr.L), med = Math.min(3, mm), pl = mm === 4 ? 1 : 0, pm = prev ? prev.med | 0 : 0, ppl = prev && prev.pl ? 1 : 0, MEDP = [0, 300, 700, 1500];
+      let money = Math.min(400, 120 + med * 60); for (let m = pm + 1; m <= med; m++) money += MEDP[m]; if (pl && !ppl) money += 3000;
       money = Math.round(money * PF('mMoney'));
-      const B = d.best.crono = d.best.crono || {}; B[T.id] = { t: rec ? Math.round(t * 1000) / 1000 : prev.t, sp: rec ? cr.sp.map(v => Math.round(v * 1000) / 1000) : prev.sp, med: Math.max(pm, med) };
+      const B = d.best.crono = d.best.crono || {}; B[T.id] = { t: rec ? Math.round(t * 1000) / 1000 : prev.t, sp: rec ? cr.sp.map(v => Math.round(v * 1000) / 1000) : prev.sp, med: Math.max(pm, med) }; if (pl || ppl) B[T.id].pl = 1; /* v2.0: el platino va aparte: la app antigua no lo conoce y no lo borra */
       if (rec) { while (cr.gh.length / 4 <= Math.floor(t * 15) + 1) cr.gh.push(Math.round(me.x * 100), Math.round(me.y * 100), Math.round(me.a * 100), 0); ghostSave(T.id, cr.gh); }
-      Save.earn(money); Save.write(); if (med > pm || rec) Snd.fx && Snd.fx('fanfarria', 0.6);
+      Save.earn(money); Save.write(); if (med > pm || rec || pl > ppl) Snd.fx && Snd.fx('fanfarria', 0.6);
       G.Clip && G.Clip.mark && G.Clip.mark('LA LLEGADA');
       const rv = r.opt.rival ? { name: r.opt.rival.name, t: r.opt.rival.ms / 1000 } : null; // v1.10: contra el fantasma de otro jugador
-      r.res = { k: 'crono', tr: r.opt.tr | 0, t, prev: prev && prev.t, rec, med, newMed: med > pm, money, first: !prev, ghost: !!cr.ghost, rv, win: rv ? t < rv.t : undefined };
+      r.res = { k: 'crono', tr: r.opt.tr | 0, t, prev: prev && prev.t, rec, med, pl, ok, n: cr.g.length, L: cr.L, newMed: med > pm || pl > ppl, money, first: !prev, ghost: !!cr.ghost, rv, win: rv ? t < rv.t : undefined };
       xp({ win: rec || med > pm || !!(rv && t < rv.t) });
       if (rec) cronoUpload(T, t, cr.gh); // v1.10: tu mejor vuelta a la clasificación (si tienes cuenta)
     }
   }
+  function limpia(g, ok) { g.ok = ok; const cr = R0.cr, n = cr.g.filter(q => q.ok).length; // v2.0: obstáculo pasado limpio (o no)
+    if (ok) { pop('¡LIMPIO!', n + ' / ' + cr.g.length, '#4fd2ff'); Snd.fx && Snd.fx('publico', 0.18); } else if (HO.lv < 2) pop(g.k === 'rueda' ? 'RUEDA ABAJO' : 'CAÍSTE TORCIDO', g.k === 'rueda' ? '⤴ justo antes del badén' : 'Endereza en el aire con ⤴ ⬇', '#ffb347'); }
   // ---------- v1.10 · P3: clasificación del contrarreloj y fantasmas de otros jugadores (servidor propio, api.legendcourt.com) ----------
   const idOfKey = k => IDS.find(id => MOTOS[id].imgs.includes(k)) || null;
   function cronoUpload(T, t, f, quiet) {
@@ -1679,12 +1710,13 @@
     G.outlined(cr && cr.t0 !== null ? G.fmt(t, 2) + ' s' : TR('Sal cuando quieras'), 60, 30, cr && cr.t0 !== null ? 22 : 13, '#ffffff', 'left', 4);
     const k = Math.min(1, Math.max(0, me.x / r.course.fin)); c.fillStyle = 'rgba(0,0,0,.45)'; G.rr(220, 22, 200, 5, 2.5); c.fill(); c.fillStyle = G.COL.ORANGE; G.rr(220, 22, 200 * k, 5, 2.5); c.fill();
     for (const m of (cr ? cr.marks : [])) { c.fillStyle = '#ffffff'; c.fillRect(220 + 200 * m / r.course.fin - 1, 19, 2, 11); }
-    if (HO.lv < 2) G.text(best ? TR('Récord') + ' ' + G.fmt(best.t, 2) + ' s' : '🥉 ' + G.fmt(T.med[0], 1) + ' s', 220, 42, 9.5, G.COL.MUTED, 'left', 800);
+    if (HO.lv < 2) G.text(best ? TR('Récord') + ' ' + G.fmt(best.t, 2) + ' s' : '🥉 ' + G.fmt(cronoL(T, me.id)[0], 1) + ' s', 220, 42, 9.5, G.COL.MUTED, 'left', 800);
     const bd = !r.res && r.course.o.find(o => (o.k === 'baden' || (o.k === 'mesa' && o.drop)) && o.x0 - me.x > 0 && o.x0 - me.x < 30); // aviso: badenes (frena un poco) y escalón
-    if (bd && (bd.k !== 'baden' || me.vx > 11.5)) G.outlined(bd.k === 'baden' ? '⚠ ' + TR('BADENES: FRENA UN POCO') : '⚠ ' + TR('ESCALÓN: SÚBELE EL MORRO'), W / 2, 92, 15, '#ffb347', 'center', 4);
+    if (bd && (bd.k !== 'baden' || me.wheelie < 0.1)) G.outlined(bd.k === 'baden' ? '⤴ ' + TR('LEVANTA EN EL BADÉN') : '⚠ ' + TR('ESCALÓN: SÚBELE EL MORRO'), W / 2, 92, 15, '#ffb347', 'center', 4);
+    if (cr && !r.res) cr.g.forEach((g, i) => { const x = 416 - (cr.g.length - 1 - i) * 13, y = 40; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = g.ok ? '#2f9bff' : 'rgba(0,0,0,.45)'; c.fillRect(-4, -4, 8, 8); c.strokeStyle = g.ok === false ? '#ff8a5a' : '#ffffff'; c.lineWidth = 1.3; c.strokeRect(-4, -4, 8, 8); c.restore(); if (g.ok === false) { c.strokeStyle = '#ff8a5a'; c.beginPath(); c.moveTo(x - 3, y - 3); c.lineTo(x + 3, y + 3); c.stroke(); } }); // v2.0: un rombo por obstáculo: azul = limpio, tachado = no
     if (cr && cr.ghost && cr.t0 !== null && !r.res) { // distancia con tu fantasma
       const f = cr.ghost.f, n = f.length / 4, i = Math.min(n - 1, Math.floor(t * 15)), gx = f[i * 4] / 100, dx = me.x - gx;
-      G.text('👻 ' + (dx >= 0 ? '+' : '−') + Math.round(Math.abs(dx)) + ' m', 420, 42, 10.5, dx >= 0 ? G.COL.GREEN : G.COL.RED, 'right', 900);
+      G.text('👻 ' + (dx >= 0 ? '+' : '−') + Math.round(Math.abs(dx)) + ' m', 420, 60, 12, dx >= 0 ? G.COL.GREEN : G.COL.RED, 'right', 900);
       if (r.opt.rival) G.textFit(TR('contra') + ' ' + r.opt.rival.name, 220, 58, 9.5, 200, '#ffffff', 'left', 800); }
   }
 
@@ -1826,6 +1858,11 @@
         const a = X(o.x0), b = X(o.x1);
         c.fillStyle = '#1b1b1b'; c.beginPath(); c.moveTo(a, Y(0)); c.quadraticCurveTo((a + b) / 2, Y(0.18), b, Y(0)); c.lineTo(b - 14, Y(0) - 26); c.quadraticCurveTo((a + b) / 2 - 14, Y(0.18) - 26, a - 14, Y(0) - 26); c.fill();
         c.fillStyle = '#ffcc00'; for (let k = 0; k < 4; k++) { const t = k / 4 + 0.06; c.beginPath(); c.moveTo(a - 14 * t, Y(0) - 26 * t + 0); c.lineTo(b - 14 * t, Y(0) - 26 * t); c.lineTo(b - 14 * (t + 0.1), Y(0) - 26 * (t + 0.1)); c.lineTo(a - 14 * (t + 0.1), Y(0) - 26 * (t + 0.1)); c.fill(); }
+      } else if (o.k === 'suave') { // v2.0: lomo largo del asfalto
+        const pts = C.p.filter(p => p[0] >= o.x0 - 0.001 && p[0] <= o.x1 + 0.001), D = 62, up = h => h * PPM; if (pts.length < 2) continue;
+        c.fillStyle = 'rgba(120,130,165,.20)'; c.beginPath(); c.moveTo(X(pts[0][0]), Y(0)); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); for (let i = pts.length - 1; i >= 0; i--) c.lineTo(X(pts[i][0]) - 10, Y(0) - D - up(pts[i][1]) * 0.55); c.fill();
+        c.fillStyle = 'rgba(8,10,22,.42)'; c.beginPath(); c.moveTo(X(pts[0][0]), Y(0)); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.lineTo(X(o.x1), Y(0)); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.setLineDash([22, 16]); c.beginPath(); c.moveTo(X(pts[0][0]), Y(0)); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.stroke(); c.setLineDash([]);
       } else if (o.k === 'olas') {
         const pts = C.p.filter(p => p[0] >= o.x0 && p[0] <= o.x1);
         c.fillStyle = '#6b4a2c'; c.beginPath(); c.moveTo(X(o.x0), Y(0)); for (const p of pts) c.lineTo(X(p[0]), Y(p[1])); c.lineTo(X(o.x1), Y(0)); c.fill();
@@ -2065,7 +2102,7 @@
         cab: ['CABALLITOS', 'Mantén ⤴ para levantarla · la aguja en la zona verde'],
         ciudad: ['CIUDAD', '▲ ▼ cambia de carril · adelanta pegado para ganar dinero'],
         salto: ['SALTOS', '⤴ al final de la rampa · en el aire ⤴ ⬇ giran · cae recto'],
-        crono: ['CONTRARRELOJ', 'De la salida a la meta · frena antes de los badenes'] }[r.mode]; // v1.12: faltaba el contrarreloj (fallaba la 1.ª vez)
+        crono: ['CONTRARRELOJ', 'Rueda arriba en los badenes · cae recto en los saltos'] }[r.mode]; // v1.12: faltaba el contrarreloj (fallaba la 1.ª vez)
       if (!T) r.hint = false; else { // v1.12: un modo sin consejo ya no rompe el marcador
       const life = r.mode === 'ciudad' ? 6 : 4.5, al = Math.min(1, r.t / 0.3, (life - r.t) / 0.5);
       c.save(); c.globalAlpha = Math.max(0, al); c.font = '800 10.5px "Saira Condensed",sans-serif';
@@ -2111,9 +2148,9 @@
       if (R2.money) lines.push((R2.copa ? (R2.copa.done && R2.copa.win ? '🏆 ' + TR(R2.copa.n) + ' · ' : '') : R2.first ? '🏆 Banda vencida · ' : R2.win ? 'Revancha · ' : '') + '+' + G.money(R2.money));
     } else if (R2.k === 'crono') { // v1.09
       const T = CRONO[R2.tr] || CRONO[0];
-      title = R2.rec && !R2.first ? '¡NUEVO RÉCORD!' : R2.med ? ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = R2.rec && !R2.first ? G.COL.GOLD : ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
+      title = R2.rec && !R2.first && !R2.newMed ? '¡NUEVO RÉCORD!' : R2.med ? R2.pl ? '¡PLATINO!' : ['', 'BRONCE', 'PLATA', '¡ORO!'][R2.med] : 'SIN MEDALLA'; col = R2.pl ? '#bdf3ff' : R2.rec && !R2.first ? G.COL.GOLD : ['#ffffff', '#d08a52', '#cfd8e2', G.COL.GOLD][R2.med];
       lines = [TR(T.n) + ' · ' + G.fmt(R2.t, 3) + ' s', R2.prev ? (R2.rec ? TR('Antes') + ': ' + G.fmt(R2.prev, 3) + ' s · −' + G.fmt(R2.prev - R2.t, 3) + ' s' : TR('Tu récord') + ': ' + G.fmt(R2.prev, 3) + ' s · +' + G.fmt(R2.t - R2.prev, 3) + ' s') : TR('Primera vuelta: ya tienes fantasma'),
-        T.med[R2.med] !== undefined ? medAt(R2.med, G.fmt(T.med[R2.med], 1) + ' s') : '🥇 ' + TR('Oro'), 'Premio: +' + G.money(R2.money)];
+        TR('Limpias') + ' ' + R2.ok + '/' + R2.n + ' · ' + (R2.pl ? TR('Todo perfecto') : R2.med < 2 ? medAt(R2.med, G.fmt(R2.L[R2.med], 1) + ' s') : (R2.med === 2 ? '🥇 ' : '💠 ') + G.fmt(R2.L[R2.med], 1) + ' s + ' + (R2.med === 2 ? RG.hacen(R2.n) : R2.n) + ' ' + TR('limpias')), 'Premio: +' + G.money(R2.money)];
       if (R2.rv) { lines.splice(1, 1, (R2.win ? TR('Ganas a') : TR('Pierdes contra')) + ' ' + R2.rv.name + ' · ' + (R2.win ? '−' : '+') + G.fmt(Math.abs(R2.t - R2.rv.t), 3) + ' s'); if (R2.win) { title = '¡LE GANAS!'; col = G.COL.GREEN; } } // v1.10
     } else if (R2.k === 'cab') {
       title = R2.rec || R2.recP ? '¡NUEVO RÉCORD!' : 'TIEMPO'; col = R2.rec || R2.recP ? G.COL.GOLD : '#ffffff'; // v1.02
@@ -2166,9 +2203,10 @@
       return Object.assign(base, { mode: TR('SALTOS') + ' · ' + TR(C.n), val: R2.total.toLocaleString((root.ZA && ZA.locale) || 'es-ES') + ' pts' }); }
     return null;
   }
+  const dif = g => g < 0.0005 ? TR('por los pelos') : TR('por') + ' ' + G.fmt(g, 3) + ' s'; // v2.0: nada de «ganas por 0,000 s»
   function arrStats(c, R2) { // v1.01: ganador, tiempo, reacción, 60 pies, parcial, velocidad final, cambios, récord y premio
     const rn = R2.rname, gap = R2.rv !== undefined ? Math.abs(R2.me - R2.rv) : 0;
-    G.textFit(R2.rvFoul ? TR('Salida nula de ' + rn) + ' · ' + TR('ganas tú') : R2.win ? TR('Ganas a ' + rn + ' por ' + G.fmt(gap, 3) + ' s') : TR(rn + ' gana por ' + G.fmt(gap, 3) + ' s'), W / 2, 124, 13, 320, '#ffffff', 'center', 800);
+    G.textFit(R2.rvFoul ? TR('Salida nula de ' + rn) + ' · ' + TR('ganas tú') : R2.rv === undefined ? TR(`${rn} ni ha llegado`) : (R2.win ? TR(`Ganas a ${rn}`) : TR(`${rn} te gana`)) + ' ' + dif(gap), W / 2, 124, 13, 320, '#ffffff', 'center', 800);
     const d = data(), cam = !R2.gears ? 'Automática' : R2.aid ? 'Ayuda' : R2.sh && R2.sh.n ? R2.sh.ok + ' / ' + R2.sh.n + (R2.lim > 0.3 ? ' · ' + TR('limitador') : '') : '—';
     const rows = [['Tu tiempo', G.fmt(R2.me, 3) + ' s'], [rn, R2.rvFoul ? 'NULA' : R2.rv !== undefined ? G.fmt(R2.rv, 3) + ' s' : '—'],
       ['Reacción', R2.react !== undefined ? G.fmt(R2.react, 3) + ' s' : '—'], ['60 pies', R2.t60 !== undefined ? G.fmt(R2.t60, 3) + ' s' : '—'],
@@ -3012,7 +3050,7 @@
   // v1.02: CABALLITOS 2.0: elegir modo; récords y cómo se puntúa
   S.motoCab = () => {
     const c = G.ctx, d = data(), b = d.best; G.bg('casco'); G.header('CABALLITOS', () => go(HUB()));
-    const RC = { dist: 'Récord ' + Math.round(b.cab || 0) + ' m · ' + Math.round(b.cabP || 0).toLocaleString('es-ES') + ' pts', lento: 'Récord ' + Math.round(b.cabL || 0).toLocaleString('es-ES') + ' pts', prec: 'Récord ' + Math.round(b.cabPr || 0).toLocaleString('es-ES') + ' pts', superv: 'Récord ' + Math.round(b.cabSv || 0) + ' m', libre: 'Sin tiempo · sin premio' };
+    const RC = { dist: 'Récord ' + Math.round(b.cab || 0) + ' m · ' + Math.round(b.cabP || 0).toLocaleString('es-ES') + ' pts', lento: 'Récord ' + Math.round(b.cabL || 0).toLocaleString('es-ES') + ' pts', prec: 'Récord ' + Math.round(b.cabPz || 0).toLocaleString('es-ES') + ' pts', superv: 'Récord ' + Math.round(b.cabSv || 0) + ' m', libre: 'Sin tiempo · sin premio' };
     Object.keys(CABV).filter(k => !CABV[k].mini).forEach((k, i) => { const V = CABV[k], x = 16 + i * 206, y = 54, w = 198, h = 176;
       G.cutBox(x + 3, y + 3, w, h, 14); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(x, y, w, h, 14); c.fillStyle = '#11161e'; c.fill(); c.lineWidth = 2; c.strokeStyle = V.col; c.stroke();
       c.fillStyle = V.col; c.fillRect(x, y + 10, 4, 26);
@@ -3571,7 +3609,7 @@
     G.text(!ok ? 'Cumple antes los requisitos' : G.save.money < P.tasa ? 'Te faltan ' + G.money(P.tasa - G.save.money) : '5 preguntas · apruebas con 4', 515, 282, 10, ok && G.save.money >= P.tasa ? G.COL.MUTED : G.COL.RED, 'center', 800);
   };
 
-  root.Motos = { view: id => { if (MOTOS[id]) { ui.i = IDS.indexOf(id); ui.first = 1; G.mode = 'motos'; Snd.click(); } }, hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter, rivOk, rivCat, keyOf, acelera, elimStart: () => elimStart(), faro: key => brakeLamp(key), I: { get ui() { return ui; }, arrSheet, bandaSheet, crew, CREW, CREW_IDS, crewOk, moto49, COPAS, copaOf, CRONO, PERF, CABV, arrSet, EST, estOf, spec, keyOf }, fichaRival: i => { ui.arrCat = rivCat(i); ui.arrSel = i; G.mode = 'motoArr'; } };
+  root.Motos = { view: id => { if (MOTOS[id]) { ui.i = IDS.indexOf(id); ui.first = 1; G.mode = 'motos'; Snd.click(); } }, hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter, rivOk, rivCat, keyOf, acelera, elimStart: () => elimStart(), faro: key => brakeLamp(key), I: { cronoL, get ui() { return ui; }, arrSheet, bandaSheet, crew, CREW, CREW_IDS, crewOk, moto49, COPAS, copaOf, CRONO, PERF, CABV, arrSet, EST, estOf, spec, keyOf }, fichaRival: i => { ui.arrCat = rivCat(i); ui.arrSel = i; G.mode = 'motoArr'; } };
   function cardBike(g, id, cx, gy, wbPx) { // v1.08: la moto (con su pintura y piloto) haciendo el caballito, para la tarjeta de récord
     const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
     const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });
