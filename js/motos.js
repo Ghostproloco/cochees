@@ -350,7 +350,7 @@
     if (SBUF[name] !== undefined) return SBUF[name] || null;
     const c = Snd.ctx; if (!c || !root.fetch) return null;
     SBUF[name] = null;
-    fetch('assets/sonidos/motos/' + name + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, ko) => c.decodeAudioData(a, ok, ko))).then(b => {
+    fetch('assets/sonidos/motos/' + name + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, ko) => { const p = c.decodeAudioData(a, ok, ko); p && p.catch && p.catch(ko); })).then(b => {
       const d = b.getChannelData(0); let i = 0, j = d.length - 1; // el mp3 añade silencio al principio y al final: fuera, para que el bucle no salte
       while (i < 6000 && Math.abs(d[i]) < 1e-4) i++; while (j > d.length - 6000 && Math.abs(d[j]) < 1e-4) j--;
       b._ls = i / b.sampleRate; b._le = j / b.sampleRate; SBUF[name] = b;
@@ -1641,7 +1641,7 @@
   }
   S.cronoTop = () => {
     const c = G.ctx, i = ui.ctr | 0, T = CRONO[i] || CRONO[0], d = data(), mine = (d.best.crono || {})[T.id];
-    c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header(TR('CLASIFICACIÓN'), () => go('motoModos'));
+    G.bg('sierra'); G.header(TR('CLASIFICACIÓN'), () => go('motoModos'));
     if (G.Net && G.Net.gate(c, W, H)) return;
     topLoad(T.id); const L = TOP[T.id] || {}, D = L.d, tab = ui.ctab | 0;
     CRONO.forEach((X, k) => G.button(16 + k * 108, 50, 104, 22, TR(X.n), k === i ? 'on' : 'ghost', () => { ui.ctr = k; Snd.click(); }, 9));
@@ -1857,7 +1857,17 @@
     c.save(); c.globalAlpha = 0.85; c.fillStyle = 'rgba(5,9,14,.75)'; G.rr(sx - w / 2, sy - 9, w, 13, 6); c.fill(); c.fillStyle = col; c.fillRect(sx - w / 2 + 3, sy - 5, 3, 5); c.restore();
     G.text(b.nm, sx + 2, sy + 1, 9, col, 'center', 900);
   }
+  // v2.0: el público de la pista: dos corrillos (salida y meta) que saltan detrás de la valla. Dos dibujos en caché, casi gratis
+  const PUB = {};
+  function publico(c, r, m, len) {
+    const K = root.Calles; if (!K || !K.on) return; const a = X(m), w = len * PPM; if (a > G.X1 || a + w < G.X0) return; const fr = r.phase !== 'luces' && G.calidad() ? Math.floor(G.clock * 7) % 2 : 0, id = [len, fr, G.k0].join('|'); let v = PUB[id];
+    if (!v) { v = PUB[id] = K.mk(Math.ceil(w * G.k0), Math.ceil(60 * G.k0)); const g = v.getContext('2d'); g.scale(G.k0, G.k0); K.seed(49 + len);
+      for (let f = 0; f < 2; f++) for (let x = 9 + f * 6, n = f; x < w - 8; x += 12.5, n++) { const q = K.quien(), up = (n + fr) % 2; q.pose = n % 5 === 3 ? 4 : up ? 3 : 0; q.izq = n % 3 === 0; K.gente(g, x, 46 + f * 6 - (up ? 4 : 0), 1.04, q); }
+      const t = K.T(g); for (let x = 2; x < w - 4; x += 34) { t.r(x, 38, 32, 18, '#c9d2ec', 2); g.fillStyle = '#1c2750'; for (let i = 0; i < 6; i++) g.fillRect(x + 4 + i * 5, 41, 1.6, 12); if ((x / 34 | 0) % 3 === 1) { t.r(x + 2, 40, 28, 13, '#2b9bff', 1.6); g.fillStyle = '#fff'; g.font = 'italic 900 10px ' + G.FONT; g.fillText('AZUL', x + 6, 50.4); } } }
+    c.drawImage(v, a, Y(0) - 136, w, 60);
+  }
   function dragStrip(c, r) {
+    publico(c, r, -11, 9); publico(c, r, 1.2, 15); publico(c, r, (r.mode === 'banda' ? D4 : 201.168) - 13, 11); publico(c, r, (r.mode === 'banda' ? D4 : 201.168) + 1.2, 13);
     const marks = r.mode === 'banda' ? [[0, 'SALIDA'], [100.584, "330'"], [201.168, '⅛ MILLA'], [D4, '¼ MILLA']] : [[0, 'SALIDA'], [18.288, "60'"], [100.584, "330'"], [201.168, '⅛ MILLA']];
     for (const [d, t] of marks) { const a = X(d); if (a < G.X0 - 60 || a > G.X1 + 60) continue; c.fillStyle = d ? 'rgba(255,255,255,.75)' : '#ffffff'; c.beginPath(); c.moveTo(a, Y(0) + 6); c.lineTo(a + 3, Y(0) + 6); c.lineTo(a + 3 + 24, Y(0) - 42); c.lineTo(a + 24, Y(0) - 42); c.fill();
       if (d === (r.mode === 'banda' ? D4 : 201.168)) { for (let j = 0; j < 8; j++) { c.fillStyle = j % 2 ? '#111' : '#fff'; c.fillRect(a + 3 + j * 3, Y(0) + 4 - j * 6, 3, 6); } }
@@ -2874,7 +2884,7 @@
     if (ui.i === undefined || ui.first === undefined) { ui.i = Math.max(0, IDS.indexOf(d.cur)); ui.first = 1; }
     ui.i = ((ui.i % IDS.length) + IDS.length) % IDS.length; // v0.94: dar la vuelta entera con ‹ rompía la pantalla
     const id = IDS[ui.i], B = MOTOS[id], own = d.own[id], col = own ? own.col : Math.min(ui.col, B.imgs.length - 1);
-    c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    G.bg('casco');
     G.header('MOTOS', () => go('home'));
     if (G.MotoWorkshop) G.button(190, 7, 116, 28, G.MotoWorkshop.tx('catalog'), 'ghost', () => G.MotoWorkshop.catalog(), 11);
     showroom(c, 0, 43, 410, H);
@@ -2923,7 +2933,7 @@
   };
   // v1.09: MÁS MODOS: contrarreloj (3 recorridos) y eliminación
   S.motoModos = () => {
-    const c = G.ctx, d = data(), B = d.best.crono || {}, E = d.elim || {}; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('MÁS MODOS', () => go(HUB()));
+    const c = G.ctx, d = data(), B = d.best.crono || {}, E = d.elim || {}; G.bg('casco'); G.header('MÁS MODOS', () => go(HUB()));
     G.panel(12, 52, 370, 296, 0.92); G.text('⏱ CONTRARRELOJ', 26, 76, 15, G.COL.GOLD, 'left', 900);
     G.textFit('Del principio a la meta lo antes posible. Corres contra tu fantasma: tu mejor vuelta.', 26, 94, 10, 344, G.COL.MUTED, 'left', 700);
     CRONO.forEach((T, i) => { const y = 106 + i * 78, rec = B[T.id], lock = i > 0 && !((B[CRONO[i - 1].id] || {}).med > 0), len = Math.round(T.len || (T.len = build(T.piezas).fin));
@@ -2944,7 +2954,7 @@
   };
   function tileM(x, y, w, h, title, sub, fn, main, col) { G.card(x, y, w, h, title, fn, { sub, main, col }); } // v0.93: diseño en G.card (ui.js)
   S.motoArr = () => {
-    const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('ARRANCÓN · ⅛ DE MILLA', () => go(HUB()));
+    const c = G.ctx, d = data(); G.bg('casco'); G.header('ARRANCÓN · ⅛ DE MILLA', () => go(HUB()));
     if (ui.arrCat === undefined) ui.arrCat = Math.min(rivCat(Math.min(d.liga | 0, RIVALES.length - 1)), d.lic | 0); // v0.94: abre en la categoría que te toca
     const CATS = ['49 CC', 'A1 · 125 CC', 'A2'];
     CATS.forEach((t, k) => G.button(16 + k * 124, 52, 116, 24, (k > (d.lic | 0) ? '🔒 ' : '') + t, ui.arrCat === k ? 'on' : 'ghost', () => { ui.arrCat = k; Snd.click(); }, 11));
@@ -3001,7 +3011,7 @@
   }
   // v1.02: CABALLITOS 2.0: elegir modo; récords y cómo se puntúa
   S.motoCab = () => {
-    const c = G.ctx, d = data(), b = d.best; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('CABALLITOS', () => go(HUB()));
+    const c = G.ctx, d = data(), b = d.best; G.bg('casco'); G.header('CABALLITOS', () => go(HUB()));
     const RC = { dist: 'Récord ' + Math.round(b.cab || 0) + ' m · ' + Math.round(b.cabP || 0).toLocaleString('es-ES') + ' pts', lento: 'Récord ' + Math.round(b.cabL || 0).toLocaleString('es-ES') + ' pts', prec: 'Récord ' + Math.round(b.cabPr || 0).toLocaleString('es-ES') + ' pts', superv: 'Récord ' + Math.round(b.cabSv || 0) + ' m', libre: 'Sin tiempo · sin premio' };
     Object.keys(CABV).filter(k => !CABV[k].mini).forEach((k, i) => { const V = CABV[k], x = 16 + i * 206, y = 54, w = 198, h = 176;
       G.cutBox(x + 3, y + 3, w, h, 14); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill(); G.cutBox(x, y, w, h, 14); c.fillStyle = '#11161e'; c.fill(); c.lineWidth = 2; c.strokeStyle = V.col; c.stroke();
@@ -3087,7 +3097,7 @@
   };
   // v0.98: MANDOS Y MARCADOR (desde AJUSTES): 3 niveles de marcador, tamaño y transparencia de los mandos, con vista previa
   S.mandos = () => {
-    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx; G.bg('casco');
     G.header('MANDOS Y MARCADOR', () => go('settings'));
     G.panel(12, 52, 300, 296, 0.92);
     const row = (y, t, k, names) => { G.text(t, 24, y, 12, G.COL.GOLD, 'left', 900);
@@ -3120,7 +3130,7 @@
   };
   // v1.05: mezclador (cada grupo de sonidos con su volumen), cámara y vibración
   S.mezcla = () => {
-    const c = G.ctx, m = Snd.mix ? Snd.mix() : null, sv = G.save; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, m = Snd.mix ? Snd.mix() : null, sv = G.save; G.bg('casco');
     G.header('SONIDO Y CÁMARA', () => go('settings'));
     G.panel(12, 52, 300, 296, 0.92); G.panel(324, 52, 304, 296, 0.92);
     G.text('VOLUMEN (%)', 24, 74, 12, G.COL.GOLD, 'left', 900);
@@ -3142,7 +3152,7 @@
     G.button(336, 310, 280, 28, 'COMO AL PRINCIPIO', same ? 'off' : 'ghost', () => { if (same) return; camSet(0); root.MotoSound.setSource('recorded'); if (Snd.setMix) Snd.MIX.forEach(k => Snd.setMix(k, 1)); Snd.click(); }, 11);
   };
   S.pena = () => {
-    const c = G.ctx, d = data(), lv = d.banda | 0, B = BANDAS[Math.min(lv, BANDAS.length - 1)]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, d = data(), lv = d.banda | 0, B = BANDAS[Math.min(lv, BANDAS.length - 1)]; G.bg('casco');
     G.header('MI PEÑA', () => go('home'));
     G.panel(12, 52, 300, 296, 0.92);
     G.text('LOS DE TU BARRIO', 26, 74, 12, G.COL.GOLD, 'left', 900);
@@ -3188,7 +3198,7 @@
     G.text('Amigos y retos online de moto: llegan con los fantasmas.', W / 2, 356, 9, '#5f6d7c', 'center', 700);
   };
   S.motoBanda = () => { // v0.79
-    const c = G.ctx, d = data(), lv = d.banda | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go(HUB()));
+    const c = G.ctx, d = data(), lv = d.banda | 0; G.bg('casco'); G.header('4 CONTRA 4 · ¼ DE MILLA', () => go(HUB()));
     // v1.00: liga de 49 cc: con qué moto corres y botón para cambiarla (solo entre tus 49)
     const m = moto49(), l49 = Object.keys(d.own).filter(id => licOf(id) === 0);
     G.textFit(TR('LIGA DE 49 cc · corres con tu ' + (m ? fullName(m) : '—')) + (licOf(d.cur) > 0 ? ' (' + TR('luego vuelves a tu ' + fullName(d.cur)) + ')' : ''), 16, 64, 11, l49.length > 1 ? 350 : 476, G.COL.INK, 'left', 700);
@@ -3234,7 +3244,7 @@
   }
   // v1.06: COPAS del 4 contra 4
   S.motoCopas = () => {
-    const c = G.ctx, d = data(), lv = d.banda | 0, ui = S.motoCopas.ui = S.motoCopas.ui || {}; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('COPAS · 4 CONTRA 4', () => go('motoBanda'));
+    const c = G.ctx, d = data(), lv = d.banda | 0, ui = S.motoCopas.ui = S.motoCopas.ui || {}; G.bg('casco'); G.header('COPAS · 4 CONTRA 4', () => go('motoBanda'));
     G.textFit('3 carreras seguidas contra 3 bandas. Gana la peña que sume más puntos entre las tres.', 16, 66, 11, 608, G.COL.INK, 'left', 700);
     COPAS.forEach((C, i) => { const x = 16 + i * 206, y = 80, w = 198, h = 220, lock = lv < C.need, cur = d.copa && d.copa.id === C.id ? d.copa : null, won = (d.copas || {})[C.id] | 0;
       G.rr(x, y, w, h, 12); c.fillStyle = 'rgba(255,255,255,.04)'; c.fill(); c.lineWidth = cur ? 2 : 1; c.strokeStyle = cur ? G.COL.ORANGE : 'rgba(255,255,255,.12)'; c.stroke();
@@ -3253,7 +3263,7 @@
     else ui.sel = undefined;
   };
   S.motoSaltos = () => {
-    const c = G.ctx, d = data(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('SALTOS Y MORTALES', () => go(HUB()));
+    const c = G.ctx, d = data(); G.bg('casco'); G.header('SALTOS Y MORTALES', () => go(HUB()));
     G.text('Llega a la meta haciendo trucos: mortales, caballitos y aterrizajes perfectos. Cada medalla nueva da premio.', 16, 64, 11, G.COL.INK, 'left', 700);
     const pages = Math.ceil(CIRCUITOS.length / 2), pg = Math.min(pages - 1, S.motoSaltos.page | 0);
     CIRCUITOS.slice(pg * 2, pg * 2 + 2).forEach((C, j) => { const i = pg * 2 + j;
@@ -3279,7 +3289,7 @@
     G.button(16, 319, 84, 32, '‹', 'ghost', () => { S.motoSaltos.page = (pg + pages - 1) % pages; }, 18); G.button(540, 319, 84, 32, '›', 'ghost', () => { S.motoSaltos.page = (pg + 1) % pages; }, 18); G.text((pg + 1) + ' / ' + pages, 320, 341, 12, G.COL.MUTED, 'center', 800);
   };
   S.motoTaller = () => {
-    const c = G.ctx, d = data(), id = d.cur, own = d.own[id]; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); G.header('TALLER DE MOTOS', () => go(HUB()));
+    const c = G.ctx, d = data(), id = d.cur, own = d.own[id]; G.bg('oxido'); G.header('TALLER DE MOTOS', () => go(HUB()));
     if (!own) { go('motos'); return; }
     showroom(c, 0, 43, 300, H);
     const key = keyOf(id, own.col), mt = META()[key];
@@ -3524,7 +3534,7 @@
     EX.q = { l, L, i: 0, good: 0, pick: -1, t: 0, done: false }; Save.write(); Snd.click();
   }
   S.motoCarnet = () => {
-    const c = G.ctx, d = data(), lic = d.lic | 0; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, d = data(), lic = d.lic | 0; G.bg('vega');
     const X = EX.q;
     if (X) { // examen en curso
       G.header('EXAMEN TEÓRICO · PERMISO ' + PERM[X.l].n, () => { EX.q = null; go('motoCarnet'); });
@@ -3561,7 +3571,7 @@
     G.text(!ok ? 'Cumple antes los requisitos' : G.save.money < P.tasa ? 'Te faltan ' + G.money(P.tasa - G.save.money) : '5 preguntas · apruebas con 4', 515, 282, 10, ok && G.save.money >= P.tasa ? G.COL.MUTED : G.COL.RED, 'center', 800);
   };
 
-  root.Motos = { view: id => { if (MOTOS[id]) { ui.i = IDS.indexOf(id); ui.first = 1; G.mode = 'motos'; Snd.click(); } }, hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter, rivOk, rivCat, keyOf, acelera, elimStart: () => elimStart(), faro: key => brakeLamp(key), fichaRival: i => { ui.arrCat = rivCat(i); ui.arrSel = i; G.mode = 'motoArr'; } };
+  root.Motos = { view: id => { if (MOTOS[id]) { ui.i = IDS.indexOf(id); ui.first = 1; G.mode = 'motos'; Snd.click(); } }, hud: { get: () => Object.assign({}, HO), set: hudSet }, paco, canChoose, START, drawPet, MARCAS, MOTOS, IDS, UPS, RIVALES, BANDAS, CIRCUITOS, CALLES, CIL, cilName, ccOf, licOf, CARNETS, exam: () => EX.q, spec, build, sanitize, data, fullName, homeButton, start, startCity, route, silence, upPrice, stage, topKmh, giveStarter, rivOk, rivCat, keyOf, acelera, elimStart: () => elimStart(), faro: key => brakeLamp(key), I: { get ui() { return ui; }, arrSheet, bandaSheet, crew, CREW, CREW_IDS, crewOk, moto49, COPAS, copaOf, CRONO, PERF, CABV, arrSet, EST, estOf, spec, keyOf }, fichaRival: i => { ui.arrCat = rivCat(i); ui.arrSel = i; G.mode = 'motoArr'; } };
   function cardBike(g, id, cx, gy, wbPx) { // v1.08: la moto (con su pintura y piloto) haciendo el caballito, para la tarjeta de récord
     const d = data(), own = d.own[id] || { up: {}, col: 0 }, key = keyOf(id, own.col | 0), mt = META()[key]; if (!mt) return;
     const s = wbPx / (mt.f[0] - mt.r[0]); drawBike(g, key, cx - wbPx / 2, gy, 0.22, s, { esc: (own.up && own.up.escape) | 0, st: own.st, pose: 4 });

@@ -74,7 +74,7 @@
   }
   S.piloto = () => {
     const c = G.ctx, L = lvlOf(st().xp), p = points();
-    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0b1420'); g.addColorStop(1, '#1a0f24'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    G.bg('casco');
     G.header(G.SOLO_MOTOS ? 'MI PILOTO' : 'PILOTO', () => { G.mode = 'home'; Snd.click(); }); G.moneyBadge(W - 10, 8);
     // ficha
     G.panel(12, 46, 176, 300, 0.92);

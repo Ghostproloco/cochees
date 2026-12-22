@@ -125,10 +125,10 @@
   const CA = new Map();
   // retrato en caja: fondo de su color con rayos y semitono. w × h en px lógicos
   function lienzo(c, w, h, n, o) {
-    o = o || {}; const m = c.getTransform(), k = Math.hypot(m.a, m.b), F = de(n), key = [n, w, h, (k * 8 | 0) / 8, o.sombra ? 1 : 0].join('|'); let cv = CA.get(key);
+    o = o || {}; const m = c.getTransform(), k = G.k0 || Math.hypot(m.a, m.b), F = de(n), key = [n, w, h, (k * 8 | 0) / 8, o.sombra ? 1 : 0].join('|'); let cv = CA.get(key);
     if (!cv) { cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k); const g = cv.getContext('2d'), f = F.st.casco === '#16161a' ? '#d4a635' : F.st.casco; g.scale(k, k); g.fillStyle = f; g.fillRect(0, 0, w, h); g.fillStyle = root.Calles.dark(f, 0.2); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + 0.1; g.beginPath(); g.moveTo(w / 2, h * 0.55); g.arc(w / 2, h * 0.55, w + h, a, a + Math.PI / 12); g.fill(); } root.Calles.dots(g, 0, h * 0.35, w, h * 0.65, 0.35, INK);
       const s = Math.min(w / 100, h / 102) * 1.06; g.translate(w / 2 - 51 * s, h - 100 * s); g.scale(s, s); busto(g, F); if (o.sombra) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; }
-      CA.set(key, cv); if (CA.size > 60) CA.delete(CA.keys().next().value); }
+      CA.set(key, cv); if (CA.size > 90) CA.delete(CA.keys().next().value); }
     return cv;
   }
   const retrato = (c, x, y, w, h, n, o) => c.drawImage(lienzo(c, w, h, n, o), x, y, w, h);

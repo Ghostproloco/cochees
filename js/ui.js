@@ -4,7 +4,7 @@
   const G = root.G = { W: 640, H: 360, ui: [], clock: 0, mode: 'title', screens: {}, ox: 0, oy: 0, X0: 0, X1: 640, Y0: 0, Y1: 360, PL: 0, PR: 0, k0: 1 };
   const ORANGE = '#ffc61a', /* v0.93: el acento pasa del naranja al amarillo de la marca */ INK = '#c5d2df', MUTED = '#7f90a3';
   // v0.90: SOLO MOTOS. Los coches se esconden (no se borran: el código y las partidas siguen). Con ?coches=1 en la dirección vuelven.
-  G.VERSION = '2.0a2'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
+  G.VERSION = '2.0a3'; // v0.96: versión del juego (panel de diagnóstico, informes de fallos)
   G.SOLO_MOTOS = !/[?&]coches=1\b/.test((root.location && root.location.search) || '');
   G.COL = { ORANGE, INK, MUTED, BG: '#0b1118', PANEL: '#121a23', LINE: '#2c3a4a', GREEN: '#6dffa8', RED: '#ff5a6e', GOLD: '#ffd36b', BLUE: '#3d8bff' };
   const FONT = '"Saira Condensed", "Arial Narrow", sans-serif'; G.FONT = FONT;
@@ -48,15 +48,21 @@
     }
     return f;
   };
+  // v2.0: nada por debajo de 12 px: lo pequeño se pinta a 12 y algo más estrecho, para que quepa donde cabía
+  const MIN = 12;
+  const chico = (t, x, y, size, color, align, weight, italic, k) => { const c = G.ctx; c.save(); c.translate(x, y); c.scale(k, 1); raw(t, 0, 0, MIN, color, align, weight, italic); const f = c.font; c.restore(); c.font = f; };
   G.text = (s, x, y, size, color, align, weight, italic) => {
     const t = L(s);
     if (t !== s && typeof s === 'string') { G.ctx.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`; size *= fitScale(s, t, G.ctx.font); }
+    if (size < MIN) return chico(t, x, y, size, color, align, weight, italic, Math.max(0.8, size / MIN));
     raw(t, x, y, size, color, align, weight, italic);
   };
   // v0.74: texto que se encoge si no cabe en maxW (títulos de tarjetas, nombres de kits…)
   G.textFit = (s, x, y, size, maxW, color, align, weight, italic) => {
     const c = G.ctx; c.font = `${italic ? 'italic ' : ''}${weight || 800} ${size}px ${FONT}`; s = L(s);
-    const w = c.measureText(s).width; raw(s, x, y, w > maxW ? Math.max(7, size * maxW / w) : size, color, align, weight, italic);
+    let w = c.measureText(s).width, z = w > maxW ? size * maxW / w : size;
+    if (z < MIN) return chico(s, x, y, z, color, align, weight, italic, Math.max(0.62, Math.min(1, z / MIN * (size < MIN ? 1.06 : 1))));
+    raw(s, x, y, z, color, align, weight, italic);
   };
   G.outlined = (s, x, y, size, color, align, stroke) => {
     const c = G.ctx; s = L(s); c.font = `italic 900 ${size}px ${FONT}`; c.textAlign = align || 'left'; c.lineJoin = 'round';
@@ -73,7 +79,7 @@
   G.money = v => Math.round(v).toLocaleString(root.ZA ? root.ZA.locale : 'es-ES') + ' €';
   G.panel = (x, y, w, h, a) => { // v0.93: panel plano con la esquina cortada y sombra dura
     const c = G.ctx, k = Math.min(14, h * 0.2); G.cutBox(x + 4, y + 4, w, h, k); c.fillStyle = 'rgba(0,0,0,.55)'; c.fill();
-    G.cutBox(x, y, w, h, k); c.fillStyle = `rgba(12,17,24,${Math.max(0.94, a || 0.88)})`; c.fill(); c.lineWidth = 2; c.strokeStyle = '#2c3849'; c.stroke();
+    G.cutBox(x, y, w, h, k); c.fillStyle = 'rgba(17,24,54,.95)'; c.fill(); if (G.Gente && h > 60) { c.save(); c.clip(); c.globalAlpha = 0.5; G.Gente.trama(c, x + w * 0.55, y + h - 44, w * 0.45, 44); c.restore(); G.cutBox(x, y, w, h, k); } c.lineWidth = 3.4; c.strokeStyle = '#05070b'; c.lineJoin = 'round'; c.stroke();
     c.fillStyle = G.K.yellow; c.beginPath(); c.moveTo(x + w - k, y); c.lineTo(x + w, y + k); c.lineTo(x + w, y + k + 5); c.lineTo(x + w - k - 5, y); c.closePath(); c.fill(); };
   // ---------- Animaciones de la interfaz (v0.16) ----------
   // Entrada escalonada de cada botón al cambiar de pantalla, botón que se hunde al tocarlo y brillo que recorre los principales.
@@ -98,12 +104,12 @@
   // Botones como pegatinas de taller: inclinados, color plano, contorno negro y sombra dura (sin brillos ni degradados).
   // Amarillo = la acción buena (jugar, comprar); azul «zona azul» = lo elegido; verde = confirmar; oscuro = el resto.
   const K = G.K = { ink: '#07090d', paper: '#f4f0e6', yellow: '#ffd21f', yellowD: '#c99700', blue: '#2b78ff', blueD: '#1a4fc4',
-    green: '#33dd86', greenD: '#179a55', red: '#ff3b52', surf: '#151c26', surf2: '#1d2633', line: '#36445a', mute: '#8b98a9' };
+    green: '#33dd86', greenD: '#179a55', red: '#ff3b52', surf: '#141b38', surf2: '#222d5a', line: '#3c4b80', mute: '#a4b0d0' };
   G.STY = {
     primary: { f: K.yellow, d: K.yellowD, ink: '#0b0b0b', o: K.ink }, on: { f: K.blue, d: K.blueD, ink: '#ffffff', o: K.ink },
-    green: { f: K.green, d: K.greenD, ink: '#06210f', o: K.ink }, ghost: { f: K.surf2, d: '#141b25', ink: K.paper, o: '#4a5a72' },
-    off: { f: '#121820', d: '#0f141b', ink: '#4c5a6b', o: '#232d3a' }, red: { f: K.red, d: '#b8202f', ink: '#ffffff', o: K.ink },
-    blue: { f: K.blue, d: K.blueD, ink: '#ffffff', o: K.ink }, dark: { f: '#0c1118', d: '#080b10', ink: K.paper, o: '#2a3546' },
+    green: { f: K.green, d: K.greenD, ink: '#06210f', o: K.ink }, ghost: { f: K.surf2, d: '#18204a', ink: K.paper, o: K.ink },
+    off: { f: '#151b38', d: '#11162e', ink: '#6f7ba6', o: '#0a0d1c' }, red: { f: K.red, d: '#b8202f', ink: '#ffffff', o: K.ink },
+    blue: { f: K.blue, d: K.blueD, ink: '#ffffff', o: K.ink }, dark: { f: '#121936', d: '#0d122a', ink: K.paper, o: K.ink },
   };
   // paralelogramo (sk = cuánto se inclina) con las esquinas apenas redondeadas
   G.slant = (x, y, w, h, sk) => {
@@ -117,7 +123,7 @@
     path(x, y); c.fillStyle = s.f; c.fill();
     c.save(); path(x, y); c.clip(); c.fillStyle = s.d; c.fillRect(x - 2, y + h * 0.72, w + 4, h); // franja de abajo más oscura (da cuerpo)
     c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x - 2, y, w + 4, 1.6); c.restore(); // filo de luz arriba
-    path(x, y); c.lineWidth = o.lw || 2; c.strokeStyle = s.o; c.stroke();
+    path(x, y); c.lineWidth = o.lw || (h > 26 ? 2.8 : 2.2); c.strokeStyle = s.o; c.lineJoin = 'round'; c.stroke();
   };
   // caja con la esquina de arriba a la derecha cortada (casillas y paneles)
   G.cutBox = (x, y, w, h, k) => { const c = G.ctx; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w - k, y); c.lineTo(x + w, y + k); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); };
@@ -125,10 +131,10 @@
   G.iconText = (label, cx, y, size, maxW, ink, bg, align) => {
     const c = G.ctx, sp = G.splitIcon ? G.splitIcon(L(label)) : [null, L(label)], ico = sp[0], t = sp[1];
     c.font = `italic 900 ${size}px ${FONT}`; let tw = c.measureText(t).width;
-    const iw = ico ? size * 1.05 : 0, gap = ico && t ? size * 0.3 : 0, room = maxW - iw - gap, k = tw > room ? Math.max(0.45, room / tw) : 1, fs = size * k; tw *= k;
+    const iw = ico ? size * 1.05 : 0, gap = ico && t ? size * 0.3 : 0, room = maxW - iw - gap, k0 = tw > room ? Math.max(0.42, room / tw) : 1, fs = Math.max(Math.min(size, MIN), size * k0), k = fs / size, sx = Math.min(1, k0 / k); tw *= k * sx; // v2.0: no baja de 12 px: antes se estrecha
     const total = iw + gap + tw, x0 = align === 'left' ? cx : cx - total / 2;
     if (ico) G.icon(ico, x0 + iw / 2, y - size * 0.36, iw, ink, bg);
-    if (t) raw(t, x0 + iw + gap, y, fs, ink, 'left', 900, true);
+    if (t && sx < 0.995) { c.save(); c.translate(x0 + iw + gap, y); c.scale(sx, 1); raw(t, 0, 0, fs, ink, 'left', 900, true); c.restore(); } else if (t) raw(t, x0 + iw + gap, y, fs, ink, 'left', 900, true);
     return total;
   };
   // Botón: 'primary' (amarillo), 'ghost' (oscuro), 'on' (elegido, azul), 'green', 'off' (desactivado), 'red', 'blue', 'dark'
@@ -137,7 +143,7 @@
     const p = G.press, down = p && p.x === x && p.y === y && p.w === w && G.clock - p.at < 0.12 ? 2 : 0; // al tocarlo se hunde en su sombra
     const sk = Math.min(8, h * 0.22);
     G.plate(x + down, y + down, w, h, s, { sk, sh: st === 'off' ? 0 : 3 - down });
-    const fs = size || Math.min(22, Math.max(12, h * 0.4)), lab = String(label);
+    const fs = Math.max(size || Math.min(22, h * 0.42), Math.min(16, h * 0.47), MIN), lab = String(label);
     if (lab === '‹' || lab === '›') G.icon(lab === '‹' ? 'back' : 'next', x + down + w / 2, y + down + h / 2, Math.min(h * 0.62, 20), s.ink, s.f);
     else G.iconText(lab, x + down + w / 2, y + down + h / 2 + fs * (fs > 30 ? 0.31 : 0.36), fs, w - sk * 2 - 8, s.ink, s.f);
     if (anim) c.restore();
@@ -199,17 +205,15 @@
     snap.getContext('2d').drawImage(cv, 0, 0); snapMode = G.mode;
   };
   G.dropSnap = () => { if (snapMode === G.mode) snapMode = null; };
+  // v2.0: persiana de taller entre pantallas (0,3 s) y humo de goma al salir a la calle
+  const HUM = (() => { let v = null; return () => { if (!v) { v = document.createElement('canvas'); v.width = v.height = 64; const g = v.getContext('2d'), q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(236,240,255,1)'); q.addColorStop(0.6, 'rgba(214,222,246,.75)'); q.addColorStop(1, 'rgba(214,222,246,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); } return v; }; })();
   G.transition = () => {
-    if (!snap || snapMode === null) return; const k = (G.clock - G.modeAt) / 0.42;
+    if (!snap || snapMode === null) return; const k = (G.clock - G.modeAt) / 0.3;
     if (snapMode === G.mode || k >= 1 || k < 0) { if (k >= 1) snapMode = null; return; }
-    const c = G.ctx, e = ease(k), W = G.X1, H = G.Y1, T0 = G.Y0, edge = G.X0 - 120 + (G.X1 - G.X0 + 240) * e, sl = 90;
-    c.save(); c.beginPath(); c.moveTo(edge, T0); c.lineTo(W + 10, T0); c.lineTo(W + 10, H); c.lineTo(edge - sl, H); c.closePath(); c.clip();
-    const m = c.getTransform(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1 - 0.5 * e; c.drawImage(snap, 0, 0); c.setTransform(m);
-    c.restore();
-    c.save(); c.globalAlpha = 1 - e * 0.6;
-    c.fillStyle = G.COL.ORANGE; c.beginPath(); c.moveTo(edge - 10, T0); c.lineTo(edge + 6, T0); c.lineTo(edge - sl + 6, H); c.lineTo(edge - sl - 10, H); c.fill();
-    c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(edge + 9, T0); c.lineTo(edge + 12, T0); c.lineTo(edge - sl + 12, H); c.lineTo(edge - sl + 9, H); c.fill();
-    c.restore();
+    const c = G.ctx, e = ease(k), x0 = G.X0, w = G.X1 - G.X0, T0 = G.Y0, h = G.Y1 - G.Y0, foto = a => { const m = c.getTransform(); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(snap, 0, 0); c.restore(); c.setTransform(m); };
+    if (G.mode === 'moto') { foto(Math.max(0, 1 - k * 2)); c.save(); c.globalAlpha = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.95; for (let i = 0; i < 9; i++) { const r = 90 + ((i * 37) % 60) + k * 90, x = x0 + ((i * 0.618) % 1) * w + (k - 0.5) * 120, y = T0 + h * (0.35 + ((i * 0.37) % 1) * 0.6); c.drawImage(HUM(), x - r, y - r, r * 2, r * 2); } c.restore(); return; }
+    const y = T0 + h * (1 - e); c.save(); c.beginPath(); c.rect(x0, T0, w, y - T0); c.clip(); foto(1); c.restore(); // la pantalla anterior sube como una persiana
+    c.fillStyle = '#05070b'; c.fillRect(x0, y - 13, w, 15); c.fillStyle = '#27325f'; c.fillRect(x0, y - 11, w, 3.4); c.fillRect(x0, y - 5.6, w, 3.4); c.fillStyle = G.K.yellow; c.fillRect(x0, y + 1, w, 3);
   };
   // Onda al tocar la pantalla
   G.tap = null;
@@ -238,17 +242,16 @@
   // Texto en varias líneas
   G.wrap = (s, x, y, maxW, size, color, lh, align, weight) => {
     const c = G.ctx; c.font = `${weight || 600} ${size}px ${FONT}`; let line = '', n = 0; s = String(L(s));
-    for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { raw(line, x, y + n * lh, size, color, align, weight || 600); n++; line = w; } else line = t; }
-    if (line) { raw(line, x, y + n * lh, size, color, align, weight || 600); n++; }
+    for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { size < MIN ? chico(line, x, y + n * lh, size, color, align, weight || 600, false, size / MIN) : raw(line, x, y + n * lh, size, color, align, weight || 600); c.font = `${weight || 600} ${size}px ${FONT}`; n++; line = w; } else line = t; }
+    if (line) { size < MIN ? chico(line, x, y + n * lh, size, color, align, weight || 600, false, size / MIN) : raw(line, x, y + n * lh, size, color, align, weight || 600); n++; }
     return n * lh;
   };
   G.header = (title, back) => { // v0.93: barra negra, filo amarillo inclinado y título en cursiva gorda
-    const c = G.ctx; c.fillStyle = '#080b10'; c.fillRect(0, 0, G.W, 42);
-    c.fillStyle = G.K.yellow; c.fillRect(0, 42, G.W, 2); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, 44, G.W, 3);
-    let tx = 14; if (back) { G.button(8, 7, 36, 28, '‹', 'ghost', back, 22); tx = 58; }
+    const c = G.ctx, xa = G.X0 - 2, xb = G.X1 + 2, tira = (y0, y1, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(xa, G.Y0); c.lineTo(xb, G.Y0); c.lineTo(xb, y1); c.lineTo(xa, y0); c.fill(); }; tira(47, 43, 'rgba(0,0,0,.4)'); tira(44.6, 40.6, G.K.yellow); tira(42, 38, '#070a14'); // v2.0: tinta con el filo inclinado, hasta los bordes
+    let tx = 14; if (back) { G.button(8, 5, 42, 30, '‹', 'ghost', back, 22); G.hit(G.X0, 0, 56 - G.X0, 46, back); tx = 58; }
     c.fillStyle = G.K.yellow; c.beginPath(); c.moveTo(tx + 6, 10); c.lineTo(tx + 12, 10); c.lineTo(tx + 6, 33); c.lineTo(tx, 33); c.closePath(); c.fill();
     const sp = G.splitIcon ? G.splitIcon(L(title)) : [null, L(title)];
-    raw(sp[1], tx + 18, 31, 24, '#ffffff', 'left', 900, true);
+    raw(sp[1], tx + 18, 31, 26, '#ffffff', 'left', 900, true);
     const end = tx + 18 + c.measureText(sp[1]).width + 12; // v0.96: se mide antes de pintar el dinero (cambia la letra y salía corto)
     G.moneyBadge(G.W - 10, 12);
     G.hdrEnd = end; // v1.12: para colocar botones junto al título sin taparlo (otras pantallas lo envuelven)

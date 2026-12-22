@@ -96,7 +96,7 @@
   hook();
   const ui = { page: 0 };
   S.logros = () => {
-    hook(); const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    hook(); const c = G.ctx; G.bg('puerto');
     const hx = G.header('LOGROS', () => { G.mode = 'metas'; Snd.click(); }) || 160;
     const tot = LL.length * 3, have = LL.reduce((n, a) => n + got(a), 0);
     G.text('Medallas: ' + have + ' / ' + tot, hx, 30, 12, G.COL.GOLD, 'left', 900);

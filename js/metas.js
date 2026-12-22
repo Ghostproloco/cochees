@@ -123,7 +123,7 @@
     const big = !G.Fama; // v1.07: debajo, los retos de la semana y la racha
     G.button(20, 278, 280, big ? 62 : 34, opened ? 'COFRE ABIERTO · vuelve mañana' : ready ? '¡ABRIR EL COFRE DEL DÍA!' : 'Cofre: completa las 3 misiones', ready ? 'primary' : 'off', () => { const r = openChest(); if (r) ui.chest = { r, at: G.clock }; }, 13);
     if (!big) { const fp = G.Fama.pending(), rn = ((G.save.racha || {}).n | 0);
-      G.button(20, 316, 280, 28, '📅 ' + G.L('SEMANA') + (fp ? ' · ' + fp + ' ' + G.L('premios') : '') + ' · 🔥 ' + rn + ' · ' + G.L('FAMA') + ' ›', fp ? 'green' : 'ghost', () => G.Fama.open('metas'), 11); }
+      G.button(20, 316, 280, 28, G.L('SEMANA') + (fp ? ' · ' + fp + ' ' + G.L('premios') : '') + ' · 🔥 ' + rn + ' · ' + G.L('FAMA') + ' ›', fp ? 'green' : 'ghost', () => G.Fama.open('metas'), 11); }
     // temporada
     G.panel(318, 48, 312, 302, 0.92);
     const L = lvl(), P = G.save.pase, into = L >= MAX ? PER_LVL : P.xp % PER_LVL;

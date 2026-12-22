@@ -93,7 +93,10 @@
     e.preventDefault(); Snd.init();
     if (!locked && window.DEVICE) { locked = true; window.DEVICE.lock(); } // Android: pantalla completa y bloqueo en horizontal
     if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); }
-    const [x, y] = toLogical(e);
+    let [x, y] = toLogical(e);
+    { let hit = 0, best = null, bd = 99; for (let i = G.ui.length - 1; i >= 0 && !hit; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) hit = 1; // v2.0: botones de al menos 44 px para el dedo: si fallas por poco, cuenta el más cercano
+      else { const mx = Math.max(0, (44 - b.w) / 2) + 2, my = Math.max(0, (44 - b.h) / 2) + 2, dx = Math.max(b.x - x, x - b.x - b.w, 0), dy = Math.max(b.y - y, y - b.y - b.h, 0); if (dx <= mx && dy <= my && dx + dy < bd) { bd = dx + dy; best = b; } } }
+      if (!hit && best && !PLAY()) { x = Math.max(best.x + 1, Math.min(best.x + best.w - 1, x)); y = Math.max(best.y + 1, Math.min(best.y + best.h - 1, y)); } }
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       G.tap = { x, y, at: G.clock, hit: 1 };
       if (b.hold) { soltar(); G.hold = b.hold; b.hold(true); return; } // v2.0: mantener el dedo (la moto del inicio)

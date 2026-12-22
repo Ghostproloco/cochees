@@ -98,7 +98,7 @@
   // ---------- Pantalla FAMA ----------
   const ui = {};
   S.fama = () => {
-    const c = G.ctx, d = D(), f = st(), r = rango(); c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, d = D(), f = st(), r = rango(); G.bg('neon');
     G.header('FAMA', () => go(ui.back || 'home')); G.moneyBadge(W - 10, 8);
     // rango y título
     G.panel(10, 48, 200, 302, 0.92);

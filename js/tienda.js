@@ -243,7 +243,7 @@
     });
     if (ui.tab === 'gemas') tabGemas(); else if (ui.tab === 'dinero') tabDinero(); else tabVip();
     const m = Pagos.modo();
-    G.text(m === 'prueba' ? '🧪 MODO PRUEBA · las compras con dinero son simuladas y no se cobra nada' : m === 'web' ? (root.RR_APP ? 'Compras con dinero real: próximamente' : 'Compras con dinero real: llegarán con la app de Android y iPhone') : 'Pagos seguros con tu cuenta de la tienda de apps', W / 2, 350, 10, m === 'prueba' ? G.COL.GREEN : G.COL.MUTED, 'center', 800);
+    G.text(m === 'prueba' ? 'MODO PRUEBA · las compras con dinero son simuladas y no se cobra nada' : m === 'web' ? (root.RR_APP ? 'Compras con dinero real: próximamente' : 'Compras con dinero real: llegarán con la app de Android y iPhone') : 'Pagos seguros con tu cuenta de la tienda de apps', W / 2, 350, 10, m === 'prueba' ? G.COL.GREEN : G.COL.MUTED, 'center', 800);
     if (ui.conf) overlayConf();
     if (ui.cele) overlayCele(dt);
   };

@@ -12,6 +12,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Presentación «VS» antes de cada arrancón (se salta con un toque).
 - Cuatro puertas: BARRIO, LA NOCHE, GARAJE y PEÑA.
 - Icono nuevo.
+- Rivales, bandas, caballitos, saltos, copas y peña: caras y calles grandes, letra más gorda y menos texto.
+- Lo que te falta se ve en silueta, y pone cuánto te queda.
+- Público con vallas en la salida y en la meta.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
