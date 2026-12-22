@@ -144,5 +144,5 @@
     const p0 = S.pena; S.pena = function () { const r = p0.apply(this, arguments); if (G.mode !== 'pena') return r; const pi = N().N.st === 'ok' && (D.am || []).some(a => a.k === 'pide'); G.button(Math.min(G.hdrEnd + 6, G.mbLeft - 150), 4, 138, 36, 'CON AMIGOS', pi ? 'primary' : 'blue', () => go('penaOn'), 17); return r; };
     root.addEventListener('hashchange', hash); hash();
   }
-  G.Pena = { vacia, on, D, reloj, cumple, vuelta, sumada, limpia, premia, ficha, capa, mira, carga, amigos, nombre };
+  G.Pena = { vacia, apodo, on, D, reloj, cumple, vuelta, sumada, limpia, premia, ficha, capa, mira, carga, amigos, nombre };
 })(window);

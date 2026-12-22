@@ -30,7 +30,7 @@
   // ---------- grabar tu carrera (en todas: así cualquiera se puede enviar) ----------
   function nace(r) {
     if (!on || r.jf || r.nc || r.opt.jefe || r.opt.elim || !(r.mode === 'arr' || r.mode === 'crono' || r.mode === 'cab' && r.cv === 'dist')) return;
-    const P = r.opt.pique, d = M().data(), o = P || d.own[d.cur] || {}, fx = G.Piloto && G.Piloto.fx, hab = P ? P.hab : HAB.map(([k], i) => fx && fx[k] ? Math.max(0, Math.min(5, Math.round(i ? (1 - fx[k]()) / [0, 0.08, 0.06][i] : (fx[k]() - 1) / 0.015))) : 0);
+    const P = r.opt.pique; if (P && P.sem) return; const d = M().data(), o = P || d.own[d.cur] || {}, fx = G.Piloto && G.Piloto.fx, hab = P ? P.hab : HAB.map(([k], i) => fx && fx[k] ? Math.max(0, Math.min(5, Math.round(i ? (1 - fx[k]()) / [0, 0.08, 0.06][i] : (fx[k]() - 1) / 0.015))) : 0);
     r.pq = { tipo: r.mode, tr: r.opt.tr | 0, wx: r.wxk, des: r.mode === 'arr' ? P ? P.des : K().arrSet().des : 0, moto: r.me.id, col: o.col | 0, up: Object.assign({}, o.up), ch: o.ch, dmg: Math.round(o.dmg || 0), hab, x: [], y: [], a: [], c: [], run: null, best: 0 };
   }
   function toma(q, me, t, x0) { const k = me.crash; for (const n = Math.floor(t * Q.HZ + 1e-6); q.x.length <= n;) { q.x.push((k ? k.x : me.x) - (x0 || 0)); q.y.push(k ? k.y : me.y); q.a.push(q.tipo === 'crono' ? k ? k.a : me.a : k ? 0 : me.wheelie); q.c.push(k ? 1 : 0); } }
@@ -92,19 +92,19 @@
   }
   function acepta() { const A = root.AccountCloud, P = D.de; if (!P) return; Snd.init && Snd.init(); Snd.click && Snd.click(); if (A && A.fuera) A.jugar(); corre(P); }
   function dibuja(c, r, X, Y) { // caballitos: el suyo sale a tu lado cada vez que levantas la rueda
-    const P = r.opt.pique, q = r.pqf; if (!P || !q || r.res) return; const t = r.t - q.t0, e = Q.en(P, t), mas = t - (P.x.length - 1) / Q.HZ; if (mas > 0.8) return; const x = q.x0 + e.x, y = r.course.h(x), sl = Math.atan2(r.course.h(x + 1) - y, 1), al = 0.45 * (mas > 0 ? 1 - mas / 0.8 : 1);
+    const P = r.opt.pique, q = r.pqf; if (!P || P.sem || !q || r.res) return; const t = r.t - q.t0, e = Q.en(P, t), mas = t - (P.x.length - 1) / Q.HZ; if (mas > 0.8) return; const x = q.x0 + e.x, y = r.course.h(x), sl = Math.atan2(r.course.h(x + 1) - y, 1), al = 0.45 * (mas > 0 ? 1 - mas / 0.8 : 1);
     G.Moto.drawBike(c, M().keyOf(P.moto, P.col), X(x), Y(y), sl + Math.max(0, e.a), K().PPM / K().PXM, { alpha: al, st: P.st, spin: x / 0.3, pose: 4 }); G.outlined(P.name, X(x) + 26, Y(y) - 76, 14, '#ffffff', 'center', 4);
   }
 
   // ---------- acabar: ni dinero ni récords ----------
   function fin(r, o) {
-    if (r.res) return; const P = r.opt.pique, me = r.me; r.rop = 1; r.res = { k: P.tipo, pq: 1, why: o.why || 'fin', t: o.t, tr: P.tr, best: P.tipo === 'cab' ? r.cabBest : 0, v: 'dist', me: me.fin, rv: P.ms / 1000, react: me.react, med: 0 };
+    if (r.res) return; if (r.opt.pique.sem) { G.Semana.fin(r, o); return; } const P = r.opt.pique, me = r.me; r.rop = 1; r.res = { k: P.tipo, pq: 1, why: o.why || 'fin', t: o.t, tr: P.tr, best: P.tipo === 'cab' ? r.cabBest : 0, v: 'dist', me: me.fin, rv: P.ms / 1000, react: me.react, med: 0 };
     const R = r.res, h = R.why === 'fin' ? hecho(r) : null, d = h ? gana(h, P) : -1; R.h = h; R.dif = h ? Math.abs(P.tipo === 'cab' ? (h.cm - P.cm) / 100 : (h.ms - P.ms) / 1000) : 0; R.win = !!h && d > 0; R.emp = !!h && d === 0; if (R.win && P.tipo === 'crono') R.med = 1;
     const M0 = D.mejor && D.mejor.de === P.pid ? D.mejor : null, sup = h && (!M0 || gana(h, M0) > 0); if (sup && M0) h.pid = M0.pid; // el mismo pique, mejorado: el servidor no vuelve a avisar
     if (sup && cabe(h)) { D.mejor = h; h.de = P.pid; } if (r.pq) r.pq.fin = 1; K().silence(); Snd.fx && Snd.fx(R.win ? 'fanfarria' : 'publico', R.win ? 0.6 : 0.3); if (R.win && sup && nombre()) { h.name = nombre(); sube(h, Q.codifica(h), P.pid); }
   }
   const POR = { nula: 'Aceleraste antes del verde', caida: 'La rueda subió demasiado: toca ⬇ antes', gripada: 'Se te ha gripado el motor', lento: 'Te paraste antes de la meta.' };
-  function resultado(c, r, R, a) {
+  function resultado(c, r, R, a) { if (R.sem) { G.Semana.resultado(c, r, R, a); return; }
     const P = r.opt.pique, n = P.name, u = P.tipo === 'cab' ? ' m' : ' s', dif = (P.tipo === 'cab' ? G.fmt(R.dif, 1) : n3(R.dif)) + u, suya = marca(P), B = { atras: () => vuelve(P), otra: () => corre(P) }, sal0 = P.tipo === 'arr' && R.h ? (R.react || 0) - P.react : 0;
     if (D.mejor && D.mejor.de === P.pid) B.sig = ['DEVUÉLVESELA', () => pica(D.mejor)];
     G.Resultado.pinta(c, r, R, { a, title: R.win ? '¡GANAS!' : R.emp ? 'EMPATE' : R.h ? 'PIERDES' : R.why === 'nula' ? 'SALIDA NULA' : R.why === 'caida' ? 'TE HAS CAÍDO' : R.why === 'gripada' ? '¡GRIPADA!' : P.tipo === 'cab' ? 'PIERDES' : 'NO SALISTE', col: R.win ? G.COL.GREEN : R.emp ? '#ffffff' : G.COL.RED,

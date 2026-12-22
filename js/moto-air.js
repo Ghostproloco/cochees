@@ -1,6 +1,7 @@
 // Giros deliberados: la masa influye, soltar frena el giro y una vuelta exige 360 grados reales.
 (function(root){
  'use strict';
+ const Math=root.Mates||root.Math;
  const tau=Math.PI*2;
  function step(b,ctl,dt){
   const dir=b.noHands?0:(ctl.up?1:0)-(ctl.down?1:0),sp=b.sp;

@@ -2,6 +2,7 @@
 // La física no se toca aquí: los tiempos, los récords y los fantasmas de siempre siguen valiendo.
 (function (root) {
   'use strict';
+  const Math = root.Mates || root.Math; // v2.0: las mismas cuentas en todos los móviles y en el servidor (js/mates.js)
   // CONTRARRELOJ. Tiempos por clase de moto (49 cc, A1 y A2): bronce, plata, oro y platino. El oro pide además pasar limpio
   // LIMPIO de los obstáculos (llegar a los badenes y las olas con la rueda arriba, caer recto de los saltos); el platino, todos.
   const CRONO = {
