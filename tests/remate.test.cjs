@@ -47,3 +47,16 @@ test('si cambia el día con el juego abierto, sale el premio de hoy', { timeout:
     await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 864e5; }); await p.waitForFunction(() => G.save.daily.pend != null, null, { timeout: 8000 });
   } finally { await a.cerrar(); }
 });
+test('con el dedo de verdad: el toque que abre la cuenta no pulsa nada dentro', { timeout: 90000 }, async () => {
+  for (const [w, h] of [[844, 390], [667, 375], [568, 320]]) {
+    const a = await prep({ w, h, movil: true }), p = a.p; try {
+      await p.evaluate(() => { window.K = []; const d = document.getElementById('account'); d.addEventListener('click', e => K.push(e.target.id || e.target.tagName)); d.addEventListener('invalid', () => K.push('invalid'), true); const b = G.button; window.XY = null; G.button = function (x, y, w, h, t) { if (t === 'CUENTA') XY = [x + w / 2, y + h / 2]; return b.apply(this, arguments); }; G.mode = 'settings'; });
+      await p.waitForFunction(() => XY); await p.waitForTimeout(400);
+      const en = await p.evaluate(() => { const r = document.getElementById('game').getBoundingClientRect(), k = r.width / (G.X1 - G.X0); return [r.left + (XY[0] - G.X0) * k, r.top + (XY[1] - G.Y0) * k]; });
+      await p.touchscreen.tap(...en); await p.waitForTimeout(500);
+      assert.deepEqual(await p.evaluate(() => [document.getElementById('account').open, K]), [true, []], w + 'x' + h);
+      const g = await p.locator('#guest-play').boundingBox(); await p.touchscreen.tap(g.x + g.width / 2, g.y + g.height / 2); await p.waitForTimeout(300);
+      assert.equal(await p.evaluate(() => document.getElementById('account').open), false, 'un toque de verdad dentro sí cuenta'); assert.deepEqual(a.errores, []);
+    } finally { await a.cerrar(); }
+  }
+});

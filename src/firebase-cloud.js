@@ -102,7 +102,7 @@ function showAccount(text) {
 // v2.0: la portada. Sin sesión no se abre ninguna ventana: se ve el juego, JUGAR y «Ya tengo cuenta».
 // «cuenta» dice si en este móvil hubo una sesión: entonces se espera a que cargue antes de enseñar JUGAR.
 const cuentaPref = () => { try { return localStorage.getItem('rr.cuenta') === '1' || Object.keys(localStorage).some(k => k.startsWith('rr.cloud.')); } catch { return false; } };
-const portada = () => { state.fuera = true; state.cargando = false; status('☁ Sin cuenta'); if (G.mode !== 'title') G.mode = 'title'; if (panel.open) panel.close(); };
+const portada = () => { state.fuera = true; state.cargando = false; status('☁ Sin cuenta'); if (G.mode !== 'title' && G.mode !== 'pique') G.mode = 'title'; if (panel.open) panel.close(); }; // v2.0.1: quien abre un pique ya está en su pantalla: no se le saca al responder Firebase
 function jugar() { if (state.cargando || auth?.currentUser) return; guest(); if (G.mode === 'title') { if (G.Inicio) G.Inicio.entrar(); else G.mode = 'home'; } }
 function guest() {
   if (state.guest) { if (panel.open) panel.close(); return; }

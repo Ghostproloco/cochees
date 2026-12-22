@@ -22,7 +22,7 @@
   // empujón de la cámara (0.04 = cambio, 0.1 = verde)
   function empuja(r, k) { if (r.cam) r.cam.e = Math.max(r.cam.e, k); }
   // vista: cómo se pasa de metros a pantalla. vx = dónde queda la referencia de la moto; la escala se ancla en el borde de abajo
-  function vista(r) { const z = r.zoom, q = Math.max(0, Math.min(1, (z - 0.7) / 0.7)); return { z, vx: 172 + 44 * q, ay: H }; }
+  function vista(r) { const z = r.zoom, q = Math.max(0, Math.min(1, (z - 0.7) / 0.7)); return { z, vx: 172 + 44 * q + (r.mode === 'ciudad' ? Math.max(0, 40 + (G.PL || 0)) : 0), ay: H }; } // v2.0: en pantallas 16:9 los mandos van encima de la calle: la moto, un poco más a la derecha
   // ---------- primer plano: farolas, vallas y gente que pasan por delante; charcos de luz que barren la moto ----------
   const CADA = 26, PAR = 1.55; // metros entre farolas · lo de delante corre más que la calle
   function luces(c, r, X, Y, a0, a1) { // debajo de las motos: luz de cada farola en el suelo (coordenadas del mundo)
