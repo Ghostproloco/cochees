@@ -37,7 +37,7 @@
     c.restore(); if (a < 0.6) return;
     if (G.Ropero) G.Ropero.premio(c, a, 46, 242, 340); // v2.0: lo que acabas de ganar
     if (G.Momento) G.Momento.enResultado(c, r, a);
-    const B = o.botones; G.button(20 + G.PL, 300, 112, 46, 'VOLVER', 'ghost', B.atras, 18); if (B.otra) G.button(456 + G.PR, 288, 168, 60, 'OTRA', 'primary', B.otra, 28); if (B.sig) G.button(B.otra ? 286 + G.PR * 0.6 : 456 + G.PR, B.otra ? 296 : 288, B.otra ? 156 : 168, B.otra ? 50 : 60, B.sig[0], B.otra ? 'blue' : 'primary', B.sig[1], 19);
+    const B = o.botones; G.button(20 + G.PL, 300, 112, 46, 'VOLVER', 'ghost', B.atras, 18); if (B.otra) G.button(456 + G.PR, 288, 168, 60, B.otraT || 'OTRA', 'primary', B.otra, B.otraT ? 23 : 28); if (B.sig) G.button(B.otra ? 286 + G.PR * 0.6 : 456 + G.PR, B.otra ? 296 : 288, B.otra ? 156 : 168, B.otra ? 50 : 60, B.sig[0], B.otra ? 'blue' : 'primary', B.sig[1], 19);
     let ix = 20 + G.PL + 120; if (o.datos) { G.button(ix, 300, 78, 46, ver ? 'CERRAR' : 'DATOS', 'ghost', () => { ver = ver ? 0 : 1; root.Snd && Snd.click && Snd.click(); }, 14); }
     (o.iconos || []).forEach((q, i) => G.button(594 - 42 * (i + 1) + 42 - 36, 246, 36, 32, q[0], 'ghost', q[1], 14));
   }
