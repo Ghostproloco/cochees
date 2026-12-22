@@ -35,8 +35,8 @@ test('garaje, modos e idiomas: invitado, compras y progreso sobreviven a la reca
   await page.waitForTimeout(600);await frame();
   const shot=async name=>{if(process.env.QA_SCREENSHOTS){fs.mkdirSync(process.env.QA_SCREENSHOTS,{recursive:true});await page.waitForFunction(()=>DEVICE.portrait()||G.clock-G.modeAt>1);await page.screenshot({path:path.join(process.env.QA_SCREENSHOTS,name+'.png')});}};
   await shot('garaje-es');
-  // v2.0: jugador nuevo: JUGAR → moto → carrera (tres toques)
-  {const guarda=await page.evaluate(()=>JSON.stringify(G.save));await page.evaluate(()=>{const d=Motos.data();d.own={};d.liga=0;G.mode='title';});await frame();await tap(146,270);assert.equal(await page.evaluate(()=>G.mode),'motoInicio');await frame();await tap(320,300);await page.waitForFunction(()=>G.mode==='moto'&&G.Moto.state.mode==='arr',null,{timeout:15000});assert.equal(await page.evaluate(()=>Motos.data().cur),'rodada');await tap(320,120);await page.waitForFunction(()=>!G.Moto.state.vs,null,{timeout:5000});
+  // v2.0: jugador nuevo: JUGAR → moto → lección (jugando a los tres toques), se salta y sale la carrera
+  {const guarda=await page.evaluate(()=>JSON.stringify(G.save));await page.evaluate(()=>{const d=Motos.data();d.own={};d.liga=0;G.save.tut={};G.save.stats.races=0;G.mode='title';});await frame();await tap(146,270);assert.equal(await page.evaluate(()=>G.mode),'motoInicio');await frame();await tap(320,300);await page.waitForFunction(()=>G.mode==='moto'&&G.Moto.state.mode==='lec',null,{timeout:15000});await frame();await tap(561+await page.evaluate(()=>G.PR),25);await page.waitForFunction(()=>G.mode==='moto'&&G.Moto.state.mode==='arr',null,{timeout:15000});assert.equal(await page.evaluate(()=>G.save.tut.lec),1);assert.equal(await page.evaluate(()=>Motos.data().cur),'rodada');await tap(320,120);await page.waitForFunction(()=>!G.Moto.state.vs,null,{timeout:5000});
   await page.evaluate(g=>{G.save=JSON.parse(g);Save.write();G.mode='home';},guarda);await frame();}
   // Toca botones reales en coordenadas del lienzo; comprueba el destino, no solo el renderizado.
   for(const [de,x,y,mode] of [['home',84,333,'barrio'],['home',241,333,'noche'],['home',398,333,'garaje'],['home',555,333,'pena'],['home',530,110,'motoArr'],['home',610,23,'settings'],['home',558,23,'metas'],['home',40,20,'piloto'],['home',528,240,'moto'],['barrio',320,110,'motoArr'],['barrio',530,110,'motoBanda'],['barrio',110,260,'motoCab'],['barrio',320,260,'motoSaltos'],['barrio',530,260,'motoModos'],['garaje',160,110,'motos'],['garaje',480,110,'motoTaller'],['garaje',160,270,'motoGarage'],['garaje',480,270,'motoCarnet'],['noche',530,200,'motoCopas']]){
@@ -45,7 +45,7 @@ test('garaje, modos e idiomas: invitado, compras y progreso sobreviven a la reca
   }
   // El estado de una carrera terminada no debe pagar de nuevo en los siguientes pasos.
   const race=await page.evaluate(()=>{
-    G.save.tut.moto_arr=1;
+    G.save.tut.moto_arr=1;G.save.tut.lec=1;
     Motos.start('arr',{rival:0});const r=G.Moto.state;
     r.phase='go';r.goAt=0;r.me.cold=0;r.me.x=r.course.len+1;r.me.fin=8;r.rival.fin=12;
     G.Moto.update(1/60);

@@ -50,7 +50,7 @@ test('retos de garaje, física de matrícula y decoraciones persistentes', {time
     return G.MotoGarage.state().progress.wheelie;
   });assert.equal(wheelie,30);
   const wins=await page.evaluate(()=>{
-    const out=[];for(let i=0;i<3;i++){
+    G.save.tut.lec=1;const out=[];for(let i=0;i<3;i++){
       Motos.start('arr',{rival:0});const r=G.Moto.state;r.hint=false;r.phase='go';r.goAt=0;r.me.cold=0;r.me.x=r.course.len+1;r.me.fin=8;r.rival.fin=12;
       G.Moto.update(1/60);const n=G.MotoGarage.state().progress.wins;
       for(let j=0;j<60;j++)G.Moto.update(1/60);

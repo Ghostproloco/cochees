@@ -19,6 +19,11 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Distancia y Supervivencia: ya no te tira el primer badén; te empuja el viento, avisa antes y aprieta cada vez más.
 - Precisión solo puntúa si pisas las zonas. Los caballitos que acaban en caída no pagan.
 - Con moto de marchas, ayuda puesta en tus 3 primeras carreras.
+- Más que hacer en la recta: ACOPLE del scooter en la zona azul, AGÁCHATE para cortar el aire y rebufo detrás del rival.
+- 4 contra 4: cambia de carril para chupar rueda y sal a adelantar.
+- Rivales y bandas, recalibrados: ganan las buenas manos, no solo el GAS.
+- Mandos nuevos, más pequeños y a los lados: se ve la calle.
+- Primera lección de 15 segundos: aprende a bajar la rueda jugando.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.
