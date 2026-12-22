@@ -40,7 +40,7 @@
     b.kF = (b.kT > 0 ? b.kV : 1) * (b.tuck && b.vx < 0.6 * b.sp.vtop ? 0.93 : 1);
     // rebufo: hueco de 1,2 a 9 m detrás de otra moto; mismo carril, entero; el de al lado, a medias
     let k = 0; const L = r.pack ? r.pack.concat([r.me]) : [r.me, r.rival], mi = r.pack ? (me ? b.lf : b.sl) : 0;
-    for (const o of L) { if (!o || o === b || o.crash) continue; const g = o.x - b.x; if (g < 1.2 || g > 9.5) continue; const dl = r.pack ? Math.abs((o === r.me ? o.lf : o.sl) - mi) : 1; const q = (dl < 0.6 ? 1 : dl < 1.6 ? 0.45 : 0) * Math.min(1, (9.5 - g) / 4); if (q > k) k = q; }
+    for (const o of L) { if (!o || o === b || o.crash || o.fant) continue; const g = o.x - b.x; if (g < 1.2 || g > 9.5) continue; const dl = r.pack ? Math.abs((o === r.me ? o.lf : o.sl) - mi) : 1; const q = (dl < 0.6 ? 1 : dl < 1.6 ? 0.45 : 0) * Math.min(1, (9.5 - g) / 4); if (q > k) k = q; }
     b.draft = (b.draft || 0) + (k - (b.draft || 0)) * Math.min(1, dt * 5);
     if (r.pack) { // en el mismo carril no se atraviesa a nadie: hay que salirse para pasar
       if (me) { b.lf += (b.ln - b.lf) * Math.min(1, dt * 11); if (Math.abs(b.ln - b.lf) < 0.02) b.lf = b.ln; b.gy = (b.lf - 7) * 9; b.gs = 1 - (7 - b.lf) * 0.025; }

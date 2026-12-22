@@ -6,9 +6,9 @@
   const G = root.G || (root.G = {}), Q = ((root.location || {}).search || '').match(/[?&]zona=(\w)/), on = !(Q && Q[1] === '0');
   const DURA = 6, TOPE = 12, VALE = { verde: 0.3, acople: 0.28, cambio: 0.2, limpio: 0.3, caballo: 0.25, raro: 0.2, aterriza: 0.2, mortal: 0.35, doble: 0.6, pelos: 0.22, foto: 0 };
   const est = r => r.za || (r.za = { b: 0, t: 0, n: 0, d: 0, veces: 0, ent: 0, sal: 9 });
-  const primera = () => on && !((G.save && G.save.tut) || {}).zona;
+  const primera = () => on && !(G.Pique && G.Pique.corriendo()) && !((G.save && G.save.tut) || {}).zona;
   function entra(r) {
-    const z = est(r); z.b = 1; z.t = DURA; z.ent = 0; z.veces++; z.tot = 0; z.d = z.d || 0; z.d0 = z.d; if (G.Ropero) G.Ropero.zona(r, 'entra'); if (G.save) { (G.save.tut = G.save.tut || {}).zona = 1; }
+    const z = est(r); z.b = 1; z.t = DURA; z.ent = 0; z.veces++; z.tot = 0; z.d = z.d || 0; z.d0 = z.d; if (G.Ropero) G.Ropero.zona(r, 'entra'); if (G.save && !(G.Pique && G.Pique.corriendo())) { (G.save.tut = G.save.tut || {}).zona = 1; }
     if (G.Impacto) G.Impacto.da(r, 'zona'); suena(1); G.Clip && G.Clip.mark && G.Clip.mark('ZONA AZUL'); G.Clip && G.Clip.caption && G.Clip.caption('¡ZONA AZUL!'); if (G.Musica && G.Musica.zona) G.Musica.zona(1);
   }
   function acierto(r, k, n) {
