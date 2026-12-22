@@ -987,7 +987,7 @@
     if (pack && R0.wxk === 'lluvia') pack.forEach(b => { if (b.ai && b.ai.wet) b.rt = Math.max(0.1, b.rt - b.ai.wet); }); // v1.00: Rocío con lluvia
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0;
     Snd.init && Snd.init();
-    G.mode = 'moto'; Snd.music && Snd.music(false);
+    G.mode = 'moto'; Snd.music && Snd.music(false); G.Musica.toca(G.Musica.tema(R0));
   }
   const isDrag = r => !!r && (r.mode === 'arr' || r.mode === 'banda');
   // v1.06: ajustes previos del arrancón (y del 4 contra 4): ayudas y desarrollo. Se guardan en la partida.
@@ -1305,7 +1305,7 @@
     if (r.vs) { const q = r.vs, a = q.t; q.t += dt0; if (a < 0.13 && q.t >= 0.13) { Snd.fx && Snd.fx('golpe', 0.5); G.vib && G.vib(25); } if (q.t >= G.Gente.DUR) { r.vs = null; inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; } return; } // v2.0
     if (r.slowT > 0) { r.slowT -= dt0; if (r.slowT <= 0) r.slow = 1; }
     const dt = dt0 * r.slow; r.t += isDrag(r) && r.me.fin !== undefined && !r.res ? dt : dt0; // v2.0: pasada tu meta, la cámara lenta frena también el reloj: el tiempo del rival sale igual
-    G.Impacto.paso(r, dt0); G.Zona.paso(r, dt0);
+    G.Impacto.paso(r, dt0); G.Zona.paso(r, dt0); G.Musica.paso(r);
     if (r.res || r.map) { silence(); if (r.res && isDrag(r) && r.t - (r.resAt || r.t) < 4) sigue(r, dt); return; }
     const me = r.me, C = r.course;
     if (r.mode === 'ciudad') { // v0.75: ruido de tráfico de fondo y, si llueve, algún trueno con relámpago
@@ -2346,7 +2346,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       score: 0, combo: 0, mult: 1, comboT: 0, cabNow: 0, crashes: 0, res: null, cars: [], hint: HO.ay !== 0 && !((G.save.tut || {}).moto_ciudad2), want: null, fade: 0.6, cop: null, dest: st.dest || null, map: false,
       traffic: [], peds: [], spawnT: 0, near: 0, ncombo: 0, nbank: 0, nT: 0 };
     inp.gas = inp.up = inp.down = inp.trick = 0; inp.ids = {}; inp.hop = 0;
-    Snd.init && Snd.init(); G.mode = 'moto'; Snd.music && Snd.music(false);
+    Snd.init && Snd.init(); G.mode = 'moto'; Snd.music && Snd.music(false); G.Musica.toca(G.Musica.tema(R0));
     weather(R0); if (!st.v) coldStart(me);
     populate(R0, true); hazards(R0);
   }
