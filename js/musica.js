@@ -100,6 +100,6 @@
   // ZONA AZUL: medio segundo hundida bajo el agua y revienta
   function zona(e) { if (!P || !suena()) return; const a = root.Snd.ctx, t = a.currentTime, f = P.f.frequency; if (e) { f.cancelScheduledValues(t); f.setValueAtTime(16000, t); f.exponentialRampToValueAtTime(220, t + 0.12); f.setValueAtTime(220, t + 0.48); f.exponentialRampToValueAtTime(16000, t + 0.56); P.sal.gain.cancelScheduledValues(t); P.sal.gain.setTargetAtTime(nivel() * 0.35, t, 0.04); P.sal.gain.setTargetAtTime(nivel() * 1.5, t + 0.5, 0.03); P.z = t + 0.7; P.s = nivel() * 1.5; } else P.s = -1; }
   const CALLE = { neon: 'neon', autopista: 'neon', faro: 'neon', canal: 'neon', poligono: 'nave', puerto: 'nave', fundicion: 'nave', oxido: 'nave', barro: 'nave', costa: 'paseo', vega: 'paseo', sierra: 'paseo', huerta: 'paseo' };
-  const tema = r => r.mode === 'arr' && (r.opt.rival | 0) === 15 || r.jefe ? 'jefe' : CALLE[r.scene] || 'esquina';
+  const tema = r => r.mode === 'arr' && (r.opt.rival | 0) === 15 || r.jf ? 'jefe' : CALLE[r.scene] || 'esquina';
   G.Musica = { on, APROBADA, TEMAS, CAPAS, calcula, toca, para, paso, zona, tema, get suena() { return P && P.id; } };
 })(typeof window !== 'undefined' ? window : globalThis);

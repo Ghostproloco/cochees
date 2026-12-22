@@ -44,6 +44,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - EL BARRIO ahora es un mapa de noche con 6 zonas: cada rival, banda, circuito y calle es una luz que enciendes.
 - 51 farolas: tres por calle, que se quedan azules para siempre si la pasas sin caerte, con 3 aciertos azules y con 5.
 - En la ciudad, cada segundo de caballito en la zona buena ya cuenta como acierto azul.
+- LOS 12 JEFES: dos por zona, cada uno con su cara, su calle y su propia regla. Arrancón, caballitos, precisión, ritmo, persecución entre tráfico, policía, montaña, eliminación, 4 contra 4… y La Reina, con tres pruebas seguidas.
+- Gana a los dos jefes de una zona y se vuelve azul, con tu firma. Cada jefe da un premio que se ve.
+- Si un jefe te gana, la próxima vez te deja algo de ventaja, y te lo dice.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

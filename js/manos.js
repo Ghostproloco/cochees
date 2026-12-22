@@ -10,15 +10,15 @@
   const VENT = { 201: [0.09, 0.27, 0.47, 0.70], 402: [0.045, 0.14, 0.27, 0.42, 0.58, 0.75] };
   const EMP = { azul: [1.45, 1], casi: [1.14, 0.9], mal: [0.74, 0.55] }; // [fuerza ×, segundos]
   // calibrado con tests/pilotos.cjs, con la misma moto y mejoras, unas buenas manos ganan 2 de cada 3 y el que solo da GAS pierde (menos con Lolo)
-  const AJUSTE = { 0: 0.97, 1: 1.01, 2: 1.03, 3: 1.02, 5: 1.02, 6: 0.97, 7: 0.95, 9: 0.96, 11: 0.965, 13: 0.955, 15: 1.2, b0: 0.96, p0: 0.92, b1: 0.965, p1: 0.965, b2: 0.9, p2: 0.88, b3: 0.91, p3: 0.95, b4: 0.88, p4: 0.965, b5: 0.92, p5: 0.965 }, // b = banda, p = tu peña contra esa banda
+  const AJUSTE = { 0: 0.97, 1: 1.01, 2: 1.03, 3: 1.02, 5: 1.02, 6: 0.97, 7: 0.95, 9: 0.96, 11: 0.965, 13: 0.955, 15: 1.2, b0: 0.96, p0: 0.92, b1: 0.965, p1: 0.965, b2: 0.9, p2: 0.88, b3: 0.91, p3: 0.95, b4: 0.88, p4: 0.965, b5: 0.92, p5: 0.965, bJ: 0.965, pJ: 0.985 }, // b = banda, p = tu peña contra esa banda
      FORMA = 0.03; // potencia × de cada rival, y lo que varía de un día a otro
   const LARGO = r => r.mode === 'banda' ? 402 : 201;
   const esScooter = b => b.sp.tipo === 'scooter';
   function prepara(r) {
     if (!on) return;
     for (const b of [r.me, r.rival].concat(r.pack || [])) if (b) { b.ac = { i: 0, t: -1, q: [], j: (Math.random() - 0.5) * 0.02 }; b.kT = 0; b.kV = 1; }
-    if (r.rival) r.rival.sp.W *= (AJUSTE[r.opt.rival] || 1) * (1 + (Math.random() - 0.5) * FORMA);
-    if (r.pack) for (const b of r.pack) b.sp.W *= (AJUSTE[(b.team ? 'b' : 'p') + (r.opt.banda | 0)] || 1) * (1 + (Math.random() - 0.5) * FORMA);
+    if (r.rival && !r.jf) r.rival.sp.W *= (AJUSTE[r.opt.rival] || 1) * (1 + (Math.random() - 0.5) * FORMA);
+    if (r.pack) for (const b of r.pack) b.sp.W *= (AJUSTE[(b.team ? 'b' : 'p') + (r.jf ? 'J' : r.opt.banda | 0)] || 1) * (1 + (Math.random() - 0.5) * FORMA);
     if (r.pack) { r.me.ln = 7; r.me.lf = 7; r.me.gy = 0; r.me.gs = 1; }
   }
   const empuje = (b, k) => { const e = EMP[k]; b.kV = e[0]; b.kT = e[1]; };

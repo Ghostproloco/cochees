@@ -29,7 +29,7 @@
     'Mery': ['#f7cdae', '#c0392b', 8, 'pint', '#ffe14a', '#ff4fa3', '#ffe14a', '#24304f', '#ffe14a', '#ff4fa3', 'estrellas', 0, 'orejas', 0, 'poligono', 22],
     'Paqui': ['#b9784e', '#5a2d1c', 4, 'gafas', '#ffa020', '#16245c', '#ffa020', '#3d4a6e', '#16245c', '#ffa020', 'liso', 0, 0, 'ola', 'puerto', 23],
     'Gus': ['#f0bd94', '#8a6a3a', 6, 'bigote', '#ffa020', '#f4f4f6', '#ffa020', '#2f3a34', '#f4f4f6', '#16245c', 'rayo', 0, 0, 0, 'puerto', 23],
-    'Dani': ['#f3cba8', '#6b3f22', 7, 'tirita', '#b07bff', '#f4f4f6', '#b07bff', '#24304f', '#b07bff', '#f4f4f6', 'liso', 0, 0, 0, 'canon', 24],
+    'Dani': ['#e8b48c', '#4a2416', 6, 'tirita', '#4b3a8c', '#e0343f', '#2a1c33', '#24304f', '#b07bff', '#f4f4f6', 'liso', 0, 0, 0, 'canon', 24],
     'Jessi': ['#8a5434', '#e8434f', 9, 'aro', '#b07bff', '#16161a', '#16161a', '#24304f', '#16161a', '#b07bff', 'llamas', 'iris', 0, 'chevron', 'canon', 24],
     'Bolo': ['#d99a6c', '#1a1420', 3, 'barba', '#b07bff', '#ffd21a', '#b07bff', '#1a1d2b', '#ffd21a', '#16161a', 'camo', 0, 'cuernos', 'camo', 'canon', 24],
     'Vane': ['#f0bd94', '#16245c', 1, 'pint', '#2bd67b', '#16161a', '#16161a', '#16161a', '#2bd67b', '#16161a', 'carbono', 'verde', 0, 'kit', 'autopista', 25],
@@ -43,7 +43,18 @@
     'Toni': ['#f0bd94', '#3a2418', 6, 'perilla', '#2b78ff', '#f4f4f6', '#2b78ff', '#24304f', '#1e5bff', '#f4f4f6', 'liso', 0, 0, 0, 'ciudad', 1],
     'Rocío': ['#d99a6c', '#16245c', 2, 'pecas', '#25c2ee', '#f4f4f6', '#2b78ff', '#24304f', '#25c2ee', '#1e5bff', 'estrellas', 'plata', 0, 'ola', 'ciudad', 1],
     'Bubu': ['#8a5434', '#5a5560', 3, 'barba', '#1e5bff', '#d4a635', '#2b78ff', '#3a2c40', '#16245c', '#d4a635', 'cuadros', 0, 0, 'rayas', 'ciudad', 1],
-    'Chispa': ['#f7cdae', '#ffd21f', 5, 'pint', '#4fd2ff', '#ffd21f', '#2b78ff', '#1a1d2b', '#ffd21a', '#1e5bff', 'rayo', 'oro', 'cresta', 'rayo', 'ciudad', 1],
+    'Chispa': ['#f0bd94', '#ff3f9a', 0, 'cascos', '#ff4fa3', '#16161a', '#2a1c33', '#1a1d2b', '#ff4fa3', '#16161a', 'rayo', 'iris', 'orejas', 'rayo', 'ciudad', 1], // v2.0: la misma Chispa que la jefa del polígono
+    // jefes (js/jefes.js): casco, ropa y moto a juego con su retrato
+    'El Rubio': ['#d99a6c', '#ffd24a', 10, 'sol', '#e0242f', '#ffd21a', '#c8202c', '#24304f', '#ffd21a', '#e0242f', 'estrellas', 'oro', 0, 'llamas', 'neon', 31],
+    'Bulldog': ['#d99a6c', '#1a1420', 3, 'perilla', '#16161a', '#ffd21a', '#26222c', '#16161a', '#26222c', '#ffd21a', 'carbono', 'oro', 'cuernos', 'rayas', 'fundicion', 32],
+    'Lupe': ['#b9784e', '#a8432a', 4, 'aro', '#ff8a1f', '#25c2ee', '#2b3a7a', '#24304f', '#ff8a1f', '#8a3ffc', 'arcoiris', 'iris', 0, 'salpica', 'puerto', 33],
+    'Rata': ['#d99a6c', '#2b1a14', 6, 'cicatriz', '#16161a', '#e0242f', '#1c1c24', '#24304f', '#16161a', '#e0242f', 'cuadros', 'rojo', 0, 'rayas', 'canal', 34],
+    'DJ Voltio': ['#8a5434', '#5a2d1c', 9, 'sol', '#8a3ffc', '#25e0d0', '#1fae9f', '#2a1c4a', '#25c2ee', '#8a3ffc', 'rayo', 'iris', 'antena', 'grafiti', 'neon', 35],
+    'Inspectora Vidal': ['#d99a6c', '#3a1f18', 8, 'pint', '#f4f4f6', '#1e5bff', '#d8ff2a', '#1c2a4a', '#f4f4f6', '#1e5bff', 'liso', 0, 0, 0, 'autopista', 36],
+    'Gemelos Kato': ['#e8b48c', '#1a1420', 2, 'cascos', '#9be22b', '#16161a', '#9be22b', '#16161a', '#9be22b', '#16161a', 'carbono', 'verde', 'aleron', 'chevron', 'sierra', 37],
+    'Sombra': ['#6b5040', '#16161a', 7, 'panuelo', '#16161a', '#8a3ffc', '#16161a', '#16161a', '#16161a', '#8a3ffc', 'carbono', 'iris', 0, 'tribal', 'sierra', 38],
+    'El Toro': ['#b9784e', '#16161a', 0, 'perilla', '#16161a', '#d4a635', '#1c1a1c', '#16161a', '#16161a', '#d4a635', 'llamas', 'oro', 'cuernos', 'tribal', 'autopista', 39],
+    'La Reina': ['#b9784e', '#3a1f18', 1, 'pint', '#e0242f', '#f4f4f6', '#1c1a1c', '#16161a', '#e0242f', '#f4f4f6', 'rayo', 'rojo', 0, 'llamas', 'autopista', 40],
     'Tuercas': ['#b9784e', '#1a1420', 0, 'gafas', '#1e5bff', '#ff7a1a', '#2b5a9c', '#24304f', '#1e5bff', '#ff7a1a', 'carbono', 0, 'antena', 'numero', 'ciudad', 1],
   };
   // lo que te dicen: al verte la primera vez · cuando te ganaron la última
@@ -153,7 +164,7 @@
     if (q.izq) G.outlined('TU PEÑA', 20, 36, 26, '#ffffff', 'left', 8); else nom('TÚ', 24, 66, 54, 'left');
     c.restore(); lado(false, col);
     if (q.der.length > 1) q.der.forEach((n, i) => cara(c, 398 + (i % 2) * 104 + (i > 1 ? -14 : 0), 48 + (i > 1 ? 112 : 0), 96, 98, n));
-    else { const n = q.der[0]; c.save(); c.translate(448, 12); c.scale(1.9, 1.9); busto(c, de(n)); c.restore(); }
+    else { const n = q.der[0], im = q.img && q.img(); if (im) { const h = 252, w = h * im.naturalWidth / im.naturalHeight; c.drawImage(im, 536 - w / 2, 6, w, h); } else { c.save(); c.translate(448, 12); c.scale(1.9, 1.9); busto(c, de(n)); c.restore(); } }
     if (q.suya) M.drawBike(c, q.suya[0], 352, 282, 0, 0.22, { st: q.suya[1], esc: q.suya[2] });
     if (q.der.length > 1) nom(q.tit.toUpperCase(), 628, 300, 32, 'right'); else { nom(q.tit.toUpperCase(), 628, 262, 50, 'right'); }
     if (q.sitio) { c.font = 'italic 900 13px ' + G.FONT; const w = c.measureText(G.L(q.sitio)).width + 26; G.plate(628 - w, q.der.length > 1 ? 306 : 268, w, 20, { f: '#f4f0e6', d: '#e2dbc8', o: INK }, { sk: 5, sh: 2 }); G.text(q.sitio, 628 - w / 2, (q.der.length > 1 ? 306 : 268) + 15, 13, INK, 'center', 900, true); }
