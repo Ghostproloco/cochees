@@ -45,6 +45,7 @@
     else Q.good = 0;
   }
   G.calidad = () => qual;
+  G.nivel = (bajo, medio, alto) => qual === 2 ? alto : qual ? medio : bajo; // v2.0: cuánto efecto toca en esta calidad (solo dibujo: nunca física ni azar)
   G.calidadFija = () => fix;
   G.setCalidad = v => { fix = v >= 0 && v <= 2 ? v | 0 : -1; try { fix >= 0 ? localStorage.setItem('rr.qfix', String(fix)) : localStorage.removeItem('rr.qfix'); } catch (e) {}
     Q.good = 0; if (fix >= 0 && fix !== qual) { qual = fix; applyQ(); } };

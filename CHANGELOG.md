@@ -2,7 +2,7 @@
 
 El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aquí, solo el resumen.
 
-## v2.0 · La calle es tuya (en marcha, por fases)
+## v2.0 · La calle es tuya
 - Todas las calles, pintadas de nuevo con el mismo trazo: ciudad, casco viejo, neón, puerto, costa, sierra…
 - La pantalla se llena entera, también en móviles alargados.
 - Abre bastante más rápido: descarga menos de la mitad que antes.
@@ -64,6 +64,14 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - LA SEMANA: contrarreloj y caballitos con clasificación, por carnet. Mismo circuito y misma moto prestada para todos; cambia cada lunes. Y la clasificación de la NOCHE DE HOY.
 - Solo cuentan las carreras comprobadas: el servidor vuelve a jugar tu carrera entera. En contrarreloj, cada obstáculo mal pasado suma 1 segundo.
 - Reta a quien quieras de la lista. Si hay poca gente, corren pilotos de la casa, marcados como CASA.
+- BAJO, MEDIO y ALTO quitan efectos de verdad, no solo nitidez: en un móvil justo va bastante más suelto.
+- El clip va hasta 30 imágenes por segundo donde el móvil puede y sigue a tu moto. La repetición ya no la tapa con los mandos.
+- Botón CUENTA en AJUSTES: guarda tu partida, sal o borra tu cuenta.
+- El examen del carnet se guarda a medias: si sales, no pierdes la tasa ni los aciertos.
+- Borrar la partida pide confirmar en una ventana aparte. Un doble toque ya no compra dos mejoras.
+- Con dos pestañas abiertas, la vieja ya no pisa lo que has jugado en la nueva. Y si el móvil no tiene sitio, te avisa.
+- Dejar el reto de la Inspectora ya no te pone multa. El encargo de Rosa sigue ahí si sales a medias.
+- En SALTOS se cobra por llegar o por puntos: caerse sin parar ya no paga.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

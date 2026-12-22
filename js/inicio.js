@@ -30,7 +30,7 @@
   const FAR = [92, 372, 660]; // farolas
   function farolas(c, sw, t) {
     for (const x0 of FAR) { const x = x0 - sw; c.fillStyle = INK; c.fillRect(x - 3, 74, 6, 146); c.fillRect(x - 32, 72, 34, 6); c.fillStyle = '#33406a'; c.fillRect(x - 1.5, 76, 3, 142); c.fillRect(x - 30, 73.6, 31, 2.8); c.fillStyle = INK; c.fillRect(x - 37, 74, 18, 7); c.fillStyle = '#fff0b8'; c.fillRect(x - 35, 77, 14, 3.4); }
-    c.save(); c.globalCompositeOperation = 'lighter'; const h = C().halo('#ffc878'); for (const x0 of FAR) { const x = x0 - sw - 28, a = 0.62 + 0.05 * Math.sin(t * 9 + x0) * (Math.sin(t * 1.3 + x0) > 0.8 ? 4 : 1); c.globalAlpha = Math.max(0, a); c.drawImage(h, x - 62, 80 - 62, 124, 124); c.globalAlpha = 0.3; c.drawImage(h, x - 84, 262 - 26, 168, 52); c.globalAlpha = 0.34; c.drawImage(h, x - 14, 226, 28, 110); } c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter'; const h = C().halo('#ffc878'); for (const x0 of FAR) { const x = x0 - sw - 28, a = 0.62 + 0.05 * Math.sin(t * 9 + x0) * (Math.sin(t * 1.3 + x0) > 0.8 ? 4 : 1); c.globalAlpha = Math.max(0, a); c.drawImage(h, x - 62, 80 - 62, 124, 124); if (!G.calidad()) continue; c.globalAlpha = 0.3; c.drawImage(h, x - 84, 262 - 26, 168, 52); c.globalAlpha = 0.34; c.drawImage(h, x - 14, 226, 28, 110); } c.restore();
   }
   // faro: haz ya pintado (una vez) que sale de la moto
   let HAZ = null;
@@ -104,20 +104,20 @@
     M().giveStarter(); const id = d.cur, own = d.own[id] || { up: {}, col: 0 }, B = M().MOTOS[id], key = B.imgs[Math.min(own.col | 0, B.imgs.length - 1)], mt = root.MOTOMETA[key];
     G.puerta = null; const h = hora(), wet = llueve(), sw = Math.sin(t * 0.32) * 9 + (gas.k * Math.sin(t * 61) * 1.1), k = G.k0;
     const donde = G.Barrio && G.Barrio.sede ? G.Barrio.sede() : 'casco';
-    C().pinta(c, donde, 260 + sw, t, Object.assign({ x0: G.X0 - 8, x1: G.X1 + 8 }, L0), { prog: avance(d), sky: CIELO[h], dia: h === 'dia' ? 1 : 0, gente: 3 });
+    C().pinta(c, donde, 260 + sw, t, Object.assign({ x0: G.X0 - 8, x1: G.X1 + 8 }, L0), { prog: avance(d), sky: CIELO[h], dia: h === 'dia' ? 1 : 0, gente: G.nivel(1, 2, 3) });
     // gente por la acera
-    const P = paseo(Math.round(k * 4) / 4), an = G.X1 - G.X0 + 90; for (const p of P.L) { const x = (((p.x + p.v * t) % an) + an) % an - 45 + G.X0; c.drawImage(p.f[Math.floor(t * Math.abs(p.v) * 0.22 + p.x) & 1], x - 20 - sw * 0.7, 219 - 58, 40, 62); }
+    const P = paseo(Math.round(k * 4) / 4), an = G.X1 - G.X0 + 90; for (const p of G.calidad() ? P.L : P.L.slice(0, Math.ceil(P.L.length / 2))) { const x = (((p.x + p.v * t) % an) + an) % an - 45 + G.X0; c.drawImage(p.f[Math.floor(t * Math.abs(p.v) * 0.22 + p.x) & 1], x - 20 - sw * 0.7, 219 - 58, 40, 62); }
     farolas(c, sw, t); trafico(c, t, 250, 0.24);
     const cx = 214, gy = 296; plaza(c, cx, 262, 306, 330, 402, t);
     if (!mt) return; const s = 0.45, wb = (mt.f[0] - mt.r[0]) * s, rx = cx - wb / 2, vib = Math.sin(t * 52) * (0.35 + gas.k * 0.9);
     // reflejo de la moto en el agua
-    c.save(); c.beginPath(); c.rect(G.X0, gy, G.X1 - G.X0, G.Y1 - gy); c.clip(); c.globalAlpha = 0.2; c.translate(0, gy * 2 + 1); c.scale(1, -1); { const cv = hoja('refl', key + JSON.stringify(own.st || 0) + (own.up.escape | 0) + (G.Mejoras ? G.Mejoras.clave(own.up) : ''), 1, rx - 70, gy - 160, wb + 150, 170, g => G.Moto.drawBike(g, key, rx, gy, 0, s, { st: own.st, esc: own.up.escape | 0, up: own.up })); c.drawImage(cv, rx - 70, gy - 160, wb + 150, 170); } c.restore();
+    if (G.calidad()) { c.save(); c.beginPath(); c.rect(G.X0, gy, G.X1 - G.X0, G.Y1 - gy); c.clip(); c.globalAlpha = 0.2; c.translate(0, gy * 2 + 1); c.scale(1, -1); { const cv = hoja('refl', key + JSON.stringify(own.st || 0) + (own.up.escape | 0) + (G.Mejoras ? G.Mejoras.clave(own.up) : ''), 1, rx - 70, gy - 160, wb + 150, 170, g => G.Moto.drawBike(g, key, rx, gy, 0, s, { st: own.st, esc: own.up.escape | 0, up: own.up })); c.drawImage(cv, rx - 70, gy - 160, wb + 150, 170); } c.restore(); }
     c.fillStyle = 'rgba(4,6,16,.5)'; c.beginPath(); c.ellipse(cx, gy + 2, wb * 0.86, 6, 0, 0, 7); c.fill();
-    const nH = 7 + Math.round(gas.k * 9); for (let i = 0; i < nH; i++) { const a = ((t * (0.5 + gas.k * 0.7) + i / nH) % 1), r = 6 + a * (26 + gas.k * 26); c.globalAlpha = (1 - a) * (0.55 + 0.45 * gas.k); c.drawImage(HUMO(), rx - 26 - a * (62 + gas.k * 60) - r, gy - 20 - a * 34 - r + Math.sin(i * 3 + t) * 3, r * 2, r * 2); } c.globalAlpha = 1;
+    const nH = G.nivel(4, 6, 7) + Math.round(gas.k * G.nivel(4, 7, 9)); for (let i = 0; i < nH; i++) { const a = ((t * (0.5 + gas.k * 0.7) + i / nH) % 1), r = 6 + a * (26 + gas.k * 26); c.globalAlpha = (1 - a) * (0.55 + 0.45 * gas.k); c.drawImage(HUMO(), rx - 26 - a * (62 + gas.k * 60) - r, gy - 20 - a * 34 - r + Math.sin(i * 3 + t) * 3, r * 2, r * 2); } c.globalAlpha = 1;
     const pinta = g => G.Moto.drawBike(g, key, rx, gy + (gas.k ? vib * 0.4 : 0), gas.k * 0.045, s, { esc: own.up.escape | 0, up: own.up, st: own.st, spin: gas.k * t * 3, lean: Math.sin(t * 1.7) * 0.025 + gas.k * 0.06, bob: Math.sin(t * 2.2) * 0.5 + (gas.k ? vib * 0.5 : 0), brake: t % 6 < 0.4 });
     if (gas.k > 0.02) pinta(c); else c.drawImage(hoja('moto', key + JSON.stringify(own.st || 0) + (own.up.escape | 0) + (G.Mejoras ? G.Mejoras.clave(own.up) : ''), 12, rx - 90, gy - 190, wb + 190, 200, pinta), rx - 90, gy - 190 + Math.round(vib) * 0.5, wb + 190, 200);
     haz(c, key, mt, rx, gy, s, t);
-    if (wet) lluvia(c, t, G.calidad && G.calidad() < 2 ? 40 : 80); gasPaso(id);
+    if (wet) lluvia(c, t, G.nivel(26, 52, 90)); gasPaso(id);
     G.ui.push({ x: rx - 40, y: 118, w: wb + 84, h: 182, go: () => {}, hold: v => { gas.on = v; if (v) { G.vib && G.vib(12); G.save.tut && (G.save.tut.gas = 1); } } });
     // arriba: tú, tu dinero, retos y ajustes
     const vg = c.createLinearGradient(0, G.Y0, 0, 62); vg.addColorStop(0, 'rgba(5,7,20,.62)'); vg.addColorStop(1, 'rgba(5,7,20,0)'); c.fillStyle = vg; c.fillRect(0, 0, W, 62);
@@ -129,9 +129,10 @@
     ficha(c, d, t);
     PU.forEach(([n, col, ic, fn], i) => puerta(c, 10 + i * 157, 311, 149, 44, n, col, ic, fn, !i && G.Vecinos && !!G.Vecinos.nuevo(d)));
     if (!(G.save.tut || {}).gas && (d.liga | 0) > 0) { const a = 0.6 + 0.4 * Math.sin(t * 5); c.save(); c.globalAlpha = a; G.tag('MANTÉN EL DEDO', cx, 108, 14, '#ffd21f'); c.restore(); }
-    if (!G.ScreenUI.dailyDone) { G.ScreenUI.dailyDone = true; const n = Save.daily(); if (n) { Snd.gem(); } }
+    const hoy = Save.dayOf(Date.now()); if (diaV && diaV !== hoy) G.ScreenUI.dailyDone = false; diaV = hoy; if (!G.ScreenUI.dailyDone) { G.ScreenUI.dailyDone = true; /* v2.0: también si el juego se quedó abierto de un día para otro */ const n = Save.daily(); if (n) { Snd.gem(); } }
     guardar(c, d); if (G.Pique) G.Pique.aviso();
   }
+  let diaV = '';
   // después de tu primera victoria: guarda tu garaje (una vez, sin obligar)
   function guardar(c, d) {
     const s = G.save.guia = G.save.guia || { got: {} }, A = root.AccountCloud; if (s.nube || !(d.liga | 0) || !A || !A.guest || (G.clock - G.modeAt) < 0.8) return; if (G.save.daily && G.save.daily.pend != null) return;
@@ -151,7 +152,7 @@
     c.fillStyle = 'rgba(4,6,16,.55)'; c.beginPath(); c.ellipse(cx - 40, gy + 3, 110, 7, 0, 0, 7); c.fill();
     const st = { c1: '#2b78ff', c2: '#f4f4f6', casco: '#ffd21f', cascoR: '#16161a', chq: '#16161a', pan: '#24304f', cd: 'rayo', vis: 'azul', vinilo: 'rayo', llanta: '#ffd21a' }; const caja = [cx - 260, gy - 330, 470, 350]; c.drawImage(hoja('port', im, 24, ...caja, g => G.Moto.drawBike(g, im, cx - 90, gy, a, s, { spin: t * 34, spinF: t * 12, pose: 4, st, esc: 3, lean: Math.sin(t * 1.9) * 0.03 })), ...caja); { const e = Math.cos(a), i = Math.sin(a), L = M().faro && M().faro(im), F = L && L.f; if (F) { const u = (F.x - mt.r[0]) * s, v = (F.y - mt.r[1] - mt.r[2]) * s, hx = cx - 90 + u * e + v * i, hy = gy - u * i + v * e; c.save(); c.translate(hx, hy); c.rotate(-a); c.globalCompositeOperation = 'lighter'; if (!HAZ) haz(c, im, mt, -900, 0, s, t); c.drawImage(HAZ, 0, -52, 420, 120); c.drawImage(C().halo('#fff0c0'), -40, -40, 80, 80); c.restore(); } }
     for (let i = 0; i < 10; i++) { const q = ((t * 2.3 + i * 0.137) % 1), x = cx - 96 - q * 90 * (0.5 + (i * 37 % 10) / 10), y = gy - 2 - Math.sin(q * 3.1) * (10 + i * 2); c.fillStyle = i % 2 ? '#ffd21f' : '#ff8a3a'; c.globalAlpha = 1 - q; c.fillRect(x, y, 5 - q * 3, 2); } c.globalAlpha = 1; // chispas
-    lluvia(c, t, G.calidad && G.calidad() < 2 ? 50 : 100);
+    lluvia(c, t, G.nivel(32, 64, 110));
     const vg = c.createLinearGradient(G.X0, 0, 330, 0); vg.addColorStop(0, 'rgba(6,5,24,.72)'); vg.addColorStop(1, 'rgba(6,5,24,0)'); c.fillStyle = vg; c.fillRect(0, G.Y0, W, G.Y1 - G.Y0);
     const b = Math.max(0, 1 - (t % 4.6) * 5) * 0.03, lx = 24 + G.PL; c.save(); c.translate(lx, 92); c.scale(1 + b, 1 + b); G.logoAlto(0, 0, 88); c.restore(); c.save(); c.rotate(-0.045); G.outlined('LA CALLE ES TUYA', lx + 10, 214, 25, '#ffd21f', 'left', 7); c.restore();
   }
@@ -201,7 +202,7 @@
   if (!S.barrio) S.barrio = S.modos;
   S.nocheRetos = () => { const d = M().data(); postales(G.Noche && G.Noche.on ? 'OTROS RETOS' : 'LA NOCHE', [
     ['ELIMINACIÓN', 'fundicion', '#ff3b52', () => M().elimStart(), String((d.elim || {}).w | 0), mono('Bruno', 'mrt', 0.7)],
-    ['SUPERVIVENCIA', 'puerto', '#ffb347', () => M().start('cab', { v: 'superv' }), Math.round(d.best.cabSv || 0) + ' m', mono('Yaiza', 'sendasm', 0.8)],
+    ['SUPERVIVENCIA', 'puerto', '#ffb347', () => M().start('cab', { v: 'superv', de: 'retos' }), Math.round(d.best.cabSv || 0) + ' m', mono('Yaiza', 'sendasm', 0.8)],
     ['COPAS', 'neon', '#ffd21f', () => { G.mode = 'motoCopas'; }, '', mono('El Jefe', 'gpr')]], G.Noche && G.Noche.on ? 'noche' : null); }; if (!S.noche) S.noche = S.nocheRetos; // v2.0: LA NOCHE está en js/noche-vista.js
   S.garaje = () => { const d = M().data(); postales('GARAJE', [
     ['MOTOS', 'poligono', '#2b9bff', () => { G.mode = 'motos'; }, Object.keys(d.own).length + '/' + M().IDS.length, mono('Tano', 'aerox')],

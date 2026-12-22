@@ -72,6 +72,8 @@
     const t = s.trim();
     if (t !== s && t) { const y = EX[t] || UP[t]; if (y) return s.replace(t, y); }
     if (depth > 2 || t.length < 2) return s;
+    // v2.0: antes que las plantillas, la frase entera sin su símbolo («✔ Gana a una banda en 4 contra 4») o sin sus comillas («…»)
+    const q0 = /^«[^«»]+»$/.test(t) ? ['«', t.slice(1, -1), '»'] : affix(s, false); if (q0) { const y = EX[q0[1]] || UP[q0[1]]; if (y) return q0[0] + y + q0[2]; }
     for (const T of TPL) {
       if (!s.includes(T.lit)) continue;
       const m = T.re.exec(s); if (!m) continue;

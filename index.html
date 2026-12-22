@@ -264,6 +264,6 @@
 <script src="js/timing.js"></script>
 <script src="js/main.js"></script>
 <script>/* v0.25: app instalable (Safari › Compartir › Añadir a pantalla de inicio) */
-if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => { const nuevo = !navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (nuevo && r.active) setTimeout(() => r.active.postMessage({ guarda: [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(e => e.name)) }), 6000); }).catch(() => {}); }); /* v2.0: la primera visita ya deja el juego listo para abrir sin conexión */</script>
 </body>
 </html>

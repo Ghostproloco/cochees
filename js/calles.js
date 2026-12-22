@@ -227,7 +227,7 @@
     if (!S.tierra) { const w = v.mid.width, h = Math.round((o.bottom - o.roadTop) * k), r = v.refl = mk(w, h), x = r.getContext('2d'); x.save(); x.scale(1, -0.86); x.globalAlpha = S.grada ? 0.4 : 0.5; x.drawImage(v.mid, 0, -v.mid.height); x.restore(); x.globalCompositeOperation = 'destination-out'; const q = x.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,.25)'); q.addColorStop(0.75, 'rgba(0,0,0,.85)'); q.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = q; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(0,0,0,.55)'; for (let y = 3; y < h; y += Math.round(5 * k)) x.fillRect(0, y, w, Math.max(1, k * 1.2)); }
     v.px = [v.mid, v.sky, v.far, v.road, v.refl].reduce((a, c) => a + (c ? c.width * c.height : 0), 0); return v;
   }
-  function guarda(key, v) { CA.set(key, v); let t = 0; for (const q of CA.values()) t += q.px; for (const [q, w] of CA) { if (t <= MAXPX || CA.size < 3 || w === v) break; t -= w.px; CA.delete(q); } return v; }
+  function guarda(key, v) { CA.set(key, v); let t = 0; for (const q of CA.values()) t += q.px; for (const [q, w] of CA) { if (t <= MAXPX * (root.G && root.G.calidad ? [0.5, 0.75, 1][root.G.calidad()] : 1) || CA.size < 3 || w === v) break; t -= w.px; CA.delete(q); } return v; }
   function tiras(id, o) {
     if (!M[id]) return null; const key = clave(id, o = o || {}); let v = CA.get(key); if (v) { CA.delete(key); CA.set(key, v); return v; }
     let it = hacer(id, o); if (trab && trab.key === key) { it = trab.it; sd = trab.sd; trab = null; } // ya estaba a medias: se termina
@@ -253,13 +253,13 @@
     c.imageSmoothingEnabled = false; c.drawImage(V.sky, x0, rt - sh, an, sh); sua(2); // v2.0d1: esta línea se había quedado dentro del comentario y no se veía el cielo
     repiteZ(c, V.far, (cam * 0.05 + L.bx + (X0 - L.vx) / zf) * k, rt - (V.far.height + 8 * k) * zf, x0, x1, zf);
     c.fillStyle = S.campo ? dark(S.lejos[1], 0.05) : S.lejos[1]; c.fillRect(x0, rt - Math.round(9 * k * zf), an, Math.round(9 * k * zf));
-    const um = u(par), ur = u(1); sua(1); repiteZ(c, V.mid, um, rt - V.mid.height * z, x0, x1, z); sua(2); repiteZ(c, V.road, ur, rt, x0, x1, z); if (V.refl) repiteZ(c, V.refl, um, rt, x0, x1, z);
+    const um = u(par), ur = u(1); sua(1); repiteZ(c, V.mid, um, rt - V.mid.height * z, x0, x1, z); sua(2); repiteZ(c, V.road, ur, rt, x0, x1, z); if (V.refl && Qc) repiteZ(c, V.refl, um, rt, x0, x1, z);
     const R1 = (y, h, f) => { c.fillStyle = f; c.fillRect(x0, y, an, Math.max(1, Math.round(h * kz))); }, J = (p, w, y, h, f) => { const a = p * kz; c.fillStyle = f; for (let x = x0 - (((ur * z) % a) + a) % a; x < x1; x += a) c.fillRect(Math.round(x), y, Math.max(1, Math.round(w * kz)), Math.max(1, Math.round(h * kz))); };
     R1(rt, 5, S.ac); R1(rt - 1, 1.4, INK); R1(rt + Math.round(5 * kz), 1.8, INK); J(38, 1, rt, 5, INK);
     if (!S.tierra && L.laneY && L.laneY < L.bottom) J(60, 30, Yz(L.laneY), 2.6, 'rgba(244,240,230,.75)');
     const fondo = c.canvas.height; if (L.curbY && L.curbY < L.bottom) { const cy = Yz(L.curbY); c.fillStyle = S.tierra ? dark(S.ac, 0.25) : dark(S.ac, 0.35); c.fillRect(x0, cy, an, Math.max(0, fondo - cy)); R1(cy, 2.4, light(S.ac, 0.15)); R1(cy - 1, 1.6, INK); if (!S.tierra) J(38, 1, cy, L.bottom - L.curbY + 1, INK); }
     else if (Yz(L.bottom) < fondo) { c.fillStyle = S.suelo[1]; c.fillRect(x0, Yz(L.bottom) - 1, an, fondo); }
-    c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; const u0 = um / k, an2 = W / z; for (const s of V.signs) { const p = (((s[0] - u0) + 60) % V.per + V.per) % V.per - 60; if (p > an2 + 40 || n > 9) continue; n++; const a = s[2] ? 0.2 + 0.1 * Math.sin(clock * 3 + s[0]) - (Math.sin(clock * 11 + s[0]) * Math.sin(clock * 2.3 + s[0]) > 0.8 ? 0.16 : 0) : (Math.sin(clock * 2.6 + s[0]) > 0 ? 0.8 : 0.1), rr = (s[2] ? 26 + s[2] * 0.5 : 11) * z; c.globalAlpha = Math.max(0, a); c.drawImage(halo(s[3]), X0 + p * z - rr, B + (L.roadTop + s[1] - B) * z + L.cy - rr, rr * 2, rr * 2); } c.restore();
+    c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; const u0 = um / k, an2 = W / z; for (const s of V.signs) { const p = (((s[0] - u0) + 60) % V.per + V.per) % V.per - 60; if (p > an2 + 40 || n >= [3, 7, 10][Qc]) continue; n++; const a = s[2] ? 0.2 + 0.1 * Math.sin(clock * 3 + s[0]) - (Math.sin(clock * 11 + s[0]) * Math.sin(clock * 2.3 + s[0]) > 0.8 ? 0.16 : 0) : (Math.sin(clock * 2.6 + s[0]) > 0 ? 0.8 : 0.1), rr = (s[2] ? 26 + s[2] * 0.5 : 11) * z; c.globalAlpha = Math.max(0, a); c.drawImage(halo(s[3]), X0 + p * z - rr, B + (L.roadTop + s[1] - B) * z + L.cy - rr, rr * 2, rr * 2); } c.restore();
     return true;
   }
   function pinta(c, id, cam, clock, L, o) {
@@ -269,7 +269,7 @@
     if (Y(L.top) > 0) { c.fillStyle = (o && o.sky || S.sky)[0]; c.fillRect(x0, L.mini ? Y(L.top) : 0, x1 - x0, Y(L.top) + 1); }
     c.drawImage(V.sky, x0, rt - V.sky.height); repite(c, V.far, (cam * 0.05 + X0) * k, rt - V.far.height - Math.round(8 * k), x0, x1);
     c.fillStyle = S.campo ? dark(S.lejos[1], 0.05) : S.lejos[1]; c.fillRect(x0, rt - Math.round(9 * k), x1 - x0, Math.round(9 * k));
-    const pm = (cam * par + X0) * k, pr = (cam + X0) * k; repite(c, V.mid, pm, rt - V.mid.height, x0, x1); repite(c, V.road, pr, rt, x0, x1); if (V.refl) repite(c, V.refl, pm, rt, x0, x1);
+    const pm = (cam * par + X0) * k, pr = (cam + X0) * k; repite(c, V.mid, pm, rt - V.mid.height, x0, x1); repite(c, V.road, pr, rt, x0, x1); if (V.refl && (L.mini || !root.G || !root.G.calidad || root.G.calidad())) repite(c, V.refl, pm, rt, x0, x1);
     const R1 = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, Math.max(1, Math.round(h * k))); }, J = (p, w, y, h, f) => { const a = Math.round(p * k); c.fillStyle = f; for (let x = x0 - (((Math.round(pr)) % a) + a) % a; x < x1; x += a) c.fillRect(x, y, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); };
     R1(x0, rt, x1 - x0, 5, S.ac); R1(x0, rt - 1, x1 - x0, 1.4, INK); R1(x0, rt + Math.round(5 * k), x1 - x0, 1.8, INK); J(38, 1, rt, 5, INK);
     if (!S.tierra && L.laneY && L.laneY < L.bottom) J(60, 30, Y(L.laneY), 2.6, 'rgba(244,240,230,.75)');
@@ -277,7 +277,7 @@
     if (!L.mini && Y(L.bottom) < c.canvas.height) { c.fillStyle = L.curbY && L.curbY < L.bottom ? dark(S.ac, 0.45) : S.suelo[1]; c.fillRect(x0, Y(L.bottom) - 1, x1 - x0, c.canvas.height); }
     c.restore(); if (L.mini) return true;
     // rótulos que respiran y balizas
-    c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; for (const s of V.signs) { const x = (((s[0] - cam * par - X0) + 60) % V.per + V.per) % V.per - 60 + X0; if (x > X0 + W + 40 || n > 9) continue; n++; const a = s[2] ? 0.2 + 0.1 * Math.sin(clock * 3 + s[0]) - (Math.sin(clock * 11 + s[0]) * Math.sin(clock * 2.3 + s[0]) > 0.8 ? 0.16 : 0) : (Math.sin(clock * 2.6 + s[0]) > 0 ? 0.8 : 0.1), r = s[2] ? 26 + s[2] * 0.5 : 11; c.globalAlpha = Math.max(0, a); c.drawImage(halo(s[3]), x - r, L.roadTop + s[1] - r, r * 2, r * 2); } c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter'; let n = 0; for (const s of V.signs) { const x = (((s[0] - cam * par - X0) + 60) % V.per + V.per) % V.per - 60 + X0; if (x > X0 + W + 40 || n >= (root.G && root.G.nivel ? root.G.nivel(3, 7, 10) : 10)) continue; n++; const a = s[2] ? 0.2 + 0.1 * Math.sin(clock * 3 + s[0]) - (Math.sin(clock * 11 + s[0]) * Math.sin(clock * 2.3 + s[0]) > 0.8 ? 0.16 : 0) : (Math.sin(clock * 2.6 + s[0]) > 0 ? 0.8 : 0.1), r = s[2] ? 26 + s[2] * 0.5 : 11; c.globalAlpha = Math.max(0, a); c.drawImage(halo(s[3]), x - r, L.roadTop + s[1] - r, r * 2, r * 2); } c.restore();
     return true;
   }
   // Postal de una calle (w × h en px lógicos) para tarjetas y fichas: se pinta una vez y se guarda
