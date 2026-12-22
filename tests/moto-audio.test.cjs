@@ -16,7 +16,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
     res.setHeader('content-type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.wav':'audio/wav','.mp3':'audio/mpeg'})[path.extname(target)]||'application/octet-stream');fs.createReadStream(target).pipe(res);
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!/angle|swiftshader|use-gl|webgl|ignore-gpu/.test(a)&&(!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))).concat('--disable-gpu','--disable-accelerated-2d-canvas')});
   t.after(async()=>{await browser.close();await new Promise(r=>server.close(r));});
   const origin='http://127.0.0.1:'+server.address().port;
   const context=await browser.newContext({viewport:{width:1000,height:562}});
@@ -71,7 +71,7 @@ test('motores: PCM audible, carga fallida, cinco familias, silencio y recuperaci
   await page.evaluate(()=>{Snd.setOn(true);Snd.music(false);});await page.waitForTimeout(1600);
   console.log('PCM motores:',JSON.stringify(results));
   // Integración del juego: no depende de la cuenta ni de proveedores externos.
-  await page.goto(origin);await page.locator('#guest-play').click({timeout:15000});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
+  await page.goto(origin);await page.waitForFunction(()=>window.AccountCloud&&AccountCloud.fuera&&window.RR&&RR.Inicio,null,{timeout:15000});await page.evaluate(()=>{AccountCloud.jugar();RR.mode='home';});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
   await page.evaluate(()=>{G.save.guia={intro:1,got:{}};G.save.tut={moto_arr:1};Snd.init();Snd.setMix('motor',1);Motos.start('arr',{rival:0});});
   await page.waitForFunction(()=>MotoSound.state().some(v=>v.id==='me'&&v.sampled));
   assert.ok(await page.evaluate(()=>G.Moto.state.me.eng));

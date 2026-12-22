@@ -150,6 +150,7 @@
     nav.forEach(([ic, t, sub, fn, o], i) => navItem(nx + i * nw, ny, nw, nh, ic, t, sub, fn, o));
   }
   S.home = () => {
+    if (G.Inicio && G.Inicio.on) return G.Inicio.home(); // v2.0: inicio vivo (js/inicio.js)
     if (G.SOLO_MOTOS && root.Motos && root.Motos.stage) return homeMotos();
     const c = G.ctx, bg = Scenes.img('menu3d'), own = Save.car(), b = Cars.BODIES[G.save.cur];
     if (bg) c.drawImage(bg, 0, 0, W, H); else { c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H); }
@@ -675,9 +676,10 @@
 
   // ---------- Ajustes ----------
   S.settings = () => {
-    const c = G.ctx, s = G.save; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, s = G.save; G.bg('poligono');
     G.header('AJUSTES', () => { ui.confirm = 0; go('home'); });
-    if (G.SOLO_MOTOS && S.mezcla) G.button(14, 56, 86, 30, '🎚 SONIDO', 'ghost', () => go('mezcla'), 11); // v1.05: mezclador y cámara
+    G.panel(4, 50, 320, 306, 1);
+    if (G.SOLO_MOTOS && S.mezcla) G.button(14, 56, 86, 30, '🔊 SONIDO', 'ghost', () => go('mezcla'), 11); // v1.05: mezclador y cámara
     else G.text('Sonido', 14, 76, 14, '#ffffff', 'left', 800);
     const snd = (on, mus) => { s.sound = on; s.musica = mus; Snd.setOn(on); Snd.music && Snd.music(true); Save.write(); }; // v0.25: música aparte
     G.button(104, 56, 68, 30, 'TODO', s.sound && s.musica !== false ? 'on' : 'ghost', () => snd(true, true), 12);
@@ -705,16 +707,16 @@
     const rows = [['Carreras', s.stats.races], ['Victorias', s.stats.wins], ['Dinero ganado', G.money(s.stats.earned)], ['Coches', Object.keys(s.cars).length + ' de ' + Object.keys(Cars.BODIES).length], ['Rivales de carrera', s.career + ' de ' + CAREER.length]];
     if (G.SOLO_MOTOS && root.Motos) { const M = root.Motos, d = M.data(); rows.splice(3, 2, ['Motos', Object.keys(d.own).length + ' de ' + M.IDS.length], ['Rivales del arrancón', d.liga + ' de ' + M.RIVALES.length]); } // v0.90
     rows.forEach((r, i) => { G.text(r[0], 344, 104 + i * 22, 12.5, G.COL.MUTED, 'left', 600); G.text(String(r[1]), 612, 104 + i * 22, 12.5, '#ffffff', 'right', 800); });
-    if (root.ZA) G.button(330, 316, 296, 24, '🌐 ' + G.L('IDIOMA') + ': ' + ZA.name, 'ghost', () => go('idioma'), 11); // v0.87
-    if (G.SOLO_MOTOS && S.mandos) G.button(330, 282, 296, 28, '⚙ MANDOS Y MARCADOR', 'ghost', () => go('mandos'), 11); // v0.98 (el burnout de antes de salir es de coches)
+    if (root.ZA) G.button(330, 280, 296, 34, '🌐 ' + G.L('IDIOMA') + ': ' + ZA.name, 'ghost', () => go('idioma'), 13); // v0.87
+    if (G.SOLO_MOTOS && S.mandos) G.button(330, 238, 296, 36, '⚙ MANDOS Y MARCADOR', 'ghost', () => go('mandos'), 14); // v0.98 (el burnout de antes de salir es de coches)
     else G.button(330, 282, 296, 28, '🔥 BURNOUT ANTES DE SALIR: ' + (s.burnOff ? 'NO' : 'SÍ'), s.burnOff ? 'ghost' : 'on', () => { s.burnOff = !s.burnOff; Save.write(); Snd.click(); }, 11); // v0.40
-    G.button(330, 236, 296, 40, ui.confirm ? '¿SEGURO? TOCA OTRA VEZ PARA BORRAR' : 'BORRAR PROGRESO', ui.confirm ? 'primary' : 'ghost', () => {
+    G.button(G.SOLO_MOTOS ? 400 : 330, G.SOLO_MOTOS ? 324 : 236, G.SOLO_MOTOS ? 226 : 296, G.SOLO_MOTOS ? 26 : 40, ui.confirm ? '¿SEGURO? TOCA OTRA VEZ PARA BORRAR' : 'BORRAR PROGRESO', ui.confirm ? 'primary' : 'ghost', () => {
       if (ui.confirm) { Save.reset(); ui.confirm = 0; go('home'); } else ui.confirm = 1;
     }, 13);
   };
   // v0.87: elegir idioma (los nombres van en su propio idioma; al elegir se guarda y se recarga)
   S.idioma = () => {
-    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx; G.bg('poligono');
     G.header('IDIOMA', () => go('settings'));
     if (!root.ZA) return;
     ZA.langs.forEach(([code, name], i) => {

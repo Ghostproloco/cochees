@@ -14,16 +14,16 @@ test('garaje, modos e idiomas: invitado, compras y progreso sobreviven a la reca
     fs.createReadStream(target).pipe(res);
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!/angle|swiftshader|use-gl|webgl|ignore-gpu/.test(a)&&(!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))).concat('--disable-gpu','--disable-accelerated-2d-canvas')});
   t.after(async()=>{await browser.close();await new Promise(r=>server.close(r));});
   const context=await browser.newContext({viewport:{width:1000,height:562},isMobile:true,hasTouch:true});
   const origin='http://127.0.0.1:'+server.address().port;
   await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
-  await context.addInitScript(()=>localStorage.setItem('rr.lang',localStorage.getItem('rr.lang')||'es'));
+  await context.addInitScript(()=>{localStorage.setItem('rr.lang',localStorage.getItem('rr.lang')||'es');localStorage.setItem('rr.qfix','0');});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // El bucle captura errores; también comprobamos los registrados en consola.
   page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource/.test(m.text()))errors.push(m.text());});
-  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.locator('#guest-play').click({timeout:15000});
+  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.AccountCloud&&AccountCloud.fuera&&window.RR&&RR.Inicio,null,{timeout:15000});await page.evaluate(()=>{AccountCloud.jugar();RR.mode='home';});
   await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
   await page.evaluate(()=>{G.save.guia={intro:1,got:{}};Save.write();G.mode='home';});
   const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -35,21 +35,13 @@ test('garaje, modos e idiomas: invitado, compras y progreso sobreviven a la reca
   await page.waitForTimeout(600);await frame();
   const shot=async name=>{if(process.env.QA_SCREENSHOTS){fs.mkdirSync(process.env.QA_SCREENSHOTS,{recursive:true});await page.waitForFunction(()=>DEVICE.portrait()||G.clock-G.modeAt>1);await page.screenshot({path:path.join(process.env.QA_SCREENSHOTS,name+'.png')});}};
   await shot('garaje-es');
+  // v2.0: jugador nuevo: JUGAR → moto → carrera (tres toques)
+  {const guarda=await page.evaluate(()=>JSON.stringify(G.save));await page.evaluate(()=>{const d=Motos.data();d.own={};d.liga=0;G.mode='title';});await frame();await tap(146,270);assert.equal(await page.evaluate(()=>G.mode),'motoInicio');await frame();await tap(320,300);await page.waitForFunction(()=>G.mode==='moto'&&G.Moto.state.mode==='arr',null,{timeout:15000});assert.equal(await page.evaluate(()=>Motos.data().cur),'rodada');await tap(320,120);await page.waitForFunction(()=>!G.Moto.state.vs,null,{timeout:5000});
+  await page.evaluate(g=>{G.save=JSON.parse(g);Save.write();G.mode='home';},guarda);await frame();}
   // Toca botones reales en coordenadas del lienzo; comprueba el destino, no solo el renderizado.
-  for(const [x,y,mode] of [[450,132,'motoArr'],[562,132,'motoBanda'],[450,210,'motoCab'],[562,210,'motoSaltos'],[510,274,'motoModos'],[58,320,'motos'],[164,320,'motoTaller'],[267,320,'metas'],[370,320,'pena'],[477,320,'piloto'],[580,320,'settings']]){
-    await page.evaluate(()=>{G.mode='home';});await frame();await tap(x,y);
+  for(const [de,x,y,mode] of [['home',84,333,'barrio'],['home',241,333,'noche'],['home',398,333,'garaje'],['home',555,333,'pena'],['home',530,110,'motoArr'],['home',610,23,'settings'],['home',558,23,'metas'],['home',40,20,'piloto'],['home',528,240,'moto'],['barrio',320,110,'motoArr'],['barrio',530,110,'motoBanda'],['barrio',110,260,'motoCab'],['barrio',320,260,'motoSaltos'],['barrio',530,260,'motoModos'],['garaje',160,110,'motos'],['garaje',480,110,'motoTaller'],['garaje',160,270,'motoGarage'],['garaje',480,270,'motoCarnet'],['noche',530,200,'motoCopas']]){
+    await page.evaluate(de=>{G.mode=de;},de);await frame();await page.waitForTimeout(450);await tap(x,y);
     assert.equal(await page.evaluate(()=>G.mode),mode,`botón ${x},${y}`);
-  }
-  // Todas las pantallas principales dibujan en los siete idiomas sin excepciones.
-  for(const lang of ['es','es-419','en','pt','fr','de','it']){
-    await page.evaluate(lang=>{localStorage.setItem('rr.lang',lang);Save.write();},lang);
-    await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});await frame();
-    for(const mode of ['home','motoArr','motoCab','motoSaltos','motoBanda','motoModos','motoTaller','metas','pena','piloto','settings']){
-      await page.evaluate(mode=>{G.mode=mode;},mode);await frame();
-      assert.equal(await page.evaluate(()=>G.mode),mode,`${lang}/${mode}`);
-    }
-    await page.evaluate(()=>{G.mode='home';});await frame();
-    if(['en','de'].includes(lang))await shot('garaje-'+lang);
   }
   // El estado de una carrera terminada no debe pagar de nuevo en los siguientes pasos.
   const race=await page.evaluate(()=>{

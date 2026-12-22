@@ -14,7 +14,7 @@ test('contenido móvil: nuevas motos, tuneo, mandos, rampas y mortales', {timeou
     fs.createReadStream(target).pipe(res);
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!/angle|swiftshader|use-gl|webgl|ignore-gpu/.test(a)&&(!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))).concat('--disable-gpu','--disable-accelerated-2d-canvas')});
   t.after(async()=>{await browser.close();await new Promise(r=>server.close(r));});
   const context=await browser.newContext({viewport:{width:1000,height:562},isMobile:true,hasTouch:true});
   const origin='http://127.0.0.1:'+server.address().port;
@@ -23,7 +23,7 @@ test('contenido móvil: nuevas motos, tuneo, mandos, rampas y mortales', {timeou
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // El bucle captura errores; también comprobamos los registrados en consola.
   page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource/.test(m.text()))errors.push(m.text());});
-  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.locator('#guest-play').click({timeout:15000});
+  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.AccountCloud&&AccountCloud.fuera&&window.RR&&RR.Inicio,null,{timeout:15000});await page.evaluate(()=>{AccountCloud.jugar();RR.mode='home';});
   await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
   await page.evaluate(()=>{G.save.guia={intro:1,got:{}};Save.write();G.mode='home';});
   const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -61,7 +61,7 @@ test('contenido móvil: nuevas motos, tuneo, mandos, rampas y mortales', {timeou
   // Mandos simultáneos y margen entre LEVANTAR/FRENAR: gana el más cercano.
   const controls=await page.evaluate(()=>{Motos.hud.set('sz',1);Motos.start('cab',{v:'libre'});G.Moto.press(50,260,901);const down=G.Moto.input.down,up=G.Moto.input.up;G.Moto.release(901);G.Moto.press(560,300,902);G.Moto.press(50,210,903);const both=G.Moto.input.gas&&G.Moto.input.up;G.Moto.release(903);const gas=G.Moto.input.gas;G.Moto.release(902);return {down,up,both,gas};});assert.ok(controls.down);assert.equal(controls.up,0);assert.ok(controls.both);assert.ok(controls.gas);
   // El patio siempre está accesible, incluso sin ninguna medalla anterior.
-  await page.evaluate(()=>{Motos.data().best.salt={};G.mode='motoSaltos';G.screens.motoSaltos.page=2;});await frame();await shot('patio-accesible');await tap(155,186);
+  await page.evaluate(()=>{Motos.data().best.salt={};G.mode='motoSaltos';});await frame();await shot("patio-accesible");await tap(320,270);
   assert.equal(await page.evaluate(()=>G.Moto.state.opt.circ),4);
   // El contador real no concede un mortal de 324°, sí uno completo y no vuelve a pagarlo.
   const flips=await page.evaluate(()=>{const r=G.Moto.state;r.hint=false;r.me.cold=0;r.me.eng=true;r.me.air=true;r.me.y=10;r.me.vx=8;r.me.vy=1;r.me.a=Math.PI*1.8;r.me.rot=Math.PI*1.8;r.me.w=0;r.me.airT=.6;G.Moto.update(1/60);const partial=r.me.flips||0;r.me.a=Math.PI*2+.01;r.me.rot=Math.PI*2+.01;r.me.w=0;G.Moto.update(1/60);const full=r.me.flips,once=r.combo;G.Moto.update(1/60);return {partial,full,once,after:r.combo};});assert.equal(flips.partial,0);assert.equal(flips.full,1);assert.equal(flips.once,flips.after);

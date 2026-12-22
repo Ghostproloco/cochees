@@ -121,7 +121,6 @@
       G.button(14 + i * 103, 278, 98, 31, (ok ? s.theme === theme ? '✓ ' : '' : '🔒 ') + tx(theme), ok ? s.theme === theme ? 'green' : 'ghost' : 'off', () => { if (ok) select(theme); }, 10);
     });
     G.button(14, 318, 304, 28, (s.got.wheelie ? '' : '🔒 ') + tx('neon') + ' · ' + tx(s.neon ? 'on' : 'off'), s.got.wheelie ? 'ghost' : 'off', () => { if (s.got.wheelie) { s.neon = !s.neon; Save.write(); Snd.click(); } }, 11);
-    G.textFit(tx('safe'), 20, 92, 10, 290, '#e1c8b3', 'left', 700);
   };
   G.MotoGarage = { state, event, claim, select, open, background, homeCard, risk, tx };
 })(window);

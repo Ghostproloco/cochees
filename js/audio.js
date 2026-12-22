@@ -144,7 +144,7 @@
       if (!this.ctx || this.eng[prof] || !PROFILES[prof] || typeof fetch === 'undefined') return;
       const E = this.eng[prof] = {};
       for (const r of ['lo', 'hi']) fetch('assets/snd/motor_' + prof + '_' + r + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
-        .then(b => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko))).then(buf => { E[r] = buf; }).catch(() => {});
+        .then(b => new Promise((ok, ko) => { const p = this.ctx.decodeAudioData(b, ok, ko); p && p.catch && p.catch(ko); })).then(buf => { E[r] = buf; }).catch(() => {});
     },
     resume() {
       if (this.ctx && ['suspended', 'interrupted'].includes(this.ctx.state)) {
@@ -240,7 +240,7 @@
       const dec = (url, cb) => {
         try {
           const bin = atob(url.split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-          this.ctx.decodeAudioData(u.buffer, cb, () => {});
+          { const p = this.ctx.decodeAudioData(u.buffer, cb, () => {}); p && p.catch && p.catch(() => {}); }
         } catch (e) { /* sin ese sonido: se usa el sintetizado */ }
       };
       (root.ANTILAG_SAMPLES || S.pops).forEach(p => dec(p, b => this.sfx.pops.push(b)));
@@ -345,7 +345,7 @@
     loadFx() {
       if (!this.ctx || this.fxLoaded || typeof fetch === 'undefined') return; this.fxLoaded = true;
       for (const k of this.FX) fetch('assets/snd/fx_' + k + '.mp3').then(x => x.ok ? x.arrayBuffer() : Promise.reject())
-        .then(b => new Promise((ok, ko) => this.ctx.decodeAudioData(b, ok, ko))).then(buf => { this.fxb[k] = buf; }).catch(() => {});
+        .then(b => new Promise((ok, ko) => { const p = this.ctx.decodeAudioData(b, ok, ko); p && p.catch && p.catch(ko); })).then(buf => { this.fxb[k] = buf; }).catch(() => {});
     },
     fx(k, vol, rate, pan, bus) { const b = this.fxb[k]; if (!this.ctx || !b) return false; this.play(b, vol === undefined ? 0.8 : vol, rate || 1, pan || 0, bus === 'ui' ? 0 : 0.15, undefined, bus); return true; },
     gem() { if (!this.fx('monedas', 0.6)) this.cash(); },

@@ -14,7 +14,7 @@ test('retos de garaje, física de matrícula y decoraciones persistentes', {time
     fs.createReadStream(target).pipe(res);
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
-  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))});
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||await portable.executablePath(),args:portable.args.filter(a=>!/angle|swiftshader|use-gl|webgl|ignore-gpu/.test(a)&&(!a.includes('disable-web-security')&&!a.startsWith('--disable-features')&&!a.includes('disable-site-isolation'))).concat('--disable-gpu','--disable-accelerated-2d-canvas')});
   t.after(async()=>{await browser.close();await new Promise(r=>server.close(r));});
   const context=await browser.newContext({viewport:{width:1000,height:562},isMobile:true,hasTouch:true});
   const origin='http://127.0.0.1:'+server.address().port;
@@ -23,7 +23,7 @@ test('retos de garaje, física de matrícula y decoraciones persistentes', {time
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   // El bucle captura errores; también comprobamos los registrados en consola.
   page.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource/.test(m.text()))errors.push(m.text());});
-  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.locator('#guest-play').click({timeout:15000});
+  await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.AccountCloud&&AccountCloud.fuera&&window.RR&&RR.Inicio,null,{timeout:15000});await page.evaluate(()=>{AccountCloud.jugar();RR.mode='home';});
   await page.waitForFunction(()=>window.RR&&AccountCloud.ready);await page.locator('#studio').waitFor({state:'hidden'});
   await page.evaluate(()=>{G.save.guia={intro:1,got:{}};Save.write();G.mode='home';});
   const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
@@ -32,7 +32,7 @@ test('retos de garaje, física de matrícula y decoraciones persistentes', {time
 
   const shot=async name=>{if(process.env.QA_SCREENSHOTS){fs.mkdirSync(process.env.QA_SCREENSHOTS,{recursive:true});await page.waitForFunction(()=>DEVICE.portrait()||G.clock-G.modeAt>.8);const png=await page.evaluate(()=>document.getElementById('game').toDataURL('image/png').split(',')[1]);fs.writeFileSync(path.join(process.env.QA_SCREENSHOTS,name+'.png'),Buffer.from(png,'base64'));}};
   await page.waitForFunction(()=>G.save.daily.pend!=null);await tap(320,294);await page.waitForTimeout(1000);await shot('inicio-nuevo');
-  await tap(80,154);assert.equal(await page.evaluate(()=>G.mode),'motoGarage');
+  await tap(398,333);await page.waitForTimeout(450);await tap(160,270);assert.equal(await page.evaluate(()=>G.mode),'motoGarage');
   await shot('retos-bloqueados');
   assert.equal(await page.evaluate(()=>G.MotoGarage.claim('scrape')),false);
   assert.equal(await page.evaluate(()=>G.MotoGarage.select('plaza')),false);

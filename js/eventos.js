@@ -23,7 +23,7 @@
     G.hit(x, y, w, h, fn);
   }
   S.eventos = () => {
-    const c = G.ctx; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx; G.bg('costa');
     G.header('EVENTOS', () => go('home')); G.moneyBadge(W - 10, 8);
     const T = G.save.torneo || { wins: 0 };
     const cw = 148, ch = 142, cx = i => 12 + i * (cw + 6);
@@ -54,7 +54,7 @@
     void mine;
   }
   S.torneo = () => {
-    const c = G.ctx, T = ui.T; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, T = ui.T; G.bg('costa');
     G.header('TORNEO', () => go('eventos'));
     if (!T) { go('eventos'); return; }
     if (T.seedA === undefined) { T.seedA = Math.random() < 0.5 ? 0 : 1; T.seedB = Math.random() * 4 | 0; const other = T.seedB < 2 ? [6, 7] : [4, 5]; T.w2 = other[Math.random() * 2 | 0]; }
@@ -127,7 +127,7 @@
   for (const k of ['home', 'eventos']) { const f = S[k]; if (f) S[k] = function () { check(); return f.apply(this, arguments); }; }
   S.rosa = () => {
     check();
-    const c = G.ctx, r = ui.rosa; c.fillStyle = G.COL.BG; c.fillRect(0, 0, W, H);
+    const c = G.ctx, r = ui.rosa; G.bg('costa');
     G.header('POR LAS LLAVES', () => go('eventos'));
     if (!r) { G.text('No hay nadie con un coche parecido al tuyo que quiera apostar.', W / 2, 170, 14, '#ffffff', 'center', 800); G.text('Prueba con otro coche de tu garaje.', W / 2, 192, 12, G.COL.MUTED, 'center', 700); return; }
     const n = Object.keys(G.save.cars).filter(id => !isClient(id)).length, mb = Cars.BODIES[G.save.cur], rb = Cars.BODIES[r.id], st = G.save.llavesRec || { w: 0, l: 0 };

@@ -24,31 +24,26 @@
   canvas{display:block;flex:none;touch-action:none;-webkit-tap-highlight-color:transparent}
   #game{position:relative;z-index:1}
   /* v0.22: pantalla de cuenta con el estilo del juego */
-  dialog#account{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#05090e;color:#edf3fa;font:15px system-ui,-apple-system,sans-serif;overflow:hidden;user-select:text}
-  dialog#account::backdrop{background:#05090e}
-  .acc-bg{position:absolute;inset:-4%;background:url(assets/ui/inicio.jpg) center/cover;filter:saturate(1.15) brightness(.55);animation:accZoom 24s ease-in-out infinite alternate}
-  .acc-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#05090ef0 0%,#05090eb0 42%,#05090e55 70%,#05090ecc 100%),repeating-linear-gradient(0deg,#0000 0 3px,#0003 3px 4px)}
-  .acc-lines{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-  .acc-lines i{position:absolute;height:2px;width:30vw;left:-30vw;background:linear-gradient(90deg,#0000,#ff7a2f,#ffd36b);opacity:.55;animation:accLine 2.6s linear infinite}
-  .acc-lines i:nth-child(2){top:62%;animation-delay:.9s;background:linear-gradient(90deg,#0000,#2fd6ff)}.acc-lines i:nth-child(3){top:78%;animation-delay:1.7s}.acc-lines i:nth-child(1){top:44%}
-  @keyframes accZoom{from{transform:scale(1)}to{transform:scale(1.08) translateX(-1.5%)}} @keyframes accLine{to{left:110vw}}
-  .acc-wrap{position:relative;z-index:1;box-sizing:border-box;height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(16px,5vw,64px);padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
+  dialog#account{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(90deg,#060518d9,#060518a6);color:#edf3fa;font:15px system-ui,-apple-system,sans-serif;overflow:hidden;user-select:text}
+  dialog#account::backdrop{background:#0000}
+  } @keyframes accLine{to{left:110vw}}
+  .acc-wrap{position:relative;z-index:1;box-sizing:border-box;height:100%;display:flex;align-items:safe center;justify-content:center;gap:clamp(16px,5vw,64px);padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto}
   .acc-brand{flex:0 1 330px;min-width:0}
   .acc-logo{font:italic 900 clamp(44px,8.5vw,86px)/.86 "Saira Condensed",system-ui,sans-serif;letter-spacing:-1px;text-shadow:0 4px 0 #000,0 0 26px #2fd6ff55}
-  .acc-logo span{display:block;color:#fff}.acc-logo b{display:block;color:#2fd6ff;background:linear-gradient(100deg,#2fd6ff 30%,#c9f6ff 50%,#2fd6ff 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:accShine 3.5s linear infinite}
+  .acc-logo span{display:block;color:#fff}.acc-logo b{display:block;color:#fff;font-weight:900;width:max-content;padding:.02em .22em .06em .14em;margin:.06em 0 0 .06em;background:#2b78ff;border:4px solid #05070b;box-shadow:inset 0 0 0 2px #fff,5px 5px 0 #000a;text-shadow:none;transform:skewX(-9deg)}.acc-logo i.x{display:none;background:linear-gradient(100deg,#2fd6ff 30%,#c9f6ff 50%,#2fd6ff 70%) 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:accShine 3.5s linear infinite}
   @keyframes accShine{to{background-position:-250% 0}}
-  .acc-tag{margin:10px 0 12px;color:#d5e0ea;font:700 14px "Saira Condensed",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+  .acc-tag{margin:14px 0 12px;color:#ffd21f;font:italic 900 20px "Saira Condensed",system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase}
   .acc-perks{list-style:none;margin:0;padding:0;display:grid;gap:7px}.acc-perks li{display:flex;gap:8px;align-items:center;color:#c9d6e2;font-size:13.5px}.acc-perks li b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#ffffff14;font-size:13px}
-  .acc-card{flex:0 1 380px;min-width:0;box-sizing:border-box;padding:20px 20px 16px;border-radius:22px;background:linear-gradient(160deg,#152231f2,#0b131ced);border:1px solid #ffffff1f;box-shadow:0 20px 60px #000a,inset 0 1px 0 #ffffff14;backdrop-filter:blur(10px)}
+  .acc-card{flex:0 1 380px;min-width:0;box-sizing:border-box;padding:20px 20px 16px;border-radius:4px;background:#141b38f5;border:4px solid #05070b;box-shadow:7px 7px 0 #000a}
   .acc-card h1{margin:0 0 4px;font:italic 900 26px/1 "Saira Condensed",system-ui,sans-serif;color:#fff;letter-spacing:.3px}
   #account-message{min-height:18px;margin:4px 0 12px;color:#ffdaaa;font-size:13px;line-height:1.35;white-space:pre-line}
   #account fieldset{margin:0;border:0;padding:0;min-width:0}[hidden]{display:none!important}
   .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   #account input,#account select{box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #3c4d61;border-radius:12px;background:#060c13;color:#fff;font:15px system-ui,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
-  #account input:focus,#account select:focus{border-color:#ff7a2f;box-shadow:0 0 0 3px #ff7a2f33}
-  #account button{box-sizing:border-box;padding:11px 14px;border:0;border-radius:12px;background:linear-gradient(180deg,#ff9a4f,#ff7a2f);color:#1a0d05;font:italic 900 17px "Saira Condensed",system-ui,sans-serif;letter-spacing:.4px;cursor:pointer;box-shadow:0 3px 0 #a8461a;transition:transform .08s,filter .15s}
-  #account button:active{transform:translateY(2px);box-shadow:0 1px 0 #a8461a}#account button:disabled{opacity:.5}
-  #account button.secondary{background:#22364b;color:#fff;box-shadow:0 3px 0 #0f1a26}
+  #account input:focus,#account select:focus{border-color:#2b78ff;box-shadow:0 0 0 3px #2b78ff55}
+  #account button{box-sizing:border-box;padding:11px 14px;border:0;border-radius:3px;min-height:44px;background:#ffd21f;color:#0b0b0b;font:italic 900 17px "Saira Condensed",system-ui,sans-serif;letter-spacing:.4px;cursor:pointer;box-shadow:0 4px 0 #b88f00;transition:transform .08s,filter .15s}
+  #account button:active{transform:translateY(2px);box-shadow:0 1px 0 #b88f00}#account button:disabled{opacity:.5}
+  #account button.secondary{background:#2b78ff;color:#fff;box-shadow:0 4px 0 #1a4fb0}
   #account button.g-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f2329;font:600 15px system-ui,sans-serif;box-shadow:0 3px 0 #9aa3ad}
   #account button.g-btn svg{width:20px;height:20px;flex:none}
   #account button.link{padding:6px 0;background:none;box-shadow:none;color:#9fc4ff;font:600 13px system-ui,sans-serif}
@@ -58,16 +53,16 @@
   .acc-guest{display:block;width:100%;margin-top:12px;padding:9px;border:1px dashed #3c4d61!important;border-radius:12px;background:#0000!important;color:#d5e0ea!important;box-shadow:none!important;font:700 14px system-ui,sans-serif!important}
   .acc-guest small{color:#8fa3b8;font-weight:500}
   #profile-form label{display:block;margin:8px 0 5px;color:#b9c9d8;font-size:13px}#profile-form p{margin:8px 0;color:#8fa3b8;font-size:12px}
-  #profile-form .acc-check{display:flex;align-items:center;gap:8px;color:#d5e0ea}#profile-form input[type=checkbox]{width:18px;height:18px;accent-color:#ff7a2f}
+  #profile-form .acc-check{display:flex;align-items:center;gap:8px;color:#d5e0ea}#profile-form input[type=checkbox]{width:18px;height:18px;accent-color:#2b78ff}
   #profile-form button[type=submit]{width:100%;margin-top:8px}
-  #account .acc-show{display:flex;align-items:center;gap:8px;margin:2px 0 6px;color:#d5e0ea;font:600 13px system-ui,sans-serif}#account .acc-show input{width:18px;height:18px;padding:0;flex:none;accent-color:#ff7a2f}
+  #account .acc-show{display:flex;align-items:center;gap:8px;margin:2px 0 6px;color:#d5e0ea;font:600 13px system-ui,sans-serif}#account .acc-show input{width:18px;height:18px;padding:0;flex:none;accent-color:#2b78ff}
   #account #retry-load{width:100%;margin:6px 0}
   .acc-session{display:grid;gap:8px}.acc-pilot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0a121b;border:1px solid #22344a}
-  .acc-pilot b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#ff7a2f,#ffd36b);color:#1a0d05;font:italic 900 20px "Saira Condensed",sans-serif}
+  .acc-pilot b{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#ffd21f;color:#1a0d05;font:italic 900 20px "Saira Condensed",sans-serif}
   .acc-pilot span{font:italic 900 20px "Saira Condensed",sans-serif}.acc-pilot small{display:block;color:#8fa3b8;font:500 12px system-ui,sans-serif}
   #signout{width:100%;margin-top:8px}
-  @media (max-height:520px){.acc-card{padding:14px 16px 10px}.acc-card h1{font-size:22px}#account input,#account select{padding:8px 10px}#account button{padding:8px 12px;font-size:16px}.acc-perks{display:none}.acc-or{margin:8px 0 7px}#account-message{margin:2px 0 8px}.acc-guest{margin-top:8px;padding:6px}}
-  @media (max-height:380px){.acc-tag{display:none}.acc-logo{font-size:44px}}
+  @media (max-height:520px){.acc-card{padding:14px 16px 10px}.acc-card h1{font-size:22px}#account input,#account select{padding:8px 10px}#account button{padding:8px 12px;font-size:16px}.acc-perks{display:none}.acc-or{margin:8px 0 7px}#account-message{margin:2px 0 8px}.acc-guest{margin-top:8px;padding:6px}#account button.link{min-height:32px}}
+  @media (max-height:380px){.acc-card{padding:8px 14px}.acc-card h1{font-size:19px}#account-message{margin:0 0 5px;font-size:12px}#account button{min-height:38px}.acc-or{margin:5px 0}#account input,#account select{padding:6px 10px}.acc-tag{display:none}.acc-logo{font-size:44px}}
   @media (max-width:640px) and (orientation:portrait){.acc-wrap{flex-direction:column;justify-content:flex-start;gap:14px;padding-top:max(28px,env(safe-area-inset-top))}.acc-brand,.acc-card{flex:none;width:100%;max-width:420px}.acc-perks{display:none}.acc-bg::after{background:linear-gradient(180deg,#05090ee0,#05090ec0 50%,#05090ef0)}}
   #cloud-tools{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;z-index:2;font:600 11px system-ui,sans-serif;color:#d0dfeb}
   #cloud-tools[hidden]{display:none} /* v0.74: display:flex anulaba el atributo hidden y la barra tapaba botones en todas las pantallas */
@@ -127,15 +122,14 @@
 <div id="girar" role="alert"><div class="gr-ph" aria-hidden="true"></div><div class="gr-t">GIRA EL MÓVIL</div><div class="gr-s">Zona Azul se juega en horizontal. El juego está en pausa hasta que lo gires.</div><div class="gr-hint"></div></div>
 <script src="js/i18n.js"></script>
 <script src="js/device.js"></script>
-<canvas id="game" aria-label="Zona Azul: juego de arrancones"></canvas>
-<div id="cloud-tools"><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>
+<canvas id="game" aria-label="Zona Azul: juego de motos de barrio"></canvas>
+<div id="cloud-tools" hidden><span id="cloud-status" role="status">☁ Conectando…</span><button id="account-button" type="button">Cuenta</button></div>
 <dialog id="account" aria-labelledby="account-title">
-  <div class="acc-bg"></div><div class="acc-lines"><i></i><i></i><i></i></div>
   <div class="acc-wrap">
     <div class="acc-brand">
       <div class="acc-logo"><span>ZONA</span><b>AZUL</b></div>
-      <p class="acc-tag">Arrancones · Conducción libre · Historia</p>
-      <ul class="acc-perks"><li><b>🏁</b>Tu garaje y tus coches en todos tus dispositivos</li><li><b>☁</b>Dinero, diamantes y avances guardados en la nube</li><li><b>👥</b>Reta a tus amigos y sube en la clasificación</li></ul>
+      <p class="acc-tag">La calle es tuya</p>
+      <ul class="acc-perks"><li><b>🏍</b>Tus motos en todos tus móviles</li><li><b>☁</b>Tu dinero y tus récords, guardados</li><li><b>👥</b>Reta a tus amigos</li></ul>
     </div>
     <div class="acc-card">
       <h1 id="account-title">Entra a tu garaje</h1>
@@ -180,6 +174,7 @@
 <script src="js/cars.js"></script>
 <script src="js/fxmeta.js"></script>
 <script src="js/calles.js"></script>
+<script src="js/gente.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/sfx.js"></script>
 <script src="js/antilag-samples.js"></script>
@@ -227,6 +222,8 @@
 <script src="js/share.js"></script>
 <script src="js/avisos.js"></script>
 <script src="js/tester.js"></script>
+<script src="js/inicio.js"></script>
+<script src="js/carteles.js"></script>
 <script src="js/firebase-cloud.js"></script>
 <script src="js/diag.js"></script>
 <script src="js/timing.js"></script>

@@ -99,6 +99,11 @@ function showAccount(text) {
   if (signed && !state.profile && !failed) readLegacy();
   document.getElementById('import-row').hidden = !legacy;
 }
+// v2.0: la portada. Sin sesión no se abre ninguna ventana: se ve el juego, JUGAR y «Ya tengo cuenta».
+// «cuenta» dice si en este móvil hubo una sesión: entonces se espera a que cargue antes de enseñar JUGAR.
+const cuentaPref = () => { try { return localStorage.getItem('rr.cuenta') === '1' || Object.keys(localStorage).some(k => k.startsWith('rr.cloud.')); } catch { return false; } };
+const portada = () => { state.fuera = true; state.cargando = false; status('☁ Sin cuenta'); if (G.mode !== 'title') G.mode = 'title'; if (panel.open) panel.close(); };
+function jugar() { if (state.cargando || auth?.currentUser) return; guest(); if (G.mode === 'title') { if (G.Inicio) G.Inicio.entrar(); else G.mode = 'home'; } }
 function guest() {
   if (state.guest) { if (panel.open) panel.close(); return; }
   state = { uid: null, profile: null, revision: 0, ready: true, conflict: false, dirty: false, json: '', confirmed: '', lastSave: 0, guest: true };
@@ -111,7 +116,8 @@ function adopt(data, cached = false) {
   G.save = normalize(data.save); G.profile = { name:data.profile.name };
   Object.assign(state, { profile:data.profile, revision:data.revision ?? data.rev, ready:true, conflict:false, json:JSON.stringify(G.save), dirty:!!data.pending });
   state.confirmed = state.dirty ? '' : state.json; state.lastSave = Date.now();
-  G.mode = 'home'; if (G.ScreenUI) G.ScreenUI.dailyDone = false;
+  try { localStorage.setItem('rr.cuenta', '1'); } catch {}
+  state.fuera = state.cargando = false; G.mode = 'home'; if (G.ScreenUI) G.ScreenUI.dailyDone = false;
   Snd.setOn(G.save.sound); setPilot(data.profile.name);
   cacheWrite(); if (panel.open) panel.close();
   status(cached ? '☁ Sin conexión · copia en este móvil' : state.dirty ? '☁ Pendiente de sincronizar' : '☁ Guardado');
@@ -158,7 +164,7 @@ function noteSave() {
 Save.load = () => (G.save = Save.fresh());
 Save.write = noteSave;
 guestButton.onclick = () => { // v0.83: la primera vez, del botón al menú (con la bienvenida de Nils) sin pasar por «TOCA PARA EMPEZAR»
-  const nuevo = !state.guest; guest();
+  const nuevo = !state.guest; guest(); if (G.Inicio && G.Inicio.on) { if (nuevo && G.mode === 'title') G.Inicio.entrar(); return; }
   if (nuevo && G.mode === 'title' && !(G.save && G.save.tut && G.save.tut.race)) { try { Snd.init(); } catch {} G.mode = 'home'; }
 };
 async function loadCloud(force = false) {
@@ -186,7 +192,7 @@ async function loadCloud(force = false) {
     // v0.88: Firebase Auth YA aceptó el correo y la contraseña; lo que falla es leer la partida. Se dice así,
     // con REINTENTAR (y se reintenta solo), en vez de enseñar «Crea tu piloto» y el error técnico.
     state.ready=false; state.loadFailed=true;
-    say('Has entrado en tu cuenta, pero no se pudo cargar tu partida. Tus coches y tu dinero siguen guardados en la nube. Pulsa REINTENTAR.');
+    say('Has entrado en tu cuenta, pero no se pudo cargar tu partida. Tus motos y tu dinero siguen guardados en la nube. Pulsa REINTENTAR.');
     status('☁ ' + explain(e)); showAccount();
   } finally { if (stamp===generation) loading=false; }
 }
@@ -224,13 +230,13 @@ async function flush() {
   }).finally(()=>{pending=null; if(again&&stamp===generation)setTimeout(flush,50);});
   return pending;
 }
-window.AccountCloud={ get ready(){return state.ready;}, get loadFailed(){return !!state.loadFailed;}, get blocked(){return !state.ready||panel.open||state.conflict;}, flush, get uid(){return state.uid;},
+window.AccountCloud={ get ready(){return state.ready;}, get loadFailed(){return !!state.loadFailed;}, get blocked(){return (!state.ready&&!state.fuera)||panel.open||state.conflict;}, get fuera(){return !!state.fuera&&!state.guest;}, get cargando(){return !!state.cargando;}, jugar, flush, get uid(){return state.uid;},
   // v0.32: online en el servidor (api.legendcourt.com): token de sesión de Firebase, nombre de piloto y si quedan cambios por subir
   get guest(){return !!state.guest;}, get dirty(){return !!state.dirty;}, get name(){return state.profile?.name||'';},
   token:(force=false)=>auth?.currentUser?auth.currentUser.getIdToken(force):Promise.resolve(null), open:()=>showAccount() };
 for(let age=1;age<=120;age++)profileForm.elements.age.add(new Option(age+' años',age));
 button.onclick=()=>showAccount(state.guest?(window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' y guarda tu partida en la nube. Al crear la cuenta podrás conservar la de este dispositivo.':undefined);
-panel.addEventListener('cancel',e=>{if(!state.ready||state.conflict)e.preventDefault();});
+panel.addEventListener('cancel',e=>{if((!state.ready&&!state.fuera)||state.conflict)e.preventDefault();});
 form.addEventListener('submit',async e=>{
   e.preventDefault(); const b=e.submitter; b.disabled=true;
   try {say('Conectando…');const email=form.elements.email.value.trim(),password=form.elements.password.value;
@@ -290,14 +296,15 @@ delForm.addEventListener('submit',async e=>{
   }catch(e){if(e.code==='permission-denied')say('Aún no se puede borrar la partida de la nube (reglas de Firebase sin actualizar). No se ha borrado nada.');else report(e);}
   finally{b.disabled=false;delForm.elements.password.value='';}
 });
-document.getElementById('signout').onclick=async()=>{try{localStorage.removeItem('rr.guest');}catch{}noteSave();await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))]);try{await signOut(auth);}catch(e){report(e);}};
+document.getElementById('signout').onclick=async()=>{try{localStorage.removeItem('rr.guest');localStorage.removeItem('rr.cuenta');}catch{}noteSave();await Promise.race([flush(),new Promise(r=>setTimeout(r,5000))]);try{await signOut(auth);}catch(e){report(e);}};
 window.addEventListener('online',()=>{if(state.ready)flush();else if(auth?.currentUser)loadCloud();});
 window.addEventListener('pagehide',()=>{noteSave();flush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetInput();noteSave();flush();}});
 setInterval(()=>{if(state.dirty&&Date.now()-lastAttempt>12000)flush();},2000);
 setInterval(()=>{if(state.loadFailed&&!loading&&auth?.currentUser&&Date.now()-lastLoad>20000)loadCloud();},5000);   // v0.88: reintento solo si la partida no cargó
 async function boot(){
-  if(guestPref())guest();else showAccount((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar tus coches y tu progreso.');
+  if(guestPref())guest();else if(cuentaPref())state.cargando=true;else portada();
+  setTimeout(()=>{if(state.cargando&&!auth?.currentUser)portada();},9000); // sin red al empezar: que no se quede esperando
   try{
     const test=window.REDLINE_FIREBASE_TEST, testing=!!test&&['localhost','127.0.0.1'].includes(location.hostname);
     const app=initializeApp(testing?{...config,projectId:test.projectId,apiKey:'fake-api-key',authDomain:test.projectId+'.firebaseapp.com'}:config);auth=getAuth(app);db=getFirestore(app);auth.languageCode='es';
@@ -307,9 +314,9 @@ async function boot(){
     onAuthStateChanged(auth,async user=>{
       if(!user&&(state.guest||guestPref())){generation++;guest();return;}
       generation++;loading=false;state={uid:user?.uid||null,profile:null,revision:0,ready:false,conflict:false,dirty:false,json:'',confirmed:'',lastSave:0,loadFailed:false};resetInput();G.save=Save.fresh();Save.write=noteSave;
-      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');showAccount((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar la partida en la nube.');return;}
+      if(!user){button.textContent='Cuenta';status('☁ Inicia sesión');say((window.RR_APP?'Entra con tu correo':'Entra con Google o con tu correo')+' para guardar la partida en la nube.');if(panel.open){state.fuera=true;showAccount();}else portada();return;}
       try{localStorage.removeItem('rr.guest');}catch{}
-      showAccount('Cargando tu partida…');await loadCloud();
+      state.cargando=true;if(panel.open)showAccount('Cargando tu partida…');else say('Cargando tu partida…');await loadCloud();state.cargando=false;
     });
   }catch(e){report(e);}
 }

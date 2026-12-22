@@ -62,7 +62,7 @@
     G.clock += dt; G.ui = []; base();
     if (G.save && G.save !== saneRef) { saneRef = G.save; Save.sanitize(G.save); } // v0.43: también la partida que llega de la nube
     try {
-      if (!account || account.blocked) { timing.reset(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); requestAnimationFrame(frame); return; }
+      if (!account || account.blocked) { timing.reset(); Snd.engine('me', 0, false, 0, false); Snd.engine('rv', 0, false, 0, false); if (G.mode === 'title' && G.Inicio && G.Inicio.on) { G.Inicio.title(); if (!account || !account.cargando) G.ui = []; } /* v2.0: la portada se mueve detrás de JUGAR */ requestAnimationFrame(frame); return; }
       const simMode = G.mode, sim = simMode === 'race' ? G.Race : simMode === 'libre' ? G.Libre : simMode === 'moto' ? G.Moto : null;
       if (sim) timing.advance(ms, step => { sim.update(step); return G.mode === simMode; });
       else timing.reset();
@@ -76,7 +76,7 @@
         if (!G.engineHold) Snd.engine('me', 0, false, 0, false); // el banco de potencia usa el motor fuera de la carrera
         Snd.engine('rv', 0, false, 0, false); Snd.screech(0); Snd.rain(0);
       }
-      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; Snd.fx && Snd.fx('whoosh', 0.2); /* v0.79 */ const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.mode !== 'settings'; /* v0.28/v0.74: la barra de la cuenta solo en ajustes (en inicio va el botón CUENTA) */ G.Coleccion && G.save && G.Coleccion.alb(); G.Secretos && G.Secretos.check(); Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); } // v0.22: no tapa los pedales
+      if (G.mode !== lastMode) { lastMode = G.mode; G.modeAt = G.clock; Snd.fx && Snd.fx('whoosh', 0.2); /* v0.79 */ const ct = document.getElementById('cloud-tools'); if (ct) ct.hidden = G.SOLO_MOTOS || G.mode !== 'settings'; /* v2.0: la cuenta va por su botón de AJUSTES; la barra tapaba IDIOMA */ /* v0.28/v0.74: la barra de la cuenta solo en ajustes (en inicio va el botón CUENTA) */ G.Coleccion && G.save && G.Coleccion.alb(); G.Secretos && G.Secretos.check(); Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); } // v0.22: no tapa los pedales
       G.transition(); G.drawTap(); G.drawToast(); G.Diag && G.Diag.frame(ms); /* v0.96: panel de desarrollo (?diag=1) */ G.Clip && G.Clip.tick(); // v0.70: últimos segundos para el clip
     } catch (e) { console.error(e); G.mode = 'home'; }
     requestAnimationFrame(frame);
@@ -87,14 +87,19 @@
     return [Math.max(G.X0 + 1, Math.min(G.X1 - 1, x / scale - G.ox)), Math.max(1, Math.min(G.H - 1, y / scale - G.oy))]; // v0.74: un toque en la banda lateral cuenta como el borde
   };
   const PLAY = () => G.mode === 'race' || G.mode === 'libre' || G.mode === 'moto';
+  const soltar = () => { const f = G.hold; G.hold = null; if (f) f(false); };
   const down = e => {
     if (!account || account.blocked) return;
     e.preventDefault(); Snd.init();
     if (!locked && window.DEVICE) { locked = true; window.DEVICE.lock(); } // Android: pantalla completa y bloqueo en horizontal
     if (!Snd.musStarted) { Snd.musStarted = 1; Snd.music && Snd.music(!['race', 'libre', 'moto'].includes(G.mode)); }
-    const [x, y] = toLogical(e);
+    let [x, y] = toLogical(e);
+    { let hit = 0, best = null, bd = 99; for (let i = G.ui.length - 1; i >= 0 && !hit; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) hit = 1; // v2.0: botones de al menos 44 px para el dedo: si fallas por poco, cuenta el más cercano
+      else { const mx = Math.max(0, (44 - b.w) / 2) + 2, my = Math.max(0, (44 - b.h) / 2) + 2, dx = Math.max(b.x - x, x - b.x - b.w, 0), dy = Math.max(b.y - y, y - b.y - b.h, 0); if (dx <= mx && dy <= my && dx + dy < bd) { bd = dx + dy; best = b; } } }
+      if (!hit && best && !PLAY()) { x = Math.max(best.x + 1, Math.min(best.x + best.w - 1, x)); y = Math.max(best.y + 1, Math.min(best.y + best.h - 1, y)); } }
     for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       G.tap = { x, y, at: G.clock, hit: 1 };
+      if (b.hold) { soltar(); G.hold = b.hold; b.hold(true); return; } // v2.0: mantener el dedo (la moto del inicio)
       if (b.drag) { drag = b.drag; drag(x); } else { G.press = { x: b.x, y: b.y, w: b.w, at: G.clock }; if (G.mode !== 'race' && G.mode !== 'libre' && G.mode !== 'moto') Snd.click(); G.snapshot(); b.go(); G.dropSnap(); } return; } }
     if (G.mode !== 'race' && G.mode !== 'libre' && G.mode !== 'moto') G.tap = { x, y, at: G.clock };
     if (G.mode === 'race') G.Race.press(x, y, e.pointerId);
@@ -104,7 +109,7 @@
   cv.addEventListener('pointerdown', down);
   let drag = null; // deslizador que se está arrastrando
   cv.addEventListener('pointermove', e => { if (drag) { e.preventDefault(); drag(toLogical(e)[0]); } else if (G.mode === 'libre' && G.Libre.move) { const [x, y] = toLogical(e); G.Libre.move(x, y, e.pointerId); } });
-  const up = e => { drag = null; if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); else if (G.Moto) G.Moto.release(e.pointerId); };
+  const up = e => { drag = null; soltar(); if (G.mode === 'race') G.Race.release(e.pointerId); else if (G.mode === 'libre') G.Libre.release(e.pointerId); else if (G.Moto) G.Moto.release(e.pointerId); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   document.addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('keydown', e => { if (e.repeat || !account || account.blocked) return; Snd.init(); if (G.mode === 'race') { if (e.key === ' ') e.preventDefault(); G.Race.key(e.key, true); } else if (G.mode === 'libre') { if (e.key === ' ') e.preventDefault(); G.Libre.key(e.key, true); } else if (G.mode === 'moto') { if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault(); G.Moto.key(e.key, true); } });

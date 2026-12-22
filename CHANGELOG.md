@@ -6,6 +6,15 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Todas las calles, pintadas de nuevo con el mismo trazo: ciudad, casco viejo, neón, puerto, costa, sierra…
 - La pantalla se llena entera, también en móviles alargados.
 - Abre bastante más rápido: descarga menos de la mitad que antes.
+- Portada nueva: tocas JUGAR, eliges moto y ya estás corriendo. La cuenta, cuando quieras.
+- Inicio nuevo: tu moto al ralentí en la zona azul, con el cielo de tu hora. Mantén el dedo encima y da gas.
+- Tu siguiente rival te espera en el inicio, con su cara, su ropa, su calle y su pique. Si te gana, te lo recuerda.
+- Presentación «VS» antes de cada arrancón (se salta con un toque).
+- Cuatro puertas: BARRIO, LA NOCHE, GARAJE y PEÑA.
+- Icono nuevo.
+- Rivales, bandas, caballitos, saltos, copas y peña: caras y calles grandes, letra más gorda y menos texto.
+- Lo que te falta se ve en silueta, y pone cuánto te queda.
+- Público con vallas en la salida y en la meta.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

@@ -40,7 +40,7 @@
     const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 12000);
     root.fetch('assets/sonidos/motos/motores/' + name + '.wav', { signal: abort.signal })
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-      .then(a => new Promise((ok, ko) => c.decodeAudioData(a, ok, ko)))
+      .then(a => new Promise((ok, ko) => { const p = c.decodeAudioData(a, ok, ko); p && p.catch && p.catch(ko); }))
       .then(b => { entry.buffer = b; entry.pending = false; })
       .catch(() => { entry.pending = false; entry.retryAt = Date.now() + 2000 * entry.attempts; })
       .finally(() => clearTimeout(timer));
