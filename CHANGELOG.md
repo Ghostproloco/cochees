@@ -41,6 +41,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Las mejoras se ven en la moto: azul, rojo y oro según el nivel.
 - Un solo aviso por carrera; lo demás, en el resultado.
 - Si ya habías cobrado premios del pase, también te llegan los nuevos.
+- EL BARRIO ahora es un mapa de noche con 6 zonas: cada rival, banda, circuito y calle es una luz que enciendes.
+- 51 farolas: tres por calle, que se quedan azules para siempre si la pasas sin caerte, con 3 aciertos azules y con 5.
+- En la ciudad, cada segundo de caballito en la zona buena ya cuenta como acierto azul.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

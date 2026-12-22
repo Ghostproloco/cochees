@@ -179,9 +179,9 @@
   // JUGAR por primera vez: eliges moto y a correr
   function entrar() { const g = G.save.guia = G.save.guia || { got: {} }; void g; M().giveStarter(); if (G.Nave && G.Nave.fromHash && G.Nave.fromHash()) return go('nave'); G.mode = M().canChoose && M().canChoose() ? 'motoInicio' : 'home'; }
   // ---------- lo que hay detrás de cada puerta: postales grandes ----------
-  function postales(tit, L) {
+  function postales(tit, L, atras) {
     const c = G.ctx, n = L.length, cols = n > 4 ? 3 : n === 4 ? 2 : n, fil = Math.ceil(n / cols), x0 = 14, y0 = 56, gx = 12, gy = 12, w = (W - 28 - gx * (cols - 1)) / cols, h = (H - 14 - y0 - gy * (fil - 1)) / fil;
-    G.bg('casco'); G.puerta = G.mode; G.header(tit, () => { G.puerta = null; go('home'); });
+    G.bg('casco'); G.puerta = G.mode; G.header(tit, () => { G.puerta = null; go(atras || 'home'); });
     L.forEach(([n1, calle, col, fn, dato, luz], i) => { const x = x0 + (i % cols) * (w + gx), y = y0 + Math.floor(i / cols) * (h + gy), anim = G.enter(c, x, y, w, h), p = G.press, dn = p && p.x === x && p.y === y && G.clock - p.at < 0.12 ? 2 : 0;
       c.save(); c.translate(dn, dn); c.fillStyle = 'rgba(4,6,16,.6)'; c.fillRect(x + 5, y + 6, w, h); if (!C().postal(c, calle, x, y, w, h, { z: 1.15, x: 60 + i * 90, prog: 0.9 })) { c.fillStyle = '#1b2448'; c.fillRect(x, y, w, h); }
       if (luz) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); luz(c, x, y, w, h); c.restore(); }
@@ -191,13 +191,14 @@
   }
   const mono = (n, m, cab, o) => (c, x, y, w, h) => { const q = M().MOTOS[m]; if (!q) return; const s = Math.min(0.3, h / 520), mt = root.MOTOMETA[q.imgs[0]], wb = (mt.f[0] - mt.r[0]) * s; G.Moto.drawBike(c, q.imgs[0], x + w / 2 - wb / 2 + (o || 0), y + h * 0.68, cab || 0, s, { st: G.Gente.de(n).st, spin: G.clock * 20, pose: cab ? 4 : 1, beam: true }); };
   const estr = d => { let n = 0; for (const k in d.best.salt) n += d.best.salt[k].med | 0; return '★ ' + n; };
-  S.barrio = () => { const d = M().data(); postales('BARRIO', [
+  S.modos = () => { const d = M().data(); postales(G.Barrio && G.Barrio.on ? 'MODOS' : 'BARRIO', [
     ['CIUDAD', 'ciudad', '#ffd21f', () => M().startCity(), '', mono('Toni', 'zip')],
     ['ARRANCÓN', 'autopista', '#2b9bff', () => { G.mode = 'motoArr'; }, Math.min(16, d.liga | 0) + '/16', mono('Rayo', 'gpr')],
     ['4 CONTRA 4', 'neon', '#ff4fd8', () => { G.mode = 'motoBanda'; }, Math.min(6, d.banda | 0) + '/6', (c, x, y, w, h) => { mono('Yeray', 'jogrr', 0, -34)(c, x, y, w, h); mono('Sole', 'ark', 0, 34)(c, x, y, w, h); }],
     ['CABALLITOS', 'costa', '#ff7a2f', () => { G.mode = 'motoCab'; }, Math.round(d.best.cab || 0) + ' m', mono('Mamen', 'sendasm', 0.75)],
     ['SALTOS', 'canon', '#33dd86', () => { G.mode = 'motoSaltos'; }, estr(d), mono('Dani', 'mrt', 0.35)],
-    ['CONTRARRELOJ', 'sierra', '#b07bff', () => { G.mode = 'motoModos'; }, '', mono('Lore', 'cafe125')]]); };
+    ['CONTRARRELOJ', 'sierra', '#b07bff', () => { G.mode = 'motoModos'; }, '', mono('Lore', 'cafe125')]], G.Barrio && G.Barrio.on ? 'barrio' : null); };
+  if (!S.barrio) S.barrio = S.modos;
   S.noche = () => { const d = M().data(); postales('LA NOCHE', [
     ['ELIMINACIÓN', 'fundicion', '#ff3b52', () => M().elimStart(), String((d.elim || {}).w | 0), mono('Bruno', 'mrt', 0.7)],
     ['SUPERVIVENCIA', 'puerto', '#ffb347', () => M().start('cab', { v: 'superv' }), Math.round(d.best.cabSv || 0) + ' m', mono('Yaiza', 'sendasm', 0.8)],

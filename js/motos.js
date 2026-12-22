@@ -152,7 +152,7 @@
     m.jobs = Math.round(num(m.jobs, 0, 1e6));
     // v0.92: permiso de la autoescuela (0 AM, 1 A1, 2 A2). Si ya tienes una moto de un permiso, ese permiso cuenta como sacado.
     m.lic = Math.round(num(m.lic, 0, 2)); for (const id in m.own) m.lic = Math.max(m.lic, licOf(id));
-    if (G.Temp) G.Temp.limpia(m); if (G.Ropero) G.Ropero.limpia(m); // v2.0: lo comprado vale en todas las motos
+    if (G.Temp) G.Temp.limpia(m); if (G.Ropero) G.Ropero.limpia(m); if (G.Barrio) G.Barrio.limpia(m); // v2.0: lo comprado vale en todas las motos
   }
   const owned = id => !!(data() && data().own[id]);
   function giveStarter() { const d = data(); if (!Object.keys(d.own).length) { d.own.zip = { up: {}, col: 0 }; d.cur = 'zip'; Save.write(); return true; } return false; }
@@ -1018,7 +1018,7 @@
     L.forEach((b, i) => { b.sl = i; b.gy = (i - 7) * 9; b.gs = 1 - (7 - i) * 0.025; });
     return L;
   }
-  const acierto = (k, n) => { if (R0) { G.Zona.acierto(R0, k, n || 1); if (G.Ropero && k !== 'foto') G.Ropero.acierto(R0, k); } };
+  const acierto = (k, n) => { if (R0) { G.Zona.acierto(R0, k, n || 1); if (R0.tr && G.Barrio) G.Barrio.azul(R0, n || 1); if (G.Ropero && k !== 'foto') G.Ropero.acierto(R0, k); } };
   function pop(t, sub, col) { if (!R0) return; if (G.Clip && /^¡/.test(t)) G.Clip.caption(t); // v0.70: la última hazaña es el texto del clip
     if (R0.hint && R0.t > 1.2) R0.hint = false; const last = R0.pops[R0.pops.length - 1]; // v0.75b: el mismo aviso seguido no se apila: se renueva con ×2, ×3…
     if (last && last.t0 === t && R0.t - last.at < 1.8) { last.n = (last.n || 1) + 1; last.t = t + ' ×' + last.n; last.sub = sub; last.at = R0.t; return; }
@@ -2289,7 +2289,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     const pay = (R2.win ? (R2.first ? '🏆 ' : '') + '+' + G.money(R2.money) : '') + (R2.xp ? (R2.win ? ' · ' : '') + '⭐ +' + R2.xp + ' XP' : '');
     if (pay) G.text(pay, W / 2, 252, 12, G.COL.GOLD, 'center', 900);
   }
-  const m2back = (m, o) => m === 'crono' ? (o && o.rival ? 'cronoTop' : 'motoModos') : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
+  const m2back = (m, o) => o && o.mapa && G.Barrio && G.Barrio.on ? 'barrio' : m === 'crono' ? (o && o.rival ? 'cronoTop' : 'motoModos') : m === 'arr' ? 'motoArr' : m === 'banda' ? 'motoBanda' : m === 'salto' ? 'motoSaltos' : m === 'cab' ? 'motoCab' : HUB();
 
   // ---------- CIUDAD (v0.65): cuadrícula de 12 cruces y 17 calles, semáforos, tráfico, gente por la acera y policía ----------
   // Cada calle une dos cruces (a y b, [fila, columna]) y se puede recorrer en los dos sentidos (siempre se ve hacia la derecha).
@@ -2371,7 +2371,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     const r = R0, me = r.me, dx = x - me.x;
     if (r.cop) r.cop.x += dx;
     for (const p of r.parts) p.x += dx;
-    me.x = x; me.y = Math.max(me.y, T.C.h(x)); r.camX += dx; r.course = T.C; r.tr = T; r.scene = T.scene; r.want = null; r.fade = 0.35; r.redRun = false;
+    me.x = x; me.y = Math.max(me.y, T.C.h(x)); r.camX += dx; r.course = T.C; r.tr = T; if (G.Barrio) G.Barrio.entra(r); r.scene = T.scene; r.want = null; r.fade = 0.35; r.redRun = false;
     r.traffic = []; r.peds = []; populate(r, true); hazards(r); weather(r);
     r.streetT = r.t; // v0.95: sin aviso grande: se ilumina el cartel de la calle (arriba a la izquierda)
   }
@@ -2683,7 +2683,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   }
   function cityLogic(dt) {
     const r = R0, me = r.me, T = r.tr;
-    r.fade = Math.max(0, r.fade - dt);
+    r.fade = Math.max(0, r.fade - dt); if (G.Barrio) G.Barrio.paso(r, dt);
     // semáforo al final de la calle
     const luz = semaforo(T.to);
     if (!r.redRun && me.x > T.len - 6 && me.x < T.len - 2 && luz === 'rojo' && me.vx > 3 && !T.tierra) {
@@ -2694,7 +2694,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
     if (me.x >= T.len && !me.crash) {
       const list = salidas(T), s = (r.want && list.find(o => o.e === r.want.e)) || defSalida(T, list), N = tramo(s.e, s.dir);
       if (r.cop && r.cop.t > 4 && (me.x - r.cop.x > 20 || N.tierra)) r.cop.lost = 1; // v0.94: antes, saltarte un rojo junto al cruce pagaba 150 € seguros
-      goTramo(N, me.x - T.len); if (r.cop && r.cop.lost) endChase(false);
+      if (G.Barrio) G.Barrio.cruza(r); goTramo(N, me.x - T.len); if (r.cop && r.cop.lost) endChase(false);
       return;
     }
     // policía: si te pasas del límite (o haces el caballito) cerca de una patrulla, te persigue
@@ -2770,6 +2770,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
       [['rojo', '#ff3048', 102], ['ambar', '#ffb020', 115], ['verde', '#2bdc6d', 128]].forEach(([k, col, y]) => { c.fillStyle = luz === k ? col : 'rgba(255,255,255,.08)'; c.beginPath(); c.arc(a, y, 5, 0, 7); c.fill(); if (luz === k) { c.save(); c.globalAlpha = 0.35; c.beginPath(); c.arc(a, y, 10, 0, 7); c.fill(); c.restore(); } });
       const sl = X(T.len - 6); c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.moveTo(sl + 14, 244); c.lineTo(sl + 18, 244); c.lineTo(sl - 2, 348); c.lineTo(sl - 6, 348); c.fill(); }
     // gente por la acera (detrás de todo lo de la calzada)
+    if (G.Barrio) G.Barrio.mundo(c, r, X);
     for (const p of r.peds) { const sx = X(p.x); if (sx > G.X0 - 20 && sx < G.X1 + 20) person(c, sx, 229, p, r.t); }
     // carteles de límite, arcos de carrera, patrullas aparcadas
     T.car.forEach(cr => {
@@ -2851,7 +2852,7 @@ if (G.Camara.on) G.Camara.paso(r, dt0); else { const zt = Math.max(0.74, Math.mi
   const GIRO = { '-1': '⬅', 0: '⬆', 1: '➡' };
   function cityHud(c, r) {
     const me = r.me, T = r.tr, MX = 54;
-    minimap(c, r, MX, 6, 176, 78, false);
+    minimap(c, r, MX, 6, 176, 78, false); if (G.Barrio) G.Barrio.hud(c, r);
     G.hit(MX, 6, 176, 78, () => { r.map = true; inp.gas = inp.up = inp.down = 0; inp.ids = {}; Snd.click && Snd.click(); });
     const over = T.lim && me.vx * 3.6 > T.lim + 8;
     c.fillStyle = 'rgba(5,9,14,.62)'; G.rr(MX, 87, 176, 30, 7); c.fill();
