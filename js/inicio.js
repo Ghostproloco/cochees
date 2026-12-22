@@ -130,7 +130,7 @@
     PU.forEach(([n, col, ic, fn], i) => puerta(c, 10 + i * 157, 311, 149, 44, n, col, ic, fn, !i && G.Vecinos && !!G.Vecinos.nuevo(d)));
     if (!(G.save.tut || {}).gas && (d.liga | 0) > 0) { const a = 0.6 + 0.4 * Math.sin(t * 5); c.save(); c.globalAlpha = a; G.tag('MANTÉN EL DEDO', cx, 108, 14, '#ffd21f'); c.restore(); }
     if (!G.ScreenUI.dailyDone) { G.ScreenUI.dailyDone = true; const n = Save.daily(); if (n) { Snd.gem(); } }
-    guardar(c, d);
+    guardar(c, d); if (G.Pique) G.Pique.aviso();
   }
   // después de tu primera victoria: guarda tu garaje (una vez, sin obligar)
   function guardar(c, d) {

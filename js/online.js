@@ -21,9 +21,9 @@
     O.busy = true;
     try {
       const me = await n.refresh(true);
-      if (!me || n.N.st !== 'ok') return;
+      if (!me || n.N.st !== 'ok') return; const u = n.N.uid;
       O.me = me.uid; O.code = me.code; O.st = 'ok';
-      await publish(true); await load(true);
+      await publish(true); if (n.N.uid === u) await load(true);
     } finally { O.busy = false; }
   }
   async function load(force) {
@@ -51,8 +51,8 @@
     const key = JSON.stringify([n.name(), prof]);
     if (!force && key === O.lastPub && Date.now() - O.pubAt < 90000) return;
     O.lastPub = key; O.pubAt = Date.now();
-    try { const r = await n.api('/rr/profile', { name: n.name(), prof, money: Math.floor(G.save.money), gems: Math.floor(G.save.gems) }); if (r && r.code) O.code = r.code; }
-    catch (e) { O.lastPub = ''; }
+    const u = n.N.uid; try { const r = await n.api('/rr/profile', { name: n.name(), prof, money: Math.floor(G.save.money), gems: Math.floor(G.save.gems) }); if (r && r.code && n.N.uid === u) O.code = r.code; return true; }
+    catch (e) { O.lastPub = ''; return false; }
   }
   async function setFriend(id, on) { try { await Net().api('/rr/friend', { id, on }); await load(true); } catch (e) { G.toast(e.message, G.COL.RED); } }
   function add(id) { if (id === O.me || O.mine.includes(id)) return; O.mine = O.mine.concat([id]); setFriend(id, true); G.toast('Añadido: ' + apodo(id), G.COL.GREEN); }

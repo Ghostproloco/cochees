@@ -58,12 +58,23 @@
   const nombre = () => { const o = apo().n || (G.save && G.save.online && G.save.online.apodo) || '', n = G.Apodos.limpio(o); return n && G.Apodos.ok(n) ? n : ''; };
   function comparte(P) {
     P.name = D.dicho ? A0(apo().n) : nombre(); const code = Q.codifica(P); if (code.length > Q.MAXL) { G.toast('Este ha salido demasiado largo para un enlace', G.COL.MUTED); return; } D.url = G.Share.SITE + '#pique=' + code; const m = marca(P);
-    const t = P.tipo === 'arr' ? `${m} en el arrancón de Zona Azul. ¿Me ganas?` : P.tipo === 'crono' ? `${m} en el contrarreloj de Zona Azul. ¿Me ganas?` : `Caballito de ${m} en Zona Azul. ¿Me ganas?`; G.Share.shareText(L(t), D.url); if (G.Pique.sube) G.Pique.sube(P, code);
+    const t = P.tipo === 'arr' ? `${m} en el arrancón de Zona Azul. ¿Me ganas?` : P.tipo === 'crono' ? `${m} en el contrarreloj de Zona Azul. ¿Me ganas?` : `Caballito de ${m} en Zona Azul. ¿Me ganas?`; G.Share.shareText(L(t), D.url); sube(P, code, P.de);
   }
   function pica(P) { // el botón se toca al bajar el dedo; la hoja de compartir del móvil solo se abre al soltarlo
     if (!P) return; Snd.click && Snd.click(); if (D.dicho) { G.hold = v => { if (!v) comparte(P); }; return; }
     // una vez por visita, con el último puesto: se ve qué nombre va y se puede cambiar
     const pide = t => G.ask(L(t), nombre(), v => { let n = ''; if (v === null) return; if (v !== '') { n = G.Apodos.limpio(v); if (!n || !G.Apodos.ok(n)) { pide('Ese apodo no vale: prueba otro'); return; } } try { localStorage.setItem('za.pique', JSON.stringify({ n })); } catch (e) { /* sin sitio */ } D.dicho = 1; comparte(P); }, 16); pide('Tu apodo (no tu nombre real)');
+  }
+
+  // con cuenta: el servidor avisa a quien mandó el enlace («te ha ganado por 0,12 s»). Sin cuenta o sin internet, no pasa nada
+  function sube(P, code, padre) { const N = G.Net; if (!N || !N.signed() || N.N.st !== 'ok') return; N.api('/rr/pique', Object.assign({ pid: P.pid, tipo: P.tipo, marca: P.tipo === 'cab' ? P.cm : P.ms, code }, padre ? { padre } : {})).catch(() => { /* el enlace funciona igual */ }); }
+  const LEI = new Set();
+  function aviso() { // en el inicio, de uno en uno
+    const me = G.Net && G.Net.N.me, L0 = me && G.Net.signed() && G.Net.N.st === 'ok' && Array.isArray(me.piques) ? me.piques.filter(p => !LEI.has(p.pid)) : [], p = L0[0]; if (!on || !p || G.mode !== 'home' || D.abierto || G.clock - G.modeAt < 0.6 || G.save.daily && G.save.daily.pend != null) return;
+    const c = G.ctx, visto = () => { LEI.add(p.pid); G.Net.api('/rr/pique/visto', { pid: [p.pid] }).catch(() => { /* saldrá otra vez */ }); }, n = String(p.name || 'Piloto').slice(0, 16), dif = p.tipo === 'cab' ? G.fmt(p.dif / 100, 1) + ' m' : G.fmt(p.dif / 1000, p.dif < 100 ? 3 : 2) + ' s', X = 130, Y = 96;
+    c.fillStyle = 'rgba(5,7,20,.62)'; c.fillRect(G.X0, G.Y0, G.X1 - G.X0, G.Y1 - G.Y0); G.hit(G.X0, G.Y0, G.X1 - G.X0, G.Y1 - G.Y0, () => {}); G.panel(X, Y, 380, 172, 0.98);
+    G.Pena.nombre(n, X + 20, Y + 44, 34, 340, '#ffc61a', 'left', true); G.textFit(`te ha ganado por ${dif}`, X + 20, Y + 76, 24, 340, '#ffffff', 'left', 900); G.textFit(QUE[p.tipo] || '', X + 20, Y + 98, 15, 340, '#9fd8ff', 'left', 800);
+    G.button(X + 16, Y + 110, 112, 48, 'LUEGO', 'ghost', () => { LEI.add(p.pid); Snd.click(); }, 18); G.button(X + 138, Y + 110, 226, 48, 'REVANCHA', 'primary', () => { Snd.click(); LEI.add(p.pid); abre(p.code); visto(); }, 27);
   }
 
   // ---------- correr contra el enlace ----------
@@ -89,7 +100,8 @@
   function fin(r, o) {
     if (r.res) return; const P = r.opt.pique, me = r.me; r.rop = 1; r.res = { k: P.tipo, pq: 1, why: o.why || 'fin', t: o.t, tr: P.tr, best: P.tipo === 'cab' ? r.cabBest : 0, v: 'dist', me: me.fin, rv: P.ms / 1000, react: me.react, med: 0 };
     const R = r.res, h = R.why === 'fin' ? hecho(r) : null, d = h ? gana(h, P) : -1; R.h = h; R.dif = h ? Math.abs(P.tipo === 'cab' ? (h.cm - P.cm) / 100 : (h.ms - P.ms) / 1000) : 0; R.win = !!h && d > 0; R.emp = !!h && d === 0; if (R.win && P.tipo === 'crono') R.med = 1;
-    if (h && cabe(h) && (!D.mejor || D.mejor.de !== P.pid || gana(h, D.mejor) > 0)) { D.mejor = h; h.de = P.pid; } if (r.pq) r.pq.fin = 1; K().silence(); Snd.fx && Snd.fx(R.win ? 'fanfarria' : 'publico', R.win ? 0.6 : 0.3); if (R.win && G.Pique.gane) G.Pique.gane(P, h);
+    const M0 = D.mejor && D.mejor.de === P.pid ? D.mejor : null, sup = h && (!M0 || gana(h, M0) > 0); if (sup && M0) h.pid = M0.pid; // el mismo pique, mejorado: el servidor no vuelve a avisar
+    if (sup && cabe(h)) { D.mejor = h; h.de = P.pid; } if (r.pq) r.pq.fin = 1; K().silence(); Snd.fx && Snd.fx(R.win ? 'fanfarria' : 'publico', R.win ? 0.6 : 0.3); if (R.win && sup && nombre()) { h.name = nombre(); sube(h, Q.codifica(h), P.pid); }
   }
   const POR = { nula: 'Aceleraste antes del verde', caida: 'La rueda subió demasiado: toca ⬇ antes', gripada: 'Se te ha gripado el motor', lento: 'Te paraste antes de la meta.' };
   function resultado(c, r, R, a) {
@@ -115,6 +127,6 @@
     G.textFit(QUE[P.tipo] + (P.tipo === 'crono' ? ' · ' + L(K().CRONO[P.tr].n) : ''), 344, 128, 20, 280, '#9fd8ff', 'left', 900); G.outlined(marca(P), 344, 178, 52, '#ffc61a', 'left', 9); G.textFit(`Con su ${M().fullName(P.moto)}: la misma moto para los dos`, 344, 204, 15, 282, '#ffffff', 'left', 800);
     const p = 0.5 + 0.5 * Math.sin(G.clock * 3.4); c.save(); c.globalAlpha = 0.25 + 0.4 * p; c.lineWidth = 3; c.strokeStyle = '#ffffff'; G.slant(339 - p * 2, 219 - p * 2, 286 + p * 4, 82 + p * 4, 18); c.stroke(); c.restore(); G.button(344, 224, 276, 72, 'ACEPTAR', 'primary', acepta, 44); G.button(420, 308, 124, 44, 'AHORA NO', 'ghost', sal, 17);
   };
-  G.Pique = { on, D, abre, mira, cierra, sal, vuelve, nace, graba, hecho, ofrece, comparte, pica, presta, rival, pf, mueve, corre, acepta, dibuja, fin, resultado, nombre, marca, reglas, corriendo };
+  G.Pique = { aviso, on, D, abre, mira, cierra, sal, vuelve, nace, graba, hecho, ofrece, comparte, pica, presta, rival, pf, mueve, corre, acepta, dibuja, fin, resultado, nombre, marca, reglas, corriendo };
   if (on && root.addEventListener) { root.addEventListener('hashchange', hash); root.addEventListener('DOMContentLoaded', () => { const ev = G.Metas && G.Metas.ev; if (ev) G.Metas.ev = function () { if (!corriendo()) return ev.apply(this, arguments); }; hash(); }); } // un pique no cuenta para misiones, logros ni experiencia
 })(typeof window !== 'undefined' ? window : globalThis);

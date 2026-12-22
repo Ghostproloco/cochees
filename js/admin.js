@@ -72,6 +72,7 @@
       if (banned) G.button(406, y + 8, 80, 24, '✅ QUITAR', 'ghost', () => doit('/rr/admin/unban', { id: p.id }, 'Suspensión quitada'), 9.5);
       else G.button(406, y + 8, 80, 24, '⛔ SUSPENDER', 'ghost', () => ban(p.id, p.name), 9);
       G.button(492, y + 8, 64, 24, '🧹 MARCA', p.sus ? 'ghost' : 'off', () => { if (p.sus) doit('/rr/admin/clear', { id: p.id }, 'Marca quitada'); }, 8.5);
+      if (/^Piloto \d{4}$/.test(p.name)) G.button(226, y + 8, 98, 24, '✅ NOMBRE BIEN', 'ghost', () => doit('/rr/admin/nombre', { id: p.id }, 'Apodo aprobado: vuelve cuando entre'), 9);
       G.button(562, y + 8, 62, 24, '📜 LOG', 'ghost', () => showLog(p), 8.5);
     });
     if (pages > 1) { G.button(14, 330, 50, 24, '‹', A.page ? 'ghost' : 'off', () => A.page--, 15); G.button(576, 330, 50, 24, '›', A.page < pages - 1 ? 'ghost' : 'off', () => A.page++, 15); G.text((A.page + 1) + ' / ' + pages, W / 2, 346, 10, G.COL.INK, 'center', 800); }

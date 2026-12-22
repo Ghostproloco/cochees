@@ -58,6 +58,9 @@ El historial detallado (qué, por qué, cómo se probó) está en `NOTAS.md`. Aq
 - Arreglado: en la calle no se pintaba el cielo cuando la cámara se acercaba o alejaba.
 - Dos en un móvil: arrancón cara a cara, el móvil en la mesa y cada uno con sus dedos. Sin internet.
 - PICAR A UN COLEGA: manda un enlace con tu carrera dentro; quien la abre corre contra ti con tu misma moto, sin cuenta, y te la devuelve.
+- CON AMIGOS, dentro de PEÑA: añade amigos con su código, monta una peña de hasta 8 y llegad juntos a la meta de la semana. Cada finde, un evento. Los premios son ropa y pintura.
+- Si alguien gana tu pique, lo ves al entrar: «te ha ganado por 0,12 s». Con un toque, la revancha.
+- Puedes cambiar tu apodo, y bloquear o denunciar a quien te moleste.
 
 ## v1.13 · Garaje y estabilidad (propuesta sin desplegar)
 - Inicio con garaje separado de los modos, objetivo más legible y acceso directo al taller.

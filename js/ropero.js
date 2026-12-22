@@ -21,6 +21,8 @@
     ['fondo', 'puerto', 'Puerto', 'Corre 3 veces en el Puerto', 'e_puerto', 3], ['fondo', 'neon', 'Avenida Neón', 'Corre 3 veces en la Avenida Neón', 'e_neon', 3], ['fondo', 'costa', 'Paseo marítimo', 'Corre 3 veces en el Paseo marítimo', 'e_costa', 3], ['fondo', 'faro', 'Faro', 'Corre 3 veces en el Faro', 'e_faro', 3], ['fondo', 'sierra', 'Sierra', 'Corre 3 veces en la Sierra', 'e_sierra', 3],
     // de los jefes (js/jefes.js)
     ['humo', 'dani', 'Humo violeta', 'Gana a Dani', 'j_dani', 1], ['cd', 'rubio', 'Casco de flores', 'Gana a El Rubio', 'j_rubio', 1], ['estela', 'chispa', 'Chispazos', 'Gana a Chispa', 'j_chispa', 1], ['cd', 'bulldog', 'Casco de pinchos', 'Gana a Bulldog', 'j_bulldog', 1], ['lla', 'lupe', 'Llantas de espray', 'Gana a Lupe', 'j_lupe', 1], ['chupa', 'rata', 'Chupa de Rata', 'Pilla a Rata', 'j_rata', 1], ['luz', 'voltio', 'Luces de Voltio', 'Gana a DJ Voltio', 'j_voltio', 1], ['luz', 'vidal', 'Sirena', 'Escapa de la Inspectora Vidal', 'j_vidal', 1], ['fin', 'kato', 'Pintura Kato', 'Gana a los Gemelos Kato', 'j_kato', 1], ['estela', 'sombra', 'Estela de Sombra', 'Gana a Sombra', 'j_sombra', 1], ['fin', 'toro', 'Oro del Toro', 'Gana a El Toro', 'j_toro', 1], ['fin', 'reina', 'Manto de la Reina', 'Gana a La Reina', 'j_reina', 1],
+    // de la peña y del evento de finde (js/pena.js)
+    ['cd', 'pena', 'Casco de peña', 'Cumple 1 meta con tu peña', 'dpena', 1], ['chupa', 'pena', 'Chupa de peña', 'Cumple 3 metas con tu peña', 'dpena', 3], ['estela', 'pena', 'Todos juntos', 'Cumple 6 metas con tu peña', 'dpena', 6], ['fin', 'finde', 'De finde', 'Acaba 2 eventos de finde', 'dfinde', 2],
   ].map(([s, v, n, q, c, m]) => ({ id: 'z:' + s + ':' + v, s, v, n, q, c, m }));
   const MAXC = { zac: 1, zseg: 1, mseg: 1, sinc: 1, vmax: 1 }, GLOBAL = { estela: 1, gesto: 1, fondo: 1 }, PILOTO = { cd: 1, chupa: 1 };
   // cuentas que ya se saben por la partida (así nadie pierde lo que ya había hecho)
@@ -29,7 +31,7 @@
     dliga: d => d.liga | 0, dbanda: d => d.banda | 0, djobs: d => d.jobs | 0, delim: d => (d.elim || {}).w | 0, dcab: d => +(d.best || {}).cab || 0, dtot: d => +(d.best || {}).tot || 0, dplaca: d => +(d.best || {}).placa || 0,
     dcirc: d => Object.values((d.best || {}).salt || {}).filter(v => v.fin).length, dmed: d => Object.values((d.best || {}).salt || {}).reduce((a, v) => a + (v.med | 0), 0), dcrono: d => Object.keys((d.best || {}).crono || {}).length, dplata: d => Object.values((d.best || {}).crono || {}).filter(v => v.med >= 2).length, doro: d => Object.values((d.best || {}).crono || {}).filter(v => v.med >= 3).length,
     j_dani: d => jefe(d, 'dani'), j_rubio: d => jefe(d, 'rubio'), j_chispa: d => jefe(d, 'chispa'), j_bulldog: d => jefe(d, 'bulldog'), j_lupe: d => jefe(d, 'lupe'), j_rata: d => jefe(d, 'rata'), j_voltio: d => jefe(d, 'voltio'), j_vidal: d => jefe(d, 'vidal'), j_kato: d => jefe(d, 'kato'), j_sombra: d => jefe(d, 'sombra'), j_toro: d => jefe(d, 'toro'), j_reina: d => jefe(d, 'reina'),
-    dcopa: d => Object.values(d.copas || {}).filter(v => v > 0).length, temporada: () => 0, calles: d => Object.keys(((d.rop || {}).n || {}).sc || {}).length,
+    dpena: d => (d.pen || {}).v | 0, dfinde: d => (d.pen || {}).f | 0, dcopa: d => Object.values(d.copas || {}).filter(v => v > 0).length, temporada: () => 0, calles: d => Object.keys(((d.rop || {}).n || {}).sc || {}).length,
   };
   // ---------- LO QUE SE COMPRA (listas de motos.js): hueco → [grupo, lista [valor, nombre, precio]] ----------
   let TI = null; const tienda = () => TI || (TI = (() => { const L = AR().LISTAS, T = [], add = (g, k, l) => l.forEach(([v, n, p]) => { if (p) T.push({ id: k + ':' + v, g, k, v, n, p }); });
@@ -207,6 +209,7 @@
     const cur = llevo(own, i); G.button(x + w - 100, y + 3, 94, 34, cur ? '✓ PUESTO' : 'PÓNTELO', cur ? 'off' : 'green', () => { pulsa(own, i); }, 13);
   }
   const nuevos = () => { const r = on && G.save && st(); return r && r.nu ? Object.keys(r.nu).length : 0; };
-  G.Ropero = { on, ZITEMS, tienda, total, tuyas, limpia, ev, meta, acierto, caida, zona, fin, tengo, precio, apunta, puesto, pon, hereda, abre, pantalla, premio, cola, cuenta, nuevos, ui, fondo, dibujo, grupo, suelta: () => { cola.length = 0; if (G.Temp) G.Temp.ui.sube = 0; } };
+  const revisa = () => { if (!on || !G.save || !st()) return []; const n = cola.length; gana(M().data()); return cola.splice(n); }; // premios que llegan fuera de una carrera
+  G.Ropero = { revisa, on, ZITEMS, tienda, total, tuyas, limpia, ev, meta, acierto, caida, zona, fin, tengo, precio, apunta, puesto, pon, hereda, abre, pantalla, premio, cola, cuenta, nuevos, ui, fondo, dibujo, grupo, suelta: () => { cola.length = 0; if (G.Temp) G.Temp.ui.sube = 0; } };
   if (on) { G.screens = G.screens || {}; G.screens.ropero = pantalla; }
 })(typeof window !== 'undefined' ? window : globalThis);

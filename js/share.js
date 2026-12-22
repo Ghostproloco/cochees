@@ -342,6 +342,6 @@
 
   checkHash(); addEventListener('hashchange', checkHash);
   G.Share = { open, shareText, shareFile, SITE, DISCORD, discordButton };
-  G.Clip = { tick: () => { tick(); watch(); G.Pique && G.Pique.mira(); }, snap, button, caption, make: makeClip, ready, reset, shareRun, mark, hold, replay, replayReady };
+  G.Clip = { tick: () => { tick(); watch(); G.Pique && G.Pique.mira(); G.Pena && G.Pena.mira(); }, snap, button, caption, make: makeClip, ready, reset, shareRun, mark, hold, replay, replayReady };
   G.Card = { open: card, canvas: cardCanvas };
 })(window);
